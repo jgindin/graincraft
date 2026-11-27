@@ -1,0 +1,258 @@
+package com.jaygindin.graincraft.core.fabrication
+
+import com.jaygindin.graincraft.core.Examples
+import com.jaygindin.graincraft.core.design.BoardDesign
+import com.jaygindin.graincraft.core.geometry.Polygon
+import com.jaygindin.graincraft.core.patterns.build
+import com.jaygindin.graincraft.core.recipe.MilledPart
+import com.jaygindin.graincraft.core.recipe.Recipe
+import com.jaygindin.graincraft.core.recipe.SourceStrip
+import com.jaygindin.graincraft.core.recipe.Step
+import com.jaygindin.graincraft.core.recipe.StripRole
+import com.jaygindin.graincraft.core.recipe.View
+import com.jaygindin.graincraft.core.shop.ShopProfile
+import com.jaygindin.graincraft.core.units.Length
+import com.jaygindin.graincraft.core.units.Nominal
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+
+class RecipeCutListTest {
+  private val profile = ShopProfile()
+
+  private fun inch(w: Int, n: Int = 0, d: Int = 1) = Length.inches(w, n, d)
+
+  private fun recipeParts(design: BoardDesign): List<CutPart> =
+    cutListOf(build(design.grainMode, design.finished, design.pattern, profile).recipe, profile)
+
+  private fun phase1Parts(design: BoardDesign): List<CutPart> {
+    val fit =
+      assertIs<FitResult.Ok>(
+        fitPattern(design.grainMode, design.finished, design.pattern, Examples.fmt),
+      )
+    val fabrication =
+      assertIs<FabricationResult.Ok>(
+        compileFabrication(design.grainMode, design.finished, fit.fit, profile),
+      )
+    return cutList(fabrication.fabrication, profile)
+  }
+
+  private val partsA by lazy { recipeParts(Examples.a) }
+  private val partsB by lazy { recipeParts(Examples.b) }
+  private val partsC by lazy { recipeParts(Examples.c) }
+
+  private fun part(
+    speciesId: String,
+    count: Int,
+    width: Length,
+    height: Length,
+    length: Length,
+    stock: Nominal?,
+    fromThickness: Length,
+    ripWidth: Length,
+    panelNames: List<String>,
+    laminated: Boolean = false,
+  ) =
+    CutPart(
+      speciesId,
+      count,
+      width,
+      height,
+      length,
+      stock,
+      fromThickness,
+      ripWidth,
+      laminated,
+      panelNames,
+    )
+
+  private fun assertLumber(expected: List<Pair<String, Double>>, total: Double, actual: Lumber) {
+    assertEquals(expected.map { it.first }, actual.bySpecies.map { it.speciesId })
+    expected.zip(actual.bySpecies).forEach { (e, a) ->
+      assertEquals(e.second, a.boardFeet, 1e-6, "board feet for ${e.first}")
+    }
+    assertEquals(total, actual.total, 1e-6, "total board feet")
+  }
+
+  @Test
+  fun cutListAndLumberEqualPhase1ForExamplesABAndC() {
+    for (design in listOf(Examples.a, Examples.b, Examples.c)) {
+      val expected = phase1Parts(design)
+      val actual = recipeParts(design)
+      assertEquals(expected, actual, design.name)
+      assertEquals(lumber(expected, profile), lumber(actual, profile), design.name)
+    }
+  }
+
+  @Test
+  fun exampleAParts() {
+    val h = inch(1, 9, 16)
+    val l = inch(23)
+    val names = listOf("1A", "1B")
+    val e8 = Nominal.EIGHT_QUARTER
+    assertEquals(
+      listOf(
+        part("black-walnut", 1, inch(1, 5, 8), h, l, e8, inch(1, 5, 8), h, listOf("1A")),
+        part("hard-maple", 3, inch(1, 1, 2), h, l, e8, h, inch(1, 1, 2), names),
+        part("black-walnut", 3, inch(1, 1, 2), h, l, e8, h, inch(1, 1, 2), names),
+        part("hard-maple", 1, inch(1, 5, 8), h, l, e8, inch(1, 5, 8), h, listOf("1B")),
+      ),
+      partsA,
+    )
+  }
+
+  @Test
+  fun exampleALumber() {
+    val lumber = lumber(partsA, profile)
+    assertLumber(listOf("black-walnut" to 2.725260, "hard-maple" to 2.725260), 5.450521, lumber)
+    assertEquals(listOf("2.7 BF", "2.7 BF"), lumber.bySpecies.map { formatBoardFeet(it.boardFeet) })
+    assertEquals("5.5 BF", formatBoardFeet(lumber.total))
+  }
+
+  @Test
+  fun exampleBParts() {
+    val h = inch(1, 5, 16)
+    val l = inch(18)
+    val e8 = Nominal.EIGHT_QUARTER
+    val walnut = inch(1, 5, 8)
+    val cherry = inch(1, 1, 2)
+    val maple = inch(0, 3, 4)
+    val names = listOf("1")
+    assertEquals(
+      listOf(
+        part("black-walnut", 2, walnut, h, l, e8, walnut, h, names),
+        part("hard-maple", 3, maple, h, l, Nominal.FOUR_QUARTER, maple, h, names),
+        part("american-cherry", 2, cherry, h, l, e8, cherry, h, names),
+      ),
+      partsB,
+    )
+  }
+
+  @Test
+  fun exampleBLumber() {
+    val lumber = lumber(partsB, profile)
+    assertLumber(
+      listOf("black-walnut" to 0.934375, "hard-maple" to 0.700781, "american-cherry" to 0.934375),
+      2.569531,
+      lumber,
+    )
+    assertEquals(
+      listOf("0.9 BF", "0.7 BF", "0.9 BF"),
+      lumber.bySpecies.map { formatBoardFeet(it.boardFeet) },
+    )
+    assertEquals("2.6 BF", formatBoardFeet(lumber.total))
+  }
+
+  @Test
+  fun exampleCParts() {
+    val h = inch(1, 9, 16)
+    val l = inch(19, 1, 2)
+    val e8 = Nominal.EIGHT_QUARTER
+    val mortar = inch(0, 1, 4)
+    val names = listOf("1A", "1B")
+    val boardH = inch(0, 5, 16)
+    val boardL = inch(17, 3, 4)
+    assertEquals(
+      listOf(
+        part("american-cherry", 5, inch(3), h, l, e8, h, inch(3), names),
+        part("hard-maple", 4, mortar, h, l, e8, h, mortar, names),
+        part(
+          "hard-maple",
+          2,
+          inch(8),
+          boardH,
+          boardL,
+          Nominal.FOUR_QUARTER,
+          boardH,
+          inch(8),
+          listOf("MA", "MB"),
+        ),
+      ),
+      partsC,
+    )
+  }
+
+  @Test
+  fun exampleCLumber() {
+    val lumber = lumber(partsC, profile)
+    assertLumber(listOf("american-cherry" to 5.501302, "hard-maple" to 3.132075), 8.633377, lumber)
+    assertEquals(listOf("5.5 BF", "3.1 BF"), lumber.bySpecies.map { formatBoardFeet(it.boardFeet) })
+    assertEquals("8.6 BF", formatBoardFeet(lumber.total))
+  }
+
+  /** One milled part in a recipe of the given view, with `count` strips. */
+  private fun singlePart(
+    view: View,
+    width: Length,
+    height: Length,
+    count: Int = 1,
+    laminated: Boolean = false,
+  ): Recipe {
+    val strips =
+      List(count) { i ->
+        val profile =
+          Polygon.rect(0.0, 0.0, width.nanometres.toDouble(), height.nanometres.toDouble())
+        SourceStrip(i, "cherry", profile, StripRole.PLAIN, 0, 0, laminationIndex = i)
+      }
+    val part = MilledPart("cherry", count, width, height, inch(20), strips, listOf("1"), laminated)
+    return Recipe(listOf(Step.Mill(listOf(part))), "1", view)
+  }
+
+  @Test
+  fun thinStripsAreRippedFromThickStock() {
+    val parts = cutListOf(singlePart(View.END_GRAIN_FACE, inch(0, 1, 4), inch(1, 9, 16)), profile)
+    val p = parts.single()
+    assertEquals(Nominal.EIGHT_QUARTER, p.stock)
+    assertEquals(inch(1, 9, 16), p.fromThickness)
+    assertEquals(inch(0, 1, 4), p.ripWidth)
+    assertEquals(false, p.laminated)
+  }
+
+  @Test
+  fun tooThickBothWays() {
+    val parts = cutListOf(singlePart(View.END_GRAIN_FACE, inch(2), inch(2, 1, 2)), profile)
+    val p = parts.single()
+    assertNull(p.stock)
+    assertEquals(inch(2), p.fromThickness)
+    assertEquals(inch(2, 1, 2), p.ripWidth)
+    // Priced as 2" stock: 2 x (2-1/2 + 1/8) x 20 / 144 x 1.3.
+    assertEquals(2 * 2.625 * 20 / 144 * 1.3, lumber(parts, profile).total, 1e-9)
+  }
+
+  @Test
+  fun wideEdgeGrainStripIsTwoLaminations() {
+    val height = inch(1, 5, 16)
+    val half = inch(1, 1, 4)
+    val recipe = singlePart(View.EDGE_GRAIN_TOP, half, height, count = 2, laminated = true)
+    assertEquals(
+      listOf(
+        part(
+          "cherry",
+          2,
+          half,
+          height,
+          inch(20),
+          Nominal.SIX_QUARTER,
+          half,
+          height,
+          listOf("1"),
+          laminated = true,
+        ),
+      ),
+      cutListOf(recipe, profile),
+    )
+  }
+
+  @Test
+  fun edgeGrainStripTakesItsWidthFromTheStockThickness() {
+    // Ripping 1-3/4 x 1-5/16 from 6/4 stock would be cheaper, but an edge-grain face must show
+    // the strip's edge, so its width is the stock's thickness.
+    val parts = cutListOf(singlePart(View.EDGE_GRAIN_TOP, inch(1, 3, 4), inch(1, 5, 16)), profile)
+    val p = parts.single()
+    assertEquals(Nominal.EIGHT_QUARTER, p.stock)
+    assertEquals(inch(1, 3, 4), p.fromThickness)
+    assertEquals(inch(1, 5, 16), p.ripWidth)
+    assertEquals(false, p.laminated)
+  }
+}

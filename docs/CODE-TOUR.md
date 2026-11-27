@@ -152,6 +152,9 @@ In [core/.../fabrication/](../core/src/commonMain/kotlin/com/jaygindin/graincraf
   thickness (laminated from two halves when wider than the thickest stock); other parts take
   whichever orientation needs fewer board feet. `lumber` sums board feet per species with kerf and
   milling waste, and `formatBoardFeet` shows them to 0.1 BF.
+- `RecipeCutList.kt` has `cutListOf(recipe, profile)`, the same cut list read from a recipe's
+  milled parts: each counted `MilledPart` is one row, through the same stock-orientation rule
+  (`cutPart` in `CutList.kt`). On an edge-grain top every strip's width is the stock thickness.
 - `CutListTable.kt` has `cutListTable(parts, woods, formatter)`, the one written form of the cut
   list (Wood, Qty, Size W × H × L, Mill from, Panels, and a legend). A laminated part says "glued
   from two boards" and a part no stock fits says to laminate or buy thicker stock. The Lumber tab
@@ -161,13 +164,21 @@ In [core/.../fabrication/](../core/src/commonMain/kotlin/com/jaygindin/graincraf
 
 In [core/.../layout/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core/layout/).
 
-- `Layout.kt` holds the finished board's face: `BoardLayout` and its `Piece`s, each a rectangle in
+- `Layout.kt` holds the finished board's face: `BoardLayout` and its `Piece`s, each a polygon in
   board coordinates (`x` along the length, `y` across the width) with species, `Fibre`, the
-  panel-1 strip it came from, its slice row, and the row's rotation and shift.
+  milled strip it came from (`sourceStrip`), its texture seed (the panel-1 position), its slice
+  row, its role and wood, the transform from the strip to the board, and the row's rotation and
+  shift that the app still reads.
 - `LayoutBuilder.kt` builds it from a `Fabrication`. Each row's strips are laid across the glue-up
   width centred on the board (a rotated row's strips reversed, a shifted row moved by its shift),
   then clipped to `L × W`. An edge-grain strip thicker than the profile's thickest stock is split
   into two laminated pieces.
+- `RecipeLayout.kt` has `layoutOf(run, finished)`, the same layout read from a recipe run's board
+  assembly. An end-grain face shows each part's shape; an edge-grain top shows each part reaching
+  the top of the cross-section as a full-length piece across its x-range. Vertices snap to
+  nanometres through one function (`snap`), so shared corners still meet, and slivers under a
+  square micron are dropped. Each piece's panel is the sub-panel its strip was glued and split
+  into, and a row's turn and shift are read from the board glue-up relative to the first row.
 
 ## 7. Woodworking warnings
 
