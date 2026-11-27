@@ -3,16 +3,11 @@ package com.jaygindin.graincraft.core.fabrication
 import com.jaygindin.graincraft.core.design.Dimensions
 import com.jaygindin.graincraft.core.design.GrainMode
 import com.jaygindin.graincraft.core.design.PatternSpec
+import com.jaygindin.graincraft.core.recipe.StripRole
 import com.jaygindin.graincraft.core.units.Length
 import com.jaygindin.graincraft.core.units.UnitFormatter
 import com.jaygindin.graincraft.core.units.sum
 import kotlin.math.floor
-
-enum class StripRole {
-  PLAIN,
-  BRICK,
-  MORTAR,
-}
 
 /** One strip across the width; `finishedWidth` is the visible width, before any trim allowance. */
 data class FitStrip(val speciesId: String, val finishedWidth: Length, val role: StripRole)

@@ -2,6 +2,7 @@ package com.jaygindin.graincraft.core.fabrication
 
 import com.jaygindin.graincraft.core.design.FlatteningMethod
 import com.jaygindin.graincraft.core.design.GrainMode
+import com.jaygindin.graincraft.core.recipe.StripRole
 import com.jaygindin.graincraft.core.units.Length
 
 enum class PanelKind {

@@ -5,6 +5,7 @@ import com.jaygindin.graincraft.core.design.FlatteningMethod
 import com.jaygindin.graincraft.core.design.GrainMode
 import com.jaygindin.graincraft.core.design.PatternSpec
 import com.jaygindin.graincraft.core.design.Strip
+import com.jaygindin.graincraft.core.recipe.StripRole
 import com.jaygindin.graincraft.core.shop.ShopProfile
 import com.jaygindin.graincraft.core.units.FractionPrecision
 import com.jaygindin.graincraft.core.units.Length

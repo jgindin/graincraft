@@ -6,7 +6,7 @@ import com.jaygindin.graincraft.core.fabrication.Fit
 import com.jaygindin.graincraft.core.fabrication.FitRow
 import com.jaygindin.graincraft.core.fabrication.FitStrip
 import com.jaygindin.graincraft.core.fabrication.RowKind
-import com.jaygindin.graincraft.core.fabrication.StripRole
+import com.jaygindin.graincraft.core.recipe.StripRole
 import com.jaygindin.graincraft.core.units.FractionPrecision
 import com.jaygindin.graincraft.core.units.Length
 import com.jaygindin.graincraft.core.units.LengthUnit

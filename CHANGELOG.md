@@ -2,6 +2,12 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.32 (not yet released)
+
+- Internal: the domain gains `core.recipe`, a pattern described as shop steps (mill, glue, split,
+  flatten, crosscut, rip, trim) on parts in the plane across the fibres, and the engine that runs
+  them and checks every glue-up and the finished board. No visible change yet.
+
 ## 0.31 (not yet released)
 
 - Internal: the domain gains `core.geometry`, convex polygons and 2D transforms in nanometres,
