@@ -197,19 +197,29 @@ In [core/.../guide/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core
 [core/.../compile/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core/compile/).
 
 - `Diagram.kt` holds the guide's model: `Stage` (number, kind, title, steps, callouts, diagram),
-  `Callout` (a safety `WARNING` or a `TIP`), and `Diagram`, plain shapes in inches.
-- `StagePlanner.kt` has `planStages`, which writes the stages a board needs and numbers them:
-  edge grain skips slicing and the final flatten, and edge details appear only when chosen.
-  `GuideContext` carries the inputs and the shared wording (species names, panel names, tools);
-  it also writes the buying, preparing, gluing and panel-flattening stages.
-- `BoardStages.kt` writes the rest: crosscut, arrange and glue, the final flatten (always with
-  the never-a-planer warning), trim, edge details (groove, corner radius, profile, grips) and
-  finish (feet last).
+  `Callout` (a safety `WARNING` or a `TIP`), and `Diagram`, plain shapes in inches (boxes,
+  polygons, lines, text and dimensions).
+- `StagePlanner.kt` has the two `planStages`. The recipe one reads buying and milling, preparing,
+  one stage per run of shop steps, then edge details when chosen and the finish. The fabrication
+  one is phase 1's, kept until the compiler moves onto recipes; both feed the same templates.
+  `GuideContext` carries the design, the species and the shared wording (species names, panel
+  names, tools).
+- `RecipeStages.kt` walks a recipe's steps after milling: consecutive panel glue-ups and splits
+  are one glue stage, consecutive flattens one flatten stage (a glue-up of the flattened
+  sub-panels joins them there, with the levelling step), consecutive crosscuts one crosscut stage;
+  a slice glue-up, the final flatten and a trim are a stage each. It follows panels by name, and
+  runs the engine up to the slice glue-up to draw the arrangement.
+- `StepStages.kt` holds one stage template per kind of step, reading plain descriptions
+  (`GuidePanel`, `Flattened`, `Cut`, `Arrangement`, `TrimCut`): glue-up, flatten, crosscut,
+  arrange and glue (worded by its `ArrangeRule`), the final flatten (always with the
+  never-a-planer warning) and trim.
+- `BoardStages.kt` writes the whole-board stages: buying and milling, preparing, edge details
+  (groove, corner radius, profile, grips) and finish (feet last).
 - `StageDiagrams.kt` draws the glue-up cross-sections, the crosscut side view with one dashed line
-  per slice, and the arrangement from above (laid out with `buildLayout` at the glue-up size, so
-  shifted rows show ragged and rotated rows are hatched).
-- `StageDiagramSvgBuilder.kt` turns a `Diagram` into a self-contained SVG string. Numbers are
-  written by hand so the JVM and Wasm give identical text.
+  per slice, and the arrangement from above at the glue-up size, so shifted rows show ragged and
+  rotated rows are hatched; a piece that is not a rectangle is drawn as a polygon.
+- `StageDiagramSvgBuilder.kt` turns a `Diagram` into a self-contained SVG string, polygons as
+  paths. Numbers are written by hand so the JVM and Wasm give identical text.
 - `DesignCompiler.kt` runs the whole pipeline: it adds the design's embedded custom woods, checks
   every species id, fits, builds the fabrication, cut list, lumber, layout (at the fitted size),
   warnings (wood and edge) and stages, or returns `CompileResult.Failed`. `CompileError.message` gives each error

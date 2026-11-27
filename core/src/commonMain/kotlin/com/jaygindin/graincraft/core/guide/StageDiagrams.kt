@@ -1,8 +1,6 @@
 package com.jaygindin.graincraft.core.guide
 
-import com.jaygindin.graincraft.core.design.Dimensions
-import com.jaygindin.graincraft.core.fabrication.PanelKind
-import com.jaygindin.graincraft.core.layout.buildLayout
+import com.jaygindin.graincraft.core.layout.Point
 
 // Diagrams are in inches from the top-left corner, with a margin all round.
 private const val MARGIN = 0.5
@@ -12,6 +10,8 @@ private const val DIMENSION_GAP = 0.5
 private const val SWATCH = 0.4
 private const val LEGEND_GAP = 0.3
 
+private const val RECTANGLE_CORNERS = 4
+
 /** An average label character's width in inches, for spacing the legend. */
 private const val CHAR_WIDTH = 0.1
 
@@ -19,16 +19,16 @@ private const val CHAR_WIDTH = 0.1
  * Every panel's strip cross-section side by side, in glue-up order, coloured by species, with each
  * panel named and measured and a species legend underneath.
  */
-internal fun glueDiagram(g: GuideContext): Diagram {
+internal fun glueDiagram(g: GuideContext, panels: List<GuidePanel>): Diagram {
   val elements = mutableListOf<DiagramElement>()
   val top = MARGIN + LABEL_HEIGHT
-  val tallest = g.fabrication.panels.maxOf { it.millHeight.inches }
+  val tallest = panels.maxOf { it.millHeight.inches }
   val dimensionY = top + tallest + DIMENSION_GAP
   var x = MARGIN
-  for (panel in g.fabrication.panels) {
+  for (panel in panels) {
     val name =
       when {
-        panel.kind == PanelKind.MORTAR && panel.name == "M" -> "Mortar"
+        panel.mortar && panel.name == "M" -> "Mortar"
         panel.name == "1" -> "Panel 1"
         else -> panel.name
       }
@@ -46,7 +46,7 @@ internal fun glueDiagram(g: GuideContext): Diagram {
   val panelsRight = x - PANEL_GAP
   var legendX = MARGIN
   val legendY = dimensionY + DIMENSION_GAP
-  val species = g.fabrication.panels.flatMap { p -> p.strips.map { it.speciesId } }.distinct()
+  val species = panels.flatMap { p -> p.strips.map { it.speciesId } }.distinct()
   for (id in species) {
     elements += DiagramElement.Box(legendX, legendY, SWATCH, SWATCH, colour(g, id), null)
     val name = g.name(id)
@@ -58,19 +58,19 @@ internal fun glueDiagram(g: GuideContext): Diagram {
 }
 
 /**
- * A side view of the first panel-1 panel: the squaring cut at one end, then one dashed line per
+ * A side view of the panel `cut` slices: the squaring cut at one end, then one dashed line per
  * slice, so the drawing shows exactly the slices to cut.
  */
-internal fun crosscutDiagram(g: GuideContext): Diagram {
-  val panel = g.panel1.first()
-  val t = checkNotNull(g.fabrication.sliceThickness)
-  val slices = g.fabrication.slicesPerPanel.getValue(panel.name)
+internal fun crosscutDiagram(g: GuideContext, cut: Cut): Diagram {
+  val panel = cut.panel
+  val t = cut.thickness
+  val slices = cut.count
   val top = MARGIN + LABEL_HEIGHT
-  val height = panel.flattenTo.inches
+  val height = cut.depth.inches
   val length = panel.length.inches
   val fill = colour(g, panel.strips.first().speciesId)
   val square = MARGIN + (g.profile.endTrim / 2).inches
-  val pitch = (t + g.profile.kerf).inches
+  val pitch = (t + cut.kerf).inches
   val elements =
     mutableListOf<DiagramElement>(
       DiagramElement.Box(MARGIN, top, length, height, fill, panel.name),
@@ -95,41 +95,53 @@ internal fun crosscutDiagram(g: GuideContext): Diagram {
 
 /**
  * The glue-up from above, before its sides are trimmed: every piece of every row, with the rows
- * that are rotated 180° hatched.
+ * that are rotated 180° hatched. A rectangular piece is a box; any other shape a polygon.
  */
-internal fun arrangeDiagram(g: GuideContext): Diagram {
-  val f = g.fabrication
-  val glueUp = Dimensions(f.glueUpLength, f.glueUpWidth, g.design.finished.thickness)
-  val layout = buildLayout(f, glueUp, g.profile)
+internal fun arrangeDiagram(g: GuideContext, a: Arrangement): Diagram {
   val elements = mutableListOf<DiagramElement>()
-  for (piece in layout.pieces) {
+  for (piece in a.pieces) {
     val x0 = piece.polygon.minOf { it.x.inches }
     val x1 = piece.polygon.maxOf { it.x.inches }
     val y0 = piece.polygon.minOf { it.y.inches }
     val y1 = piece.polygon.maxOf { it.y.inches }
+    val fill = colour(g, piece.speciesId)
     elements +=
-      DiagramElement.Box(
-        MARGIN + x0,
-        MARGIN + y0,
-        x1 - x0,
-        y1 - y0,
-        colour(g, piece.speciesId),
-        null,
-        hatched = piece.flipped,
-      )
+      if (isRectangle(piece.polygon)) {
+        DiagramElement.Box(
+          MARGIN + x0,
+          MARGIN + y0,
+          x1 - x0,
+          y1 - y0,
+          fill,
+          null,
+          hatched = piece.flipped,
+        )
+      } else {
+        val points = piece.polygon.map { MARGIN + it.x.inches to MARGIN + it.y.inches }
+        DiagramElement.Polygon(points, fill, null, hatched = piece.flipped)
+      }
   }
-  val length = glueUp.length.inches
-  val width = glueUp.width.inches
+  val length = a.length.inches
+  val width = a.width.inches
   val below = MARGIN + width + DIMENSION_GAP
   val right = MARGIN + length + DIMENSION_GAP
-  elements += DiagramElement.Dimension(MARGIN, below, MARGIN + length, below, g.f(glueUp.length))
-  elements += DiagramElement.Dimension(right, MARGIN, right, MARGIN + width, g.f(glueUp.width))
+  elements += DiagramElement.Dimension(MARGIN, below, MARGIN + length, below, g.f(a.length))
+  elements += DiagramElement.Dimension(right, MARGIN, right, MARGIN + width, g.f(a.width))
   var height = below + DIMENSION_GAP
-  if (layout.pieces.any { it.flipped }) {
+  if (a.pieces.any { it.flipped }) {
     height += LABEL_HEIGHT
     elements += DiagramElement.Text(MARGIN, height, "Hatched rows are rotated 180°.")
   }
   return Diagram(right + LABEL_HEIGHT * 2 + MARGIN, height + MARGIN, elements)
 }
+
+/** Four corners, each sharing an x and a y with its neighbours, make an axis-aligned rectangle. */
+private fun isRectangle(points: List<Point>): Boolean =
+  points.size == RECTANGLE_CORNERS &&
+    points.indices.all { i ->
+      val p = points[i]
+      val q = points[(i + 1) % points.size]
+      p.x == q.x || p.y == q.y
+    }
 
 private fun colour(g: GuideContext, speciesId: String) = g.woods.byId(speciesId)?.raw?.base

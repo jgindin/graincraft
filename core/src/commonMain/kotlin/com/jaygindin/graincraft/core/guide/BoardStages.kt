@@ -1,156 +1,103 @@
 package com.jaygindin.graincraft.core.guide
 
 import com.jaygindin.graincraft.core.design.EdgeProfile
-import com.jaygindin.graincraft.core.design.FlatteningMethod
-import com.jaygindin.graincraft.core.design.GrainMode
-import com.jaygindin.graincraft.core.fabrication.RowKind
+import com.jaygindin.graincraft.core.fabrication.CutPart
+import com.jaygindin.graincraft.core.fabrication.Lumber
+import com.jaygindin.graincraft.core.fabrication.formatBoardFeet
 import com.jaygindin.graincraft.core.units.Length
+import kotlin.math.roundToInt
 
-// The stages after the panels are glued and flattened: slicing an end-grain board, then trimming,
-// shaping and finishing any board.
+private const val PERCENT = 100
 
-internal fun crosscut(g: GuideContext): Stage {
-  val t = checkNotNull(g.fabrication.sliceThickness) { "end grain is sliced" }
-  val cuts =
-    g.fabrication.panels.mapNotNull { panel ->
-      g.fabrication.slicesPerPanel[panel.name]?.let { n ->
-        "Cut ${plural(n, "slice")} ${g.f(t)} thick from ${g.label(panel)}."
-      }
-    }
-  val steps =
-    listOf(
-      "Square one end of each panel first, taking off as little as you can.",
-      "Set a stop block ${g.f(t)} from the blade, so every slice is the same thickness.",
-    ) + cuts + "Keep each panel's slices stacked in cutting order."
-  val callouts =
-    listOf(
-      Callout(
-        CalloutKind.WARNING,
-        "Cut on a crosscut sled or miter saw with the stop block before the blade. Never use " +
-          "the rip fence as a stop: a slice trapped between fence and blade kicks back.",
-      ),
-      Callout(
-        CalloutKind.TIP,
-        "Mark the top face of the panel before cutting, so no slice gets turned by mistake.",
-      ),
-    )
-  return stage(StageKind.CROSSCUT, "Crosscut the slices", steps, callouts, crosscutDiagram(g))
-}
+// The stages that concern the whole board rather than one shop step: buying and milling the
+// stock, preparing for glue-up, then the edge details and the finish once the board is to size.
 
-internal fun arrangeAndGlue(g: GuideContext): Stage {
-  val rows = g.fabrication.rows
-  val slices = rows.filter { it.kind != RowKind.MORTAR }
-  val steps = mutableListOf("Turn every slice a quarter turn so its end grain faces up.")
-  if (g.panel1.size > 1) {
-    steps +=
-      "Make each row from one slice of each sub-panel, side by side in order: " +
-        "${joinAnd(g.panel1.map { it.name })}."
-  }
-  val shift = slices.firstOrNull { it.shift > Length.ZERO }?.shift
-  when {
-    slices.any { it.rotated } -> {
-      val reversed =
-        if (g.panel1.size > 1) {
-          ", taking its slices in reverse order (${joinAnd(g.panel1.reversed().map { it.name })})"
-        } else ""
-      steps +=
-        "Rotate every other row 180° (rows 2, 4, 6, …): turn the whole row end for end$reversed. " +
-          "This moves the colours over by one square."
+internal fun buyAndMill(g: GuideContext, parts: List<CutPart>, lumber: Lumber): Stage {
+  val buy =
+    lumber.bySpecies.map { s ->
+      val stocks =
+        parts
+          .filter { it.speciesId == s.speciesId }
+          .mapNotNull { it.stock }
+          .distinct()
+          .sortedBy { it.quarters }
+          .map { it.label }
+      val stock = if (stocks.isEmpty()) "" else " in ${joinAnd(stocks)} stock"
+      "Buy ${formatBoardFeet(s.boardFeet)} of ${g.name(s.speciesId)}$stock."
     }
-    shift != null -> {
-      steps +=
-        "Shift every other brick row (brick rows 2, 4, 6, …) ${g.f(shift)} across the width, " +
-          "so the joints between bricks stagger."
-      val mortar =
-        if (g.mortar.size > 1) "one slice from each of ${joinAnd(g.mortar.map { it.name })}"
-        else "one slice of the mortar panel"
-      steps +=
-        "Glue a mortar row between each pair of brick rows: $mortar, side by side. That makes " +
-          "${plural(slices.size, "brick row")} and ${plural(slices.size - 1, "mortar row")}."
-    }
-    else -> steps += "Lay every row the same way round."
-  }
-  steps +=
-    "Glue the rows into a block ${g.f(g.fabrication.glueUpLength)} long and " +
-      "${g.f(g.fabrication.glueUpWidth)} wide; the sides are trimmed later."
-  val callouts =
-    listOf(
-      Callout(
-        CalloutKind.TIP,
-        "Dry-fit and number the rows first. End grain soaks up glue, so spread it on both faces, " +
-          "and glue a few rows at a time if your glue's open time is short.",
-      ),
-      Callout(
-        CalloutKind.TIP,
-        "Clamp along the rows and lightly across them, checking that the block stays flat.",
-      ),
-    )
-  return stage(
-    StageKind.ARRANGE_AND_GLUE,
-    "Arrange and glue the slices",
-    steps,
-    callouts,
-    arrangeDiagram(g),
-  )
-}
-
-internal fun flattenBoard(g: GuideContext): Stage {
-  val method = checkNotNull(g.fabrication.finalFlatten) { "end grain has a final flatten" }
-  val how =
-    when (method) {
-      FlatteningMethod.DRUM_SANDER -> "drum sander, taking very light passes"
-      FlatteningMethod.ROUTER_SLED -> "router sled, then sand out the router marks"
-      FlatteningMethod.BELT_AND_ORBITAL ->
-        "belt sander, checking often with a straightedge, then a random-orbit sander"
-    }
-  val steps =
-    listOf(
-      "Flatten both faces to ${g.f(g.design.finished.thickness)} with the $how. That removes " +
-        "about ${g.f(g.fabrication.finalAllowance)} in all.",
-    )
+  val waste = (g.profile.millingWaste * PERCENT).roundToInt()
+  val total =
+    "That is ${formatBoardFeet(lumber.total)} in all, with $waste% extra for defects and milling."
+  val mill = parts.map { millStep(g, it) }
+  val irritants = g.species.filter { g.woods.byId(it)?.irritant == true }
   val callouts =
     listOfNotNull(
+      irritants
+        .takeIf { it.isNotEmpty() }
+        ?.let {
+          Callout(
+            CalloutKind.WARNING,
+            "${g.names(it)} dust is an irritant: wear a respirator, run dust collection and " +
+              "cover your skin while milling and sanding.",
+          )
+        },
       Callout(
-        CalloutKind.WARNING,
-        "Never put an end-grain board through a thickness planer, however wide: the knives " +
-          "catch the end grain and can break the board apart and throw the pieces.",
+        CalloutKind.TIP,
+        "Let the lumber settle in your shop for a few days before milling, and mill every part " +
+          "of one size at one machine setting so they match.",
       ),
-      if (method == FlatteningMethod.ROUTER_SLED) {
-        Callout(
-          CalloutKind.TIP,
-          "Clamp sacrificial strips along the edges, or chamfer them first, so the bit doesn't " +
-            "chip out the end grain where it leaves the board.",
-        )
-      } else null,
     )
-  return stage(StageKind.FLATTEN_BOARD, "Flatten the board", steps, callouts)
+  return stage(StageKind.BUY_AND_MILL, "Buy and mill stock", buy + total + mill, callouts)
 }
 
-internal fun trim(g: GuideContext): Stage {
-  val finished = g.design.finished
-  val f = g.fabrication
-  val side =
-    "Trim both sides to make the board ${g.f(finished.width)} wide, taking " +
-      "${g.f((f.glueUpWidth - finished.width) / 2)} from each side."
-  val steps =
-    if (f.mode == GrainMode.EDGE_GRAIN) {
-      listOf(
-        "Trim both ends to make the board ${g.f(finished.length)} long, taking " +
-          "${g.f((f.glueUpLength - finished.length) / 2)} from each end.",
-        side,
-      )
+private fun millStep(g: GuideContext, part: CutPart): String {
+  val size = "${g.f(part.width)} × ${g.f(part.height)} × ${g.f(part.length)}"
+  val panels = part.panelNames.joinToString(", ")
+  val head =
+    "Mill ${plural(part.count, "${g.name(part.speciesId)} part")} $size " +
+      "(${if (part.panelNames.size == 1) "panel" else "panels"} $panels)"
+  val stock = part.stock
+  val how =
+    if (stock == null) {
+      ": no stock in your shop profile is that thick, so laminate it from thinner boards or " +
+        "buy thicker stock."
     } else {
-      listOf(
-        side,
-        "Leave the ends: they are the long-grain faces of the outer rows, already flat and square.",
-      )
+      ": plane ${stock.label} stock to ${g.f(part.fromThickness)}, then rip to " +
+        "${g.f(part.ripWidth)}."
     }
+  val laminated =
+    if (part.laminated) " Face-glue them in pairs to make the strips too wide for one board."
+    else ""
+  return head + how + laminated
+}
+
+internal fun prepare(g: GuideContext): Stage {
+  val oily = g.species.filter { g.woods.byId(it)?.oily == true }
+  val bleeds = g.species.filter { g.woods.byId(it)?.bleedsColor == true }
+  val steps =
+    listOfNotNull(
+      "Dry-fit every panel in order, and have clamps and cauls ready before you open the glue.",
+      "Use ${g.profile.glue}.",
+      oily
+        .takeIf { it.isNotEmpty() }
+        ?.let {
+          "Right before glue-up, wipe the gluing faces of ${g.names(it)} with acetone and let " +
+            "them flash off for a few minutes; the natural oils otherwise keep glue from bonding."
+        },
+      bleeds
+        .takeIf { it.isNotEmpty() }
+        ?.let {
+          "${g.names(it)} bleeds colour into lighter woods: glue up, then wipe off the " +
+            "squeeze-out promptly with a damp cloth rather than letting it dry."
+        },
+    )
   val tip =
     Callout(
       CalloutKind.TIP,
-      "Back each cut with a scrap so the wood doesn't chip out where the blade leaves it.",
+      "Draw a pencil triangle across each panel's strips, so their order and which way up they " +
+        "go are obvious at a glance.",
     )
-  return stage(StageKind.TRIM, "Trim to size", steps, listOf(tip))
+  return stage(StageKind.PREPARE, "Prepare for glue-up", steps, listOf(tip))
 }
 
 /**

@@ -445,6 +445,14 @@ differs from the fit column index (0 or 1) but is what phase 1's layout seeds te
 
 ### Task 5: Stages from steps, and polygon diagrams
 
+**Status:** done. The recipe `planStages` sits beside phase 1's in `StagePlanner.kt`; both feed
+the templates in `StepStages.kt` (step stages) and `BoardStages.kt` (buy, prepare, edges,
+finish), so each sentence exists once. `RecipeStages.kt` walks the steps; a split edge-grain
+board's joining `Glue` joins the flatten stage, which writes the gluing and levelling steps. The
+arrangement diagram runs the engine up to the slice glue-up and lays it out with `layoutOf`.
+Rules without phase 1 wording (and `RipAssembly`) write nothing yet. `DiagramCanvas` draws
+polygons.
+
 **Files:**
 - Create: `core/.../core/guide/StepStages.kt` (one stage template per step kind and `ArrangeRule`)
 - Modify: `guide/Diagram.kt` (`DiagramElement.Polygon`), `StageDiagramSvgBuilder.kt`,

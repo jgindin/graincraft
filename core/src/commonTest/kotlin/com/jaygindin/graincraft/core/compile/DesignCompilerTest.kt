@@ -71,7 +71,20 @@ class DesignCompilerTest {
     assertMatchesBuildSteps(Examples.a, compiled)
     assertEquals(listOf("1A", "1B"), compiled.fabrication.panels.map { it.name })
     assertEquals(listOf("2.7 BF", "2.7 BF", "5.5 BF"), compiled.boardFeet())
-    assertEquals(StageKind.entries.filter { it != StageKind.EDGE_DETAILS }, compiled.kinds())
+    assertEquals(
+      listOf(
+        StageKind.BUY_AND_MILL,
+        StageKind.PREPARE,
+        StageKind.GLUE_PANELS,
+        StageKind.FLATTEN_PANELS,
+        StageKind.CROSSCUT,
+        StageKind.ARRANGE_AND_GLUE,
+        StageKind.FLATTEN_BOARD,
+        StageKind.TRIM,
+        StageKind.FINISH,
+      ),
+      compiled.kinds(),
+    )
   }
 
   @Test

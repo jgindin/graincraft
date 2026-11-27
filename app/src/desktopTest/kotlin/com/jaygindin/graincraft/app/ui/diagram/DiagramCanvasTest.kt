@@ -2,15 +2,22 @@ package com.jaygindin.graincraft.app.ui.diagram
 
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.dp
 import com.jaygindin.graincraft.app.ui.preview.PreviewExamples
 import com.jaygindin.graincraft.app.ui.theme.GrainCraftTheme
 import com.jaygindin.graincraft.core.guide.Diagram
+import com.jaygindin.graincraft.core.guide.DiagramElement
+import com.jaygindin.graincraft.core.wood.Rgb
 import kotlin.math.abs
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
@@ -49,6 +56,26 @@ class DiagramCanvasTest {
         val height = width * diagram.height / diagram.width
         assertTrue(abs(bounds.height - height) <= 1.0, "$name height ${bounds.height} vs $height")
       }
+    }
+  }
+
+  @Test
+  fun fillsAPolygonInsideItsCornersOnly() {
+    val fill = Rgb.hex("#5C4033")
+    val triangle = DiagramElement.Polygon(listOf(0.5 to 0.5, 3.5 to 0.5, 0.5 to 1.5), fill, null)
+    val diagram = Diagram(4.0, 2.0, listOf(triangle))
+    runDesktopComposeUiTest(800, 900) {
+      setContent {
+        GrainCraftTheme(dark = false) { DiagramCanvas(diagram, Modifier.width(400.dp)) }
+      }
+      waitForIdle()
+      val image = onNodeWithTag("diagram-canvas").captureToImage()
+      val pixels = image.toPixelMap()
+      val perInch = image.width / diagram.width
+      fun at(x: Double, y: Double) = pixels[(x * perInch).toInt(), (y * perInch).toInt()]
+      assertEquals(Color(fill.argb), at(1.0, 0.8))
+      // Inside the triangle's bounding box but past its long side.
+      assertNotEquals(Color(fill.argb), at(3.0, 1.3))
     }
   }
 }

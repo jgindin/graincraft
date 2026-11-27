@@ -13,9 +13,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextMeasurer
@@ -91,6 +93,7 @@ private class DiagramPainter(
   fun draw(element: DiagramElement) {
     when (element) {
       is DiagramElement.Box -> box(element)
+      is DiagramElement.Polygon -> polygon(element)
       is DiagramElement.Line -> line(element)
       is DiagramElement.Text -> text(element)
       is DiagramElement.Dimension -> dimension(element)
@@ -104,8 +107,39 @@ private class DiagramPainter(
       b.fill?.let { drawRect(Color(it.argb), topLeft, size) }
       if (b.hatched) hatch(topLeft, size, labelInk(b.fill).copy(alpha = HATCH_ALPHA))
       drawRect(ink, topLeft, size, style = Stroke(width = 1f))
-      val label = b.label ?: return@with
-      val layout = measurer.measure(label, style.copy(color = labelInk(b.fill)))
+      b.label?.let { label(it, b.fill, topLeft, size) }
+    }
+
+  /** Drawn as a box is, with its label centred on the average of its corners. */
+  private fun polygon(p: DiagramElement.Polygon) =
+    with(scope) {
+      if (p.points.isEmpty()) return@with
+      val corners = p.points.map { (x, y) -> Offset(px(x), px(y)) }
+      val path =
+        Path().apply {
+          moveTo(corners.first().x, corners.first().y)
+          corners.drop(1).forEach { lineTo(it.x, it.y) }
+          close()
+        }
+      p.fill?.let { drawPath(path, Color(it.argb)) }
+      if (p.hatched) {
+        val left = corners.minOf { it.x }
+        val top = corners.minOf { it.y }
+        val size = Size(corners.maxOf { it.x } - left, corners.maxOf { it.y } - top)
+        clipPath(path) {
+          hatch(Offset(left, top), size, labelInk(p.fill).copy(alpha = HATCH_ALPHA))
+        }
+      }
+      drawPath(path, ink, style = Stroke(width = 1f))
+      val centre =
+        Offset(corners.map { it.x }.average().toFloat(), corners.map { it.y }.average().toFloat())
+      p.label?.let { label(it, p.fill, centre, Size.Zero) }
+    }
+
+  /** Centred in the area at `topLeft` of `size`; a zero size centres it on `topLeft`. */
+  private fun label(text: String, fill: Rgb?, topLeft: Offset, size: Size) =
+    with(scope) {
+      val layout = measurer.measure(text, style.copy(color = labelInk(fill)))
       drawText(
         layout,
         topLeft =

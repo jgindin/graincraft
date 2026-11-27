@@ -31,6 +31,7 @@ object StageDiagramSvgBuilder {
     for (element in diagram.elements) {
       when (element) {
         is DiagramElement.Box -> box(element, px, out)
+        is DiagramElement.Polygon -> polygon(element, px, out)
         is DiagramElement.Line -> line(element, px, out)
         is DiagramElement.Text ->
           out
@@ -44,13 +45,19 @@ object StageDiagramSvgBuilder {
     return out.toString()
   }
 
-  /** One pattern per hatched fill colour, so a hatched box keeps its species colour underneath. */
+  /**
+   * One pattern per hatched fill colour, so a hatched shape keeps its species colour underneath.
+   */
   private fun hatchPatterns(diagram: Diagram, out: StringBuilder) {
     val fills =
       diagram.elements
-        .filterIsInstance<DiagramElement.Box>()
-        .filter { it.hatched }
-        .map { it.fill }
+        .flatMap { e ->
+          when {
+            e is DiagramElement.Box && e.hatched -> listOf(e.fill)
+            e is DiagramElement.Polygon && e.hatched -> listOf(e.fill)
+            else -> emptyList()
+          }
+        }
         .distinct()
     if (fills.isEmpty()) return
     out.append("<defs>")
@@ -70,6 +77,23 @@ object StageDiagramSvgBuilder {
     out.append(" height=\"${px(b.h)}\" fill=\"$fill\" stroke=\"$STROKE\" stroke-width=\"1\"/>")
     val label = b.label ?: return
     out.append("<text x=\"${px(b.x + b.w / 2)}\" y=\"${px(b.y + b.h / 2)}\"")
+    out.append(" text-anchor=\"middle\" dominant-baseline=\"central\" fill=\"$STROKE\">")
+    out.append(escape(label)).append("</text>")
+  }
+
+  /** A closed path through the points, labelled at their average like a box at its centre. */
+  private fun polygon(p: DiagramElement.Polygon, px: (Double) -> String, out: StringBuilder) {
+    if (p.points.isEmpty()) return
+    val fill = if (p.hatched) "url(#${hatchId(p.fill)})" else colour(p.fill)
+    val d =
+      p.points.withIndex().joinToString("") { (i, xy) ->
+        (if (i == 0) "M" else "L") + px(xy.first) + " " + px(xy.second)
+      }
+    out.append("<path d=\"${d}Z\" fill=\"$fill\" stroke=\"$STROKE\" stroke-width=\"1\"/>")
+    val label = p.label ?: return
+    val x = p.points.sumOf { it.first } / p.points.size
+    val y = p.points.sumOf { it.second } / p.points.size
+    out.append("<text x=\"${px(x)}\" y=\"${px(y)}\"")
     out.append(" text-anchor=\"middle\" dominant-baseline=\"central\" fill=\"$STROKE\">")
     out.append(escape(label)).append("</text>")
   }

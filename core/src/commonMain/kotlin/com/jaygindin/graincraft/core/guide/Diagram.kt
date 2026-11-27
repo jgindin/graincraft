@@ -18,6 +18,17 @@ sealed interface DiagramElement {
     val hatched: Boolean = false,
   ) : DiagramElement
 
+  /**
+   * A closed shape through `points` in order, for pieces that are not rectangles, such as a
+   * bevelled strip's cross-section; the fill, label and hatching mean what they do on a [Box].
+   */
+  data class Polygon(
+    val points: List<Pair<Double, Double>>,
+    val fill: Rgb?,
+    val label: String?,
+    val hatched: Boolean = false,
+  ) : DiagramElement
+
   data class Line(
     val x1: Double,
     val y1: Double,
@@ -52,9 +63,11 @@ data class Callout(val kind: CalloutKind, val text: String)
 enum class StageKind {
   BUY_AND_MILL,
   PREPARE,
+  RIP_BEVELS,
   GLUE_PANELS,
   FLATTEN_PANELS,
   CROSSCUT,
+  RIP_ASSEMBLY,
   ARRANGE_AND_GLUE,
   FLATTEN_BOARD,
   TRIM,
