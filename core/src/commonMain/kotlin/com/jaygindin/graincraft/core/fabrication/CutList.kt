@@ -99,19 +99,13 @@ private fun partsOf(
   thickest: Length,
   profile: ShopProfile,
 ): List<CutPart> {
-  val height = panel.millHeight
-  fun part(width: Length, stock: Nominal?, from: Length, rip: Length, laminated: Boolean) =
-    CutPart(
-      strip.speciesId,
-      1,
-      width,
-      height,
-      panel.length,
-      stock,
-      from,
-      rip,
-      laminated,
+  fun part(width: Length, edgeOn: Boolean, laminated: Boolean) =
+    cutPart(
+      PartSize(strip.speciesId, width, panel.millHeight, panel.length, laminated),
+      count = 1,
       listOf(panel.name),
+      edgeOn,
+      profile,
     )
 
   val width = strip.millWidth
@@ -119,13 +113,52 @@ private fun partsOf(
     val laminated = width > thickest
     val first = width / 2
     val widths = if (laminated) listOf(first, width - first) else listOf(width)
-    return widths.map { part(it, thinnestStock(it, profile), it, height, laminated) }
+    return widths.map { part(it, edgeOn = true, laminated) }
   }
+  return listOf(part(width, edgeOn = false, laminated = false))
+}
+
+/** A milled part's species and cross-section, the same for every copy of it. */
+internal data class PartSize(
+  val speciesId: String,
+  val width: Length,
+  val height: Length,
+  val length: Length,
+  val laminated: Boolean,
+)
+
+/**
+ * The stock a part is cut from. An `edgeOn` part shows its edge on the board's face, so its width
+ * is the stock thickness; any other part takes whichever orientation needs fewer board feet, and
+ * one no stock fits either way is thicker than the profile's stock.
+ */
+internal fun cutPart(
+  size: PartSize,
+  count: Int,
+  panelNames: List<String>,
+  edgeOn: Boolean,
+  profile: ShopProfile,
+): CutPart {
+  fun part(stock: Nominal?, from: Length, rip: Length) =
+    CutPart(
+      size.speciesId,
+      count,
+      size.width,
+      size.height,
+      size.length,
+      stock,
+      from,
+      rip,
+      size.laminated,
+      panelNames,
+    )
+
+  val width = size.width
+  val height = size.height
+  if (edgeOn) return part(thinnestStock(width, profile), width, height)
   val choice = cheapestOrientation(width, height, profile)
-  val part =
-    if (choice != null) part(width, choice.stock, choice.from, choice.rip, false)
-    else part(width, null, minOf(width, height), maxOf(width, height), false)
-  return listOf(part)
+  return if (choice != null) part(choice.stock, choice.from, choice.rip)
+  else part(null, minOf(width, height), maxOf(width, height))
 }
 
 /** Null when neither dimension fits any stock in the profile. */

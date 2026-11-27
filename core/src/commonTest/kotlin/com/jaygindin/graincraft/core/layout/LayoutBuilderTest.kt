@@ -144,6 +144,22 @@ class LayoutBuilderTest {
   }
 
   @Test
+  fun transformsPlaceEachStripWhereItsRowLaysIt() {
+    val row0 = layoutA.row(Length.ZERO).associateBy { it.sourceStrip }
+    for (p in layoutA.pieces) {
+      val turn = row0.getValue(p.sourceStrip).transform.inverse() * p.transform
+      val expected = if (p.flipped) listOf(-1.0, 0.0, 0.0, -1.0) else listOf(1.0, 0.0, 0.0, 1.0)
+      assertEquals(expected, listOf(turn.a, turn.b, turn.c, turn.d), "piece $p")
+      assertEquals(p.sourceStripIndex, p.seedIndex)
+    }
+    // An edge-grain strip's profile starts where the strip lies, before the side trim.
+    for (p in layoutB.pieces.sortedBy { it.minY }.drop(1)) {
+      assertEquals(p.minY.nanometres.toDouble(), p.transform.ty)
+    }
+    assertEquals(listOf(0, 1, 0, 1, 0, 1, 0, 1), layoutA.row(Length.ZERO).map { it.woodRole })
+  }
+
+  @Test
   fun brickRowsShift() {
     val row0 = layoutC.row(Length.ZERO)
     val row1 = layoutC.row(inch(1, 1, 2))

@@ -2,6 +2,14 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.34 (not yet released)
+
+- Internal: the domain gains generic readers of a recipe run: `layoutOf` lays out the finished
+  board's face from the board assembly, and `cutListOf` lists the milled parts with the stock each
+  is cut from. Both give exactly phase 1's layout, cut list and board feet for examples A, B and C.
+  A layout piece also carries its source strip, texture seed, role and transform from the strip.
+  No visible change yet.
+
 ## 0.33 (not yet released)
 
 - Internal: the domain gains `core.patterns`, a recipe builder for each phase 1 pattern (stripes,
