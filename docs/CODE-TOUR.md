@@ -30,6 +30,7 @@ Every package, and the section that covers it:
 |---|---|
 | `core.units` | 2 |
 | `core.geometry` | 2a |
+| `core.recipe` | 2b |
 | `core.wood` | 3 |
 | `core.design`, `core.shop` | 4 |
 | `core.fabrication` | 5 |
@@ -67,6 +68,18 @@ All in [core/.../geometry/](../core/src/commonMain/kotlin/com/jaygindin/graincra
   nanometres. Quarter turns and mirrors are built with exact 0 and ±1 entries.
 - `Polygon.kt` is a convex counter-clockwise polygon: area, clipping by a half-plane, transforms
   (mirrors re-order the points) and the area of overlap with another polygon.
+
+## 2b. Recipes
+
+All in [core/.../recipe/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core/recipe/).
+
+- `Recipe.kt` is the model: milled `SourceStrip`s, `Part`s (a shape plus `fromStrip`, the
+  transform from its strip, kept so the preview can draw its rings), named `Assembly`s with a
+  length along the fibres, and the `Step`s of the shop. Shop numbers are exact `Length`s.
+- `RecipeEngine.kt` runs the steps over a map of named assemblies: glue-ups transform parts,
+  rips and flattening clip them, crosscuts copy them into slices. It fails on an overlap or a
+  length mismatch in a glue-up, a gap in the finished board, or a step with more than
+  `MAX_PARTS` parts. `RecipeError.kt` lists the failures, which are bugs caught by tests.
 
 ## 3. The wood catalog
 

@@ -1,0 +1,139 @@
+package com.jaygindin.graincraft.core.recipe
+
+import com.jaygindin.graincraft.core.design.FlatteningMethod
+import com.jaygindin.graincraft.core.fabrication.LongGrainFlattening
+import com.jaygindin.graincraft.core.geometry.Affine2
+import com.jaygindin.graincraft.core.geometry.Polygon
+import com.jaygindin.graincraft.core.geometry.Rect2
+import com.jaygindin.graincraft.core.geometry.Vec2
+import com.jaygindin.graincraft.core.units.Length
+
+enum class StripRole {
+  PLAIN,
+  BRICK,
+  MORTAR,
+}
+
+/** One milled strip. `profile` is in the strip's own coordinates; `seedIndex` feeds textureSeed. */
+data class SourceStrip(
+  val id: Int,
+  val speciesId: String,
+  val profile: Polygon,
+  val role: StripRole,
+  val woodRole: Int,
+  val seedIndex: Int,
+  val laminationIndex: Int = 0,
+)
+
+/** `fromStrip` maps strip coordinates to this assembly's coordinates. */
+data class Part(
+  val strip: SourceStrip,
+  val shape: Polygon,
+  val fromStrip: Affine2,
+  val sliceIndex: Int? = null,
+)
+
+/** A named set of parts in the plane across the fibres, with its length along them. */
+data class Assembly(val name: String, val parts: List<Part>, val length: Length)
+
+data class Placement(val assembly: String, val transform: Affine2)
+
+/** How a glue-up lays out its assemblies; the build guide reads it, the engine does not. */
+enum class ArrangeRule {
+  PANEL,
+  SAME_WAY,
+  ALTERNATE_ROTATED,
+  ALTERNATE_SHIFTED_WITH_MORTAR,
+  STICKS_ALTERNATE_TURNED,
+  ROWS_SHIFTED_BY_CELL,
+  STAIRCASE,
+  COLUMNS_MIRRORED_AND_SLID,
+  PAINTED_ROWS,
+  RANDOM_FLIPS_AND_SHIFTS,
+  BANDS_SHIFTED_HALF,
+}
+
+data class BevelRip(val tiltDegrees: Double, val fenceAdvance: Length, val stockOnEdge: Boolean)
+
+/**
+ * Counted milled parts; the cut list reads these. A bevelled part is a blank ripped into strips.
+ */
+data class MilledPart(
+  val speciesId: String,
+  val count: Int,
+  val width: Length,
+  val height: Length,
+  val length: Length,
+  val strips: List<SourceStrip>,
+  val panelNames: List<String>,
+  val laminated: Boolean = false,
+  val bevel: BevelRip? = null,
+)
+
+/**
+ * One shop operation. Each carries the numbers the woodworker sets; the engine applies the ones
+ * that change the plane or the length, and the rest (depths, tools, rules) are for the guide.
+ */
+sealed interface Step {
+  /** Each strip becomes an assembly named "s<id>". */
+  data class Mill(val parts: List<MilledPart>) : Step
+
+  data class Glue(
+    val into: String,
+    val placements: List<Placement>,
+    val rule: ArrangeRule,
+    val slides: List<Length> = emptyList(),
+  ) : Step
+
+  /** `groups` are indices into the panel's parts, one group per name. */
+  data class Split(val panel: String, val groups: List<List<Int>>, val names: List<String>) : Step
+
+  /** Clips the panel to [allowance/2, allowance/2 + to] in y, then shifts it down to 0. */
+  data class FlattenLongGrain(
+    val panel: String,
+    val to: Length,
+    val allowance: Length,
+    val tool: LongGrainFlattening,
+  ) : Step
+
+  /** `names.size == count`. */
+  data class Crosscut(
+    val from: String,
+    val count: Int,
+    val thickness: Length,
+    val kerf: Length,
+    val names: List<String>,
+    val depth: Length,
+  ) : Step
+
+  /** `names.size == lines.size + 1`. */
+  data class RipAssembly(
+    val from: String,
+    val lines: List<RipLine>,
+    val kerf: Length,
+    val names: List<String>,
+    val depth: Length,
+  ) : Step
+
+  data class FlattenEndGrain(
+    val assembly: String,
+    val method: FlatteningMethod,
+    val allowance: Length,
+    val bothFaces: Boolean = false,
+  ) : Step
+
+  /** Clips to `keep` and moves its corner to the origin. */
+  data class Trim(val assembly: String, val keep: Rect2, val ends: Boolean) : Step
+}
+
+/** A cut along `point + t·direction`; pieces are named in order of increasing offset. */
+data class RipLine(val point: Vec2, val direction: Vec2)
+
+enum class View {
+  END_GRAIN_FACE,
+  EDGE_GRAIN_TOP,
+}
+
+data class Recipe(val steps: List<Step>, val board: String, val view: View)
+
+data class RecipeRun(val recipe: Recipe, val assemblies: Map<String, Assembly>)
