@@ -2,6 +2,15 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.35 (not yet released)
+
+- Internal: the build guide can be written from a recipe's shop steps: each run of steps becomes a
+  stage (glue-ups, flattens, crosscuts, the arrangement by its rule, the final flatten and the
+  trim), with exactly phase 1's stages, wording and diagrams for examples A, B and C. Both ways of
+  planning share one copy of every sentence. Diagrams gain polygons, drawn in the app and in the
+  shop packet's SVG, and the guide has stage kinds for ripping bevels and assemblies, unused so
+  far. No visible change yet.
+
 ## 0.34 (not yet released)
 
 - Internal: the domain gains generic readers of a recipe run: `layoutOf` lays out the finished

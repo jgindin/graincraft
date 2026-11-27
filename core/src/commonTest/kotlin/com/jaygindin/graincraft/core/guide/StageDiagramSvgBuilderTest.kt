@@ -83,6 +83,32 @@ class StageDiagramSvgBuilderTest {
   }
 
   @Test
+  fun polygonRendersAsSvgPath() {
+    val bevel =
+      Diagram(
+        width = 4.0,
+        height = 2.0,
+        elements =
+          listOf(
+            DiagramElement.Polygon(
+              listOf(0.5 to 0.5, 2.5 to 0.5, 2.0 to 1.5, 1.0 to 1.5),
+              Rgb.hex("#5C4033"),
+              "A&B",
+            ),
+            DiagramElement.Polygon(listOf(3.0 to 0.5, 3.5 to 1.5, 2.5 to 1.5), null, null, true),
+          ),
+      )
+    val out = StageDiagramSvgBuilder.svg(bevel)
+    XmlChecker(out).check()
+    assertTrue("<path d=\"M12 12L60 12L48 36L24 36Z\" fill=\"#5C4033\"" in out, out)
+    assertTrue("<path d=\"M72 12L84 36L60 36Z\" fill=\"url(#hatch-none)\"" in out, out)
+    assertTrue("<pattern id=\"hatch-none\"" in out, out)
+    // The label sits at the middle of the polygon's corners.
+    assertTrue("<text x=\"36\" y=\"24\"" in out && "A&amp;B" in out, out)
+    assertFalse("<rect" in out, out)
+  }
+
+  @Test
   fun theCheckerCatchesBadXml() {
     for (bad in listOf("<svg><g></svg>", "<svg>R&D</svg>", "<svg>a > b</svg>", "<svg x=1/>")) {
       assertFailsWith<IllegalStateException>(bad) { XmlChecker(bad).check() }
