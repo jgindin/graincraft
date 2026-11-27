@@ -29,6 +29,7 @@ Every package, and the section that covers it:
 | Package (under `com.jaygindin.graincraft`) | Section |
 |---|---|
 | `core.units` | 2 |
+| `core.geometry` | 2a |
 | `core.wood` | 3 |
 | `core.design`, `core.shop` | 4 |
 | `core.fabrication` | 5 |
@@ -57,6 +58,15 @@ All in [core/.../units/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/
   millimetres with one decimal.
 - `Nominal.kt` has the nominal thickness grades (4/4 to 8/4) and `boardFeet`, which prices on the
   nominal thickness.
+
+## 2a. Geometry
+
+All in [core/.../geometry/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core/geometry/).
+
+- `Geometry.kt` has `Vec2`, `Rect2`, `HalfPlane` and `Affine2`, a 2D transform in `Double`
+  nanometres. Quarter turns and mirrors are built with exact 0 and ±1 entries.
+- `Polygon.kt` is a convex counter-clockwise polygon: area, clipping by a half-plane, transforms
+  (mirrors re-order the points) and the area of overlap with another polygon.
 
 ## 3. The wood catalog
 

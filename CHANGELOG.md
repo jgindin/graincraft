@@ -2,6 +2,11 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.31 (not yet released)
+
+- Internal: the domain gains `core.geometry`, convex polygons and 2D transforms in nanometres,
+  the base for the phase 2a pattern recipes. No visible change yet.
+
 ## 0.25 (not yet released)
 
 - Pattern sizes are bounded: strips and mortar 1/32" to 36", cells, bricks and row heights 1/4" to
