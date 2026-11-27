@@ -2,6 +2,9 @@ package com.jaygindin.graincraft.core.fabrication
 
 import com.jaygindin.graincraft.core.design.Dimensions
 import com.jaygindin.graincraft.core.design.GrainMode
+import com.jaygindin.graincraft.core.patterns.splitEvenly
+import com.jaygindin.graincraft.core.patterns.splitPanel
+import com.jaygindin.graincraft.core.patterns.subPanelNames
 import com.jaygindin.graincraft.core.recipe.StripRole
 import com.jaygindin.graincraft.core.shop.ShopProfile
 import com.jaygindin.graincraft.core.units.Length

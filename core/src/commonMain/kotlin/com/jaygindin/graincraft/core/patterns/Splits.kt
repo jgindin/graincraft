@@ -1,4 +1,4 @@
-package com.jaygindin.graincraft.core.fabrication
+package com.jaygindin.graincraft.core.patterns
 
 import com.jaygindin.graincraft.core.units.Length
 import com.jaygindin.graincraft.core.units.max
@@ -79,9 +79,13 @@ fun splitPanel(stripWidths: List<Length>, limit: Length?): List<IntRange>? =
 /** `ceil(width / limit)` equal parts that sum to `width`; the first parts take the leftover. */
 fun splitEvenly(width: Length, limit: Length?): List<Length> {
   if (limit == null || width <= limit) return listOf(width)
-  val n = ((width.nanometres + limit.nanometres - 1) / limit.nanometres).toInt()
-  val base = width.nanometres / n
-  val extra = (width.nanometres - base * n).toInt()
+  return splitEvenly(width, ((width.nanometres + limit.nanometres - 1) / limit.nanometres).toInt())
+}
+
+/** `n` parts that sum to `total` exactly; the first parts take the extra nanometres. */
+fun splitEvenly(total: Length, n: Int): List<Length> {
+  val base = total.nanometres.floorDiv(n.toLong())
+  val extra = (total.nanometres - base * n).toInt()
   return List(n) { i -> Length(if (i < extra) base + 1 else base) }
 }
 

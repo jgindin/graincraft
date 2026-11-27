@@ -19,8 +19,11 @@ object RecipeEngine {
   /** One micron: the overlap, gap and length mismatch allowed, far below any glue line. */
   const val TOLERANCE_NM = 1_000.0
 
-  /** A bound on any one step's output, so a runaway recipe fails before it eats the memory. */
-  const val MAX_PARTS = 100_000
+  /**
+   * A bound on the parts held across a run, so a runaway recipe fails before it eats the memory.
+   * The largest bounded phase 1 board (1/32" stripes, 1/4" rows) holds about 223,000.
+   */
+  const val MAX_PARTS = 500_000
 
   sealed interface Result {
     data class Ok(val run: RecipeRun) : Result

@@ -1,11 +1,11 @@
-package com.jaygindin.graincraft.core.fabrication
+package com.jaygindin.graincraft.core.patterns
 
 import com.jaygindin.graincraft.core.units.Length
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-class PanelSplitterTest {
+class SplitsTest {
   private fun inch(w: Int, n: Int = 0, d: Int = 1) = Length.inches(w, n, d)
 
   @Test
@@ -64,6 +64,12 @@ class PanelSplitterTest {
     assertEquals(2, parts.size)
     assertEquals(width.nanometres, parts.sumOf { it.nanometres })
     assertEquals(parts[0].nanometres, parts[1].nanometres + 1)
+  }
+
+  @Test
+  fun splitEvenlyIntoCountGivesTheFirstPartsTheExtra() {
+    assertEquals(listOf(4L, 3L, 3L), splitEvenly(Length(10), 3).map { it.nanometres })
+    assertEquals(listOf(4L, 4L, 3L), splitEvenly(Length(11), 3).map { it.nanometres })
   }
 
   @Test

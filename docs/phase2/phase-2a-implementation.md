@@ -43,8 +43,9 @@ them.
   - `verifyRoborazziDesktop` passes with no golden re-recorded.
 - **Milestone 2 re-records only the design-pane goldens,** in Task 10. Preview, Build and Lumber
   goldens never change for phase 1 boards.
-- **Engine tolerance:** 1 µm (1,000 nm) for overlaps and coverage gaps. Guard: 100,000 parts across
-  all assemblies of one run.
+- **Engine tolerance:** 1 µm (1,000 nm) for overlaps and coverage gaps. Guard: 500,000 parts across
+  all assemblies of one run, because the largest bounded phase 1 board (1/32" stripes across 24",
+  1/4" rows along 36") holds about 223,000 parts across its run.
 - **New shop defaults:** `maxBladeTilt` 45° (range 0–45°), `maxCutDepth` 3", `minPanelLength` 12".
   The available depth at tilt `θ` is `maxCutDepth·cos θ`.
 - **Bounds (core validation):**
@@ -322,7 +323,7 @@ height 1-1/2, seed 42.
     data class UnknownAssembly(val step: Int, val name: String) : RecipeError }
   object RecipeEngine {
     const val TOLERANCE_NM = 1_000.0
-    const val MAX_PARTS = 100_000
+    const val MAX_PARTS = 500_000
     fun run(recipe: Recipe, finished: Rect2): Result
     sealed interface Result { data class Ok(val run: RecipeRun) : Result
       data class Failed(val error: RecipeError) : Result }
@@ -342,7 +343,7 @@ height 1-1/2, seed 42.
   - `ripAtFortyFiveDegrees` (piece areas match the analytic value ± tolerance);
   - `trimClipsAndTranslates`;
   - `gapDetected` (a finished rect not fully covered → `Gap`);
-  - `tooManyParts` (101,000 tiny strips → `TooManyParts`, without running the glue);
+  - `tooManyParts` (a glue-up of `MAX_PARTS + 1` parts → `TooManyParts`, without running the glue);
   - `endGrainFlattenBothFacesShortensTwice`.
 - [ ] **Step 2: Run** `./gradlew :core:jvmTest --tests '*RecipeEngineTest'` and expect FAIL.
 - [ ] **Step 3: Implement** the steps in order over a mutable name → `Assembly` map.
@@ -354,6 +355,14 @@ height 1-1/2, seed 42.
 - [ ] **Step 5: Commit** on bookmark `recipe-engine`.
 
 ### Task 3: Phase 1 recipe builders
+
+**Status:** done. The builders are in `core.patterns`, with the shared end-grain recipe (panel 1,
+mortar panel, slices and rows) in `PanelRecipe.kt`; `PatternFit.kt` now calls their fitting, and
+`PanelSplitter.kt` moved to `core.patterns/Splits.kt` with `splitEvenly(total, n)` beside it.
+Edge-grain strips thicker than the thickest stock are two `SourceStrip`s (laminations 0 and 1)
+in one laminated `MilledPart`. A split edge-grain board is joined by a `Glue` into `board` and
+levelled by its `Trim` to `T`. `seedIndex` is the strip's position in panel 1, which for brick
+differs from the fit column index (0 or 1) but is what phase 1's layout seeds textures with.
 
 **Files:**
 - Create: `core/.../core/patterns/PatternBuilder.kt` (interface, `BuildResult`), `StripesBuilder.kt`,

@@ -342,23 +342,15 @@ class RecipeEngineTest {
 
   @Test
   fun tooManyParts() {
-    val strips =
-      (0 until 101_000).map { i ->
-        SourceStrip(
-          id = i,
-          speciesId = "maple",
-          profile = Polygon.rect(i * 1_000.0, 0.0, (i + 1) * 1_000.0, 1_000.0),
-          role = StripRole.PLAIN,
-          woodRole = 0,
-          seedIndex = i,
-        )
-      }
+    // One strip placed over and over: the glue-up counts its parts before transforming any.
+    val over = RecipeEngine.MAX_PARTS + 1
     val steps =
       listOf(
-        Step.Mill(listOf(mill(Length.inches(1), *strips.toTypedArray()))),
-        Step.Glue("board", strips.map { place("s${it.id}") }, ArrangeRule.PANEL),
+        Step.Mill(listOf(mill(Length.inches(1), boardStrip))),
+        Step.Glue("board", List(over) { place("s99") }, ArrangeRule.PANEL),
       )
-    assertEquals(RecipeError.TooManyParts(101_000), failure(run(steps, board = "board")))
+    // The milled strip and the glue-up's copies.
+    assertEquals(RecipeError.TooManyParts(over + 1), failure(run(steps, board = "board")))
   }
 
   @Test
@@ -368,43 +360,45 @@ class RecipeEngineTest {
         Step.Mill(listOf(mill(Length.inches(1_000), boardStrip))),
         Step.Crosscut(
           from = "s99",
-          count = 100_001,
+          count = RecipeEngine.MAX_PARTS + 1,
           thickness = Length(1_000),
           kerf = Length.ZERO,
-          names = (0..100_000).map { "r$it" },
+          names = List(RecipeEngine.MAX_PARTS + 1) { "r$it" },
           depth = Length.inches(1),
         ),
       )
-    // The milled board strip and its 100,001 slices.
-    assertEquals(RecipeError.TooManyParts(100_002), failure(run(steps)))
+    // The milled board strip and its MAX_PARTS + 1 slices.
+    assertEquals(RecipeError.TooManyParts(RecipeEngine.MAX_PARTS + 2), failure(run(steps)))
   }
 
   @Test
   fun partLimitCountsTheWholeRun() {
+    val count = RecipeEngine.MAX_PARTS * 3 / 5
     fun slices(prefix: String) =
       Step.Crosscut(
         from = "s99",
-        count = 60_000,
+        count = count,
         thickness = Length(1_000),
         kerf = Length.ZERO,
-        names = List(60_000) { "$prefix$it" },
+        names = List(count) { "$prefix$it" },
         depth = Length.inches(1),
       )
-    val mill = Step.Mill(listOf(mill(Length.inches(10), boardStrip)))
+    val mill = Step.Mill(listOf(mill(Length.inches(30), boardStrip)))
 
-    // Each crosscut alone is under the limit; together they are 1 + 60,000 + 60,000 parts.
+    // Each crosscut alone is under the limit; together they are 1 + 2 × 3/5 of it.
     ok(run(listOf(mill, slices("a"))))
     assertEquals(
-      RecipeError.TooManyParts(120_001),
+      RecipeError.TooManyParts(1 + 2 * count),
       failure(run(listOf(mill, slices("a"), slices("b")))),
     )
   }
 
   @Test
   fun partLimitCountsAReplacedAssemblyOnce() {
-    // 1 strip, 30,000 slices and a 30,000-part panel make 60,001 parts; flattening the panel in
-    // place three times replaces it, so the run stays at 60,001.
-    val count = 30_000
+    // 1 strip, `count` slices and a `count`-part panel make 60% of the limit; flattening the panel
+    // in place three times replaces it, so the run stays there. Counting each replacement again
+    // would take it past the limit.
+    val count = RecipeEngine.MAX_PARTS * 3 / 10
     val steps =
       listOf(
         Step.Mill(listOf(mill(Length.inches(10), boardStrip))),
@@ -424,9 +418,9 @@ class RecipeEngineTest {
     val steps =
       listOf(
         Step.Mill(listOf(mill(Length.inches(1), boardStrip))),
-        Step.Split("s99", listOf(List(100_001) { 0 }), listOf("many")),
+        Step.Split("s99", listOf(List(RecipeEngine.MAX_PARTS + 1) { 0 }), listOf("many")),
       )
-    assertEquals(RecipeError.TooManyParts(100_002), failure(run(steps)))
+    assertEquals(RecipeError.TooManyParts(RecipeEngine.MAX_PARTS + 2), failure(run(steps)))
   }
 
   @Test
