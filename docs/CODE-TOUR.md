@@ -31,6 +31,7 @@ Every package, and the section that covers it:
 | `core.units` | 2 |
 | `core.geometry` | 2a |
 | `core.recipe` | 2b |
+| `core.patterns` | 2c |
 | `core.wood` | 3 |
 | `core.design`, `core.shop` | 4 |
 | `core.fabrication` | 5 |
@@ -81,6 +82,22 @@ All in [core/.../recipe/](../core/src/commonMain/kotlin/com/jaygindin/graincraft
   length mismatch in a glue-up, a gap in the finished board, or a step with more than
   `MAX_PARTS` parts. `RecipeError.kt` lists the failures, which are bugs caught by tests.
 
+## 2c. Pattern recipe builders
+
+All in [core/.../patterns/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core/patterns/).
+
+- `PatternBuilder.kt` is the interface: `builderFor(pattern).build(...)` fits the pattern to the
+  target size and returns a `BuildResult` (the recipe, the size reached, fit notes and the woods
+  the pattern asks for, as `WoodRole`s), or the `CompileError` that stops it.
+- `StripesBuilder.kt`, `CheckerboardBuilder.kt` and `BrickBuilder.kt` hold each pattern's fitting
+  and recipe, with phase 1's numbers. Edge-grain stripes are written in `StripesBuilder.kt`,
+  laminating strips thicker than the thickest stock; every end-grain board goes through
+  `PanelRecipe.kt`, which mills, glues, splits, flattens and crosscuts panel 1 (and brick's mortar
+  panel) and glues the slices into rows. A slice keeps panel 1's coordinates, so one transform
+  places every sub-panel slice in a row, turned 180° or shifted as the pattern says.
+- `Splits.kt` splits strips into contiguous sub-panels under a width limit, splits mortar panels
+  into equal parts, and names sub-panels `1A`, `1B`, ...
+
 ## 3. The wood catalog
 
 All in [core/.../wood/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core/wood/).
@@ -114,7 +131,8 @@ In [core/.../design/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/cor
 In [core/.../fabrication/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core/fabrication/).
 
 - `PatternFit.kt` turns a pattern and a target size into finished column widths, rows and the
-  actual size reached. Widths are finished widths; trim allowances are added later.
+  actual size reached, using the fitting in `core.patterns`. Widths are finished widths; trim
+  allowances are added later.
   `PatternFitValidation.kt` checks the size ranges and bounds every pattern element first (strips
   and mortar 1/32" to 36", cells, bricks and row heights 1/4" to 36"), so a typo cannot build a
   board of millions of pieces or overflow the fitting arithmetic; a strip that scales below 1/32"
@@ -123,8 +141,6 @@ In [core/.../fabrication/](../core/src/commonMain/kotlin/com/jaygindin/graincraf
 - `Flattening.kt` picks the tool that flattens a long-grain panel (planer, drum sander, or the
   profile's end-grain method) with its allowance and width limit, and `splitLimit` gives the width
   a sub-panel may reach (end-grain panels are also capped by the crosscut).
-- `PanelSplitter.kt` splits strips into contiguous sub-panels under that limit, splits mortar
-  panels into equal parts, and names sub-panels `1A`, `1B`, ...
 - `Fabrication.kt` holds the build: panels (`Panel`, `PanelStrip`), the rows of the final glue-up
   (`Row`), slice thickness and counts, and the glue-up size and final flatten.
 - `FabricationCompiler.kt` builds it from a `Fit`. It adds the side-trim allowance to the outer

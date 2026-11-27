@@ -474,8 +474,9 @@ without the fields reads with the defaults.
     96).
   - **Engine guard:** the largest board within these bounds has about 14,000 finished pieces (a
     96 × 144 pixel grid), and about 45,000 parts counted across every assembly in its recipe. The
-    engine refuses a recipe of more than **100,000 parts across all assemblies**. That is an
-    internal guard that no valid design reaches. A test builds the largest bounded design of each
+    engine refuses a recipe of more than **500,000 parts across all assemblies**. That is an
+    internal guard that no valid design reaches: the largest bounded phase 1 board (1/32" stripes
+    across 24", 1/4" rows along 36") holds about 223,000 parts across its run. A test builds the largest bounded design of each
     pattern and asserts it stays under the guard and compiles in under 2 seconds on CI.
 
 ## The app

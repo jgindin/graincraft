@@ -2,6 +2,13 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.33 (not yet released)
+
+- Internal: the domain gains `core.patterns`, a recipe builder for each phase 1 pattern (stripes,
+  checkerboard, brick) that fits it to the target size and writes its shop recipe with the same
+  numbers as today's build. Panel splitting moves there too. The recipe engine's part guard rises
+  to 500,000, above the largest board the pattern bounds allow. No visible change yet.
+
 ## 0.32 (not yet released)
 
 - Internal: the domain gains `core.recipe`, a pattern described as shop steps (mill, glue, split,
