@@ -1,0 +1,61 @@
+package com.jaygindin.graincraft.app.ui.editor
+
+import com.jaygindin.graincraft.core.design.Cell
+import com.jaygindin.graincraft.core.design.PatternSpec
+import com.jaygindin.graincraft.core.design.flood
+import com.jaygindin.graincraft.core.design.mirrorCells
+import com.jaygindin.graincraft.core.design.paint
+import kotlinx.coroutines.flow.update
+
+internal val EditorViewModel.grid: PatternSpec.PixelGrid?
+  get() = state.value.design.pattern as? PatternSpec.PixelGrid
+
+/** Applies [change] to the pixel grid as one edit; a design with another pattern is left alone. */
+internal fun EditorViewModel.editGrid(
+  key: String? = null,
+  change: (PatternSpec.PixelGrid) -> PatternSpec.PixelGrid,
+) =
+  edit(key) { design ->
+    val pattern = design.pattern as? PatternSpec.PixelGrid ?: return@edit design
+    design.copy(pattern = change(pattern))
+  }
+
+/** Starts a stroke: the cells painted until [endStroke] are one undo step. */
+fun EditorViewModel.beginStroke() {
+  strokeCount++
+  strokeKey = "paint-$strokeCount"
+  paintMutable.update { it.copy(painting = true) }
+}
+
+/**
+ * Paints [cells], and their mirror images when the toggles are on, with the current entry. Cells
+ * outside the grid are ignored; a cell that already has the colour records nothing.
+ */
+fun EditorViewModel.paintCells(cells: Collection<Cell>) {
+  val paint = paintState.value
+  editGrid(strokeKey.takeIf { paint.painting }) { grid ->
+    val all = cells.flatMap {
+      mirrorCells(it, grid.columns, grid.rows, paint.mirrorLeftRight, paint.mirrorTopBottom)
+    }
+    grid.paint(all, paint.current)
+  }
+}
+
+fun EditorViewModel.endStroke() {
+  strokeKey = null
+  paintMutable.update { it.copy(painting = false) }
+}
+
+/** Flood-fills the region at [at] with the current entry, as one undo step. */
+fun EditorViewModel.fill(at: Cell) {
+  val current = paintState.value.current
+  editGrid { it.flood(at, current) }
+}
+
+/** Makes the entry at [at] the current one. The design is not touched, so nothing is undoable. */
+fun EditorViewModel.pick(at: Cell) {
+  val grid = grid ?: return
+  if (at.column !in 0 until grid.columns || at.row !in 0 until grid.rows) return
+  val index = grid.cells[at.row * grid.columns + at.column]
+  paintMutable.update { it.copy(current = index) }
+}

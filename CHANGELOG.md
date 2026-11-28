@@ -2,6 +2,14 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.46 (not yet released)
+
+- The pixel grid's painting model, which the paint canvas will use: painting cells (with the
+  left-right and top-bottom mirrors), flood fill, picking a species, resizing the grid (keeping the
+  top-left), removing a palette species (its cells take another and keep their woods), and the live
+  panel count. A drag is one undo step and so is a fill; picking changes no design. Nothing new
+  shows on screen yet, and no golden changed.
+
 ## 0.45 (not yet released)
 
 - A new end-grain pattern, **Pixel grid**: up to 144 × 144 square cells of at least 1/4",
