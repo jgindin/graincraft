@@ -374,10 +374,11 @@ It looks random but is fully determined by a saved seed.
 - **Parameters:** species (2 to 4), strip width range (min and max, 1/4" to 2"), maximum row shift
   (0 to 2"), row height (as for stripes), and the seed. **Reshuffle** picks a new seed and is one
   undo step.
-- **Random streams:** the strips and each row draw from separate streams derived from the seed
-  (`seed` mixed with "strips", and with "row" and the row index). Resizing the board then keeps the
-  existing strips and the existing rows' flips and shifts, and only adds or drops at the ends. The
-  draw order within each stream is fixed in the plan, and pinned by tests as part of the file
+- **Random streams:** every strip and every row draws from a stream of its own, derived from the
+  seed: strip `i` from `streamSeed(seed, "strip", i)` and row `j` from `streamSeed(seed, "row", j)`.
+  Resizing the board then keeps the existing strips and the existing rows' flips and shifts, and
+  only adds or drops at the ends. The plan's Task 18 algorithm is the definition (the generator,
+  `streamSeed` and the draw order within each stream), pinned by tests as part of the file
   format.
 - **Fit:** from the seed, strips are drawn with widths in the range snapped to 1/16", never the
   same species twice in a row, until they cover `W1 = W + 2e + 2·maxShift`. The last strip takes
@@ -753,8 +754,8 @@ The SVG builder and the Compose canvas both draw polygons.
   cut deeper than a 10" saw makes.
 - **Angle-derived measurements** are shown to 1/64" with the decimal, whatever the precision
   setting, with check measurements in the guide.
-- **Chaotic randomness:** separate streams for strips and for each row, so resizing keeps the
-  look.
+- **Chaotic randomness:** one stream per strip, ("strip", i), and one per row, ("row", j), as the
+  plan's Task 18 algorithm defines them, so resizing keeps the look.
 - Design schema version 2 for every save from now on.
 - Each pattern's default parameters (left to the plan, chosen to give a good-looking 16" × 12"
   board).

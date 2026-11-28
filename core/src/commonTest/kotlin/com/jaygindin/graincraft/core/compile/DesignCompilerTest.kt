@@ -214,6 +214,27 @@ class DesignCompilerTest {
   }
 
   @Test
+  fun exampleHCompilesWithItsEdgeSliverInfo() {
+    val compiled = ok(Examples.h)
+    assertEquals(
+      listOf("black-walnut", "hard-maple", "american-cherry").sorted(),
+      compiled.cutList.map { it.speciesId }.distinct().sorted(),
+    )
+    assertTrue(compiled.issues.any { it.code == IssueCode.EDGE_SLIVER })
+  }
+
+  @Test
+  fun everyUnknownChaoticWoodIsReportedOnce() {
+    val chaotic = Examples.h.pattern as PatternSpec.Chaotic
+    val design =
+      Examples.h.copy(pattern = chaotic.copy(species = listOf("nope-1", "hard-maple", "nope-1")))
+    assertEquals(
+      CompileResult.Failed(listOf(CompileError.UnknownSpecies("nope-1"))),
+      compile(design),
+    )
+  }
+
+  @Test
   fun everyUnknownPaletteWoodIsReportedOnce() {
     val grid = Examples.g.pattern as PatternSpec.PixelGrid
     val design =
@@ -387,6 +408,24 @@ class DesignCompilerTest {
           CompileError.GridCellCount(80, 79),
           CompileError.PaintOutOfPalette(17),
           CompileError.OutOfRange("gridLength", inch(6), inch(36)),
+        )
+        .map { it.message(Examples.fmt) },
+    )
+    assertEquals(
+      listOf(
+        "A chaotic board needs 2 to 4 species.",
+        "The minimum strip width (1-1/16\") must be no more than the maximum (1\"), with at " +
+          "least one whole 1/16\" from one to the other.",
+        "The minimum strip width must be between 1/4\" and 2\".",
+        "The maximum strip width must be between 1/4\" and 2\".",
+        "The maximum row shift must be between 0\" and 2\".",
+      ),
+      listOf(
+          CompileError.SpeciesCount(2, 4),
+          CompileError.WidthRangeEmpty(inch(1, 1, 16), inch(1)),
+          CompileError.OutOfRange("minWidth", inch(0, 1, 4), inch(2)),
+          CompileError.OutOfRange("maxWidth", inch(0, 1, 4), inch(2)),
+          CompileError.OutOfRange("maxShift", Length.ZERO, inch(2)),
         )
         .map { it.message(Examples.fmt) },
     )

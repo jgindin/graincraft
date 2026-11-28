@@ -78,6 +78,8 @@ internal fun PatternParams(
     is PatternSpec.Basketweave -> suggest()
     // The palette can be suggested; painting the cells comes with the grid editor.
     is PatternSpec.PixelGrid -> suggest()
+    // The species can be suggested; the widths, shift, row height and Reshuffle come later.
+    is PatternSpec.Chaotic -> suggest()
   }
 }
 

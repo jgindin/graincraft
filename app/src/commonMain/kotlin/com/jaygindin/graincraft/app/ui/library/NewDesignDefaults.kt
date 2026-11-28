@@ -8,7 +8,10 @@ private const val WALNUT = "black-walnut"
 private const val MAPLE = "hard-maple"
 private const val CHERRY = "american-cherry"
 
-/** The pattern a new design of [kind] starts with: two contrasting woods in common sizes. */
+/**
+ * The pattern a new design of [kind] starts with: contrasting woods (three for chaotic), in common
+ * sizes.
+ */
 fun startingPattern(kind: PatternKind): PatternSpec =
   defaultPattern(
     kind,
@@ -19,5 +22,6 @@ fun startingPattern(kind: PatternKind): PatternSpec =
       // A walnut diamond on maple.
       PatternKind.PIXEL_GRID -> listOf(MAPLE, WALNUT)
       PatternKind.BRICK -> listOf(CHERRY, MAPLE)
+      PatternKind.CHAOTIC -> listOf(WALNUT, MAPLE, CHERRY)
     },
   )

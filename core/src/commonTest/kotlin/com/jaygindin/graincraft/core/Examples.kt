@@ -11,7 +11,7 @@ import com.jaygindin.graincraft.core.units.Length
 import com.jaygindin.graincraft.core.units.LengthUnit
 import com.jaygindin.graincraft.core.units.UnitFormatter
 
-/** The worked examples A, B, C, F and G as whole designs, with catalog species ids. */
+/** The worked examples A, B, C, F, G and H as whole designs, with catalog species ids. */
 object Examples {
   val fmt = UnitFormatter(LengthUnit.INCH, FractionPrecision.SIXTEENTH)
 
@@ -97,5 +97,58 @@ object Examples {
         palette = listOf("hard-maple", "black-walnut", "american-cherry"),
         cells = (gRows + gRows).flatten(),
       ),
+    )
+
+  /**
+   * End-grain chaotic, walnut, maple and cherry, 12 × 12 × 1-1/2: strips 1/2" to 1-1/2", rows
+   * shifted up to 1", 1-1/2" rows, seed 42.
+   */
+  val h: BoardDesign =
+    design(
+      GrainMode.END_GRAIN,
+      Dimensions(inch(12), inch(12), inch(1, 1, 2)),
+      PatternSpec.Chaotic(
+        species = listOf("black-walnut", "hard-maple", "american-cherry"),
+        minWidth = inch(0, 1, 2),
+        maxWidth = inch(1, 1, 2),
+        maxShift = inch(1),
+        rowHeight = inch(1, 1, 2),
+        seed = 42,
+      ),
+    )
+
+  /**
+   * Example H's strips left to right across W1 = 14-1/4, as (species index, width in sixteenths),
+   * recorded from the pinned generator. The last is the thirteenth strip, drawn 9/16, with the 3/16
+   * left for a fourteenth merged into it.
+   */
+  val hStrips: List<Pair<Int, Long>> =
+    listOf(
+      1 to 21L,
+      0 to 16L,
+      2 to 20L,
+      1 to 22L,
+      2 to 10L,
+      0 to 14L,
+      2 to 11L,
+      0 to 18L,
+      2 to 22L,
+      1 to 14L,
+      2 to 24L,
+      0 to 24L,
+      1 to 12L,
+    )
+
+  /** Example H's eight rows as (turned 180°, shift in sixteenths), from the pinned generator. */
+  val hRows: List<Pair<Boolean, Long>> =
+    listOf(
+      false to 8L,
+      true to -15L,
+      true to 10L,
+      true to -14L,
+      true to 16L,
+      false to 16L,
+      false to -8L,
+      true to -5L,
     )
 }

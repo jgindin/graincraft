@@ -223,6 +223,10 @@ internal class RecipeStages(private val run: RecipeRun) {
       width = width,
       pieces = pieces,
       painted = if (painted) panelRows(glue, cuts, rows) else emptyList(),
+      drawn =
+        if (glue.rule == ArrangeRule.RANDOM_FLIPS_AND_SHIFTS) {
+          rowDraws(glue, width, g.design.finished.width)
+        } else emptyList(),
     )
   }
 

@@ -81,6 +81,14 @@ class WithWoodsTest {
           listOf("hard-maple", "black-walnut", "hard-maple"),
           List(64) { it % 2 },
         ) to GrainMode.END_GRAIN,
+        PatternSpec.Chaotic(
+          listOf("hard-maple", "black-walnut", "hard-maple"),
+          Length.inches(0, 1, 2),
+          half,
+          Length.inches(1),
+          half,
+          seed = 3,
+        ) to GrainMode.END_GRAIN,
       )
     patterns.forEach { (p, mode) ->
       val size = Dimensions(Length.inches(16), Length.inches(12), half)
@@ -98,6 +106,32 @@ class WithWoodsTest {
     assertEquals(
       listOf("hard-maple", "black-walnut", "hard-maple"),
       patterns[4].first.roleWoods(),
+    )
+    // One role per species entry, repeats kept.
+    assertEquals(
+      listOf("hard-maple", "black-walnut", "hard-maple"),
+      patterns[5].first.roleWoods(),
+    )
+  }
+
+  @Test
+  fun chaoticReplacesSpeciesEntriesInOrder() {
+    val chaotic =
+      PatternSpec.Chaotic(
+        listOf("hard-maple", "black-walnut", "hard-maple"),
+        Length.inches(0, 1, 2),
+        half,
+        Length.inches(1),
+        half,
+        seed = 3,
+      )
+    assertEquals(
+      chaotic.copy(species = listOf("padauk", "ash", "hard-maple")),
+      chaotic.withWoods(listOf("padauk", "ash")),
+    )
+    assertEquals(
+      chaotic.copy(species = listOf("padauk", "ash", "wenge")),
+      chaotic.withWoods(listOf("padauk", "ash", "wenge", "extra")),
     )
   }
 

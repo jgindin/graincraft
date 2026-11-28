@@ -34,6 +34,15 @@ sealed interface CompileError {
   /** Cell `cellIndex` (row by row, from 0) holds no index into the palette. */
   data class PaintOutOfPalette(val cellIndex: Int) : CellError
 
+  /** A chaotic board's species or strip widths are outside what it can build. */
+  sealed interface ChaoticError : CompileError
+
+  /** A chaotic board has fewer than `min` or more than `max` species. */
+  data class SpeciesCount(val min: Int, val max: Int) : ChaoticError
+
+  /** No whole sixteenth of an inch lies from `min` to `max`, so no strip width can be drawn. */
+  data class WidthRangeEmpty(val min: Length, val max: Length) : ChaoticError
+
   data class NonPositiveDimension(val field: String) : CompileError
 
   data class UnknownSpecies(val id: String) : CompileError

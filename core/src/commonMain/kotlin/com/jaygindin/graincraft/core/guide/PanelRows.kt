@@ -1,9 +1,11 @@
 package com.jaygindin.graincraft.core.guide
 
 import com.jaygindin.graincraft.core.recipe.Step
+import com.jaygindin.graincraft.core.units.Length
+import kotlin.math.roundToLong
 
-// A painted grid's rows each come from one of several panels: reading which rows each panel makes
-// from the slice glue-up, and wording it.
+// Rows read from the slice glue-up, and worded: a painted grid's rows each come from one of several
+// panels, and a chaotic board's rows are each turned and shifted as its seed draws them.
 
 /** The rows (numbered from 1) a painted panel's slices make, and those turned 180°. */
 internal data class PanelRows(
@@ -68,3 +70,42 @@ internal fun paintedRowSteps(a: Arrangement): List<String> {
   }
   return steps
 }
+
+/** A row turned 180° or not, then moved `shift` across the block (positive to the right). */
+internal data class RowDraw(val turned: Boolean, val shift: Length)
+
+/**
+ * Each row's turn and shift, read from the transform its slices share: a turned row maps the
+ * panel's width the other way across, and is shifted from where the panel, `width` wide, would be
+ * centred on a board `board` wide.
+ */
+internal fun rowDraws(glue: Step.Glue, width: Length, board: Length): List<RowDraw> {
+  val centred = (board - width).nanometres / 2.0
+  return rowsOf(glue).map { row ->
+    val t = glue.placements[row.first()].transform
+    val turned = t.b < 0
+    val start = if (turned) t.ty - width.nanometres else t.ty
+    RowDraw(turned, Length((start - centred).roundToLong()))
+  }
+}
+
+/**
+ * Every row of a chaotic board, as drawn. Right is the way panel 1's strips run when it is glued up
+ * left to right, so an unturned row shifted right moves its first strip away from the left side.
+ */
+internal fun drawnRowSteps(g: GuideContext, a: Arrangement): List<String> =
+  listOf(
+    "Lay the rows in order from one end, each centred across the block and then shifted as " +
+      "listed, left and right as panel 1 was glued up. A turned row is turned end for end as a " +
+      "whole, so its slices go in the other order.",
+  ) +
+    a.drawn.mapIndexed { i, draw ->
+      val turn = if (draw.turned) "turned 180°" else "not turned"
+      val shift =
+        when {
+          draw.shift > Length.ZERO -> "shifted ${g.f(draw.shift)} right"
+          draw.shift < Length.ZERO -> "shifted ${g.f(Length.ZERO - draw.shift)} left"
+          else -> "centred"
+        }
+      "Row ${i + 1}: $turn, $shift."
+    }

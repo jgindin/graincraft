@@ -53,4 +53,20 @@ sealed interface PatternSpec {
     val palette: List<String>,
     val cells: List<Int>,
   ) : PatternSpec
+
+  /**
+   * Random-width strips of `species` (2 to 4, one wood role each), sliced into rows `rowHeight`
+   * long, each row turned 180° or not and shifted up to `maxShift` across. Every width and every
+   * row's draw follows from `seed` through the pinned generator in `SplitMix64.kt`.
+   */
+  @Serializable
+  @SerialName("chaotic")
+  data class Chaotic(
+    val species: List<String>,
+    val minWidth: Length,
+    val maxWidth: Length,
+    val maxShift: Length,
+    val rowHeight: Length,
+    val seed: Long,
+  ) : PatternSpec
 }

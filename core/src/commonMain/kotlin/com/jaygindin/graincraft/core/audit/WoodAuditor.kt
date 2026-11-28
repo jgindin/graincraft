@@ -34,6 +34,7 @@ enum class IssueCode {
   JUICE_GROOVE_DOES_NOT_FIT,
   TWO_GENERATION_CURE,
   MANY_PANELS,
+  EDGE_SLIVER,
 }
 
 data class Issue(
@@ -72,7 +73,8 @@ fun audit(
       endGrainThickness(mode, finished, formatter) +
       oily(species) +
       cure(run) +
-      manyPanels(run)
+      manyPanels(run) +
+      edgeSlivers(run, finished, formatter)
   return issues.sortedByDescending { it.severity }
 }
 

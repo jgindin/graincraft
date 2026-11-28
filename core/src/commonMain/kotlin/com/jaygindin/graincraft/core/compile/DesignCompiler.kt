@@ -121,6 +121,7 @@ object DesignCompiler {
       is PatternSpec.Brick -> listOf(pattern.brickSpecies, pattern.mortarSpecies)
       is PatternSpec.Basketweave -> pattern.cellStrips
       is PatternSpec.PixelGrid -> pattern.palette
+      is PatternSpec.Chaotic -> pattern.species
     }.distinct()
 }
 
@@ -137,6 +138,7 @@ fun CompileError.message(formatter: UnitFormatter): String =
       "Strip ${stripIndex + 1} must be between ${formatter.format(min)} and " +
         "${formatter.format(max)} wide on the finished board."
     is CompileError.CellError -> cellMessage(formatter)
+    is CompileError.ChaoticError -> chaoticMessage(formatter)
     is CompileError.NonPositiveDimension -> "The ${fieldName(field)} must be greater than zero."
     is CompileError.UnknownSpecies -> "The wood \"$id\" is not in your wood list."
     is CompileError.NoValidSplit ->
@@ -167,6 +169,14 @@ private fun CompileError.CellError.cellMessage(formatter: UnitFormatter): String
       "Cell ${cellIndex + 1} is painted with a wood that is not in the palette."
   }
 
+private fun CompileError.ChaoticError.chaoticMessage(formatter: UnitFormatter): String =
+  when (this) {
+    is CompileError.SpeciesCount -> "A chaotic board needs $min to $max species."
+    is CompileError.WidthRangeEmpty ->
+      "The minimum strip width (${formatter.format(min)}) must be no more than the maximum " +
+        "(${formatter.format(max)}), with at least one whole 1/16\" from one to the other."
+  }
+
 private fun fieldName(field: String): String =
   when (field) {
     "targetCell" -> "cell size"
@@ -175,5 +185,8 @@ private fun fieldName(field: String): String =
     "mortarWidth" -> "mortar width"
     "rowHeight" -> "row height"
     "gridLength" -> "length the grid's rows make"
+    "minWidth" -> "minimum strip width"
+    "maxWidth" -> "maximum strip width"
+    "maxShift" -> "maximum row shift"
     else -> field
   }

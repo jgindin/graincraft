@@ -49,6 +49,14 @@ class PatternConversionsTest {
       ),
       PatternSpec.Basketweave(listOf(walnut, maple, cherry, maple), Length.inches(1, 3, 4)),
       PatternSpec.PixelGrid(4, 3, listOf(cherry, walnut, cherry), List(12) { it % 3 }),
+      PatternSpec.Chaotic(
+        listOf(maple, cherry, maple, walnut),
+        Length.inches(0, 3, 8),
+        Length.inches(1),
+        Length.inches(0, 3, 4),
+        Length.inches(1, 1, 4),
+        seed = -7,
+      ),
     )
 
   @Test
@@ -113,6 +121,7 @@ class PatternConversionsTest {
     assertEquals(listOf(cherry, maple), sources()[2].woodIds())
     assertEquals(listOf(walnut, maple, cherry), sources()[3].woodIds())
     assertEquals(listOf(cherry, walnut), sources()[4].woodIds())
+    assertEquals(listOf(maple, cherry, walnut), sources()[5].woodIds())
   }
 
   @Test
@@ -122,6 +131,38 @@ class PatternConversionsTest {
     assertTrue(PatternKind.BRICK.endGrainOnly)
     assertTrue(PatternKind.BASKETWEAVE.endGrainOnly)
     assertTrue(PatternKind.PIXEL_GRID.endGrainOnly)
+    assertTrue(PatternKind.CHAOTIC.endGrainOnly)
+  }
+
+  @Test
+  fun defaultChaoticIsAFixedSeedOfUpToFourDistinctWoods() {
+    assertEquals(
+      PatternSpec.Chaotic(
+        listOf(walnut, maple, cherry),
+        minWidth = Length.inches(0, 1, 2),
+        maxWidth = half,
+        maxShift = Length.inches(1),
+        rowHeight = half,
+        seed = 168,
+      ),
+      defaultPattern(PatternKind.CHAOTIC, listOf(walnut, maple, walnut, cherry)),
+    )
+    val two = assertIs<PatternSpec.Chaotic>(defaultPattern(PatternKind.CHAOTIC, listOf(walnut)))
+    assertEquals(listOf(walnut, walnut), two.species)
+    val many = listOf(walnut, maple, cherry, "padauk", "ash")
+    val four = assertIs<PatternSpec.Chaotic>(defaultPattern(PatternKind.CHAOTIC, many))
+    assertEquals(many.take(4), four.species)
+  }
+
+  @Test
+  fun chaoticKeepsTheRowHeightBothWays() {
+    val stripes = sources()[0] as PatternSpec.Stripes
+    val chaotic = assertIs<PatternSpec.Chaotic>(convertPattern(stripes, PatternKind.CHAOTIC))
+    assertEquals(Length.inches(1, 3, 4), chaotic.rowHeight)
+    assertEquals(listOf(walnut, maple, cherry), chaotic.species)
+    val back =
+      assertIs<PatternSpec.Checkerboard>(convertPattern(sources()[5], PatternKind.CHECKERBOARD))
+    assertEquals(PatternSpec.Checkerboard(maple, cherry, Length.inches(1, 1, 4)), back)
   }
 
   @Test
