@@ -122,6 +122,7 @@ object DesignCompiler {
       is PatternSpec.Basketweave -> pattern.cellStrips
       is PatternSpec.PixelGrid -> pattern.palette
       is PatternSpec.Chaotic -> pattern.species
+      is PatternSpec.Chevron -> pattern.strips.map { it.speciesId }
     }.distinct()
 }
 
@@ -137,8 +138,9 @@ fun CompileError.message(formatter: UnitFormatter): String =
     is CompileError.StripOutOfRange ->
       "Strip ${stripIndex + 1} must be between ${formatter.format(min)} and " +
         "${formatter.format(max)} wide on the finished board."
-    is CompileError.CellError -> cellMessage(formatter)
-    is CompileError.ChaoticError -> chaoticMessage(formatter)
+    is CompileError.CellError,
+    is CompileError.ChaoticError,
+    is CompileError.ChevronError -> patternMessage(formatter)
     is CompileError.NonPositiveDimension -> "The ${fieldName(field)} must be greater than zero."
     is CompileError.UnknownSpecies -> "The wood \"$id\" is not in your wood list."
     is CompileError.NoValidSplit ->
@@ -152,6 +154,15 @@ fun CompileError.message(formatter: UnitFormatter): String =
         "${formatter.format(max)}; change the design or raise the cut depth in Shop."
     is CompileError.RecipeFailed ->
       "GrainCraft could not work out how to build this design. This is a bug; please report it."
+  }
+
+/** The errors of one pattern's own parameters. */
+private fun CompileError.patternMessage(formatter: UnitFormatter): String =
+  when (this) {
+    is CompileError.CellError -> cellMessage(formatter)
+    is CompileError.ChaoticError -> chaoticMessage(formatter)
+    is CompileError.ChevronError -> chevronMessage()
+    else -> message(formatter)
   }
 
 private fun CompileError.CellError.cellMessage(formatter: UnitFormatter): String =
@@ -177,6 +188,13 @@ private fun CompileError.ChaoticError.chaoticMessage(formatter: UnitFormatter): 
         "(${formatter.format(max)}), with at least one whole 1/16\" from one to the other."
   }
 
+private fun CompileError.ChevronError.chevronMessage(): String =
+  when (this) {
+    is CompileError.StripeCount -> "A chevron's stripe period needs $min to $max strips."
+    is CompileError.AngleOutOfRange ->
+      "The stripe angle must be a whole number of degrees from $min° to $max°."
+  }
+
 private fun fieldName(field: String): String =
   when (field) {
     "targetCell" -> "cell size"
@@ -188,5 +206,6 @@ private fun fieldName(field: String): String =
     "minWidth" -> "minimum strip width"
     "maxWidth" -> "maximum strip width"
     "maxShift" -> "maximum row shift"
+    "targetColumn" -> "column width"
     else -> field
   }

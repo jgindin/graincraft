@@ -296,8 +296,9 @@ form V's across the width.
   - **Usable width** across the staircase: `(W1 − r·tan α)·cos α`. It must hold `K` columns plus
     kerfs and the jointing cut, so `W1 = r·tan α + (Σ column widths + (K + 1)·k) / cos α`.
   - **Column length** along the staircase: `N·r / cos α`.
-  - **Angled end:** it costs `c_outer / tan α` of square length.
-  - **Rows:** `N = ceil((L + 2e + c_outer / tan α + p / sin α)·cos α / r)`.
+  - **Angled end:** it costs `c_outer·tan α` of square length, because a column's end is square
+    to the stripes, so across its width `c` it slants `c·tan α` along the column.
+  - **Rows:** `N = ceil((L + 2e + c_outer·tan α + p / sin α)·cos α / r)`.
   - **Panel 1's length:** `L1 = N·(t1 + k) + endTrim`. Panel 1 is split into sub-panels when `W1`
     is over the limit, as in phase 1.
   - At 45° these reduce to `(W1 − r)/√2`, `N·r·√2`, `c_outer` and `p·√2`. Worked example E is at

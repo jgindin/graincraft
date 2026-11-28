@@ -1,8 +1,10 @@
 package com.jaygindin.graincraft.core.patterns
 
 import com.jaygindin.graincraft.core.units.Length
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 class SplitsTest {
@@ -39,6 +41,46 @@ class SplitsTest {
       listOf(0..1, 2..3, 4..6, 7..9),
       splitPanel(List(10) { inch(2) }, inch(6)),
     )
+  }
+
+  @Test
+  fun matchesTryingEverySplit() {
+    val random = Random(7)
+    repeat(300) {
+      val widths = List(random.nextInt(1, 11)) { inch(0, random.nextInt(1, 17), 4) }
+      val limit = inch(0, random.nextInt(16, 49), 4)
+      assertEquals(everySplit(widths, limit), splitPanel(widths, limit), "$widths under $limit")
+    }
+  }
+
+  @Test
+  fun manyNarrowStripsInManySubPanels() {
+    // Five hundred 1/8" strips under a 12" limit: six sub-panels, as even as whole strips make.
+    val groups = assertNotNull(splitPanel(List(500) { inch(0, 1, 8) }, inch(12)))
+    assertEquals(listOf(83, 83, 83, 83, 84, 84), groups.map { it.count() })
+  }
+
+  /**
+   * The rule as [splitPanel] states it, by trying every split in order of its boundaries: the
+   * fewest groups, then the smallest widest, then the widest narrowest, then the first found.
+   */
+  private fun everySplit(widths: List<Length>, limit: Length): List<IntRange>? {
+    if (widths.any { it > limit }) return null
+    fun width(r: IntRange) = r.sumOf { widths[it].nanometres }
+    fun splits(start: Int): List<List<IntRange>> =
+      if (start == widths.size) listOf(emptyList())
+      else
+        (start until widths.size)
+          .takeWhile { end -> width(start..end) <= limit.nanometres }
+          .flatMap { end -> splits(end + 1).map { listOf(start..end) + it } }
+    return splits(0)
+      .minWithOrNull(
+        compareBy<List<IntRange>>(
+          { it.size },
+          { g -> g.maxOf(::width) },
+          { g -> -g.minOf(::width) },
+        ),
+      )
   }
 
   @Test

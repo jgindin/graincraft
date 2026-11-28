@@ -2,6 +2,22 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.50 (not yet released)
+
+- A new end-grain pattern, **Chevron**: columns of diagonal stripes, every other column turned
+  over so the stripes meet in V's across the board, at an angle from 30° to 60°. It is built in
+  two generations: the stripe panel's slices are glued as a staircase, each row shifted by whole
+  stripe periods (which saves about half the wood of a rectangle cut on the angle), and the
+  staircase is ripped along its length into columns that are glued along the board, each slid so
+  its stripes meet its neighbour's. The build guide gives the staircase shift, row depth, fence
+  settings, each column's slide and the end cuts to the 64th with the decimal, with diagrams of
+  the staircase, the rip and the column glue-up. Chevron appears in the pattern picker and the new
+  design dialog; for now its woods are set through Suggest woods (its stripes, column and angle
+  fields come next). Splitting a wide panel into many sub-panels no longer tries every split, so a
+  60" chevron panel splits at once; every split is unchanged. Goldens that changed, only by the
+  new card and chip: `pattern_picker_light`, `pattern_picker_dark`,
+  `pattern_picker_edge_light`, `new_design_light` and `new_design_dark`.
+
 ## 0.48 (not yet released)
 
 - A new end-grain pattern, **Chaotic**: random-width strips of 2 to 4 woods (widths from 1/4" to

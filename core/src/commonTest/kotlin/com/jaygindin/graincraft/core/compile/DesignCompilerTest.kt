@@ -207,6 +207,16 @@ class DesignCompilerTest {
   }
 
   @Test
+  fun examplesEAndE2Compile() {
+    val e = ok(Examples.e)
+    assertEquals(listOf("4.0 BF", "4.0 BF", "8.0 BF"), e.boardFeet())
+    assertTrue(e.issues.any { it.code == IssueCode.TWO_GENERATION_CURE })
+    // The pieces the V's and glue lines cut are small, but every stripe is 1/2" across.
+    assertTrue(e.issues.none { it.code == IssueCode.STRIP_TOO_THIN }, "${e.issues}")
+    assertEquals(listOf("6.1 BF", "5.8 BF", "11.9 BF"), ok(Examples.e2).boardFeet())
+  }
+
+  @Test
   fun exampleGCompiles() {
     val compiled = ok(Examples.g)
     assertEquals(listOf("4.1 BF", "3.4 BF", "0.7 BF", "8.2 BF"), compiled.boardFeet())
@@ -426,6 +436,23 @@ class DesignCompilerTest {
           CompileError.OutOfRange("minWidth", inch(0, 1, 4), inch(2)),
           CompileError.OutOfRange("maxWidth", inch(0, 1, 4), inch(2)),
           CompileError.OutOfRange("maxShift", Length.ZERO, inch(2)),
+        )
+        .map { it.message(Examples.fmt) },
+    )
+  }
+
+  @Test
+  fun chevronMessagesNameTheBounds() {
+    assertEquals(
+      listOf(
+        "A chevron's stripe period needs 2 to 8 strips.",
+        "The stripe angle must be a whole number of degrees from 30° to 60°.",
+        "The column width must be between 1/2\" and 4\".",
+      ),
+      listOf(
+          CompileError.StripeCount(2, 8),
+          CompileError.AngleOutOfRange(30, 60),
+          CompileError.OutOfRange("targetColumn", inch(0, 1, 2), inch(4)),
         )
         .map { it.message(Examples.fmt) },
     )

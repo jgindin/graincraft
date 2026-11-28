@@ -60,16 +60,16 @@ class StripesBuilder(private val pattern: PatternSpec.Stripes) : PatternBuilder 
           writeEndGrain(EndGrainBoard(target, columns, rows, null, ArrangeRule.SAME_WAY), profile)
         }
       }
-    return written.toOutcome(target, emptyList(), roles(species, widths))
+    return written.toOutcome(target, emptyList(), stripeRoles(species, widths))
   }
-
-  /** One role per species in strip order; a species only in narrow strips is an accent. */
-  private fun roles(species: List<String>, widths: List<Length>): List<WoodRole> =
-    species.distinct().mapIndexed { i, s ->
-      val accent = species.indices.filter { species[it] == s }.all { widths[it] < ACCENT_BELOW }
-      WoodRole("Wood ${i + 1}", if (accent) RoleKind.ACCENT else RoleKind.MAIN)
-    }
 }
+
+/** One role per species in strip order; a species only in narrow strips is an accent. */
+internal fun stripeRoles(species: List<String>, widths: List<Length>): List<WoodRole> =
+  species.distinct().mapIndexed { i, s ->
+    val accent = species.indices.filter { species[it] == s }.all { widths[it] < ACCENT_BELOW }
+    WoodRole("Wood ${i + 1}", if (accent) RoleKind.ACCENT else RoleKind.MAIN)
+  }
 
 /**
  * Scales widths proportionally so they sum to `total`, rounds each to 1/64" and gives the rounding

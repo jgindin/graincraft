@@ -1,5 +1,6 @@
 package com.jaygindin.graincraft.core.design
 
+import com.jaygindin.graincraft.core.Examples
 import com.jaygindin.graincraft.core.patterns.BuildOutcome
 import com.jaygindin.graincraft.core.patterns.builderFor
 import com.jaygindin.graincraft.core.shop.ShopProfile
@@ -12,6 +13,7 @@ import kotlin.test.assertEquals
 
 class WithWoodsTest {
   private val half = Length.inches(1, 1, 2)
+  private val stripe = Length.inches(0, 1, 2)
 
   @Test
   fun stripesReplaceEachDistinctWoodEverywhereItAppears() {
@@ -132,6 +134,40 @@ class WithWoodsTest {
     assertEquals(
       chaotic.copy(species = listOf("padauk", "ash", "wenge")),
       chaotic.withWoods(listOf("padauk", "ash", "wenge", "extra")),
+    )
+  }
+
+  @Test
+  fun chevronRoleWoodsAreItsDistinctWoodsAsTheBuilderDeclares() {
+    val chevron =
+      PatternSpec.Chevron(
+        listOf(
+          Strip("hard-maple", stripe),
+          Strip("black-walnut", stripe),
+          Strip("hard-maple", stripe),
+        ),
+        half,
+      )
+    val size = Dimensions(Length.inches(16), Length.inches(12), half)
+    val built = builderFor(chevron).build(GrainMode.END_GRAIN, size, ShopProfile(), Examples.fmt)
+    assertEquals((built as BuildOutcome.Ok).result.roles.size, chevron.roleWoods().size)
+    // As for stripes, one role per distinct wood.
+    assertEquals(listOf("hard-maple", "black-walnut"), chevron.roleWoods())
+  }
+
+  @Test
+  fun chevronReplacesEachDistinctWoodInEveryStrip() {
+    val chevron =
+      PatternSpec.Chevron(
+        listOf(Strip("hard-maple", half), Strip("black-walnut", half), Strip("hard-maple", half)),
+        Length.inches(1, 1, 2),
+        angleDegrees = 33,
+      )
+    assertEquals(
+      chevron.copy(
+        strips = listOf(Strip("padauk", half), Strip("ash", half), Strip("padauk", half)),
+      ),
+      chevron.withWoods(listOf("padauk", "ash")),
     )
   }
 

@@ -43,6 +43,15 @@ sealed interface CompileError {
   /** No whole sixteenth of an inch lies from `min` to `max`, so no strip width can be drawn. */
   data class WidthRangeEmpty(val min: Length, val max: Length) : ChaoticError
 
+  /** A chevron's stripe period or angle is outside what it can build. */
+  sealed interface ChevronError : CompileError
+
+  /** A chevron's stripe period holds fewer than `min` or more than `max` strips. */
+  data class StripeCount(val min: Int, val max: Int) : ChevronError
+
+  /** A chevron's stripe angle is not a whole number of degrees from `min` to `max`. */
+  data class AngleOutOfRange(val min: Int, val max: Int) : ChevronError
+
   data class NonPositiveDimension(val field: String) : CompileError
 
   data class UnknownSpecies(val id: String) : CompileError

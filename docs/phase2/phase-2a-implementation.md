@@ -140,12 +140,12 @@ American Cherry.
   at the 12" limit.
 - `H1 = r + 1/16 = 1.7946"`, which is over 8/4's 1-3/4, so the strips come from 4/4, 1/2 thick,
   ripped 1.7946.
-- `N = ceil((16.25 + 1.625/tan 30° + 1/sin 30°)·cos 30° / r) = 11`. Column length
-  `11·r/cos 30° = 22.000"`, which covers 21.065". `L1 = 11 × 1.875 + 2 = 22-5/8`.
+- `N = ceil((16.25 + 1.625·tan 30° + 1/sin 30°)·cos 30° / r) = 10`. Column length
+  `10·r/cos 30° = 20.000"`, which covers 19.188". `L1 = 10 × 1.875 + 2 = 20-3/4`.
 - **Lumber:**
-  - walnut 17 strips `17 × 1 × (1.7946 + 0.125) × 22.625 / 144 × 1.3 = 6.665274` → **6.7**;
-  - maple 16 strips → `6.273199` → **6.3**;
-  - total **12.9**.
+  - walnut 17 strips `17 × 1 × (1.7946 + 0.125) × 20.75 / 144 × 1.3 = 6.112890` → **6.1**;
+  - maple 16 strips → `5.753308` → **5.8**;
+  - total **11.9**.
 - Each column's slide is in `[0, p/sin 30°)` = `[0, 2")`.
 
 **F. Basketweave,** 15 × 12 × 1-1/2, cell Walnut, Maple, Walnut, target cell 1-1/2.
@@ -1025,6 +1025,21 @@ shift, row height, Reshuffle), `EditorViewModel.reshuffle()` (a new seed from th
 
 ### Task 20: Chevron (core)
 
+**Status:** done, with one open question for the owner. `ChevronFit` and `ChevronBuilder` follow
+the design's formulas, with the angle terms taken from the staircase as built (`s` exact, `r`
+rounded once) and `W1` rounded up to whole strips; example E matches every number above. The
+staircase is flattened on both faces with half the allowance from each (`bothFaces`, `Δf/2`), so
+the slices are `T + 2Δf` and the board still ends at `T`; the rip depth is the staircase's
+thickness then, `T + Δf`. The angled-end term is `c_outer·tan α` (the column's end is square to
+the stripes, so across `c` it slants `c·tan α` along the column); it agrees with `c_outer / tan α`
+only at 45°, and example E2 above uses it. Also: angled parts are measured across their strip's
+profile for `STRIP_TOO_THIN` (the bias-cut fragments are slivers), `splitPanel` finds the same
+split without trying every one (a 60" chevron panel took 30 s before), the errors are
+`StripeCount` and `AngleOutOfRange` (`ChevronError`), and stripes carry their strips to a chevron
+when the period is at most 3". The guide's chevron stages are in `guide/ChevronStages.kt` and
+`ChevronDiagrams.kt`. The picker card and new-design chip are added, so the picker and new-design
+goldens changed.
+
 **Files:**
 - Create: `core/.../core/patterns/ChevronBuilder.kt`
 - Modify: `design/PatternSpec.kt`, `guide/StepStages.kt` (`STAIRCASE`,
@@ -1046,8 +1061,8 @@ shift, row height, Reshuffle), `EditorViewModel.reshuffle()` (a new seed from th
 
 - [ ] **Step 1: Write the failing tests:**
   - **example E** (45°) and **E2** (30°): `K`, `c`, `m`, `r`, `s`, `W1` strip counts, `H1`, the
-    stock choice, `N`, column length, `L1`, the cut parts, the board feet (4.0 and 8.0; 6.7, 6.3
-    and 12.9), the stage kinds, and every slide in range;
+    stock choice, `N`, column length, `L1`, the cut parts, the board feet (4.0 and 8.0; 6.1, 5.8
+    and 11.9), the stage kinds, and every slide in range;
   - `stripesMeetAtEverySeam` (from the layout: at each seam, the stripe boundaries of the two
     columns meet within 1 µm);
   - `layoutTiles` at 30°, 45° and 60°;

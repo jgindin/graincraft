@@ -11,7 +11,7 @@ import com.jaygindin.graincraft.core.units.Length
 import com.jaygindin.graincraft.core.units.LengthUnit
 import com.jaygindin.graincraft.core.units.UnitFormatter
 
-/** The worked examples A, B, C, F, G and H as whole designs, with catalog species ids. */
+/** The worked examples A to H, with E2, as whole designs, with catalog species ids. */
 object Examples {
   val fmt = UnitFormatter(LengthUnit.INCH, FractionPrecision.SIXTEENTH)
 
@@ -62,6 +62,24 @@ object Examples {
       Dimensions(inch(17, 1, 4), inch(12), inch(1, 1, 2)),
       PatternSpec.Brick("american-cherry", "hard-maple", inch(3), inch(1, 1, 2), inch(0, 1, 4)),
     )
+
+  /**
+   * End-grain chevron at 45°, 16 × 12 × 1-1/2: stripes of walnut and maple 1/2" each, in columns of
+   * 1-1/2".
+   */
+  val e: BoardDesign =
+    design(
+      GrainMode.END_GRAIN,
+      Dimensions(inch(16), inch(12), inch(1, 1, 2)),
+      PatternSpec.Chevron(
+        listOf(Strip("black-walnut", inch(0, 1, 2)), Strip("hard-maple", inch(0, 1, 2))),
+        targetColumn = inch(1, 1, 2),
+        angleDegrees = 45,
+      ),
+    )
+
+  /** Example E at 30°. */
+  val e2: BoardDesign = e.copy(pattern = (e.pattern as PatternSpec.Chevron).copy(angleDegrees = 30))
 
   /**
    * End-grain basketweave, cells of walnut, maple and walnut, 15 × 12 × 1-1/2 with 1-1/2" cells.

@@ -80,6 +80,8 @@ internal fun PatternParams(
     is PatternSpec.PixelGrid -> suggest()
     // The species can be suggested; the widths, shift, row height and Reshuffle come later.
     is PatternSpec.Chaotic -> suggest()
+    // The woods can be suggested; the stripes, column width and angle come later.
+    is PatternSpec.Chevron -> suggest()
   }
 }
 

@@ -52,6 +52,7 @@ internal class RecipeStages(private val run: RecipeRun) {
   private val slices = HashMap<String, Cut>()
   private val crosscutFrom = recipe.steps.filterIsInstance<Step.Crosscut>().map { it.from }.toSet()
   private val pieces = RippedPieces(run)
+  private val chevron = ChevronPieces(run)
 
   /** The length and width of each glue-up a trim may cut down. */
   private val sizes = HashMap<String, Pair<Length, Length>>()
@@ -64,7 +65,8 @@ internal class RecipeStages(private val run: RecipeRun) {
       if (kind == last && kind in GROUPED) runs.last() += step else runs += mutableListOf(step)
       last = kind
     }
-    return runs.mapNotNull { stage(g, it) }
+    // A chevron's own steps read as its own stages; every other step as any pattern's.
+    return runs.mapNotNull { chevron.stage(g, it.first(), slices::getValue) ?: stage(g, it) }
   }
 
   /**

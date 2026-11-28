@@ -110,6 +110,7 @@ private fun summary(design: BoardDesign, format: UnitFormatter): String {
       is PatternSpec.Basketweave -> "basketweave"
       is PatternSpec.PixelGrid -> "pixel grid"
       is PatternSpec.Chaotic -> "chaotic"
+      is PatternSpec.Chevron -> "chevron"
     }
   val size = "${format.format(design.finished.length)} × ${format.format(design.finished.width)}"
   return "$size · $grain $pattern"

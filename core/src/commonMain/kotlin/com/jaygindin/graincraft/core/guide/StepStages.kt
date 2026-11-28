@@ -61,8 +61,20 @@ internal class Arrangement(
   val drawn: List<RowDraw> = emptyList(),
 )
 
-/** The glue-up a trim cuts to the finished size; `ends` is whether its ends are cut too. */
-internal data class TrimCut(val ends: Boolean, val length: Length, val width: Length)
+/**
+ * The glue-up a trim cuts to the finished size; `ends` is whether its ends are cut too. Ragged
+ * ends, such as a chevron's slid columns, are cut `firstCut` from the tip of the first column's
+ * first end, rather than evenly from each end.
+ */
+internal data class TrimCut(
+  val ends: Boolean,
+  val length: Length,
+  val width: Length,
+  val firstCut: Length? = null,
+)
+
+/** A board flattened before it is ripped, to `thickness`, rather than the finished board. */
+internal data class FirstBoard(val label: String, val thickness: Length)
 
 /**
  * `tool` is what a split panel is split for; it is read only when there is more than one.
@@ -289,7 +301,16 @@ private fun shiftedRowsWithMortar(g: GuideContext, a: Arrangement): List<String>
   )
 }
 
-internal fun flattenBoard(g: GuideContext, method: FlatteningMethod, allowance: Length): Stage {
+/**
+ * The finished board's flattening, or with [first] that of a board flattened on both faces before
+ * it is ripped, [allowance] coming off each face.
+ */
+internal fun flattenBoard(
+  g: GuideContext,
+  method: FlatteningMethod,
+  allowance: Length,
+  first: FirstBoard? = null,
+): Stage {
   val how =
     when (method) {
       FlatteningMethod.DRUM_SANDER -> "drum sander, taking very light passes"
@@ -299,8 +320,13 @@ internal fun flattenBoard(g: GuideContext, method: FlatteningMethod, allowance: 
     }
   val steps =
     listOf(
-      "Flatten both faces to ${g.f(g.design.finished.thickness)} with the $how. That removes " +
-        "about ${g.f(allowance)} in all.",
+      if (first == null) {
+        "Flatten both faces to ${g.f(g.design.finished.thickness)} with the $how. That removes " +
+          "about ${g.f(allowance)} in all."
+      } else {
+        "Flatten both faces of ${first.label} to ${g.f(first.thickness)} with the $how, taking " +
+          "about ${g.f(allowance)} off each face."
+      },
     )
   val callouts =
     listOfNotNull(
@@ -317,7 +343,8 @@ internal fun flattenBoard(g: GuideContext, method: FlatteningMethod, allowance: 
         )
       } else null,
     )
-  return stage(StageKind.FLATTEN_BOARD, "Flatten the board", steps, callouts)
+  val title = if (first == null) "Flatten the board" else "Flatten the staircase"
+  return stage(StageKind.FLATTEN_BOARD, title, steps, callouts)
 }
 
 internal fun trim(g: GuideContext, cut: TrimCut): Stage {
@@ -326,7 +353,15 @@ internal fun trim(g: GuideContext, cut: TrimCut): Stage {
     "Trim both sides to make the board ${g.f(finished.width)} wide, taking " +
       "${g.f((cut.width - finished.width) / 2)} from each side."
   val steps =
-    if (cut.ends) {
+    if (cut.firstCut != null) {
+      listOf(
+        "Cut both ends square to make the board ${g.f(finished.length)} long: the first cut " +
+          "${g.fp(cut.firstCut)} from the tip of column 1, and the second " +
+          "${g.f(finished.length)} beyond it. Both cuts go through every column, so no ragged " +
+          "end is left.",
+        side,
+      )
+    } else if (cut.ends) {
       listOf(
         "Trim both ends to make the board ${g.f(finished.length)} long, taking " +
           "${g.f((cut.length - finished.length) / 2)} from each end.",

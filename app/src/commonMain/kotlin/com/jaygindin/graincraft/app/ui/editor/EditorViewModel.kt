@@ -284,6 +284,7 @@ private fun speciesIds(pattern: PatternSpec): List<String> =
     is PatternSpec.Basketweave -> pattern.cellStrips
     is PatternSpec.PixelGrid -> pattern.palette
     is PatternSpec.Chaotic -> pattern.species
+    is PatternSpec.Chevron -> pattern.strips.map { it.speciesId }
   }.distinct()
 
 /**

@@ -1,6 +1,7 @@
 package com.jaygindin.graincraft.core.design
 
 import com.jaygindin.graincraft.core.fabrication.BASKETWEAVE_CELL
+import com.jaygindin.graincraft.core.fabrication.chevronStripsFit
 import com.jaygindin.graincraft.core.units.Length
 import kotlin.math.abs
 
@@ -13,12 +14,14 @@ val PatternSpec.kind: PatternKind
       is PatternSpec.Basketweave -> PatternKind.BASKETWEAVE
       is PatternSpec.PixelGrid -> PatternKind.PIXEL_GRID
       is PatternSpec.Chaotic -> PatternKind.CHAOTIC
+      is PatternSpec.Chevron -> PatternKind.CHEVRON
     }
 
 /**
  * The woods the pattern uses, each once, in role order: strips from first to last, the two
  * checkerboard woods, the brick then the mortar, a basketweave cell's strips from first to last, a
- * pixel grid's palette in order (used or not), a chaotic board's species in order.
+ * pixel grid's palette in order (used or not), a chaotic board's species in order, a chevron's
+ * strips from first to last.
  */
 fun PatternSpec.woodIds(): List<String> =
   when (this) {
@@ -28,6 +31,7 @@ fun PatternSpec.woodIds(): List<String> =
     is PatternSpec.Basketweave -> cellStrips
     is PatternSpec.PixelGrid -> palette
     is PatternSpec.Chaotic -> species
+    is PatternSpec.Chevron -> strips.map { it.speciesId }
   }.distinct()
 
 /**
@@ -38,6 +42,10 @@ fun PatternSpec.woodIds(): List<String> =
 fun PatternSpec.withWoods(woods: List<String>): PatternSpec =
   when (this) {
     is PatternSpec.Stripes -> {
+      val replace = replacementOf(woods)
+      copy(strips = strips.map { it.copy(speciesId = replace(it.speciesId)) })
+    }
+    is PatternSpec.Chevron -> {
       val replace = replacementOf(woods)
       copy(strips = strips.map { it.copy(speciesId = replace(it.speciesId)) })
     }
@@ -64,9 +72,9 @@ private fun PatternSpec.replacementOf(woods: List<String>): (String) -> String {
 
 /**
  * One wood per wood role of the pattern's build, in role order, repeats kept: the two checkerboard
- * woods, the brick then the mortar (which may be the same wood), for stripes and basketweave each
- * species once in strip order, and a pixel grid's palette and a chaotic board's species entry by
- * entry, as their builders declare their roles.
+ * woods, the brick then the mortar (which may be the same wood), for stripes, basketweave and
+ * chevron each species once in strip order, and a pixel grid's palette and a chaotic board's
+ * species entry by entry, as their builders declare their roles.
  */
 fun PatternSpec.roleWoods(): List<String> =
   when (this) {
@@ -76,12 +84,14 @@ fun PatternSpec.roleWoods(): List<String> =
     is PatternSpec.Basketweave -> woodIds()
     is PatternSpec.PixelGrid -> palette
     is PatternSpec.Chaotic -> species
+    is PatternSpec.Chevron -> woodIds()
   }
 
 private const val DEFAULT_STRIPS = 7
 private const val BRICK_WIDTH_INCHES = 3
 private val DEFAULT_CELL = Length.inches(1, 1, 2)
 private val DEFAULT_MORTAR = Length.inches(0, 1, 4)
+private val DEFAULT_STRIPE = Length.inches(0, 1, 2)
 
 // Used only when a pattern with no woods at all (empty stripes) is converted.
 private val FALLBACK_WOODS = listOf("black-walnut", "hard-maple")
@@ -91,7 +101,8 @@ private val FALLBACK_WOODS = listOf("black-walnut", "hard-maple")
  * repeat the list when it is shorter than the roles: stripes alternate through it, a checkerboard
  * takes the first two, a brick takes the brick then the mortar, a basketweave cell is the first
  * wood either side of the second, a pixel grid is a diamond of the second wood on the first, and a
- * chaotic board takes up to four of the distinct woods (the one wood twice when there is only one).
+ * chaotic board takes up to four of the distinct woods (the one wood twice when there is only one),
+ * and a chevron alternates 1/2" stripes of the first two in 1-1/2" columns at 45°.
  */
 fun defaultPattern(kind: PatternKind, woods: List<String>): PatternSpec {
   require(woods.isNotEmpty()) { "a pattern needs at least one wood" }
@@ -112,6 +123,11 @@ fun defaultPattern(kind: PatternKind, woods: List<String>): PatternSpec {
       PatternSpec.Basketweave(listOf(wood(0), wood(1), wood(0)), DEFAULT_CELL)
     PatternKind.PIXEL_GRID -> diamond(listOf(wood(0), wood(1)))
     PatternKind.CHAOTIC -> chaos(woods.distinct().take(MAX_CHAOS_SPECIES).ifSingle { wood(0) })
+    PatternKind.CHEVRON ->
+      PatternSpec.Chevron(
+        listOf(Strip(wood(0), DEFAULT_STRIPE), Strip(wood(1), DEFAULT_STRIPE)),
+        DEFAULT_CELL,
+      )
   }
 }
 
@@ -161,6 +177,9 @@ private fun diamond(palette: List<String>): PatternSpec.PixelGrid {
  *   height and a basketweave cell are the same measurement, so they carry across each other, a
  *   basketweave cell kept within its bounds. Every other size (strip widths, brick width, mortar, a
  *   chaotic board's widths and shift) and a chaotic board's seed are the target's default.
+ * - A chevron's stripes are a stripe sequence like a stripes board's, so stripes carry their strips
+ *   to a chevron when they make a stripe period it can build at its default angle; a chevron's
+ *   column width means nothing to the other patterns.
  * - A pixel grid has no cell size of its own (its cells are the board's width over its columns), so
  *   it gives and takes none: converting to one gives the default grid in the source's woods.
  * - Converting to the pattern's own kind returns it unchanged.
@@ -176,6 +195,10 @@ fun convertPattern(from: PatternSpec, to: PatternKind): PatternSpec {
     is PatternSpec.Basketweave -> made.copy(targetCell = row.coerceIn(BASKETWEAVE_CELL))
     is PatternSpec.PixelGrid -> made
     is PatternSpec.Chaotic -> made.copy(rowHeight = row)
+    is PatternSpec.Chevron ->
+      if (from is PatternSpec.Stripes && chevronStripsFit(from.strips))
+        made.copy(strips = from.strips)
+      else made
   }
 }
 
@@ -187,4 +210,5 @@ private fun rowSizeOf(pattern: PatternSpec): Length =
     is PatternSpec.Basketweave -> pattern.targetCell
     is PatternSpec.PixelGrid -> DEFAULT_CELL
     is PatternSpec.Chaotic -> pattern.rowHeight
+    is PatternSpec.Chevron -> DEFAULT_CELL
   }

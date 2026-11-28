@@ -69,4 +69,18 @@ sealed interface PatternSpec {
     val rowHeight: Length,
     val seed: Long,
   ) : PatternSpec
+
+  /**
+   * Columns of diagonal stripes along the board, every other column mirrored so the stripes meet in
+   * V's across the width. `strips` are one stripe period (2 to 8 strips, at their finished widths),
+   * `targetColumn` is the column width aimed for, and `angleDegrees` is the angle between the
+   * stripes and the columns, a whole number of degrees from 30 to 60.
+   */
+  @Serializable
+  @SerialName("chevron")
+  data class Chevron(
+    val strips: List<Strip>,
+    val targetColumn: Length,
+    val angleDegrees: Int = 45,
+  ) : PatternSpec
 }
