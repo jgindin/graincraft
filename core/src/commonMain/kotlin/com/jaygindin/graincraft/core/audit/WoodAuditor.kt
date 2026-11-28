@@ -31,6 +31,7 @@ enum class IssueCode {
   STRIP_TOO_THIN,
   END_GRAIN_TOO_THIN,
   JUICE_GROOVE_DOES_NOT_FIT,
+  TWO_GENERATION_CURE,
 }
 
 data class Issue(
@@ -67,7 +68,8 @@ fun audit(
       colorBleed(species) +
       thinStrips(faceParts(run, finished), formatter) +
       endGrainThickness(mode, finished, formatter) +
-      oily(species)
+      oily(species) +
+      cure(run)
   return issues.sortedByDescending { it.severity }
 }
 
@@ -211,6 +213,21 @@ private fun oily(species: List<WoodSpecies>): List<Issue> {
       "${oily.joinToString { it.name }} can resist glue. The plan wipes the glue faces with " +
         "acetone just before gluing.",
       oily.map { it.id },
+    ),
+  )
+}
+
+/** A board ripped from a glued panel and glued again is built in two generations. */
+private fun cure(run: RecipeRun): List<Issue> {
+  if (run.recipe.steps.none { it is Step.RipAssembly }) return emptyList()
+  return listOf(
+    Issue(
+      IssueCode.TWO_GENERATION_CURE,
+      Severity.INFO,
+      "Let the first glue-up cure fully before ripping it.",
+      "This board is glued twice: the first panel is ripped into pieces that are glued up again. " +
+        "A joint that has not fully cured can open under the blade, so wait the full cure time " +
+        "on the glue's label before ripping.",
     ),
   )
 }

@@ -98,6 +98,13 @@ All in [core/.../patterns/](../core/src/commonMain/kotlin/com/jaygindin/graincra
   `PanelRecipe.kt`, which mills, glues, splits, flattens and crosscuts panel 1 (and brick's mortar
   panel) and glues the slices into rows. A slice keeps panel 1's coordinates, so one transform
   places every sub-panel slice in a row, turned 180° or shifted as the pattern says.
+- `BasketweaveBuilder.kt` is the first two-generation recipe. Panel 1 is one group of the cell's
+  strips per cell, `c + k` apart (a cell's edge strips milled `k/2` wider beside each rip), split
+  only for the flattening tool at cell boundaries and flattened to `c`; each sub-panel is ripped
+  (`RipAssembly`) into sticks `c` square, which keep panel 1's coordinates. Panel 2 glues the
+  sticks with every other one turned a quarter (`STICKS_ALTERNATE_TURNED`) and is not flattened;
+  it is split at stick boundaries under `crosscutMaxWidth` (2A, 2B, …), crosscut into rows, each
+  row a slice of every sub-panel, every other row shifted one cell (`ROWS_SHIFTED_BY_CELL`).
 - `ShopLimits.kt` is `shopLimitError(recipe, profile)`: the first crosscut, rip or bevel the
   saw can't make (a tilt past `maxBladeTiltDegrees`, or a depth over `maxCutDepth` at that tilt),
   as a `CompileError`; the builders end with `recipeWithinLimits`. Panel and mill lengths are
@@ -125,8 +132,8 @@ In [core/.../design/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/cor
 [core/.../shop/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core/shop/).
 
 - `BoardDesign.kt` is a saved design: grain mode, finished size, a pattern and edge treatments.
-- `PatternSpec.kt` is the sealed pattern type (`Stripes`, `Checkerboard`, `Brick`), written to JSON
-  with a `"type"` field.
+- `PatternSpec.kt` is the sealed pattern type (`Stripes`, `Checkerboard`, `Brick`, `Basketweave`),
+  written to JSON with a `"type"` field.
 - `EdgeTreatments.kt` holds the edge details and the end-grain `FlatteningMethod`;
   `JuiceGroove.fitsOn(length, width)` says whether a groove leaves wood inside it.
 - `StripePresets.kt` fills a strip list (uniform, alternating, mirror, Fibonacci, pinstripe).
@@ -190,7 +197,8 @@ In [core/.../audit/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core
   species suitability for the grain mode, Janka spread, colour bleed, end-grain thickness and oily
   woods. A part on the board's face narrower than 1/8" across its whole shape (so a triangle's
   tips do not count) is a thin strip, or a thin mortar line when it is mortar; `stripIndices` are
-  the parts' source strip ids. Unknown species ids are skipped.
+  the parts' source strip ids. Unknown species ids are skipped. A recipe that rips a glued panel
+  (`RipAssembly`) is built in two generations and gets the `TWO_GENERATION_CURE` Info.
 - `EdgeAuditor.kt` holds `auditEdges(edges, finished, formatter)`: a juice groove that does not
   fit the board is a warning (the preview leaves it out).
 
@@ -207,19 +215,26 @@ In [core/.../guide/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core
   `GuideContext` carries the design, the species and the shared wording (species names, panel
   names, tools).
 - `RecipeStages.kt` walks a recipe's steps after milling: consecutive panel glue-ups and splits
-  are one glue stage, consecutive flattens one flatten stage (a glue-up of the flattened
-  sub-panels joins them there, with the levelling step), consecutive crosscuts one crosscut stage;
-  a slice glue-up, the final flatten and a trim are a stage each. It follows panels by name, and
+  are one glue stage, consecutive flattens one flatten stage (a panel glue-up of nothing but
+  flattened sub-panels joins them there, with the levelling step), consecutive crosscuts one
+  crosscut stage and consecutive rips one rip stage; a glue-up of ripped sticks, a slice glue-up,
+  the final flatten and a trim are a stage each. Stage kinds can repeat (basketweave glues
+  panels twice), and the stages are numbered in order. It follows panels by name, and
   draws the arrangement by placing the run's slices as the slice glue-up places them.
 - `StepStages.kt` holds one stage template per kind of step, reading plain descriptions
   (`GuidePanel`, `Flattened`, `Cut`, `Arrangement`, `TrimCut`): glue-up, flatten, crosscut,
   arrange and glue (worded by its `ArrangeRule`), the final flatten (always with the
   never-a-planer warning) and trim.
+- `PieceStages.kt` holds the second generation: `RippedPieces` reads rips and the glue-up of the
+  sticks they make from the run, and its templates rip the sticks (fence at the stick width, the
+  riving-knife warning) and glue panel 2 (sticks turned in turn, glued flat with cauls and sanded
+  flush, never flattened), with the stick-turn diagram.
 - `BoardStages.kt` writes the whole-board stages: buying and milling, preparing, edge details
   (groove, corner radius, profile, grips) and finish (feet last).
 - `StageDiagrams.kt` draws the glue-up cross-sections, the crosscut side view with one dashed line
   per slice, and the arrangement from above at the glue-up size, so shifted rows show ragged and
-  rotated rows are hatched; a piece that is not a rectangle is drawn as a polygon.
+  rotated rows are hatched; a piece that is not a rectangle is drawn as a polygon. The stick-turn
+  diagram is panel 2's cross-section with the turned sticks hatched.
 - `StageDiagramSvgBuilder.kt` turns a `Diagram` into a self-contained SVG string, polygons as
   paths. Numbers are written by hand so the JVM and Wasm give identical text.
 - `DesignCompiler.kt` runs the whole pipeline. It adds the design's embedded custom woods and

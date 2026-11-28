@@ -73,6 +73,8 @@ class WithWoodsTest {
         PatternSpec.Stripes(
           listOf(Strip("hard-maple", half), Strip("black-walnut", half), Strip("hard-maple", half)),
         ) to GrainMode.EDGE_GRAIN,
+        PatternSpec.Basketweave(listOf("hard-maple", "black-walnut", "hard-maple"), half) to
+          GrainMode.END_GRAIN,
       )
     patterns.forEach { (p, mode) ->
       val size = Dimensions(Length.inches(16), Length.inches(12), half)
@@ -85,6 +87,21 @@ class WithWoodsTest {
     }
     assertEquals(listOf("hard-maple", "hard-maple"), patterns[0].first.roleWoods())
     assertEquals(listOf("hard-maple", "black-walnut"), patterns[2].first.roleWoods())
+    assertEquals(listOf("hard-maple", "black-walnut"), patterns[3].first.roleWoods())
+  }
+
+  @Test
+  fun basketweaveReplacesEachDistinctWoodInEveryStrip() {
+    val pattern =
+      PatternSpec.Basketweave(listOf("black-walnut", "hard-maple", "black-walnut"), half)
+    assertEquals(
+      pattern.copy(cellStrips = listOf("padauk", "ash", "padauk")),
+      pattern.withWoods(listOf("padauk", "ash")),
+    )
+    assertEquals(
+      pattern.copy(cellStrips = listOf("padauk", "hard-maple", "padauk")),
+      pattern.withWoods(listOf("padauk")),
+    )
   }
 
   @Test

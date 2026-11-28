@@ -11,7 +11,7 @@ import com.jaygindin.graincraft.core.units.Length
 import com.jaygindin.graincraft.core.units.LengthUnit
 import com.jaygindin.graincraft.core.units.UnitFormatter
 
-/** The worked examples A, B and C as whole designs, with catalog species ids. */
+/** The worked examples A, B, C and F as whole designs, with catalog species ids. */
 object Examples {
   val fmt = UnitFormatter(LengthUnit.INCH, FractionPrecision.SIXTEENTH)
 
@@ -61,5 +61,15 @@ object Examples {
       GrainMode.END_GRAIN,
       Dimensions(inch(17, 1, 4), inch(12), inch(1, 1, 2)),
       PatternSpec.Brick("american-cherry", "hard-maple", inch(3), inch(1, 1, 2), inch(0, 1, 4)),
+    )
+
+  /**
+   * End-grain basketweave, cells of walnut, maple and walnut, 15 × 12 × 1-1/2 with 1-1/2" cells.
+   */
+  val f: BoardDesign =
+    design(
+      GrainMode.END_GRAIN,
+      Dimensions(inch(15), inch(12), inch(1, 1, 2)),
+      PatternSpec.Basketweave(listOf("black-walnut", "hard-maple", "black-walnut"), inch(1, 1, 2)),
     )
 }

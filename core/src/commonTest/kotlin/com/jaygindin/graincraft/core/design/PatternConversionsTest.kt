@@ -47,6 +47,7 @@ class PatternConversionsTest {
         Length.inches(1, 1, 4),
         Length.inches(0, 1, 4),
       ),
+      PatternSpec.Basketweave(listOf(walnut, maple, cherry, maple), Length.inches(1, 3, 4)),
     )
 
   @Test
@@ -109,6 +110,7 @@ class PatternConversionsTest {
       PatternSpec.Stripes(listOf(Strip(maple, half), Strip(walnut, half), Strip(maple, half)))
     assertEquals(listOf(maple, walnut), stripes.woodIds())
     assertEquals(listOf(cherry, maple), sources()[2].woodIds())
+    assertEquals(listOf(walnut, maple, cherry), sources()[3].woodIds())
   }
 
   @Test
@@ -116,6 +118,31 @@ class PatternConversionsTest {
     assertFalse(PatternKind.STRIPES.endGrainOnly)
     assertTrue(PatternKind.CHECKERBOARD.endGrainOnly)
     assertTrue(PatternKind.BRICK.endGrainOnly)
+    assertTrue(PatternKind.BASKETWEAVE.endGrainOnly)
+  }
+
+  @Test
+  fun basketweaveCellCarriesOverWithinItsBounds() {
+    val checker = PatternSpec.Checkerboard(walnut, maple, Length.inches(2))
+    assertEquals(
+      PatternSpec.Basketweave(listOf(walnut, maple, walnut), Length.inches(2)),
+      convertPattern(checker, PatternKind.BASKETWEAVE),
+    )
+    val small = checker.copy(targetCell = Length.inches(0, 1, 2))
+    val big = checker.copy(targetCell = Length.inches(4))
+    assertEquals(
+      Length.inches(0, 3, 4),
+      assertIs<PatternSpec.Basketweave>(convertPattern(small, PatternKind.BASKETWEAVE)).targetCell,
+    )
+    assertEquals(
+      Length.inches(3),
+      assertIs<PatternSpec.Basketweave>(convertPattern(big, PatternKind.BASKETWEAVE)).targetCell,
+    )
+    val weave = PatternSpec.Basketweave(listOf(cherry, maple), Length.inches(1, 1, 4))
+    assertEquals(
+      PatternSpec.Checkerboard(cherry, maple, Length.inches(1, 1, 4)),
+      convertPattern(weave, PatternKind.CHECKERBOARD),
+    )
   }
 
   @Test
@@ -134,6 +161,10 @@ class PatternConversionsTest {
     assertEquals(
       PatternSpec.Brick(cherry, maple, Length.inches(3), half, Length.inches(0, 1, 4)),
       defaultPattern(PatternKind.BRICK, listOf(cherry, maple)),
+    )
+    assertEquals(
+      PatternSpec.Basketweave(listOf(walnut, maple, walnut), half),
+      defaultPattern(PatternKind.BASKETWEAVE, listOf(walnut, maple)),
     )
   }
 }

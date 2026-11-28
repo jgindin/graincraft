@@ -15,6 +15,8 @@ import com.jaygindin.graincraft.core.layout.layoutOf
 import com.jaygindin.graincraft.core.patterns.build
 import com.jaygindin.graincraft.core.patterns.mill
 import com.jaygindin.graincraft.core.patterns.run
+import com.jaygindin.graincraft.core.recipe.ArrangeRule
+import com.jaygindin.graincraft.core.recipe.Step
 import com.jaygindin.graincraft.core.shop.ShopProfile
 import com.jaygindin.graincraft.core.wood.Woods
 import kotlin.test.Test
@@ -270,5 +272,129 @@ class StagePlannerTest {
       ),
       flatten.steps,
     )
+  }
+
+  private val basketweave by lazy { stages(Examples.f) }
+
+  @Test
+  fun twoGenerationStagesRepeatKindsInOrderAndNumberSequentially() {
+    assertEquals(
+      listOf(
+        StageKind.BUY_AND_MILL,
+        StageKind.PREPARE,
+        StageKind.GLUE_PANELS,
+        StageKind.FLATTEN_PANELS,
+        StageKind.RIP_ASSEMBLY,
+        StageKind.GLUE_PANELS,
+        StageKind.CROSSCUT,
+        StageKind.ARRANGE_AND_GLUE,
+        StageKind.FLATTEN_BOARD,
+        StageKind.TRIM,
+        StageKind.FINISH,
+      ),
+      basketweave.map { it.kind },
+    )
+    assertEquals((1..11).toList(), basketweave.map { it.number })
+  }
+
+  @Test
+  fun basketweavePanelOneIsSplitForThePlanerOnly() {
+    val glue = basketweave.first { it.kind == StageKind.GLUE_PANELS }
+    assertEquals("Glue up panel 1", glue.title)
+    assertTrue(
+      "Panel 1 is made as 2 sub-panels (1A and 1B), each narrow enough for the thickness " +
+        "planer." in glue.steps,
+      glue.text(),
+    )
+  }
+
+  @Test
+  fun basketweaveRipStageRipsEachSubPanelIntoSticks() {
+    val rip = basketweave.of(StageKind.RIP_ASSEMBLY)
+    assertEquals("Rip the sticks", rip.title)
+    val text = rip.text()
+    assertTrue("cured" in text, text)
+    assertTrue("Set the rip fence 1-1/2\" from the blade" in text, text)
+    assertTrue("Rip sub-panel 1A into 5 sticks, each 1-1/2\" × 1-1/2\"." in rip.steps, text)
+    assertTrue("Rip sub-panel 1B into 5 sticks, each 1-1/2\" × 1-1/2\"." in rip.steps, text)
+    assertTrue(rip.callouts.any { it.kind == CalloutKind.WARNING }, text)
+  }
+
+  @Test
+  fun basketweavePanelTwoIsGluedWithCaulsAndSandedNotFlattened() {
+    val glue = basketweave.filter { it.kind == StageKind.GLUE_PANELS }[1]
+    assertEquals("Glue up panel 2", glue.title)
+    val text = glue.text()
+    assertTrue("Turn every other stick (sticks 2, 4, 6, …) 90° about its length" in text, text)
+    assertTrue("on a flat surface, with cauls" in text, text)
+    assertTrue(
+      "Glue panel 2 as 2 sub-panels, each narrow enough for the crosscut: 2A from sticks 1–5, " +
+        "7-1/2\" wide and 2B from sticks 6–10, 7-1/2\" wide." in glue.steps,
+      text,
+    )
+    assertTrue("Each is 1-1/2\" thick and 19-1/2\" long." in text, text)
+    assertTrue("sand both faces flush" in text, text)
+    assertTrue("Do not flatten the sub-panels" in text, text)
+    // The diagram is panel 2's cross-section: 10 cells of 3 strips, the 5 turned ones hatched.
+    val diagram = assertNotNull(glue.diagram)
+    val boxes = diagram.elements.filterIsInstance<DiagramElement.Box>()
+    assertEquals(30, boxes.size)
+    assertEquals(15, boxes.count { it.hatched })
+    assertTrue(boxes.filter { it.hatched }.all { it.w > it.h })
+    assertTrue(boxes.filter { !it.hatched }.all { it.w < it.h })
+    val labels = diagram.elements.filterIsInstance<DiagramElement.Text>().map { it.text }
+    assertTrue("Hatched sticks are turned 90°." in labels, "$labels")
+  }
+
+  @Test
+  fun basketweaveSlicesPanelTwoAndShiftsEveryOtherRow() {
+    val cut = basketweave.of(StageKind.CROSSCUT)
+    assertTrue("Cut 10 slices 1-5/8\" thick from sub-panel 2A." in cut.steps, cut.text())
+    assertTrue("Cut 10 slices 1-5/8\" thick from sub-panel 2B." in cut.steps, cut.text())
+    val arrange = basketweave.of(StageKind.ARRANGE_AND_GLUE)
+    assertTrue(
+      "Make each row from one slice of each sub-panel, side by side in order: 2A and 2B." in
+        arrange.steps,
+      arrange.text(),
+    )
+    assertTrue(
+      arrange.steps.any { it.startsWith("Shift every other row (rows 2, 4, 6, …) 1-1/2\" across") },
+      arrange.text(),
+    )
+  }
+
+  @Test
+  fun aPanelGluedFromRippedSticksIsAStageOfItsOwn() {
+    // Panel 2 glued as a plain panel: neither milled strips nor flattened panels go into it.
+    val f = build(Examples.f.grainMode, Examples.f.finished, Examples.f.pattern)
+    val steps =
+      f.recipe.steps.map {
+        if (it is Step.Glue && it.into == "2") it.copy(rule = ArrangeRule.PANEL) else it
+      }
+    val recipe = f.recipe.copy(steps = steps)
+    val profile = ShopProfile()
+    val parts = cutListOf(recipe, profile)
+    val stages =
+      planStages(
+        Examples.f,
+        run(f.copy(recipe = recipe)),
+        parts,
+        lumber(parts, profile),
+        woods,
+        profile,
+        Examples.fmt,
+      )
+    assertEquals(basketweave.map { it.kind }, stages.map { it.kind })
+    assertEquals((1..11).toList(), stages.map { it.number })
+    assertEquals("Glue up panel 2", stages.filter { it.kind == StageKind.GLUE_PANELS }[1].title)
+  }
+
+  @Test
+  fun basketweaveOfOneCellSubPanelsHasNoRipStage() {
+    val stages = stages(Examples.f, ShopProfile(planerMaxWidth = inch(2)))
+    assertTrue(stages.none { it.kind == StageKind.RIP_ASSEMBLY })
+    val glue = stages.filter { it.kind == StageKind.GLUE_PANELS }[1]
+    assertEquals("Glue up panel 2", glue.title)
+    assertEquals((1..stages.size).toList(), stages.map { it.number })
   }
 }

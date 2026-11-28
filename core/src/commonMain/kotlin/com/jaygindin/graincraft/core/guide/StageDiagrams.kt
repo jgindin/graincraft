@@ -137,6 +137,39 @@ internal fun arrangeDiagram(g: GuideContext, a: Arrangement): Diagram {
   return Diagram(right + LABEL_HEIGHT * 2 + MARGIN, height + MARGIN, elements)
 }
 
+/**
+ * The cross-section of a glue-up of sticks, coloured by species, with the turned sticks hatched so
+ * the turn shows: their strips lie across where the others stand up.
+ */
+internal fun stickTurnDiagram(g: GuideContext, s: StickGlue): Diagram {
+  val top = MARGIN + LABEL_HEIGHT
+  val name = g.label(s.panel).replaceFirstChar { it.uppercase() }
+  val elements =
+    mutableListOf<DiagramElement>(DiagramElement.Text(MARGIN, MARGIN + LABEL_HEIGHT / 2, name))
+  for (f in s.faces) {
+    elements +=
+      DiagramElement.Box(
+        MARGIN + f.x0,
+        top + f.y0,
+        f.x1 - f.x0,
+        f.y1 - f.y0,
+        colour(g, f.speciesId),
+        null,
+        hatched = f.turned,
+      )
+  }
+  val width = s.panel.width.inches
+  val dimensionY = top + s.panel.millHeight.inches + DIMENSION_GAP
+  elements +=
+    DiagramElement.Dimension(MARGIN, dimensionY, MARGIN + width, dimensionY, g.f(s.panel.width))
+  var height = dimensionY + DIMENSION_GAP
+  if (s.faces.any { it.turned }) {
+    height += LABEL_HEIGHT
+    elements += DiagramElement.Text(MARGIN, height, "Hatched sticks are turned 90°.")
+  }
+  return Diagram(width + 2 * MARGIN, height + MARGIN, elements)
+}
+
 /** Four corners, each sharing an x and a y with its neighbours, make an axis-aligned rectangle. */
 private fun isRectangle(points: List<Point>): Boolean =
   points.size == RECTANGLE_CORNERS &&

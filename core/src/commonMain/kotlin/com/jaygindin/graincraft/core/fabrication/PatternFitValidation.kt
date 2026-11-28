@@ -18,6 +18,14 @@ private val MAX_ELEMENT = Length.inches(36)
 internal val STRIP_RANGE = Length.inches(0, 1, 32)..MAX_ELEMENT
 private val BLOCK_RANGE = Length.inches(0, 1, 4)..MAX_ELEMENT
 
+/**
+ * A basketweave cell is ripped from panel 1 as a stick a cell square, so the cell is capped where
+ * the rip stays within a common saw's depth. At the smallest cell and the most strips, a strip is
+ * still over 1/8" wide.
+ */
+internal val BASKETWEAVE_CELL = Length.inches(0, 3, 4)..Length.inches(3)
+private val CELL_STRIPS = 2..5
+
 internal fun validate(mode: GrainMode, target: Dimensions, pattern: PatternSpec): CompileError? =
   rangeError("length", target.length, LENGTH_RANGE)
     ?: rangeError("width", target.width, WIDTH_RANGE)
@@ -31,7 +39,15 @@ private fun patternError(mode: GrainMode, pattern: PatternSpec): CompileError? =
     pattern is PatternSpec.Stripes -> stripesError(mode, pattern)
     pattern is PatternSpec.Checkerboard -> element("targetCell", pattern.targetCell, BLOCK_RANGE)
     pattern is PatternSpec.Brick -> brickError(pattern)
+    pattern is PatternSpec.Basketweave -> basketweaveError(pattern)
     else -> null
+  }
+
+private fun basketweaveError(pattern: PatternSpec.Basketweave): CompileError? =
+  if (pattern.cellStrips.size !in CELL_STRIPS) {
+    CompileError.CellStripCount(CELL_STRIPS.first, CELL_STRIPS.last)
+  } else {
+    element("targetCell", pattern.targetCell, BASKETWEAVE_CELL)
   }
 
 /** Zero or less is reported as such; anything else must lie in `range`. */

@@ -21,9 +21,10 @@ import kotlin.math.roundToLong
 private class Milled(val strip: SourceStrip, val part: MilledPart)
 
 /**
- * Reads a recipe's steps after milling as stages. Consecutive panel glue-ups and their splits are
- * one stage, consecutive long-grain flattens another (with any glue-up of the flattened panels edge
- * to edge), and consecutive crosscuts a third; every other step is a stage of its own.
+ * Reads a recipe's steps after milling as stages. Consecutive panel glue-ups of milled strips and
+ * their splits are one stage, consecutive long-grain flattens another (with any glue-up of the
+ * flattened panels edge to edge), consecutive crosscuts a third and consecutive rips a fourth;
+ * every other step, a glue-up of ripped pieces among them, is a stage of its own.
  *
  * Panels are followed by name as the steps make them, so each stage describes the panels, slices
  * and glue-ups its own steps work on.
@@ -46,6 +47,8 @@ internal class RecipeStages(private val run: RecipeRun) {
   private val flattenings =
     recipe.steps.filterIsInstance<Step.FlattenLongGrain>().associateBy { it.panel }
   private val slices = HashMap<String, Cut>()
+  private val crosscutFrom = recipe.steps.filterIsInstance<Step.Crosscut>().map { it.from }.toSet()
+  private val pieces = RippedPieces(run)
 
   /** The length and width of each glue-up a trim may cut down. */
   private val sizes = HashMap<String, Pair<Length, Length>>()
@@ -61,15 +64,20 @@ internal class RecipeStages(private val run: RecipeRun) {
     return runs.mapNotNull { stage(g, it) }
   }
 
-  /** Null for the steps the build-and-mill stage covers. */
+  /**
+   * Null for the steps the build-and-mill stage covers. A panel glue-up joins flattened panels edge
+   * to edge only when every one it places was flattened; glue-ups of milled strips, and of sticks
+   * (turned or not) ripped from a panel, are panels of their own.
+   */
   private fun kindOf(step: Step): StageKind? =
     when (step) {
       is Step.Mill -> null
       is Step.Glue ->
         when {
+          step.rule == ArrangeRule.STICKS_ALTERNATE_TURNED -> StageKind.GLUE_PANELS
           step.rule != ArrangeRule.PANEL -> StageKind.ARRANGE_AND_GLUE
-          step.placements.all { it.assembly in milled } -> StageKind.GLUE_PANELS
-          else -> StageKind.FLATTEN_PANELS
+          step.placements.all { it.assembly in flattenings } -> StageKind.FLATTEN_PANELS
+          else -> StageKind.GLUE_PANELS
         }
       is Step.Split -> StageKind.GLUE_PANELS
       is Step.FlattenLongGrain -> StageKind.FLATTEN_PANELS
@@ -82,9 +90,19 @@ internal class RecipeStages(private val run: RecipeRun) {
   private fun stage(g: GuideContext, steps: List<Step>): Stage? =
     when (val first = steps.first()) {
       is Step.Glue ->
-        when (kindOf(first)) {
-          StageKind.GLUE_PANELS -> gluePanels(g, steps)
-          StageKind.ARRANGE_AND_GLUE -> arrangeAndGlue(g, arrangement(g, first))
+        when {
+          kindOf(first) == StageKind.GLUE_PANELS &&
+            first.placements.any { it.assembly !in milled } -> {
+            val sticks = pieces.glued(first, steps.filterIsInstance<Step.Split>())
+            // Panel 2 and its sub-panels are crosscut like any panel, so later stages find them
+            // by name.
+            val made = listOf(sticks.panel) + sticks.subPanels
+            panels += made.associateBy { it.name }
+            sizes += made.associate { it.name to (it.length to it.width) }
+            glueSticks(g, sticks)
+          }
+          kindOf(first) == StageKind.GLUE_PANELS -> gluePanels(g, steps)
+          kindOf(first) == StageKind.ARRANGE_AND_GLUE -> arrangeAndGlue(g, arrangement(g, first))
           else -> flattenPanels(g, steps)
         }
       is Step.Split -> gluePanels(g, steps)
@@ -95,8 +113,13 @@ internal class RecipeStages(private val run: RecipeRun) {
         val (length, width) = checkNotNull(sizes[first.assembly]) { "no ${first.assembly}" }
         trim(g, TrimCut(first.ends, length, width))
       }
-      // A rip has no wording yet, as no pattern that rips an assembly is built so far.
-      is Step.RipAssembly -> null
+      is Step.RipAssembly ->
+        ripSticks(
+          g,
+          steps.filterIsInstance<Step.RipAssembly>().map {
+            pieces.rip(it, panels.getValue(it.from))
+          },
+        )
       is Step.Mill -> null
     }
 
@@ -123,7 +146,8 @@ internal class RecipeStages(private val run: RecipeRun) {
     }
     val made = glued.map(::panel)
     val first = made.first { !it.mortar }
-    return gluePanels(g, made, flattenings[first.name]?.tool?.tool)
+    val crosscut = made.any { it.name in crosscutFrom }
+    return gluePanels(g, made, flattenings[first.name]?.tool?.tool, crosscut)
   }
 
   private fun panel(name: String): GuidePanel {
@@ -231,6 +255,12 @@ internal class RecipeStages(private val run: RecipeRun) {
   private fun Part.moved(t: Affine2) = copy(shape = shape.transformed(t), fromStrip = t * fromStrip)
 
   private companion object {
-    val GROUPED = setOf(StageKind.GLUE_PANELS, StageKind.FLATTEN_PANELS, StageKind.CROSSCUT)
+    val GROUPED =
+      setOf(
+        StageKind.GLUE_PANELS,
+        StageKind.FLATTEN_PANELS,
+        StageKind.CROSSCUT,
+        StageKind.RIP_ASSEMBLY,
+      )
   }
 }

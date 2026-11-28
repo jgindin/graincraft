@@ -119,6 +119,7 @@ object DesignCompiler {
       is PatternSpec.Stripes -> pattern.strips.map { it.speciesId }
       is PatternSpec.Checkerboard -> listOf(pattern.speciesA, pattern.speciesB)
       is PatternSpec.Brick -> listOf(pattern.brickSpecies, pattern.mortarSpecies)
+      is PatternSpec.Basketweave -> pattern.cellStrips
     }.distinct()
 }
 
@@ -134,6 +135,7 @@ fun CompileError.message(formatter: UnitFormatter): String =
     is CompileError.StripOutOfRange ->
       "Strip ${stripIndex + 1} must be between ${formatter.format(min)} and " +
         "${formatter.format(max)} wide on the finished board."
+    is CompileError.CellStripCount -> "A basketweave cell needs $min to $max strips."
     is CompileError.NonPositiveDimension -> "The ${fieldName(field)} must be greater than zero."
     is CompileError.UnknownSpecies -> "The wood \"$id\" is not in your wood list."
     is CompileError.NoValidSplit ->
