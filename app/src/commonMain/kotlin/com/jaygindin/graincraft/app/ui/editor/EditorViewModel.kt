@@ -85,6 +85,15 @@ class EditorViewModel(
 
   private val thumbnails = PatternThumbnails(compileDispatcher)
 
+  /** Wood suggestions and their previews for the board as it is now. */
+  val woodSuggester =
+    WoodSuggester(
+      compute = compileDispatcher,
+      current = { mutable.value },
+      profile = { profile.value },
+      formatter = { formatter.value },
+    )
+
   private val undoStack = ArrayDeque<BoardDesign>()
   private val redoStack = ArrayDeque<BoardDesign>()
 

@@ -415,6 +415,21 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/edi
   error's message instead of a board. Adding a pattern means adding its title, description and
   group in `PatternCard.kt`.
 
+- `roleWoods()` (one wood per build role, repeats kept) and `withWoods(woods)` (in `core.design`, beside `woodIds`) sets a pattern's woods in role order and
+  replaces a role's wood in every strip that has it. `viewModel.applyWoods(woods)` is one `edit`
+  with it, so applying a suggestion is one undo step.
+- A **Suggest woods** button (`SuggestWoods` in `SuggestWoodsDialog.kt`, passed into
+  `PatternParams` as a slot and drawn under each pattern's wood fields) opens
+  `SuggestWoodsDialog`. `viewModel.woodSuggester.suggest(pins, includeCaution, page)` runs `suggestWoods` on
+  the compile dispatcher with the roles of the compiled build and `touchWeights` of its layout (the
+  button is disabled while the design does not compile); `viewModel.woodSuggester.preview(woods)` compiles
+  the design in a suggestion's woods on the same dispatcher for the card's flat preview, with a
+  spinner until it returns. `SuggestWoodsState` holds the pins (role index to wood), the Caution
+  switch, the pages loaded so far and the chosen card. An empty result shows `suggest-empty`
+  instead of cards; Low contrast suggestions carry a chip. Tags: `suggest-woods`, `suggest-dialog`,
+  `suggest-pin-<role>`, `suggest-caution`, `suggest-card-<i>`, `suggest-low-contrast-<i>`,
+  `suggest-more`, `suggest-apply`, `suggest-empty`.
+
 ## 17. Board preview
 
 In [ui/preview/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/preview/).
