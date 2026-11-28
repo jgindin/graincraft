@@ -57,7 +57,8 @@ All in [core/.../units/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/
   error with a reason the UI can show. Fractions are always inches; bare decimals use the
   user's default unit.
 - `UnitFormatter.kt` is the only way a `Length` becomes text: inches at 1/16 or 1/32, or
-  millimetres with one decimal.
+  millimetres with one decimal. `formatPrecise` is for lengths that come from angles: the nearest
+  1/64 plus three decimals (`55/64" (0.866")`), or millimetres as before.
 - `Nominal.kt` has the nominal thickness grades (4/4 to 8/4) and `boardFeet`, which prices on the
   nominal thickness.
 
@@ -129,7 +130,8 @@ In [core/.../design/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/cor
   `JuiceGroove.fitsOn(length, width)` says whether a groove leaves wood inside it.
 - `StripePresets.kt` fills a strip list (uniform, alternating, mirror, Fibonacci, pinstripe).
 - `DesignJson.kt` encodes and decodes design files. It reads `schemaVersion` before anything else,
-  so a file from a newer app is reported as such even if its shape has changed. `WorkspaceJson`
+  so a file from a newer app is reported as such even if its shape has changed. It writes schema 2
+  and reads 1 and 2 (a schema 1 file is saved as 2). `WorkspaceJson`
   holds the JSON settings every file shares.
 - `ShopProfile.kt` has the tools, allowances and stock thicknesses the build math reads, and the
   saw's limits: blade tilt, cut depth and minimum panel length.
@@ -329,8 +331,10 @@ In [ui/library/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/li
   `AppGraph.compute`, off the main thread. `inputsChanged()` (called by `App` when the woods,
   profile or units change) waits 300 ms for the changes to stop and skips the rebuild when they end
   where they began.
-- `PatternKind.kt` has `PatternKind`, and `NewDesignDefaults.kt` has `defaultPattern(kind)`, the
-  starting pattern of a new design (the editor reuses it).
+- `PatternKind` and `defaultPattern(kind, woods)` live in `core.design` (`PatternConversions.kt`,
+  with `convertPattern` and `PatternSpec.woodIds()`); `NewDesignDefaults.kt` has
+  `startingPattern(kind)`, which gives `defaultPattern` the woods a new design starts with (the
+  editor reuses it).
 - `LibraryScreen` is the card grid (`LazyVerticalGrid`) with the card menu, rename dialog, the empty
   state and the Undo snackbar; `NewDesignDialog` asks for name, grain, pattern and size (edge grain
   disables checkerboard and brick). Unreadable files show as "Can't open" cards.

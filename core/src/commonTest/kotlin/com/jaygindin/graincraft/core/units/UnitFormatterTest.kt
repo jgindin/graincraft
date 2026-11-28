@@ -27,4 +27,24 @@ class UnitFormatterTest {
     assertEquals("44.5 mm", metric.format(Length.millimetres(44.5)))
     assertEquals("25.4 mm", metric.format(inch(1)))
   }
+
+  @Test
+  fun preciseImperialGivesSixtyFourthsAndThreeDecimals() {
+    assertEquals("55/64\" (0.866\")", sixteenths.formatPrecise(Length(21_997_045)))
+    assertEquals("1-3/64\" (1.047\")", sixteenths.formatPrecise(Length(26_600_000)))
+    assertEquals("1\" (1.000\")", sixteenths.formatPrecise(inch(1)))
+    assertEquals("0\" (0.000\")", sixteenths.formatPrecise(Length.ZERO))
+  }
+
+  @Test
+  fun preciseImperialRoundsAtTheHalfSixtyFourth() {
+    // 63/128" is 12,501,562.5 nm: one nm below rounds down to 31/64", the next one up to 1/2".
+    assertEquals("31/64\" (0.492\")", sixteenths.formatPrecise(Length(12_501_562)))
+    assertEquals("1/2\" (0.492\")", sixteenths.formatPrecise(Length(12_501_563)))
+  }
+
+  @Test
+  fun preciseMetricIsTenthsOfAMillimetre() {
+    assertEquals("22.0 mm", metric.formatPrecise(Length(21_997_045)))
+  }
 }

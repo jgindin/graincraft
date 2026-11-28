@@ -21,13 +21,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.jaygindin.graincraft.app.ui.LocalUnitFormatter
 import com.jaygindin.graincraft.app.ui.components.LengthField
-import com.jaygindin.graincraft.app.ui.library.PatternKind
-import com.jaygindin.graincraft.app.ui.library.defaultPattern
+import com.jaygindin.graincraft.app.ui.library.startingPattern
 import com.jaygindin.graincraft.app.ui.theme.Spacing
 import com.jaygindin.graincraft.core.compile.message
 import com.jaygindin.graincraft.core.design.Dimensions
 import com.jaygindin.graincraft.core.design.GrainMode
+import com.jaygindin.graincraft.core.design.PatternKind
 import com.jaygindin.graincraft.core.design.PatternSpec
+import com.jaygindin.graincraft.core.design.endGrainOnly
+import com.jaygindin.graincraft.core.design.kind
 import com.jaygindin.graincraft.core.fabrication.CompileError
 import com.jaygindin.graincraft.core.units.Length
 
@@ -59,7 +61,7 @@ internal fun DesignPane(
       Heading("Pattern")
       PatternPicker(design.pattern, design.grainMode) { kind ->
         viewModel.edit {
-          if (it.pattern.kind == kind) it else it.copy(pattern = defaultPattern(kind))
+          if (it.pattern.kind == kind) it else it.copy(pattern = startingPattern(kind))
         }
       }
       PatternParams(design.pattern, design.grainMode, design.finished.width, state.woods) { key, f
@@ -157,18 +159,10 @@ private fun PatternPicker(pattern: PatternSpec, mode: GrainMode, onPick: (Patter
         selected = pattern.kind == k,
         onClick = { onPick(k) },
         // Edge grain can only be striped: the other patterns need end-to-end glue joints.
-        enabled = mode == GrainMode.END_GRAIN || k == PatternKind.STRIPES,
+        enabled = mode == GrainMode.END_GRAIN || !k.endGrainOnly,
         label = { Text(k.name.lowercase().replaceFirstChar { it.uppercase() }) },
         modifier = Modifier.testTag("pattern-${k.name.lowercase()}"),
       )
     }
   }
 }
-
-private val PatternSpec.kind: PatternKind
-  get() =
-    when (this) {
-      is PatternSpec.Stripes -> PatternKind.STRIPES
-      is PatternSpec.Checkerboard -> PatternKind.CHECKERBOARD
-      is PatternSpec.Brick -> PatternKind.BRICK
-    }

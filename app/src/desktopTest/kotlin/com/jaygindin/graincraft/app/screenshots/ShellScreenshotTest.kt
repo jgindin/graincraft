@@ -15,9 +15,9 @@ import com.jaygindin.graincraft.app.testutil.SCREENSHOT_HEIGHT
 import com.jaygindin.graincraft.app.testutil.SCREENSHOT_VERSION
 import com.jaygindin.graincraft.app.testutil.SCREENSHOT_WIDTH
 import com.jaygindin.graincraft.app.testutil.screenshotOptions
-import com.jaygindin.graincraft.app.ui.library.PatternKind
 import com.jaygindin.graincraft.app.ui.library.sampleDesign
 import com.jaygindin.graincraft.app.ui.theme.ThemeChoice
+import com.jaygindin.graincraft.core.design.PatternKind
 import io.github.takahirom.roborazzi.captureRoboImage
 import kotlin.test.Test
 

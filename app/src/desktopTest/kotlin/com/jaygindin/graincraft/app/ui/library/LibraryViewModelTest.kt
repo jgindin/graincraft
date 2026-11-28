@@ -3,6 +3,7 @@ package com.jaygindin.graincraft.app.ui.library
 import com.jaygindin.graincraft.app.testutil.FakePlatform
 import com.jaygindin.graincraft.core.design.Dimensions
 import com.jaygindin.graincraft.core.design.GrainMode
+import com.jaygindin.graincraft.core.design.PatternKind
 import com.jaygindin.graincraft.core.design.PatternSpec
 import com.jaygindin.graincraft.core.shop.ShopProfile
 import com.jaygindin.graincraft.core.units.Length
@@ -44,7 +45,7 @@ class LibraryViewModelTest {
     val saved = platform.store.designs.getValue(id)
     assertEquals(1, saved.revision)
     assertEquals(platform.nowMillis, saved.updatedAtMillis)
-    assertEquals(defaultPattern(PatternKind.CHECKERBOARD), saved.pattern)
+    assertEquals(startingPattern(PatternKind.CHECKERBOARD), saved.pattern)
     val item = vm.state.value.items.single()
     assertEquals("Cutting board", item.name)
     assertEquals("18\" × 12\" · End-grain checkerboard", item.summary)
@@ -53,7 +54,7 @@ class LibraryViewModelTest {
 
   @Test
   fun defaultPatternsMatchTheBrief() {
-    val stripes = defaultPattern(PatternKind.STRIPES) as PatternSpec.Stripes
+    val stripes = startingPattern(PatternKind.STRIPES) as PatternSpec.Stripes
     assertEquals(7, stripes.strips.size)
     assertEquals(
       List(7) { if (it % 2 == 0) "black-walnut" else "hard-maple" },
@@ -68,7 +69,7 @@ class LibraryViewModelTest {
         Length.inches(1, 1, 2),
         Length.inches(0, 1, 4),
       ),
-      defaultPattern(PatternKind.BRICK),
+      startingPattern(PatternKind.BRICK),
     )
   }
 

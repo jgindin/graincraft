@@ -24,7 +24,8 @@ sealed interface DesignDecode {
 }
 
 object DesignJson {
-  const val SCHEMA_VERSION = 1
+  /** What is written. Versions 1 and 2 are read; a file read from version 1 is saved as 2. */
+  const val SCHEMA_VERSION = 2
 
   fun encode(design: BoardDesign): String =
     WorkspaceJson.json.encodeToString(BoardDesign.serializer(), design)
@@ -37,7 +38,8 @@ object DesignJson {
       if (version > SCHEMA_VERSION) {
         DesignDecode.NewerSchema(version)
       } else {
-        DesignDecode.Ok(WorkspaceJson.json.decodeFromJsonElement(BoardDesign.serializer(), root))
+        val design = WorkspaceJson.json.decodeFromJsonElement(BoardDesign.serializer(), root)
+        DesignDecode.Ok(design.copy(schemaVersion = SCHEMA_VERSION))
       }
     } catch (e: IllegalArgumentException) {
       // SerializationException and JsonDecodingException are both IllegalArgumentExceptions.

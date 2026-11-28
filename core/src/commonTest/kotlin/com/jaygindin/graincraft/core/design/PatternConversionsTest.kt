@@ -1,0 +1,139 @@
+package com.jaygindin.graincraft.core.design
+
+import com.jaygindin.graincraft.core.compile.CompileResult
+import com.jaygindin.graincraft.core.compile.DesignCompiler
+import com.jaygindin.graincraft.core.shop.ShopProfile
+import com.jaygindin.graincraft.core.units.FractionPrecision
+import com.jaygindin.graincraft.core.units.Length
+import com.jaygindin.graincraft.core.units.LengthUnit
+import com.jaygindin.graincraft.core.units.UnitFormatter
+import com.jaygindin.graincraft.core.wood.Woods
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+
+class PatternConversionsTest {
+  private val walnut = "black-walnut"
+  private val maple = "hard-maple"
+  private val cherry = "american-cherry"
+  private val half = Length.inches(1, 1, 2)
+  private val formatter = UnitFormatter(LengthUnit.INCH, FractionPrecision.SIXTEENTH)
+
+  private fun board(kind: PatternKind, pattern: PatternSpec) =
+    BoardDesign(
+      id = "d",
+      name = "Test",
+      revision = 1,
+      updatedAtMillis = 0,
+      grainMode = if (kind == PatternKind.STRIPES) GrainMode.EDGE_GRAIN else GrainMode.END_GRAIN,
+      finished = Dimensions(Length.inches(16), Length.inches(12), half),
+      pattern = pattern,
+      edges = EdgeTreatments(),
+    )
+
+  private fun sources() =
+    listOf(
+      PatternSpec.Stripes(
+        listOf(Strip(walnut, half), Strip(maple, half), Strip(cherry, half)),
+        rowHeight = Length.inches(1, 3, 4),
+      ),
+      PatternSpec.Checkerboard(walnut, maple, Length.inches(2)),
+      PatternSpec.Brick(
+        cherry,
+        maple,
+        Length.inches(3),
+        Length.inches(1, 1, 4),
+        Length.inches(0, 1, 4),
+      ),
+    )
+
+  @Test
+  fun everyKindConvertsToEveryKind() {
+    for (from in sources()) {
+      for (to in PatternKind.entries) {
+        val result = convertPattern(from, to)
+        assertEquals(to, result.kind, "$from to $to")
+        assertTrue(result.woodIds().all { it in from.woodIds() }, "$from to $to: $result")
+        val compiled =
+          DesignCompiler.compile(board(to, result), Woods(emptyList()), ShopProfile(), formatter)
+        assertIs<CompileResult.Ok>(compiled, "$from to $to: $compiled")
+      }
+    }
+  }
+
+  @Test
+  fun checkerToStripesKeepsBothWoods() {
+    val stripes =
+      assertIs<PatternSpec.Stripes>(
+        convertPattern(
+          PatternSpec.Checkerboard(walnut, maple, Length.inches(2)),
+          PatternKind.STRIPES,
+        ),
+      )
+    assertEquals(setOf(walnut, maple), stripes.strips.map { it.speciesId }.toSet())
+    assertEquals(Length.inches(2), stripes.rowHeight)
+  }
+
+  @Test
+  fun sizesThatMeanTheSameThingCarryOver() {
+    val stripes = PatternSpec.Stripes(listOf(Strip(walnut, half)), Length.inches(1, 3, 4))
+    val checker =
+      assertIs<PatternSpec.Checkerboard>(convertPattern(stripes, PatternKind.CHECKERBOARD))
+    assertEquals(Length.inches(1, 3, 4), checker.targetCell)
+    val brick = assertIs<PatternSpec.Brick>(convertPattern(checker, PatternKind.BRICK))
+    assertEquals(Length.inches(1, 3, 4), brick.targetBrickHeight)
+    val back = assertIs<PatternSpec.Checkerboard>(convertPattern(brick, PatternKind.CHECKERBOARD))
+    assertEquals(Length.inches(1, 3, 4), back.targetCell)
+  }
+
+  @Test
+  fun rolesRepeatWhenTheSourceHasFewerWoods() {
+    val brick =
+      assertIs<PatternSpec.Brick>(
+        convertPattern(PatternSpec.Stripes(listOf(Strip(walnut, half))), PatternKind.BRICK),
+      )
+    assertEquals(walnut, brick.brickSpecies)
+    assertEquals(walnut, brick.mortarSpecies)
+  }
+
+  @Test
+  fun convertingToTheSameKindChangesNothing() {
+    for (from in sources()) assertEquals(from, convertPattern(from, from.kind))
+  }
+
+  @Test
+  fun woodIdsListEachWoodOnceInRoleOrder() {
+    val stripes =
+      PatternSpec.Stripes(listOf(Strip(maple, half), Strip(walnut, half), Strip(maple, half)))
+    assertEquals(listOf(maple, walnut), stripes.woodIds())
+    assertEquals(listOf(cherry, maple), sources()[2].woodIds())
+  }
+
+  @Test
+  fun onlyStripesAreOfferedInEdgeGrain() {
+    assertFalse(PatternKind.STRIPES.endGrainOnly)
+    assertTrue(PatternKind.CHECKERBOARD.endGrainOnly)
+    assertTrue(PatternKind.BRICK.endGrainOnly)
+  }
+
+  @Test
+  fun defaultsUseTheGivenWoodsInRoleOrder() {
+    val stripes =
+      assertIs<PatternSpec.Stripes>(defaultPattern(PatternKind.STRIPES, listOf(walnut, maple)))
+    assertEquals(
+      List(7) { if (it % 2 == 0) walnut else maple },
+      stripes.strips.map { it.speciesId },
+    )
+    assertTrue(stripes.strips.all { it.width == half })
+    assertEquals(
+      PatternSpec.Checkerboard(walnut, maple, half),
+      defaultPattern(PatternKind.CHECKERBOARD, listOf(walnut, maple)),
+    )
+    assertEquals(
+      PatternSpec.Brick(cherry, maple, Length.inches(3), half, Length.inches(0, 1, 4)),
+      defaultPattern(PatternKind.BRICK, listOf(cherry, maple)),
+    )
+  }
+}

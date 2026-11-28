@@ -9,12 +9,12 @@ import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
-import com.jaygindin.graincraft.app.ui.library.PatternKind
-import com.jaygindin.graincraft.app.ui.library.defaultPattern
+import com.jaygindin.graincraft.app.ui.library.startingPattern
 import com.jaygindin.graincraft.app.ui.preview.PreviewExamples
 import com.jaygindin.graincraft.app.ui.preview.PreviewExamples.inch
 import com.jaygindin.graincraft.core.design.Dimensions
 import com.jaygindin.graincraft.core.design.GrainMode
+import com.jaygindin.graincraft.core.design.PatternKind
 import com.jaygindin.graincraft.core.design.PatternSpec
 import com.jaygindin.graincraft.core.design.Strip
 import com.jaygindin.graincraft.core.units.FractionPrecision
@@ -51,7 +51,7 @@ class EditorScreenTest {
       val stripes =
         PreviewExamples.a.copy(
           finished = Dimensions(inch(16), inch(10, 1, 2), inch(1, 1, 2)),
-          pattern = defaultPattern(PatternKind.STRIPES),
+          pattern = startingPattern(PatternKind.STRIPES),
         )
       withEditor(stripes) {
         onNodeWithTag("tab-issues").performClick()

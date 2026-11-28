@@ -3,6 +3,7 @@ package com.jaygindin.graincraft.app.ui.library
 import com.jaygindin.graincraft.app.testutil.FakePlatform
 import com.jaygindin.graincraft.core.design.DesignJson
 import com.jaygindin.graincraft.core.design.GrainMode
+import com.jaygindin.graincraft.core.design.PatternKind
 import java.io.IOException
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
