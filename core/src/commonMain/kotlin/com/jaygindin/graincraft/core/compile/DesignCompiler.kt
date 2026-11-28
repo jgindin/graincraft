@@ -120,6 +120,7 @@ object DesignCompiler {
       is PatternSpec.Checkerboard -> listOf(pattern.speciesA, pattern.speciesB)
       is PatternSpec.Brick -> listOf(pattern.brickSpecies, pattern.mortarSpecies)
       is PatternSpec.Basketweave -> pattern.cellStrips
+      is PatternSpec.PixelGrid -> pattern.palette
     }.distinct()
 }
 
@@ -135,7 +136,7 @@ fun CompileError.message(formatter: UnitFormatter): String =
     is CompileError.StripOutOfRange ->
       "Strip ${stripIndex + 1} must be between ${formatter.format(min)} and " +
         "${formatter.format(max)} wide on the finished board."
-    is CompileError.CellStripCount -> "A basketweave cell needs $min to $max strips."
+    is CompileError.CellError -> cellMessage(formatter)
     is CompileError.NonPositiveDimension -> "The ${fieldName(field)} must be greater than zero."
     is CompileError.UnknownSpecies -> "The wood \"$id\" is not in your wood list."
     is CompileError.NoValidSplit ->
@@ -151,6 +152,21 @@ fun CompileError.message(formatter: UnitFormatter): String =
       "GrainCraft could not work out how to build this design. This is a bug; please report it."
   }
 
+private fun CompileError.CellError.cellMessage(formatter: UnitFormatter): String =
+  when (this) {
+    is CompileError.CellStripCount -> "A basketweave cell needs $min to $max strips."
+    is CompileError.GridCountOutOfRange ->
+      "The pixel grid needs $min to $max " +
+        (if (field == "palette") "woods in its palette." else "$field.")
+    is CompileError.CellTooSmall ->
+      "Each cell must be at least ${formatter.format(min)} across: use fewer columns or a wider " +
+        "board."
+    is CompileError.GridCellCount ->
+      "The pixel grid has $actual cells but needs $expected, one for each column of each row."
+    is CompileError.PaintOutOfPalette ->
+      "Cell ${cellIndex + 1} is painted with a wood that is not in the palette."
+  }
+
 private fun fieldName(field: String): String =
   when (field) {
     "targetCell" -> "cell size"
@@ -158,5 +174,6 @@ private fun fieldName(field: String): String =
     "targetBrickHeight" -> "brick height"
     "mortarWidth" -> "mortar width"
     "rowHeight" -> "row height"
+    "gridLength" -> "length the grid's rows make"
     else -> field
   }

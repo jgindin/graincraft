@@ -38,6 +38,7 @@ internal val PatternKind.title: String
       PatternKind.CHECKERBOARD -> "Checkerboard"
       PatternKind.BRICK -> "Brick"
       PatternKind.BASKETWEAVE -> "Basketweave"
+      PatternKind.PIXEL_GRID -> "Pixel grid"
     }
 
 /** One line on what the pattern looks like. */
@@ -48,6 +49,7 @@ internal val PatternKind.description: String
       PatternKind.CHECKERBOARD -> "Alternating squares"
       PatternKind.BRICK -> "Offset bricks with mortar lines"
       PatternKind.BASKETWEAVE -> "Square cells of strips woven along and across"
+      PatternKind.PIXEL_GRID -> "Square cells painted one by one"
     }
 
 /** The tag suffix of a kind, as in `pattern-option-checkerboard`. */

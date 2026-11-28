@@ -11,7 +11,7 @@ import com.jaygindin.graincraft.core.units.Length
 import com.jaygindin.graincraft.core.units.LengthUnit
 import com.jaygindin.graincraft.core.units.UnitFormatter
 
-/** The worked examples A, B, C and F as whole designs, with catalog species ids. */
+/** The worked examples A, B, C, F and G as whole designs, with catalog species ids. */
 object Examples {
   val fmt = UnitFormatter(LengthUnit.INCH, FractionPrecision.SIXTEENTH)
 
@@ -71,5 +71,31 @@ object Examples {
       GrainMode.END_GRAIN,
       Dimensions(inch(15), inch(12), inch(1, 1, 2)),
       PatternSpec.Basketweave(listOf("black-walnut", "hard-maple", "black-walnut"), inch(1, 1, 2)),
+    )
+
+  /** Example G's five painted rows: maple, walnut and cherry, rows 3 and 5 like rows 2 and 1. */
+  private val gRows =
+    listOf(
+      listOf(0, 0, 0, 0, 0, 0, 0, 0),
+      listOf(0, 1, 1, 0, 0, 2, 2, 0),
+      listOf(0, 2, 2, 0, 0, 1, 1, 0),
+      listOf(1, 1, 1, 1, 1, 1, 1, 1),
+      listOf(0, 0, 0, 0, 0, 0, 0, 0),
+    )
+
+  /**
+   * End-grain pixel grid, 8 × 10 cells of 1-1/2" on a 15 × 12 × 1-1/2 board: five painted rows,
+   * repeated.
+   */
+  val g: BoardDesign =
+    design(
+      GrainMode.END_GRAIN,
+      Dimensions(inch(15), inch(12), inch(1, 1, 2)),
+      PatternSpec.PixelGrid(
+        columns = 8,
+        rows = 10,
+        palette = listOf("hard-maple", "black-walnut", "american-cherry"),
+        cells = (gRows + gRows).flatten(),
+      ),
     )
 }

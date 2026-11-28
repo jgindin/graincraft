@@ -76,6 +76,8 @@ internal fun PatternParams(
       )
     // The cell's woods can be suggested; its strip list and cell size have no fields here.
     is PatternSpec.Basketweave -> suggest()
+    // The palette can be suggested; painting the cells comes with the grid editor.
+    is PatternSpec.PixelGrid -> suggest()
   }
 }
 

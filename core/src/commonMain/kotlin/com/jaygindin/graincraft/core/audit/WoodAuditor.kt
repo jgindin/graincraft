@@ -2,6 +2,7 @@ package com.jaygindin.graincraft.core.audit
 
 import com.jaygindin.graincraft.core.design.Dimensions
 import com.jaygindin.graincraft.core.design.GrainMode
+import com.jaygindin.graincraft.core.recipe.ArrangeRule
 import com.jaygindin.graincraft.core.recipe.Part
 import com.jaygindin.graincraft.core.recipe.RecipeEngine
 import com.jaygindin.graincraft.core.recipe.RecipeRun
@@ -32,6 +33,7 @@ enum class IssueCode {
   END_GRAIN_TOO_THIN,
   JUICE_GROOVE_DOES_NOT_FIT,
   TWO_GENERATION_CURE,
+  MANY_PANELS,
 }
 
 data class Issue(
@@ -69,7 +71,8 @@ fun audit(
       thinStrips(faceParts(run, finished), formatter) +
       endGrainThickness(mode, finished, formatter) +
       oily(species) +
-      cure(run)
+      cure(run) +
+      manyPanels(run)
   return issues.sortedByDescending { it.severity }
 }
 
@@ -228,6 +231,28 @@ private fun cure(run: RecipeRun): List<Issue> {
       "This board is glued twice: the first panel is ripped into pieces that are glued up again. " +
         "A joint that has not fully cured can open under the blade, so wait the full cure time " +
         "on the glue's label before ripping.",
+    ),
+  )
+}
+
+/** Past this many distinct panels, a painted grid is worth simplifying. */
+private const val MANY_PANELS = 10
+
+/** Each distinct painted row is a panel of its own to glue, flatten and crosscut. */
+private fun manyPanels(run: RecipeRun): List<Issue> {
+  val glues = run.recipe.steps.filterIsInstance<Step.Glue>()
+  val panels = glues.count { it.rule == ArrangeRule.PANEL }
+  if (glues.none { it.rule == ArrangeRule.PAINTED_ROWS } || panels <= MANY_PANELS) {
+    return emptyList()
+  }
+  return listOf(
+    Issue(
+      IssueCode.MANY_PANELS,
+      Severity.INFO,
+      "This grid needs $panels different panels.",
+      "Every row painted differently is a panel of its own to glue up, flatten and crosscut. " +
+        "Rows painted alike, or as mirror images of each other, share a panel, so repeating " +
+        "rows saves setups and glue-ups.",
     ),
   )
 }

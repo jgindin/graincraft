@@ -44,6 +44,9 @@ internal class RecipeStages(private val run: RecipeRun) {
   /** Each long-grain panel's strips as milled, one per part, left to right. */
   private val panelStrips = HashMap<String, List<Milled>>()
   private val panels = HashMap<String, GuidePanel>()
+
+  /** The panel each sub-panel was split from. */
+  private val parents = HashMap<String, String>()
   private val flattenings =
     recipe.steps.filterIsInstance<Step.FlattenLongGrain>().associateBy { it.panel }
   private val slices = HashMap<String, Cut>()
@@ -136,6 +139,7 @@ internal class RecipeStages(private val run: RecipeRun) {
           val strips = panelStrips.getValue(step.panel)
           step.names.zip(step.groups).forEach { (name, group) ->
             panelStrips[name] = group.map { strips[it] }
+            parents[name] = step.panel
           }
           val at = glued.indexOf(step.panel)
           glued.removeAt(at)
@@ -170,6 +174,7 @@ internal class RecipeStages(private val run: RecipeRun) {
         strips = columns,
         millHeight = part.height,
         length = part.length,
+        parent = parents[name] ?: name,
       )
     panels[name] = panel
     sizes[name] = panel.length to panel.width
@@ -200,19 +205,24 @@ internal class RecipeStages(private val run: RecipeRun) {
     val cuts = glue.placements.map { slices.getValue(it.assembly) }
     val used = cuts.map { it.panel }.distinct()
     val panel1 = used.filter { !it.mortar }
-    val rows = cuts.first { !it.panel.mortar }.count
-    val width = panel1.map { it.width }.sum()
+    val painted = glue.rule == ArrangeRule.PAINTED_ROWS
+    val rows = if (painted) rowsOf(glue) else emptyList()
+    // A painted row is one panel's slices, so the block is as wide as one row.
+    val width =
+      if (painted) rows.first().map { cuts[it].panel.width }.sum()
+      else panel1.map { it.width }.sum()
     val (length, pieces) = glueUp(g, glue, width)
     sizes[glue.into] = length to width
     return Arrangement(
       rule = glue.rule,
       panels = panel1,
       mortar = used.filter { it.mortar },
-      rows = rows,
+      rows = if (painted) rows.size else cuts.first { !it.panel.mortar }.count,
       shift = shift(glue, cuts, panel1.first()),
       length = length,
       width = width,
       pieces = pieces,
+      painted = if (painted) panelRows(glue, cuts, rows) else emptyList(),
     )
   }
 

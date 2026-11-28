@@ -75,6 +75,12 @@ class WithWoodsTest {
         ) to GrainMode.EDGE_GRAIN,
         PatternSpec.Basketweave(listOf("hard-maple", "black-walnut", "hard-maple"), half) to
           GrainMode.END_GRAIN,
+        PatternSpec.PixelGrid(
+          8,
+          8,
+          listOf("hard-maple", "black-walnut", "hard-maple"),
+          List(64) { it % 2 },
+        ) to GrainMode.END_GRAIN,
       )
     patterns.forEach { (p, mode) ->
       val size = Dimensions(Length.inches(16), Length.inches(12), half)
@@ -88,6 +94,25 @@ class WithWoodsTest {
     assertEquals(listOf("hard-maple", "hard-maple"), patterns[0].first.roleWoods())
     assertEquals(listOf("hard-maple", "black-walnut"), patterns[2].first.roleWoods())
     assertEquals(listOf("hard-maple", "black-walnut"), patterns[3].first.roleWoods())
+    // One role per palette entry, repeats and unused entries kept.
+    assertEquals(
+      listOf("hard-maple", "black-walnut", "hard-maple"),
+      patterns[4].first.roleWoods(),
+    )
+  }
+
+  @Test
+  fun pixelGridReplacesPaletteEntriesInOrder() {
+    val grid =
+      PatternSpec.PixelGrid(2, 1, listOf("hard-maple", "black-walnut", "hard-maple"), listOf(0, 1))
+    assertEquals(
+      grid.copy(palette = listOf("padauk", "ash", "hard-maple")),
+      grid.withWoods(listOf("padauk", "ash")),
+    )
+    assertEquals(
+      grid.copy(palette = listOf("padauk", "ash", "wenge")),
+      grid.withWoods(listOf("padauk", "ash", "wenge", "extra")),
+    )
   }
 
   @Test

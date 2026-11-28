@@ -213,8 +213,7 @@ private class EndGrainWriter(private val board: EndGrainBoard, private val profi
 
   private val writer = RecipeWriter()
   private val finalMethod = profile.endGrainFlattening
-  private val finalAllowance =
-    profile.endGrainFlattenAllowance[finalMethod] ?: profile.panelFlattenAllowance
+  private val finalAllowance = profile.finalFlattenAllowance()
   private val sliceThickness = board.actual.thickness + finalAllowance
   private val slices = board.rows.count { !it.mortar }
   private val width = board.columns.map { it.width }.sum()
@@ -283,7 +282,7 @@ private class EndGrainWriter(private val board: EndGrainBoard, private val profi
       board.rows.flatMap { row ->
         val cuts = if (row.mortar) mortar else if (row.rotated) panel1.reversed() else panel1
         val slice = if (row.mortar) mortarRow++ else sliceRow++
-        val t = rowTransform(x, y0 + row.shift, cuts.first().to, row.rotated)
+        val t = rowTransform(x, y0 + row.shift, cuts.first().to, width, row.rotated)
         x += row.height
         cuts.map { Placement("${it.panel}/$slice", t) }
       }
@@ -292,9 +291,23 @@ private class EndGrainWriter(private val board: EndGrainBoard, private val profi
     val keep = Rect2(0.0, 0.0, board.actual.length.nm, board.actual.width.nm)
     writer.add(Step.Trim(BOARD, keep, ends = false))
   }
-
-  /** `height` is the slice's extent along the board; a rotated row turns 180° within it. */
-  private fun rowTransform(x: Length, y: Length, height: Length, rotated: Boolean): Affine2 =
-    if (rotated) Affine2(0.0, -1.0, -1.0, 0.0, (x + height).nm, (y + width).nm)
-    else Affine2(0.0, 1.0, 1.0, 0.0, x.nm, y.nm)
 }
+
+/**
+ * Places a slice of a panel `width` wide as a row starting `x` along the board and `y` across it:
+ * panel (x, y) goes to board (y + x, x + y). `height` is the slice's extent along the board; a
+ * rotated row turns 180° within it and within the panel's width.
+ */
+internal fun rowTransform(
+  x: Length,
+  y: Length,
+  height: Length,
+  width: Length,
+  rotated: Boolean,
+): Affine2 =
+  if (rotated) Affine2(0.0, -1.0, -1.0, 0.0, (x + height).nm, (y + width).nm)
+  else Affine2(0.0, 1.0, 1.0, 0.0, x.nm, y.nm)
+
+/** The allowance the final flattening takes off the end-grain board. */
+internal fun ShopProfile.finalFlattenAllowance(): Length =
+  endGrainFlattenAllowance[endGrainFlattening] ?: panelFlattenAllowance

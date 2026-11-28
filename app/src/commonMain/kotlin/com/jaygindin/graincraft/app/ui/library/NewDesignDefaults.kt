@@ -16,6 +16,8 @@ fun startingPattern(kind: PatternKind): PatternSpec =
       PatternKind.STRIPES,
       PatternKind.CHECKERBOARD,
       PatternKind.BASKETWEAVE -> listOf(WALNUT, MAPLE)
+      // A walnut diamond on maple.
+      PatternKind.PIXEL_GRID -> listOf(MAPLE, WALNUT)
       PatternKind.BRICK -> listOf(CHERRY, MAPLE)
     },
   )

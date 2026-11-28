@@ -30,7 +30,7 @@ internal fun glueDiagram(g: GuideContext, panels: List<GuidePanel>): Diagram {
     val name =
       when {
         panel.mortar && panel.name == "M" -> "Mortar"
-        panel.name == "1" -> "Panel 1"
+        panel.name.all { it.isDigit() } -> "Panel ${panel.name}"
         else -> panel.name
       }
     elements += DiagramElement.Text(x, MARGIN + LABEL_HEIGHT / 2, name)

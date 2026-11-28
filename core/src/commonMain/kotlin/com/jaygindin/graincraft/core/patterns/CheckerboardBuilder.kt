@@ -58,15 +58,21 @@ internal fun checkerFit(
   val s = target.width / m
   val n = roundedCount(target.length, s)
   val length = s * n
-  val notes = mutableListOf<String>()
-  // Nanometre drift from rounding `s` is not a difference worth reporting.
-  if (length.roundToSixtyFourth() != target.length) {
-    val diff = if (length > target.length) length - target.length else target.length - length
-    val direction = if (length > target.length) "over" else "under"
-    notes +=
-      "Length is ${formatter.format(length)} (target ${formatter.format(target.length)}), " +
-        "${formatter.format(diff)} $direction target, to keep squares square"
-  }
   // Column widths sum to the width exactly; they differ from `s` by at most a nanometre.
-  return CheckerFit(splitEvenly(target.width, m), List(n) { s }, length, notes)
+  return CheckerFit(
+    splitEvenly(target.width, m),
+    List(n) { s },
+    length,
+    listOfNotNull(squareLengthNote(length, target.length, formatter)),
+  )
+}
+
+/** Why a board of square cells is `length` long rather than `target`, if it is not. */
+internal fun squareLengthNote(length: Length, target: Length, formatter: UnitFormatter): String? {
+  // Nanometre drift from rounding the cell is not a difference worth reporting.
+  if (length.roundToSixtyFourth() == target) return null
+  val diff = if (length > target) length - target else target - length
+  val direction = if (length > target) "over" else "under"
+  return "Length is ${formatter.format(length)} (target ${formatter.format(target)}), " +
+    "${formatter.format(diff)} $direction target, to keep squares square"
 }

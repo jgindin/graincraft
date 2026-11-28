@@ -397,4 +397,96 @@ class StagePlannerTest {
     assertEquals("Glue up panel 2", glue.title)
     assertEquals((1..stages.size).toList(), stages.map { it.number })
   }
+
+  private val pixelGrid by lazy { stages(Examples.g) }
+
+  @Test
+  fun pixelGridGluesEachPanelAsItsSubPanels() {
+    assertEquals(
+      listOf(
+        StageKind.BUY_AND_MILL,
+        StageKind.PREPARE,
+        StageKind.GLUE_PANELS,
+        StageKind.FLATTEN_PANELS,
+        StageKind.CROSSCUT,
+        StageKind.ARRANGE_AND_GLUE,
+        StageKind.FLATTEN_BOARD,
+        StageKind.TRIM,
+        StageKind.FINISH,
+      ),
+      pixelGrid.map { it.kind },
+    )
+    val glue = pixelGrid.of(StageKind.GLUE_PANELS)
+    assertEquals("Glue up the panels", glue.title)
+    val steps = glue.steps
+    for (panel in 1..3) {
+      assertTrue(
+        "Panel $panel is made as 2 sub-panels (${panel}A and ${panel}B), each narrow enough " +
+          "for the thickness planer and the crosscut." in steps,
+        glue.text(),
+      )
+    }
+    // Each panel's strips are numbered from its own first strip.
+    assertTrue(
+      steps.any { it.startsWith("Glue up sub-panel 2A from strips 1–3, left to right:") },
+      glue.text(),
+    )
+    assertTrue(
+      steps.any { it.startsWith("Glue up sub-panel 2B from strips 4–6, left to right:") },
+      glue.text(),
+    )
+    assertTrue(
+      steps.any { it.startsWith("Glue up sub-panel 3B from strips 2–2, left to right:") },
+      glue.text(),
+    )
+  }
+
+  @Test
+  fun pixelGridListsTheRowsEachPanelMakes() {
+    val cut = pixelGrid.of(StageKind.CROSSCUT)
+    assertTrue("Cut 4 slices 1-5/8\" thick from sub-panel 2A." in cut.steps, cut.text())
+    assertTrue("Cut 2 slices 1-5/8\" thick from sub-panel 3B." in cut.steps, cut.text())
+    val arrange = pixelGrid.of(StageKind.ARRANGE_AND_GLUE)
+    val steps = arrange.steps
+    assertTrue("Panel 1: rows 1, 5, 6, 10." in steps, arrange.text())
+    assertTrue(
+      "Panel 2: rows 2, 3, 7, 8, with rows 3 and 8 turned 180° end for end." in steps,
+      arrange.text(),
+    )
+    assertTrue("Panel 3: rows 4, 9." in steps, arrange.text())
+    assertTrue(
+      "Make each row from one slice of each of its panel's sub-panels, side by side in order: " +
+        "A and B. A turned row is turned as a whole, so its slices go in the other order." in steps,
+      arrange.text(),
+    )
+    assertTrue(
+      "Glue the rows into a block 15\" long and 12-1/4\" wide; the sides are trimmed later." in
+        steps,
+      arrange.text(),
+    )
+    val trim = pixelGrid.of(StageKind.TRIM)
+    assertTrue(
+      "Trim both sides to make the board 12\" wide, taking 1/8\" from each side." in trim.steps,
+      trim.text(),
+    )
+    val labels =
+      assertNotNull(arrange.diagram).elements.filterIsInstance<DiagramElement.Text>().map {
+        it.text
+      }
+    assertTrue("Hatched rows are rotated 180°." in labels, "$labels")
+  }
+
+  @Test
+  fun pixelGridPanelsAreNamedAsPanelsInTheGlueDiagram() {
+    // A 12" planer and crosscut take a 6-1/4" grid whole, so the panels are 1, 2 and 3 unsplit.
+    val small =
+      Examples.g.copy(
+        finished = Examples.g.finished.copy(width = inch(6), length = inch(7, 1, 2)),
+      )
+    val glue = stages(small).of(StageKind.GLUE_PANELS)
+    val labels =
+      assertNotNull(glue.diagram).elements.filterIsInstance<DiagramElement.Text>().map { it.text }
+    assertEquals(listOf("Panel 1", "Panel 2", "Panel 3"), labels.take(3))
+    assertTrue(glue.steps.any { it.startsWith("Glue up panel 2, left to right:") }, glue.text())
+  }
 }
