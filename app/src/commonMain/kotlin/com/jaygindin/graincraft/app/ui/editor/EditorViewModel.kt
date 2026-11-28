@@ -272,6 +272,7 @@ private fun speciesIds(pattern: PatternSpec): List<String> =
     is PatternSpec.Stripes -> pattern.strips.map { it.speciesId }
     is PatternSpec.Checkerboard -> listOf(pattern.speciesA, pattern.speciesB)
     is PatternSpec.Brick -> listOf(pattern.brickSpecies, pattern.mortarSpecies)
+    is PatternSpec.Basketweave -> pattern.cellStrips
   }.distinct()
 
 /**

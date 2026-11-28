@@ -62,12 +62,14 @@ internal class GuideContext(
   /** `"Teak and Wenge"` for the distinct species, in order. */
   fun names(speciesIds: Iterable<String>): String = joinAnd(speciesIds.distinct().map(::name))
 
-  /** How a panel is named in a sentence: `"the board"`, `"panel 1"`, `"sub-panel 1A"`. */
+  /**
+   * How a panel is named in a sentence: `"the board"`, `"panel 1"`, `"panel 2"`, `"sub-panel 1A"`.
+   */
   fun label(panel: GuidePanel): String =
     when {
       edgeGrain && panel.name == "1" -> "the board"
       panel.mortar && panel.name == "M" -> "the mortar panel"
-      panel.name == "1" -> "panel 1"
+      panel.name.all { it.isDigit() } -> "panel ${panel.name}"
       else -> "sub-panel ${panel.name}"
     }
 

@@ -14,7 +14,8 @@ fun startingPattern(kind: PatternKind): PatternSpec =
     kind,
     when (kind) {
       PatternKind.STRIPES,
-      PatternKind.CHECKERBOARD -> listOf(WALNUT, MAPLE)
+      PatternKind.CHECKERBOARD,
+      PatternKind.BASKETWEAVE -> listOf(WALNUT, MAPLE)
       PatternKind.BRICK -> listOf(CHERRY, MAPLE)
     },
   )

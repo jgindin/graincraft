@@ -158,8 +158,11 @@ American Cherry.
     two outer walnut strips 1/2. Per sub-panel that's 8 walnut at 9/16, 2 walnut at 1/2 and 5
     maple at 1/2.
   - `H1 = 1-9/16`, flattened to 1-1/2. Rip depth 1-1/2 is within 3".
-- **Panel 2:** 10 sticks, every other one turned 90°, 15" wide, not flattened. 10 slices; every
-  other row shifted 1-1/2.
+- **Panel 2:** 10 sticks, every other one turned 90°, not flattened. It is split at stick
+  boundaries by the phase 1 rule under `crosscutMaxWidth`, because 15" is over the 12" crosscut:
+  2A from 1A's 5 sticks and 2B from 1B's, each 7-1/2" wide, each crosscut into 10 slices (depth
+  1-1/2). Each row is a slice of 2A beside a slice of 2B; every other row is shifted 1-1/2 as a
+  whole.
 - **Lumber** (all strips from 8/4, thickness 1-9/16, ripped to width):
   - walnut `(16 × 2 × 0.6875 + 4 × 2 × 0.625) × 19.5 / 144 × 1.3 = 4.753125` → **4.8**;
   - maple `10 × 2 × 0.625 × 19.5 / 144 × 1.3 = 2.200521` → **2.2**;
@@ -786,6 +789,14 @@ Oiled, light and dark), and the Build-tab golden for its new stage diagrams.
   validation), `guide/StepStages.kt` (`STICKS_ALTERNATE_TURNED`, `ROWS_SHIFTED_BY_CELL`, the
   `RIP_ASSEMBLY` stage, the stick-turn diagram), `audit/WoodAuditor.kt`
 - Test: `core/.../core/patterns/BasketweaveBuilderTest.kt`, `Examples.kt`
+
+**Status:** done. `BasketweaveBuilder` writes the two generations: panel 1 split for the planer
+only (it is ripped, never crosscut), `RipAssembly` into sticks a cell square, panel 2 glued with
+every other stick turned a quarter and split for the crosscut (2A, 2B), never flattened, then
+rows shifted by a cell. The guide gains the rip stage and the panel 2 stage with the stick-turn
+diagram (`guide/PieceStages.kt`); a panel glue-up counts as a join only when every piece it places
+was flattened. The cure Info's title ends with a period like every other issue title. Until Task
+14 the editor shows only Suggest woods for basketweave, and the picker goldens show its card.
 
 **Interfaces:**
 - Produces:

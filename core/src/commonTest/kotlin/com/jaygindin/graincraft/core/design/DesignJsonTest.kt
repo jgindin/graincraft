@@ -49,6 +49,7 @@ class DesignJsonTest {
           Length.inches(1, 1, 2),
           Length.inches(0, 1, 4),
         ),
+        PatternSpec.Basketweave(listOf("walnut", "custom-1", "walnut"), Length.inches(1, 1, 2)),
       )
     for (p in patterns) {
       val d = design(p, edges)
@@ -60,6 +61,13 @@ class DesignJsonTest {
   fun patternsCarryATypeDiscriminator() {
     val text = DesignJson.encode(design(PatternSpec.Checkerboard("a", "b", inch)))
     assertContains(text, "\"type\": \"checkerboard\"")
+  }
+
+  @Test
+  fun basketweaveIsStoredByItsName() {
+    val text = DesignJson.encode(design(PatternSpec.Basketweave(listOf("a", "b"), inch)))
+    assertContains(text, "\"type\": \"basketweave\"")
+    assertContains(text, "\"cellStrips\"")
   }
 
   @Test

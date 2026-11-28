@@ -31,4 +31,12 @@ sealed interface PatternSpec {
     val targetBrickHeight: Length,
     val mortarWidth: Length,
   ) : PatternSpec
+
+  /**
+   * Square cells of `cellStrips` (one species per strip, equal widths), every other cell turned so
+   * its strips run the other way, like a woven basket.
+   */
+  @Serializable
+  @SerialName("basketweave")
+  data class Basketweave(val cellStrips: List<String>, val targetCell: Length) : PatternSpec
 }

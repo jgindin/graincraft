@@ -56,8 +56,16 @@ internal class Arrangement(
 /** The glue-up a trim cuts to the finished size; `ends` is whether its ends are cut too. */
 internal data class TrimCut(val ends: Boolean, val length: Length, val width: Length)
 
-/** `tool` is what a split panel is split for; it is read only when there is more than one. */
-internal fun gluePanels(g: GuideContext, panels: List<GuidePanel>, tool: FlatteningTool?): Stage {
+/**
+ * `tool` is what a split panel is split for; it is read only when there is more than one.
+ * `crosscut` is whether the panels are then crosscut, which limits their width too.
+ */
+internal fun gluePanels(
+  g: GuideContext,
+  panels: List<GuidePanel>,
+  tool: FlatteningTool?,
+  crosscut: Boolean,
+): Stage {
   val panel1 = panels.filter { !it.mortar }
   val mortar = panels.filter { it.mortar }
   val endGrain = !g.edgeGrain
@@ -72,8 +80,11 @@ internal fun gluePanels(g: GuideContext, panels: List<GuidePanel>, tool: Flatten
     val splitFor = g.tool(checkNotNull(tool) { "a panel is split for its flattening tool" })
     val what = if (endGrain) "Panel 1" else "The board"
     val why =
-      if (endGrain) "for the $splitFor and the crosscut"
-      else "for the $splitFor; they are joined after flattening"
+      when {
+        !endGrain -> "for the $splitFor; they are joined after flattening"
+        crosscut -> "for the $splitFor and the crosscut"
+        else -> "for the $splitFor"
+      }
     steps +=
       "$what is made as ${panel1.size} sub-panels " +
         "(${joinAnd(panel1.map { it.name })}), each narrow enough $why."
@@ -215,8 +226,8 @@ internal fun arrangeAndGlue(g: GuideContext, a: Arrangement): Stage {
 
 /**
  * How the rows go together under the arrangement's rule. A single row has no other row to turn or
- * shift, so it is laid the same way round whatever the rule. Rules no phase 1 pattern uses have no
- * wording of their own yet.
+ * shift, so it is laid the same way round whatever the rule. Rules that never arrange slices, and
+ * those of patterns not built yet, have no wording.
  */
 private fun arrangeSteps(g: GuideContext, a: Arrangement): List<String> {
   val sameWay = listOf("Lay every row the same way round.")
@@ -225,9 +236,15 @@ private fun arrangeSteps(g: GuideContext, a: Arrangement): List<String> {
     ArrangeRule.ALTERNATE_ROTATED -> if (a.rows > 1) listOf(rotatedRows(a)) else sameWay
     ArrangeRule.ALTERNATE_SHIFTED_WITH_MORTAR ->
       if (a.rows > 1) shiftedRowsWithMortar(g, a) else sameWay
+    ArrangeRule.ROWS_SHIFTED_BY_CELL ->
+      if (a.rows > 1) {
+        listOf(
+          "Shift every other row (rows 2, 4, 6, …) ${g.f(a.shift)} across the width, one cell, " +
+            "so every cell lies beside cells woven the other way.",
+        )
+      } else sameWay
     ArrangeRule.PANEL,
     ArrangeRule.STICKS_ALTERNATE_TURNED,
-    ArrangeRule.ROWS_SHIFTED_BY_CELL,
     ArrangeRule.STAIRCASE,
     ArrangeRule.COLUMNS_MIRRORED_AND_SLID,
     ArrangeRule.PAINTED_ROWS,

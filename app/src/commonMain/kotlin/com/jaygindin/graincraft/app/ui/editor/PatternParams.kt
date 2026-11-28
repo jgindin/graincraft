@@ -74,6 +74,8 @@ internal fun PatternParams(
           if (p is PatternSpec.Brick) f(p) else p
         },
       )
+    // The cell's woods can be suggested; its strip list and cell size have no fields here.
+    is PatternSpec.Basketweave -> suggest()
   }
 }
 

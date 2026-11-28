@@ -2,6 +2,20 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.43 (not yet released)
+
+- A new end-grain pattern, **Basketweave**: square cells of 2 to 5 strips (3/4" to 3" cells),
+  every other cell turned so its strips run the other way. It is built in two generations: panel
+  1 is glued from one group of strips per cell and ripped into sticks a cell square, then the
+  sticks are glued into panel 2 with every other one turned 90° (in sub-panels narrow enough
+  for your crosscut), sliced, and every other row shifted one cell. The build guide has a stage
+  for ripping the sticks and one for gluing panel 2 flat with cauls and sanding it flush (it is
+  never flattened, which would leave the turned cells short of square), with a diagram of the turned sticks, and the Issues tab reminds you to let
+  the first glue-up cure fully before ripping it. A cut deeper than your saw's depth stops the
+  build with the step named. Basketweave appears in the pattern picker; its parameter fields come
+  later, so for now its woods are set through Suggest woods. Goldens that changed, only by the new
+  picker card: `pattern_picker_light`, `pattern_picker_dark` and `pattern_picker_edge_light`.
+
 ## 0.42 (not yet released)
 
 - A **Suggest woods** button under the pattern's wood fields (stripes, checkerboard and brick)

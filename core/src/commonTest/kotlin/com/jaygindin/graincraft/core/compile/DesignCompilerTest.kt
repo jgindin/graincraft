@@ -188,6 +188,25 @@ class DesignCompilerTest {
   }
 
   @Test
+  fun everyUnknownBasketweaveWoodIsReportedOnce() {
+    val design =
+      Examples.f.copy(
+        pattern = PatternSpec.Basketweave(listOf("nope-1", "hard-maple", "nope-1"), inch(1, 1, 2)),
+      )
+    assertEquals(
+      CompileResult.Failed(listOf(CompileError.UnknownSpecies("nope-1"))),
+      compile(design),
+    )
+  }
+
+  @Test
+  fun exampleFCompiles() {
+    val compiled = ok(Examples.f)
+    assertEquals(listOf("4.8 BF", "2.2 BF", "7.0 BF"), compiled.boardFeet())
+    assertTrue(compiled.issues.any { it.code == IssueCode.TWO_GENERATION_CURE })
+  }
+
+  @Test
   fun outOfRangeFails() {
     val design = Examples.b.copy(finished = Examples.b.finished.copy(length = inch(40)))
     assertEquals(
@@ -328,6 +347,10 @@ class DesignCompilerTest {
     val fine = UnitFormatter(LengthUnit.INCH, FractionPrecision.THIRTY_SECOND)
     val strip = CompileError.StripOutOfRange(1, inch(0, 1, 32), inch(36)).message(fine)
     assertEquals("Strip 2 must be between 1/32\" and 36\" wide on the finished board.", strip)
+    assertEquals(
+      "A basketweave cell needs 2 to 5 strips.",
+      CompileError.CellStripCount(2, 5).message(Examples.fmt),
+    )
   }
 
   private fun CompiledDesign.kinds(): List<StageKind> = stages.map { it.kind }

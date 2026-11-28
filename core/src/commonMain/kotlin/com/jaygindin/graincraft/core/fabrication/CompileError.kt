@@ -16,6 +16,9 @@ sealed interface CompileError {
   /** A strip, as drawn or once fitted to the board's width, is outside the buildable range. */
   data class StripOutOfRange(val stripIndex: Int, val min: Length, val max: Length) : CompileError
 
+  /** A basketweave cell holds fewer than `min` or more than `max` strips. */
+  data class CellStripCount(val min: Int, val max: Int) : CompileError
+
   data class NonPositiveDimension(val field: String) : CompileError
 
   data class UnknownSpecies(val id: String) : CompileError
