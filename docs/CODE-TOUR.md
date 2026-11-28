@@ -39,6 +39,7 @@ Every package, and the section that covers it:
 | `core.audit` | 7 |
 | `core.guide`, `core.compile` | 8 |
 | `core.texture` | 9 |
+| `core.palette` | 9a |
 | `core.packet` | 10 |
 | `app.ui.theme` | 11 |
 | `app.data` | 12 |
@@ -238,6 +239,24 @@ In [core/.../texture/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/co
   warped rings around a pith 2 to 6 inches off the piece, with pores for open and semi-ring woods;
   long grain draws wavy lines along X. Everything is hand-written hash noise, so JVM and Wasm
   agree. A turned row's mirroring is applied by whoever draws the texture.
+
+## 9a. Wood suggestions
+
+In [core/.../palette/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core/palette/).
+
+- `Lab.kt`: `Rgb.toLab()` (sRGB gamma-decoded, XYZ under D65, CIELAB) and `Lab` with `chroma` and
+  `hueDegrees`.
+- `TouchWeights.kt`: `touchWeights(layout)` reads which wood roles touch from the compiled board,
+  by overlapping collinear piece edges (collinear to 1 micrometre, grouped by direction then offset), and weights each `(min, max)` role pair by
+  shared boundary length, normalised to sum 1.
+- `Scoring.kt`: the thresholds and the clarity, harmony and score formulas, plus the reason and
+  aging note texts. `Interchangeable.kt` finds roles that can swap woods (a checkerboard's two) so
+  mirrored suggestions count once. `PairRules.kt`: the hard rules between two roles (touching woods differ, bleed,
+  Janka spread, cube order, contrast floor).
+- `SuggestWoods.kt`: `suggestWoods(SuggestRequest)` gives up to four `Suggestion`s per page. It is
+  exhaustive for three roles or fewer and greedy above that, tries a looser tier when a stricter
+  one finds nothing (low contrast, then pins only, which relaxes the rules only between two pinned roles), keeps suggestions apart by half the roles, and
+  breaks ties by the joined wood ids, so it is deterministic.
 
 ## 10. Shop packet
 

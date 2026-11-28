@@ -555,15 +555,18 @@ pattern needs it) and **look good together** (colour harmony).
   (default 20) below which the pattern reads as mush. The weakest touching pair counts most, since
   one muddy pair spoils the pattern.
 - **Harmony score,** from rules for natural wood colours:
-  - Most woods are low-chroma neutrals (maple, white oak, walnut, ash). Any number of neutrals
+  - Most woods are neutrals (maple, white oak, walnut, ash, cherry). A wood is **saturated** when
+    its `C*` is at least 45 or its hue is outside 30° to 95°; every other wood is a neutral. (At
+    `C*` 25 nearly every wood in the catalog counted as saturated.) Any number of neutrals
     harmonise.
   - One saturated **accent** (padauk, purpleheart, yellowheart, bloodwood) with neutrals
     harmonises.
   - Two or more saturated woods harmonise only if their hues are close (analogous, within about
     30°), for example padauk and bloodwood. Saturated hues far apart, such as purpleheart beside
     yellowheart, score low.
-  - Warm and cool neutrals together (cherry against white oak) are fine. A slight preference for
-    one temperature across the board breaks ties.
+  - Warm (hue under 50°) and cool neutrals together are fine. A slight preference for one
+    temperature across the board breaks ties; neutrals with `C*` under 5 are greys and count as
+    neither.
 - **Hard rules:**
   - never a wood rated Not suitable for the grain mode;
   - Caution woods only when the user turns them on;
@@ -739,7 +742,8 @@ The SVG builder and the Compose canvas both draw polygons.
   - scored on oiled colours in CIELAB;
   - a lightness-contrast floor of 20 `ΔL*` between touching woods;
   - harmony rules (neutrals with at most one saturated accent, unless the saturated woods are close
-    in hue);
+    in hue), where saturated means `C*` ≥ 45 or a hue outside 30° to 95° and warm means a neutral
+    with hue under 50°, because at `C*` 25 nearly every catalog wood counted as saturated;
   - four suggestions at a time;
   - Caution woods off by default.
 - **New shop settings:** `maxBladeTilt` 45°, `maxCutDepth` 3" (errors when exceeded), and

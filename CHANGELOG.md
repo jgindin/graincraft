@@ -2,6 +2,16 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.41 (not yet released)
+
+- Internal: the engine behind a coming "Suggest woods" feature, in `core.palette`. It reads each
+  wood's oiled colour as CIELAB, works out from the compiled board which wood roles touch and how
+  much boundary they share, and proposes species per role that keep touching woods at least 20 L*
+  apart and avoid clashing saturated hues, never offering a wood that is not suitable for the grain
+  (or a Caution one unless allowed), a Janka spread over 1100 lbf, a colour-bleeding wood beside a
+  much lighter one, or cubes out of light-to-dark order. Pinned woods are kept. There is no screen
+  for it yet.
+
 ## 0.40 (not yet released)
 
 - The pattern chips in the editor are replaced by a pattern card: a thumbnail of the board, the
