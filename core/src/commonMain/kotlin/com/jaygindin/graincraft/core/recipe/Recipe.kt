@@ -1,11 +1,11 @@
 package com.jaygindin.graincraft.core.recipe
 
 import com.jaygindin.graincraft.core.design.FlatteningMethod
-import com.jaygindin.graincraft.core.fabrication.LongGrainFlattening
 import com.jaygindin.graincraft.core.geometry.Affine2
 import com.jaygindin.graincraft.core.geometry.Polygon
 import com.jaygindin.graincraft.core.geometry.Rect2
 import com.jaygindin.graincraft.core.geometry.Vec2
+import com.jaygindin.graincraft.core.shop.LongGrainFlattening
 import com.jaygindin.graincraft.core.units.Length
 
 enum class StripRole {

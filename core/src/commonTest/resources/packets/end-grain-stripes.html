@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Example - shop packet</title>
+<style>
+body { font-family: -apple-system, Segoe UI, Helvetica, Arial, sans-serif; color: #000;
+  background: #fff; margin: 0 auto; max-width: 8in; padding: 0.5in; line-height: 1.4; }
+h1 { font-size: 1.8em; margin: 0 0 0.3em; }
+h2 { font-size: 1.3em; margin: 1.6em 0 0.4em; border-bottom: 1px solid #000; }
+h3 { font-size: 1.05em; margin: 0.8em 0 0.2em; }
+table { border-collapse: collapse; width: 100%; margin: 0.4em 0; }
+th, td { text-align: left; padding: 0.2em 0.6em 0.2em 0; border-bottom: 1px solid #999; }
+svg { max-width: 100%; height: auto; }
+.swatch { display: inline-block; width: 0.9em; height: 0.9em; border: 1px solid #333;
+  vertical-align: -0.1em; margin-right: 0.3em; }
+.species { margin-right: 1em; white-space: nowrap; }
+.callout { border: 1px solid #000; padding: 0.3em 0.6em; margin: 0.4em 0; }
+.warning { border-width: 2px; }
+.stage { margin-bottom: 1.2em; }
+.severity { font-weight: bold; }
+@media print {
+  body { padding: 0; max-width: none; }
+  .stage { break-inside: avoid; page-break-inside: avoid; }
+  h2, h3 { break-after: avoid; page-break-after: avoid; }
+  tr { break-inside: avoid; page-break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<header>
+<h1>Example</h1>
+<svg xmlns="http://www.w3.org/2000/svg" width="552" height="319.50" viewBox="0 0 552 319.50" font-family="sans-serif" font-size="12">
+<g transform="translate(36 36)">
+<rect x="0" y="0" width="30" height="45" fill="#6B4A33" stroke="#333333" stroke-width="0.5"/>
+<rect x="0" y="45" width="30" height="22.50" fill="#E8D2A6" stroke="#333333" stroke-width="0.5"/>
+<rect x="0" y="67.50" width="30" height="45" fill="#C58A5E" stroke="#333333" stroke-width="0.5"/>
+<rect x="0" y="112.50" width="30" height="22.50" fill="#E8D2A6" stroke="#333333" stroke-width="0.5"/>
+<rect x="0" y="135" width="30" height="45" fill="#C58A5E" stroke="#333333" stroke-width="0.5"/>
+<rect x="0" y="180" width="30" height="22.50" fill="#E8D2A6" stroke="#333333" stroke-width="0.5"/>
+<rect x="0" y="202.50" width="30" height="45" fill="#6B4A33" stroke="#333333" stroke-width="0.5"/>
+<rect x="30" y="0" width="30" height="45" fill="#6B4A33" stroke="#333333" stroke-width="0.5"/>
+<rect x="30" y="45" width="30" height="22.50" fill="#E8D2A6" stroke="#333333" stroke-width="0.5"/>
+<rect x="30" y="67.50" width="30" height="45" fill="#C58A5E" stroke="#333333" stroke-width="0.5"/>
+<rect x="30" y="112.50" width="30" height="22.50" fill="#E8D2A6" stroke="#333333" stroke-width="0.5"/>
+<rect x="30" y="135" width="30" height="45" fill="#C58A5E" stroke="#333333" stroke-width="0.5"/>
+<rect x="30" y="180" width="30" height="22.50" fill="#E8D2A6" stroke="#333333" stroke-width="0.5"/>
+<rect x="30" y="202.50" width="30" height="45" fill="#6B4A33" stroke="#333333" stroke-width="0.5"/>
+<rect x="60" y="0" width="30" height="45" fill="#6B4A33" stroke="#333333" stroke-width="0.5"/>
+<rect x="60" y="45" width="30" height="22.50" fill="#E8D2A6" stroke="#333333" stroke-width="0.5"/>
+<rect x="60" y="67.50" width="30" height="45" fill="#C58A5E" stroke="#333333" stroke-width="0.5"/>
+<rect x="60" y="112.50" width="30" height="22.50" fill="#E8D2A6" stroke="#333333" stroke-width="0.5"/>
+<rect x="60" y="135" width="30" height="45" fill="#C58A5E" stroke="#333333" stroke-width="0.5"/>
+<rect x="60" y="180" width="30" height="22.50" fill="#E8D2A6" stroke="#333333" stroke-width="0.5"/>
+<rect x="60" y="202.50" width="30" height="45" fill="#6B4A33" stroke="#333333" stroke-width="0.5"/>
+<rect x="90" y="0" width="30" height="45" fill="#6B4A33" stroke="#333333" stroke-width="0.5"/>
+<rect x="90" y="45" width="30" height="22.50" fill="#E8D2A6" stroke="#333333" stroke-width="0.5"/>
+<rect x="90" y="67.50" width="30" height="45" fill="#C58A5E" stroke="#333333" stroke-width="0.5"/>
+<rect x="90" y="112.50" width="30" height="22.50" fill="#E8D2A6" stroke="#333333" stroke-width="0.5"/>
+<rect x="90" y="135" width="30" height="45" fill="#C58A5E" stroke="#333333" stroke-width="0.5"/>
+<rect x="90" y="180" width="30" height="22.50" fill="#E8D2A6" stroke="#333333" stroke-width="0.5"/>
+<rect x="90" y="202.50" width="30" height="45" fill="#6B4A33" stroke="#333333" stroke-width="0.5"/>
+<rect x="120" y="0" width="30" height="45" fill="#6B4A33" stroke="#333333" stroke-width="0.5"/>
+<rect x="120" y="45" width="30" height="22.50" fill="#E8D2A6" stroke="#333333" stroke-width="0.5"/>
+<rect x="120" y="67.50" width="30" height="45" fill="#C58A5E" stroke="#333333" stroke-width="0.5"/>
+<rect x="120" y="112.50" width="30" height="22.50" fill="#E8D2A6" stroke="#333333" stroke-width="0.5"/>
+<rect x="120" y="135" width="30" height="45" fill="#C58A5E" stroke="#333333" stroke-width="0.5"/>
+<rect x="120" y="180" width="30" height="22.50" fill="#E8D2A6" stroke="#333333" stroke-width="0.5"/>
+<rect x="120" y="202.50" width="30" height="45" fill="#6B4A33" stroke="#333333" stroke-width="0.5"/>
+<rect x="150" y="0" width="30" height="45" fill="#6B4A33" stroke="#333333" stroke-width="0.5"/>
+<rect x="150" y="45" width="30" height="22.50" fill="#E8D2A6" stroke="#333333" stroke-width="0.5"/>
+<rect x="150" y="67.50" width="30" height="45" fill="#C58A5E" stroke="#333333" stroke-width="0.5"/>
+<rect x="150" y="112.50" width="30" height="22.50" fill="#E8D2A6" stroke="#333333" stroke-width="0.5"/>
+<rect x="150" y="135" width="30" height="45" fill="#C58A5E" stroke="#333333" stroke-width="0.5"/>
+<rect x="150" y="180" width="30" height="22.50" fill="#E8D2A6" stroke="#333333" stroke-width="0.5"/>
+<rect x="150" y="202.50" width="30" height="45" fill="#6B4A33" stroke="#333333" stroke-width="0.5"/>
+<rect x="180" y="0" width="30" height="45" fill="#6B4A33" stroke="#333333" stroke-width="0.5"/>
+<rect x="180" y="45" width="30" height="22.50" fill="#E8D2A6" stroke="#333333" stroke-width="0.5"/>
+<rect x="180" y="67.50" width="30" height="45" fill="#C58A5E" stroke="#333333" stroke-width="0.5"/>
+<rect x="180" y="112.50" width="30" height="22.50" fill="#E8D2A6" stroke="#333333" stroke-width="0.5"/>
+<rect x="180" y="135" width="30" height="45" fill="#C58A5E" stroke="#333333" stroke-width="0.5"/>
+<rect x="180" y="180" width="30" height="22.50" fill="#E8D2A6" stroke="#333333" stroke-width="0.5"/>
+<rect x="180" y="202.50" width="30" height="45" fill="#6B4A33" stroke="#333333" stroke-width="0.5"/>
+<rect x="210" y="0" width="30" height="45" fill="#6B4A33" stroke="#333333" stroke-width="0.5"/>
+<rect x="210" y="45" width="30" height="22.50" fill="#E8D2A6" stroke="#333333" stroke-width="0.5"/>
+<rect x="210" y="67.50" width="30" height="45" fill="#C58A5E" stroke="#333333" stroke-width="0.5"/>
+<rect x="210" y="112.50" width="30" height="22.50" fill="#E8D2A6" stroke="#333333" stroke-width="0.5"/>
+<rect x="210" y="135" width="30" height="45" fill="#C58A5E" stroke="#333333" stroke-width="0.5"/>
+<rect x="210" y="180" width="30" height="22.50" fill="#E8D2A6" stroke="#333333" stroke-width="0.5"/>
+<rect x="210" y="202.50" width="30" height="45" fill="#6B4A33" stroke="#333333" stroke-width="0.5"/>
+<rect x="240" y="0" width="30" height="45" fill="#6B4A33" stroke="#333333" stroke-width="0.5"/>
+<rect x="240" y="45" width="30" height="22.50" fill="#E8D2A6" stroke="#333333" stroke-width="0.5"/>
+<rect x="240" y="67.50" width="30" height="45" fill="#C58A5E" stroke="#333333" stroke-width="0.5"/>
+<rect x="240" y="112.50" width="30" height="22.50" fill="#E8D2A6" stroke="#333333" stroke-width="0.5"/>
+<rect x="240" y="135" width="30" height="45" fill="#C58A5E" stroke="#333333" stroke-width="0.5"/>
+<rect x="240" y="180" width="30" height="22.50" fill="#E8D2A6" stroke="#333333" stroke-width="0.5"/>
+<rect x="240" y="202.50" width="30" height="45" fill="#6B4A33" stroke="#333333" stroke-width="0.5"/>
+<rect x="270" y="0" width="30" height="45" fill="#6B4A33" stroke="#333333" stroke-width="0.5"/>
+<rect x="270" y="45" width="30" height="22.50" fill="#E8D2A6" stroke="#333333" stroke-width="0.5"/>
+<rect x="270" y="67.50" width="30" height="45" fill="#C58A5E" stroke="#333333" stroke-width="0.5"/>
+<rect x="270" y="112.50" width="30" height="22.50" fill="#E8D2A6" stroke="#333333" stroke-width="0.5"/>
+<rect x="270" y="135" width="30" height="45" fill="#C58A5E" stroke="#333333" stroke-width="0.5"/>
+<rect x="270" y="180" width="30" height="22.50" fill="#E8D2A6" stroke="#333333" stroke-width="0.5"/>
+<rect x="270" y="202.50" width="30" height="45" fill="#6B4A33" stroke="#333333" stroke-width="0.5"/>
+<rect x="300" y="0" width="30" height="45" fill="#6B4A33" stroke="#333333" stroke-width="0.5"/>
+<rect x="300" y="45" width="30" height="22.50" fill="#E8D2A6" stroke="#333333" stroke-width="0.5"/>
+<rect x="300" y="67.50" width="30" height="45" fill="#C58A5E" stroke="#333333" stroke-width="0.5"/>
+<rect x="300" y="112.50" width="30" height="22.50" fill="#E8D2A6" stroke="#333333" stroke-width="0.5"/>
+<rect x="300" y="135" width="30" height="45" fill="#C58A5E" stroke="#333333" stroke-width="0.5"/>
+<rect x="300" y="180" width="30" height="22.50" fill="#E8D2A6" stroke="#333333" stroke-width="0.5"/>
+<rect x="300" y="202.50" width="30" height="45" fill="#6B4A33" stroke="#333333" stroke-width="0.5"/>
+<rect x="330" y="0" width="30" height="45" fill="#6B4A33" stroke="#333333" stroke-width="0.5"/>
+<rect x="330" y="45" width="30" height="22.50" fill="#E8D2A6" stroke="#333333" stroke-width="0.5"/>
+<rect x="330" y="67.50" width="30" height="45" fill="#C58A5E" stroke="#333333" stroke-width="0.5"/>
+<rect x="330" y="112.50" width="30" height="22.50" fill="#E8D2A6" stroke="#333333" stroke-width="0.5"/>
+<rect x="330" y="135" width="30" height="45" fill="#C58A5E" stroke="#333333" stroke-width="0.5"/>
+<rect x="330" y="180" width="30" height="22.50" fill="#E8D2A6" stroke="#333333" stroke-width="0.5"/>
+<rect x="330" y="202.50" width="30" height="45" fill="#6B4A33" stroke="#333333" stroke-width="0.5"/>
+<rect x="360" y="0" width="30" height="45" fill="#6B4A33" stroke="#333333" stroke-width="0.5"/>
+<rect x="360" y="45" width="30" height="22.50" fill="#E8D2A6" stroke="#333333" stroke-width="0.5"/>
+<rect x="360" y="67.50" width="30" height="45" fill="#C58A5E" stroke="#333333" stroke-width="0.5"/>
+<rect x="360" y="112.50" width="30" height="22.50" fill="#E8D2A6" stroke="#333333" stroke-width="0.5"/>
+<rect x="360" y="135" width="30" height="45" fill="#C58A5E" stroke="#333333" stroke-width="0.5"/>
+<rect x="360" y="180" width="30" height="22.50" fill="#E8D2A6" stroke="#333333" stroke-width="0.5"/>
+<rect x="360" y="202.50" width="30" height="45" fill="#6B4A33" stroke="#333333" stroke-width="0.5"/>
+<rect x="390" y="0" width="30" height="45" fill="#6B4A33" stroke="#333333" stroke-width="0.5"/>
+<rect x="390" y="45" width="30" height="22.50" fill="#E8D2A6" stroke="#333333" stroke-width="0.5"/>
+<rect x="390" y="67.50" width="30" height="45" fill="#C58A5E" stroke="#333333" stroke-width="0.5"/>
+<rect x="390" y="112.50" width="30" height="22.50" fill="#E8D2A6" stroke="#333333" stroke-width="0.5"/>
+<rect x="390" y="135" width="30" height="45" fill="#C58A5E" stroke="#333333" stroke-width="0.5"/>
+<rect x="390" y="180" width="30" height="22.50" fill="#E8D2A6" stroke="#333333" stroke-width="0.5"/>
+<rect x="390" y="202.50" width="30" height="45" fill="#6B4A33" stroke="#333333" stroke-width="0.5"/>
+<rect x="420" y="0" width="30" height="45" fill="#6B4A33" stroke="#333333" stroke-width="0.5"/>
+<rect x="420" y="45" width="30" height="22.50" fill="#E8D2A6" stroke="#333333" stroke-width="0.5"/>
+<rect x="420" y="67.50" width="30" height="45" fill="#C58A5E" stroke="#333333" stroke-width="0.5"/>
+<rect x="420" y="112.50" width="30" height="22.50" fill="#E8D2A6" stroke="#333333" stroke-width="0.5"/>
+<rect x="420" y="135" width="30" height="45" fill="#C58A5E" stroke="#333333" stroke-width="0.5"/>
+<rect x="420" y="180" width="30" height="22.50" fill="#E8D2A6" stroke="#333333" stroke-width="0.5"/>
+<rect x="420" y="202.50" width="30" height="45" fill="#6B4A33" stroke="#333333" stroke-width="0.5"/>
+<rect x="450" y="0" width="30" height="45" fill="#6B4A33" stroke="#333333" stroke-width="0.5"/>
+<rect x="450" y="45" width="30" height="22.50" fill="#E8D2A6" stroke="#333333" stroke-width="0.5"/>
+<rect x="450" y="67.50" width="30" height="45" fill="#C58A5E" stroke="#333333" stroke-width="0.5"/>
+<rect x="450" y="112.50" width="30" height="22.50" fill="#E8D2A6" stroke="#333333" stroke-width="0.5"/>
+<rect x="450" y="135" width="30" height="45" fill="#C58A5E" stroke="#333333" stroke-width="0.5"/>
+<rect x="450" y="180" width="30" height="22.50" fill="#E8D2A6" stroke="#333333" stroke-width="0.5"/>
+<rect x="450" y="202.50" width="30" height="45" fill="#6B4A33" stroke="#333333" stroke-width="0.5"/>
+</g>
+<text x="276" y="26" text-anchor="middle">16&quot;</text>
+<text x="526" y="159.75">8-1/4&quot;</text>
+</svg>
+<p>Finished size: 16&quot; × 8-1/4&quot; × 1-1/4&quot;</p>
+<p>Grain: End grain</p>
+<p>Species: <span class="species"><span class="swatch" style="background:#6B4A33"></span>Black Walnut</span><span class="species"><span class="swatch" style="background:#E8D2A6"></span>Hard Maple</span><span class="species"><span class="swatch" style="background:#C58A5E"></span>American Cherry</span></p>
+</header>
+<section>
+<h2>Issues</h2>
+<p>No issues found.</p>
+</section>
+<section>
+<h2>Shopping list</h2>
+<table>
+<tr><th>Species</th><th>Stock</th><th>Board feet</th></tr>
+<tr><td><span class="swatch" style="background:#6B4A33"></span>Black Walnut</td><td>5/4</td><td>1.0 BF</td></tr>
+<tr><td><span class="swatch" style="background:#E8D2A6"></span>Hard Maple</td><td>5/4</td><td>0.8 BF</td></tr>
+<tr><td><span class="swatch" style="background:#C58A5E"></span>American Cherry</td><td>5/4</td><td>1.0 BF</td></tr>
+<tr><th>Total</th><th></th><th>2.8 BF</th></tr>
+</table>
+<p>Includes 30% extra for milling waste.</p>
+</section>
+<section>
+<h2>Cut list</h2>
+<table>
+<tr><th>Wood</th><th>Qty</th><th>Size (W × H × L)</th><th>Mill from</th><th>Panels</th></tr>
+<tr><td><span class="swatch" style="background:#6B4A33"></span>Black Walnut</td><td>2</td><td>1-5/8&quot; × 1-1/16&quot; × 26&quot;</td><td>5/4 stock, 1-1/16&quot; thick, rip 1-5/8&quot;</td><td>1</td></tr>
+<tr><td><span class="swatch" style="background:#E8D2A6"></span>Hard Maple</td><td>3</td><td>3/4&quot; × 1-1/16&quot; × 26&quot;</td><td>5/4 stock, 1-1/16&quot; thick, rip 3/4&quot;</td><td>1</td></tr>
+<tr><td><span class="swatch" style="background:#C58A5E"></span>American Cherry</td><td>2</td><td>1-1/2&quot; × 1-1/16&quot; × 26&quot;</td><td>5/4 stock, 1-1/16&quot; thick, rip 1-1/2&quot;</td><td>1</td></tr>
+</table>
+<p>W is across the board, H is up through its thickness before flattening, and L is along the strip.</p>
+</section>
+<section class="stage">
+<h2>Stage 1. Buy and mill stock</h2>
+<ol>
+<li>Buy 1.0 BF of Black Walnut in 5/4 stock.</li>
+<li>Buy 0.8 BF of Hard Maple in 5/4 stock.</li>
+<li>Buy 1.0 BF of American Cherry in 5/4 stock.</li>
+<li>That is 2.8 BF in all, with 30% extra for defects and milling.</li>
+<li>Mill 2 Black Walnut parts 1-5/8&quot; × 1-1/16&quot; × 26&quot; (panel 1): plane 5/4 stock to 1-1/16&quot;, then rip to 1-5/8&quot;.</li>
+<li>Mill 3 Hard Maple parts 3/4&quot; × 1-1/16&quot; × 26&quot; (panel 1): plane 5/4 stock to 1-1/16&quot;, then rip to 3/4&quot;.</li>
+<li>Mill 2 American Cherry parts 1-1/2&quot; × 1-1/16&quot; × 26&quot; (panel 1): plane 5/4 stock to 1-1/16&quot;, then rip to 1-1/2&quot;.</li>
+</ol>
+<div class="callout"><span class="severity">Tip:</span> Let the lumber settle in your shop for a few days before milling, and mill every part of one size at one machine setting so they match.</div>
+</section>
+<section class="stage">
+<h2>Stage 2. Prepare for glue-up</h2>
+<ol>
+<li>Dry-fit every panel in order, and have clamps and cauls ready before you open the glue.</li>
+<li>Use Titebond III.</li>
+</ol>
+<div class="callout"><span class="severity">Tip:</span> Draw a pencil triangle across each panel&#39;s strips, so their order and which way up they go are obvious at a glance.</div>
+</section>
+<section class="stage">
+<h2>Stage 3. Glue up panel 1</h2>
+<svg xmlns="http://www.w3.org/2000/svg" width="228" height="97.5" viewBox="0 0 228 97.5" font-family="sans-serif" font-size="11"><text x="12" y="19.2" fill="#333333">Panel 1</text><rect x="12" y="26.4" width="39" height="25.5" fill="#6B4A33" stroke="#333333" stroke-width="1"/><rect x="51" y="26.4" width="18" height="25.5" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><rect x="69" y="26.4" width="36" height="25.5" fill="#C58A5E" stroke="#333333" stroke-width="1"/><rect x="105" y="26.4" width="18" height="25.5" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><rect x="123" y="26.4" width="36" height="25.5" fill="#C58A5E" stroke="#333333" stroke-width="1"/><rect x="159" y="26.4" width="18" height="25.5" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><rect x="177" y="26.4" width="39" height="25.5" fill="#6B4A33" stroke="#333333" stroke-width="1"/><line x1="12" y1="63.9" x2="216" y2="63.9" stroke="#333333" stroke-width="1"/><line x1="12" y1="59.9" x2="12" y2="67.9" stroke="#333333" stroke-width="1"/><line x1="216" y1="59.9" x2="216" y2="67.9" stroke="#333333" stroke-width="1"/><text x="114" y="59.9" text-anchor="middle" fill="#333333">8-1/2&quot;</text><rect x="12" y="75.9" width="9.6" height="9.6" fill="#6B4A33" stroke="#333333" stroke-width="1"/><text x="25.2" y="85.5" fill="#333333">Black Walnut</text><rect x="64.8" y="75.9" width="9.6" height="9.6" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><text x="78" y="85.5" fill="#333333">Hard Maple</text><rect x="112.8" y="75.9" width="9.6" height="9.6" fill="#C58A5E" stroke="#333333" stroke-width="1"/><text x="126" y="85.5" fill="#333333">American Cherry</text></svg>
+<ol>
+<li>Glue up panel 1, left to right: Black Walnut 1-5/8&quot;, Hard Maple 3/4&quot;, American Cherry 1-1/2&quot;, Hard Maple 3/4&quot;, American Cherry 1-1/2&quot;, Hard Maple 3/4&quot;, Black Walnut 1-5/8&quot;. It is 8-1/2&quot; wide, with strips 1-1/16&quot; tall and 26&quot; long.</li>
+<li>Clamp with even pressure until glue beads along every joint, and let it cure as the glue&#39;s label says.</li>
+</ol>
+<div class="callout"><span class="severity">Tip:</span> Alternate clamps above and below the panel, and use cauls, so it stays flat.</div>
+</section>
+<section class="stage">
+<h2>Stage 4. Flatten the panels</h2>
+<ol>
+<li>Flatten 1 with the thickness planer, from 1-1/16&quot; to 1&quot;, the row height.</li>
+</ol>
+<div class="callout"><span class="severity">Tip:</span> Scrape off dried glue first, take light passes and turn the panel over between passes, so both faces end flat and parallel.</div>
+</section>
+<section class="stage">
+<h2>Stage 5. Crosscut the slices</h2>
+<svg xmlns="http://www.w3.org/2000/svg" width="648" height="86.4" viewBox="0 0 648 86.4" font-family="sans-serif" font-size="11"><rect x="12" y="26.4" width="624" height="24" fill="#6B4A33" stroke="#333333" stroke-width="1"/><text x="324" y="38.4" text-anchor="middle" dominant-baseline="central" fill="#333333">1</text><line x1="36" y1="26.4" x2="36" y2="50.4" stroke="#333333" stroke-width="1"/><line x1="36" y1="19.2" x2="69" y2="19.2" stroke="#333333" stroke-width="1"/><line x1="36" y1="15.2" x2="36" y2="23.2" stroke="#333333" stroke-width="1"/><line x1="69" y1="15.2" x2="69" y2="23.2" stroke="#333333" stroke-width="1"/><text x="52.5" y="15.2" text-anchor="middle" fill="#333333">1-3/8&quot;</text><line x1="72" y1="26.4" x2="72" y2="50.4" stroke="#333333" stroke-width="1" stroke-dasharray="4 3"/><line x1="108" y1="26.4" x2="108" y2="50.4" stroke="#333333" stroke-width="1" stroke-dasharray="4 3"/><line x1="144" y1="26.4" x2="144" y2="50.4" stroke="#333333" stroke-width="1" stroke-dasharray="4 3"/><line x1="180" y1="26.4" x2="180" y2="50.4" stroke="#333333" stroke-width="1" stroke-dasharray="4 3"/><line x1="216" y1="26.4" x2="216" y2="50.4" stroke="#333333" stroke-width="1" stroke-dasharray="4 3"/><line x1="252" y1="26.4" x2="252" y2="50.4" stroke="#333333" stroke-width="1" stroke-dasharray="4 3"/><line x1="288" y1="26.4" x2="288" y2="50.4" stroke="#333333" stroke-width="1" stroke-dasharray="4 3"/><line x1="324" y1="26.4" x2="324" y2="50.4" stroke="#333333" stroke-width="1" stroke-dasharray="4 3"/><line x1="360" y1="26.4" x2="360" y2="50.4" stroke="#333333" stroke-width="1" stroke-dasharray="4 3"/><line x1="396" y1="26.4" x2="396" y2="50.4" stroke="#333333" stroke-width="1" stroke-dasharray="4 3"/><line x1="432" y1="26.4" x2="432" y2="50.4" stroke="#333333" stroke-width="1" stroke-dasharray="4 3"/><line x1="468" y1="26.4" x2="468" y2="50.4" stroke="#333333" stroke-width="1" stroke-dasharray="4 3"/><line x1="504" y1="26.4" x2="504" y2="50.4" stroke="#333333" stroke-width="1" stroke-dasharray="4 3"/><line x1="540" y1="26.4" x2="540" y2="50.4" stroke="#333333" stroke-width="1" stroke-dasharray="4 3"/><line x1="576" y1="26.4" x2="576" y2="50.4" stroke="#333333" stroke-width="1" stroke-dasharray="4 3"/><line x1="612" y1="26.4" x2="612" y2="50.4" stroke="#333333" stroke-width="1" stroke-dasharray="4 3"/><line x1="12" y1="62.4" x2="636" y2="62.4" stroke="#333333" stroke-width="1"/><line x1="12" y1="58.4" x2="12" y2="66.4" stroke="#333333" stroke-width="1"/><line x1="636" y1="58.4" x2="636" y2="66.4" stroke="#333333" stroke-width="1"/><text x="324" y="58.4" text-anchor="middle" fill="#333333">26&quot;</text></svg>
+<ol>
+<li>Square one end of each panel first, taking off as little as you can.</li>
+<li>Set a stop block 1-3/8&quot; from the blade, so every slice is the same thickness.</li>
+<li>Cut 16 slices 1-3/8&quot; thick from panel 1.</li>
+<li>Keep each panel&#39;s slices stacked in cutting order.</li>
+</ol>
+<div class="callout warning"><span class="severity">Warning:</span> Cut on a crosscut sled or miter saw with the stop block before the blade. Never use the rip fence as a stop: a slice trapped between fence and blade kicks back.</div>
+<div class="callout"><span class="severity">Tip:</span> Mark the top face of the panel before cutting, so no slice gets turned by mistake.</div>
+</section>
+<section class="stage">
+<h2>Stage 6. Arrange and glue the slices</h2>
+<svg xmlns="http://www.w3.org/2000/svg" width="448.8" height="252" viewBox="0 0 448.8 252" font-family="sans-serif" font-size="11"><rect x="12" y="12" width="24" height="39" fill="#6B4A33" stroke="#333333" stroke-width="1"/><rect x="12" y="51" width="24" height="18" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><rect x="12" y="69" width="24" height="36" fill="#C58A5E" stroke="#333333" stroke-width="1"/><rect x="12" y="105" width="24" height="18" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><rect x="12" y="123" width="24" height="36" fill="#C58A5E" stroke="#333333" stroke-width="1"/><rect x="12" y="159" width="24" height="18" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><rect x="12" y="177" width="24" height="39" fill="#6B4A33" stroke="#333333" stroke-width="1"/><rect x="36" y="12" width="24" height="39" fill="#6B4A33" stroke="#333333" stroke-width="1"/><rect x="36" y="51" width="24" height="18" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><rect x="36" y="69" width="24" height="36" fill="#C58A5E" stroke="#333333" stroke-width="1"/><rect x="36" y="105" width="24" height="18" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><rect x="36" y="123" width="24" height="36" fill="#C58A5E" stroke="#333333" stroke-width="1"/><rect x="36" y="159" width="24" height="18" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><rect x="36" y="177" width="24" height="39" fill="#6B4A33" stroke="#333333" stroke-width="1"/><rect x="60" y="12" width="24" height="39" fill="#6B4A33" stroke="#333333" stroke-width="1"/><rect x="60" y="51" width="24" height="18" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><rect x="60" y="69" width="24" height="36" fill="#C58A5E" stroke="#333333" stroke-width="1"/><rect x="60" y="105" width="24" height="18" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><rect x="60" y="123" width="24" height="36" fill="#C58A5E" stroke="#333333" stroke-width="1"/><rect x="60" y="159" width="24" height="18" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><rect x="60" y="177" width="24" height="39" fill="#6B4A33" stroke="#333333" stroke-width="1"/><rect x="84" y="12" width="24" height="39" fill="#6B4A33" stroke="#333333" stroke-width="1"/><rect x="84" y="51" width="24" height="18" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><rect x="84" y="69" width="24" height="36" fill="#C58A5E" stroke="#333333" stroke-width="1"/><rect x="84" y="105" width="24" height="18" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><rect x="84" y="123" width="24" height="36" fill="#C58A5E" stroke="#333333" stroke-width="1"/><rect x="84" y="159" width="24" height="18" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><rect x="84" y="177" width="24" height="39" fill="#6B4A33" stroke="#333333" stroke-width="1"/><rect x="108" y="12" width="24" height="39" fill="#6B4A33" stroke="#333333" stroke-width="1"/><rect x="108" y="51" width="24" height="18" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><rect x="108" y="69" width="24" height="36" fill="#C58A5E" stroke="#333333" stroke-width="1"/><rect x="108" y="105" width="24" height="18" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><rect x="108" y="123" width="24" height="36" fill="#C58A5E" stroke="#333333" stroke-width="1"/><rect x="108" y="159" width="24" height="18" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><rect x="108" y="177" width="24" height="39" fill="#6B4A33" stroke="#333333" stroke-width="1"/><rect x="132" y="12" width="24" height="39" fill="#6B4A33" stroke="#333333" stroke-width="1"/><rect x="132" y="51" width="24" height="18" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><rect x="132" y="69" width="24" height="36" fill="#C58A5E" stroke="#333333" stroke-width="1"/><rect x="132" y="105" width="24" height="18" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><rect x="132" y="123" width="24" height="36" fill="#C58A5E" stroke="#333333" stroke-width="1"/><rect x="132" y="159" width="24" height="18" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><rect x="132" y="177" width="24" height="39" fill="#6B4A33" stroke="#333333" stroke-width="1"/><rect x="156" y="12" width="24" height="39" fill="#6B4A33" stroke="#333333" stroke-width="1"/><rect x="156" y="51" width="24" height="18" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><rect x="156" y="69" width="24" height="36" fill="#C58A5E" stroke="#333333" stroke-width="1"/><rect x="156" y="105" width="24" height="18" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><rect x="156" y="123" width="24" height="36" fill="#C58A5E" stroke="#333333" stroke-width="1"/><rect x="156" y="159" width="24" height="18" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><rect x="156" y="177" width="24" height="39" fill="#6B4A33" stroke="#333333" stroke-width="1"/><rect x="180" y="12" width="24" height="39" fill="#6B4A33" stroke="#333333" stroke-width="1"/><rect x="180" y="51" width="24" height="18" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><rect x="180" y="69" width="24" height="36" fill="#C58A5E" stroke="#333333" stroke-width="1"/><rect x="180" y="105" width="24" height="18" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><rect x="180" y="123" width="24" height="36" fill="#C58A5E" stroke="#333333" stroke-width="1"/><rect x="180" y="159" width="24" height="18" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><rect x="180" y="177" width="24" height="39" fill="#6B4A33" stroke="#333333" stroke-width="1"/><rect x="204" y="12" width="24" height="39" fill="#6B4A33" stroke="#333333" stroke-width="1"/><rect x="204" y="51" width="24" height="18" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><rect x="204" y="69" width="24" height="36" fill="#C58A5E" stroke="#333333" stroke-width="1"/><rect x="204" y="105" width="24" height="18" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><rect x="204" y="123" width="24" height="36" fill="#C58A5E" stroke="#333333" stroke-width="1"/><rect x="204" y="159" width="24" height="18" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><rect x="204" y="177" width="24" height="39" fill="#6B4A33" stroke="#333333" stroke-width="1"/><rect x="228" y="12" width="24" height="39" fill="#6B4A33" stroke="#333333" stroke-width="1"/><rect x="228" y="51" width="24" height="18" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><rect x="228" y="69" width="24" height="36" fill="#C58A5E" stroke="#333333" stroke-width="1"/><rect x="228" y="105" width="24" height="18" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><rect x="228" y="123" width="24" height="36" fill="#C58A5E" stroke="#333333" stroke-width="1"/><rect x="228" y="159" width="24" height="18" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><rect x="228" y="177" width="24" height="39" fill="#6B4A33" stroke="#333333" stroke-width="1"/><rect x="252" y="12" width="24" height="39" fill="#6B4A33" stroke="#333333" stroke-width="1"/><rect x="252" y="51" width="24" height="18" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><rect x="252" y="69" width="24" height="36" fill="#C58A5E" stroke="#333333" stroke-width="1"/><rect x="252" y="105" width="24" height="18" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><rect x="252" y="123" width="24" height="36" fill="#C58A5E" stroke="#333333" stroke-width="1"/><rect x="252" y="159" width="24" height="18" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><rect x="252" y="177" width="24" height="39" fill="#6B4A33" stroke="#333333" stroke-width="1"/><rect x="276" y="12" width="24" height="39" fill="#6B4A33" stroke="#333333" stroke-width="1"/><rect x="276" y="51" width="24" height="18" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><rect x="276" y="69" width="24" height="36" fill="#C58A5E" stroke="#333333" stroke-width="1"/><rect x="276" y="105" width="24" height="18" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><rect x="276" y="123" width="24" height="36" fill="#C58A5E" stroke="#333333" stroke-width="1"/><rect x="276" y="159" width="24" height="18" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><rect x="276" y="177" width="24" height="39" fill="#6B4A33" stroke="#333333" stroke-width="1"/><rect x="300" y="12" width="24" height="39" fill="#6B4A33" stroke="#333333" stroke-width="1"/><rect x="300" y="51" width="24" height="18" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><rect x="300" y="69" width="24" height="36" fill="#C58A5E" stroke="#333333" stroke-width="1"/><rect x="300" y="105" width="24" height="18" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><rect x="300" y="123" width="24" height="36" fill="#C58A5E" stroke="#333333" stroke-width="1"/><rect x="300" y="159" width="24" height="18" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><rect x="300" y="177" width="24" height="39" fill="#6B4A33" stroke="#333333" stroke-width="1"/><rect x="324" y="12" width="24" height="39" fill="#6B4A33" stroke="#333333" stroke-width="1"/><rect x="324" y="51" width="24" height="18" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><rect x="324" y="69" width="24" height="36" fill="#C58A5E" stroke="#333333" stroke-width="1"/><rect x="324" y="105" width="24" height="18" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><rect x="324" y="123" width="24" height="36" fill="#C58A5E" stroke="#333333" stroke-width="1"/><rect x="324" y="159" width="24" height="18" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><rect x="324" y="177" width="24" height="39" fill="#6B4A33" stroke="#333333" stroke-width="1"/><rect x="348" y="12" width="24" height="39" fill="#6B4A33" stroke="#333333" stroke-width="1"/><rect x="348" y="51" width="24" height="18" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><rect x="348" y="69" width="24" height="36" fill="#C58A5E" stroke="#333333" stroke-width="1"/><rect x="348" y="105" width="24" height="18" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><rect x="348" y="123" width="24" height="36" fill="#C58A5E" stroke="#333333" stroke-width="1"/><rect x="348" y="159" width="24" height="18" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><rect x="348" y="177" width="24" height="39" fill="#6B4A33" stroke="#333333" stroke-width="1"/><rect x="372" y="12" width="24" height="39" fill="#6B4A33" stroke="#333333" stroke-width="1"/><rect x="372" y="51" width="24" height="18" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><rect x="372" y="69" width="24" height="36" fill="#C58A5E" stroke="#333333" stroke-width="1"/><rect x="372" y="105" width="24" height="18" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><rect x="372" y="123" width="24" height="36" fill="#C58A5E" stroke="#333333" stroke-width="1"/><rect x="372" y="159" width="24" height="18" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><rect x="372" y="177" width="24" height="39" fill="#6B4A33" stroke="#333333" stroke-width="1"/><line x1="12" y1="228" x2="396" y2="228" stroke="#333333" stroke-width="1"/><line x1="12" y1="224" x2="12" y2="232" stroke="#333333" stroke-width="1"/><line x1="396" y1="224" x2="396" y2="232" stroke="#333333" stroke-width="1"/><text x="204" y="224" text-anchor="middle" fill="#333333">16&quot;</text><line x1="408" y1="12" x2="408" y2="216" stroke="#333333" stroke-width="1"/><line x1="404" y1="12" x2="412" y2="12" stroke="#333333" stroke-width="1"/><line x1="404" y1="216" x2="412" y2="216" stroke="#333333" stroke-width="1"/><text x="416" y="114" text-anchor="start" fill="#333333">8-1/2&quot;</text></svg>
+<ol>
+<li>Turn every slice a quarter turn so its end grain faces up.</li>
+<li>Lay every row the same way round.</li>
+<li>Glue the rows into a block 16&quot; long and 8-1/2&quot; wide; the sides are trimmed later.</li>
+</ol>
+<div class="callout"><span class="severity">Tip:</span> Dry-fit and number the rows first. End grain soaks up glue, so spread it on both faces, and glue a few rows at a time if your glue&#39;s open time is short.</div>
+<div class="callout"><span class="severity">Tip:</span> Clamp along the rows and lightly across them, checking that the block stays flat.</div>
+</section>
+<section class="stage">
+<h2>Stage 7. Flatten the board</h2>
+<ol>
+<li>Flatten both faces to 1-1/4&quot; with the router sled, then sand out the router marks. That removes about 1/8&quot; in all.</li>
+</ol>
+<div class="callout warning"><span class="severity">Warning:</span> Never put an end-grain board through a thickness planer, however wide: the knives catch the end grain and can break the board apart and throw the pieces.</div>
+<div class="callout"><span class="severity">Tip:</span> Clamp sacrificial strips along the edges, or chamfer them first, so the bit doesn&#39;t chip out the end grain where it leaves the board.</div>
+</section>
+<section class="stage">
+<h2>Stage 8. Trim to size</h2>
+<ol>
+<li>Trim both sides to make the board 8-1/4&quot; wide, taking 1/8&quot; from each side.</li>
+<li>Leave the ends: they are the long-grain faces of the outer rows, already flat and square.</li>
+</ol>
+<div class="callout"><span class="severity">Tip:</span> Back each cut with a scrap so the wood doesn&#39;t chip out where the blade leaves it.</div>
+</section>
+<section class="stage">
+<h2>Stage 9. Finish</h2>
+<ol>
+<li>Sand every face and edge through the grits to 220, wipe with a damp cloth to raise the grain, and sand lightly again once dry.</li>
+<li>Flood the board with mineral oil, let it soak in, and wipe off the excess. Repeat until it stops soaking in.</li>
+<li>Finish with a mineral oil and beeswax board butter, buffed in.</li>
+</ol>
+<div class="callout"><span class="severity">Tip:</span> Re-oil whenever the board looks dry, and wash it by hand: never in the dishwasher.</div>
+</section>
+<section>
+<h2>Shop settings</h2>
+<table>
+<tr><th>Saw kerf</th><td>1/8&quot;</td></tr>
+<tr><th>Planer maximum width</th><td>13&quot;</td></tr>
+<tr><th>Drum sander maximum width</th><td>none</td></tr>
+<tr><th>Crosscut capacity</th><td>12&quot;</td></tr>
+<tr><th>End-grain flattening</th><td>router sled, allowance 1/8&quot;</td></tr>
+<tr><th>Long-grain panel flatten allowance</th><td>1/16&quot;</td></tr>
+<tr><th>Edge-grain flatten allowance</th><td>1/16&quot;</td></tr>
+<tr><th>End trim (total)</th><td>2&quot;</td></tr>
+<tr><th>Side trim (per side)</th><td>1/8&quot;</td></tr>
+<tr><th>Milling waste</th><td>30%</td></tr>
+<tr><th>Glue</th><td>Titebond III</td></tr>
+<tr><th>Surfaced 4/4 stock</th><td>13/16&quot;</td></tr>
+<tr><th>Surfaced 5/4 stock</th><td>1-1/16&quot;</td></tr>
+<tr><th>Surfaced 6/4 stock</th><td>1-5/16&quot;</td></tr>
+<tr><th>Surfaced 8/4 stock</th><td>1-3/4&quot;</td></tr>
+</table>
+</section>
+</body>
+</html>

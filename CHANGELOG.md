@@ -2,6 +2,16 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.36 (not yet released)
+
+- Internal: the design compiler builds every board from its pattern's recipe. The pattern's
+  builder fits it and writes the recipe, the engine runs it once, and the layout, cut list, lumber,
+  build guide and warnings are all read from that run; phase 1's fabrication model and layout
+  builder are gone. Examples A, B and C give exactly the same shop packet as before. The thin-strip
+  warning now measures every piece on the board's face across its whole shape (triangle tips do
+  not count) and names strips by their source strip, and the shop packet's board drawing draws a
+  piece that is not a rectangle as its polygon. No visible change for phase 1's patterns.
+
 ## 0.35 (not yet released)
 
 - Internal: the build guide can be written from a recipe's shop steps: each run of steps becomes a

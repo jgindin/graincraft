@@ -17,10 +17,9 @@ class GrainTextureTest {
     id: String = "black-walnut",
     fibre: Fibre = Fibre.Z,
     seed: Int = textureSeed(id, 0, 0),
-    mirrored: Boolean = false,
   ): TextureSpec {
     val wood = species(id)
-    return TextureSpec(wood.raw, wood.poreType, fibre, seed, mirrored, 32f)
+    return TextureSpec(wood.raw, wood.poreType, fibre, seed, 32f)
   }
 
   private fun channel(argb: Int, shift: Int): Int = (argb shr shift) and 0xFF
@@ -74,19 +73,6 @@ class GrainTextureTest {
   }
 
   @Test
-  fun mirroredIsTheMirrorImage() {
-    for (fibre in Fibre.entries) {
-      val plain = GrainTexture.render(spec(fibre = fibre), 50, 30)
-      val flipped = GrainTexture.render(spec(fibre = fibre, mirrored = true), 50, 30)
-      for (y in 0 until 30) {
-        for (x in 0 until 50) {
-          assertEquals(plain[y * 50 + x], flipped[y * 50 + (49 - x)])
-        }
-      }
-    }
-  }
-
-  @Test
   fun longGrainVariesAcrossNotAlong() {
     val (horizontal, vertical) = meanDiffs(GrainTexture.render(spec(fibre = Fibre.X), 64, 64), 64)
     assertTrue(horizontal < vertical / 2, "horizontal $horizontal vertical $vertical")
@@ -135,8 +121,7 @@ class GrainTextureTest {
       val wood = species(id)
       for (tones in listOf(wood.raw, wood.oiled)) {
         for (strip in 0 until 4) {
-          val spec =
-            TextureSpec(tones, wood.poreType, Fibre.Z, textureSeed(id, strip, 0), false, 64f)
+          val spec = TextureSpec(tones, wood.poreType, Fibre.Z, textureSeed(id, strip, 0), 64f)
           val sd = luminanceDeviation(GrainTexture.render(spec, 96, 96))
           assertTrue(sd >= 12.0, "$id strip $strip luminance deviation $sd")
         }

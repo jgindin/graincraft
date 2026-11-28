@@ -5,8 +5,6 @@ import com.jaygindin.graincraft.core.design.GrainMode
 import com.jaygindin.graincraft.core.design.PatternSpec
 import com.jaygindin.graincraft.core.fabrication.CompileError
 import com.jaygindin.graincraft.core.fabrication.STRIP_RANGE
-import com.jaygindin.graincraft.core.fabrication.longGrainFlattening
-import com.jaygindin.graincraft.core.fabrication.splitLimit
 import com.jaygindin.graincraft.core.fabrication.stripOutOfRange
 import com.jaygindin.graincraft.core.fabrication.validate
 import com.jaygindin.graincraft.core.geometry.Affine2
@@ -17,6 +15,8 @@ import com.jaygindin.graincraft.core.recipe.Step
 import com.jaygindin.graincraft.core.recipe.StripRole
 import com.jaygindin.graincraft.core.recipe.View
 import com.jaygindin.graincraft.core.shop.ShopProfile
+import com.jaygindin.graincraft.core.shop.longGrainFlattening
+import com.jaygindin.graincraft.core.shop.splitLimit
 import com.jaygindin.graincraft.core.units.Length
 import com.jaygindin.graincraft.core.units.UnitFormatter
 import com.jaygindin.graincraft.core.units.sum

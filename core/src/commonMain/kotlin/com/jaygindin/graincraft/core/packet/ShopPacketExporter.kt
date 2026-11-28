@@ -104,7 +104,7 @@ private class PacketContext(
 
   fun cover(): String {
     val d = compiled.design
-    val size = compiled.fit.actual
+    val size = compiled.build.actual
     val mode = if (d.grainMode == GrainMode.END_GRAIN) "End grain" else "Edge grain"
     val species = compiled.layout.pieces.map { it.speciesId }.distinct()
     return buildString {
@@ -120,7 +120,7 @@ private class PacketContext(
         },
       )
       append("</p>\n")
-      for (note in compiled.fit.notes) append("<p>${escapeHtml(note)}</p>\n")
+      for (note in compiled.build.notes) append("<p>${escapeHtml(note.text)}</p>\n")
       append("</header>\n")
     }
   }

@@ -1,7 +1,6 @@
-package com.jaygindin.graincraft.core.fabrication
+package com.jaygindin.graincraft.core.shop
 
 import com.jaygindin.graincraft.core.design.FlatteningMethod
-import com.jaygindin.graincraft.core.shop.ShopProfile
 import com.jaygindin.graincraft.core.units.Length
 import kotlin.test.Test
 import kotlin.test.assertEquals

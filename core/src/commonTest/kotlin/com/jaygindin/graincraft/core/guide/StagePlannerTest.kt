@@ -5,19 +5,14 @@ import com.jaygindin.graincraft.core.Examples.inch
 import com.jaygindin.graincraft.core.design.BoardDesign
 import com.jaygindin.graincraft.core.design.EdgeProfile
 import com.jaygindin.graincraft.core.design.EdgeTreatments
-import com.jaygindin.graincraft.core.design.FlatteningMethod
 import com.jaygindin.graincraft.core.design.GrainMode
 import com.jaygindin.graincraft.core.design.JuiceGroove
 import com.jaygindin.graincraft.core.design.PatternSpec
 import com.jaygindin.graincraft.core.design.Strip
-import com.jaygindin.graincraft.core.fabrication.FabricationResult
-import com.jaygindin.graincraft.core.fabrication.FitResult
-import com.jaygindin.graincraft.core.fabrication.compileFabrication
-import com.jaygindin.graincraft.core.fabrication.cutList
 import com.jaygindin.graincraft.core.fabrication.cutListOf
-import com.jaygindin.graincraft.core.fabrication.fitPattern
 import com.jaygindin.graincraft.core.fabrication.lumber
 import com.jaygindin.graincraft.core.patterns.build
+import com.jaygindin.graincraft.core.patterns.run
 import com.jaygindin.graincraft.core.shop.ShopProfile
 import com.jaygindin.graincraft.core.wood.Woods
 import kotlin.test.Test
@@ -29,31 +24,16 @@ import kotlin.test.assertTrue
 class StagePlannerTest {
   private val woods = Woods(emptyList())
 
-  /** The guide as the recipe planner writes it, from the pattern's builder. */
+  /**
+   * The guide for a design, from its pattern's recipe run. The shop packet tests hold the whole
+   * guide for examples A, B and C and their variations.
+   */
   private fun stages(design: BoardDesign, profile: ShopProfile = ShopProfile()): List<Stage> {
-    val recipe = build(design.grainMode, design.finished, design.pattern, profile).recipe
-    val parts = cutListOf(recipe, profile)
+    val result = build(design.grainMode, design.finished, design.pattern, profile)
+    val parts = cutListOf(result.recipe, profile)
     return planStages(
       design,
-      recipe,
-      parts,
-      lumber(parts, profile),
-      woods,
-      profile,
-      Examples.fmt,
-    )
-  }
-
-  /** The guide as phase 1 writes it, from the fitted fabrication. */
-  private fun phase1Stages(design: BoardDesign, profile: ShopProfile = ShopProfile()): List<Stage> {
-    val fit = fitPattern(design.grainMode, design.finished, design.pattern, Examples.fmt)
-    assertTrue(fit is FitResult.Ok, "expected a fit but was $fit")
-    val result = compileFabrication(design.grainMode, design.finished, fit.fit, profile)
-    assertTrue(result is FabricationResult.Ok, "expected Ok but was $result")
-    val parts = cutList(result.fabrication, profile)
-    return planStages(
-      design,
-      result.fabrication,
+      run(result),
       parts,
       lumber(parts, profile),
       woods,
@@ -151,6 +131,17 @@ class StagePlannerTest {
       stages.map { it.kind },
     )
     assertEquals((1..10).toList(), stages.map { it.number })
+  }
+
+  @Test
+  fun edgeGrainGluesUpTheBoardLeftToRight() {
+    val glue = stages(Examples.b).of(StageKind.GLUE_PANELS)
+    assertEquals(
+      "Glue up the board, left to right: Black Walnut 1-5/8\", Hard Maple 3/4\", " +
+        "American Cherry 1-1/2\", Hard Maple 3/4\", American Cherry 1-1/2\", Hard Maple 3/4\", " +
+        "Black Walnut 1-5/8\". It is 8-1/2\" wide, with strips 1-5/16\" tall and 18\" long.",
+      glue.steps.first(),
+    )
   }
 
   @Test
@@ -256,55 +247,6 @@ class StagePlannerTest {
   }
 
   @Test
-  fun recipePlannerWritesPhase1sGuide() {
-    val edges =
-      EdgeTreatments(
-        cornerRadius = inch(0, 1, 2),
-        edgeProfile = EdgeProfile.CHAMFER,
-        edgeProfileSize = inch(0, 1, 8),
-        juiceGroove = JuiceGroove(inch(0, 1, 2), inch(0, 1, 4), inch(0, 3, 4)),
-        fingerGrips = true,
-        feet = true,
-      )
-    val padauk =
-      Examples.design(
-        GrainMode.EDGE_GRAIN,
-        Examples.b.finished,
-        PatternSpec.Stripes(
-          listOf(Strip("african-padauk", inch(4)), Strip("hard-maple", inch(4, 1, 4))),
-        ),
-      )
-    // Sixteen 1" rows fill the 16" length exactly. A length that splits unevenly gives rows a
-    // nanometre apart, where phase 1 draws each row at its own height and the recipe cuts every
-    // slice at the tallest; the drawings then differ by that nanometre, far below anything seen.
-    val endGrainStripes =
-      Examples.b.copy(
-        grainMode = GrainMode.END_GRAIN,
-        pattern = (Examples.b.pattern as PatternSpec.Stripes).copy(rowHeight = inch(1)),
-      )
-    val cases =
-      listOf(
-        Examples.a to ShopProfile(),
-        Examples.b to ShopProfile(),
-        Examples.c to ShopProfile(),
-        Examples.a.copy(edges = edges) to ShopProfile(),
-        Examples.b to splitB,
-        padauk to ShopProfile(),
-        endGrainStripes to ShopProfile(),
-        Examples.a to ShopProfile(endGrainFlattening = FlatteningMethod.DRUM_SANDER),
-        Examples.c to ShopProfile(planerMaxWidth = null, drumSanderMaxWidth = inch(10)),
-        Examples.c to
-          ShopProfile(
-            planerMaxWidth = null,
-            endGrainFlattening = FlatteningMethod.BELT_AND_ORBITAL,
-          ),
-      )
-    for ((design, profile) in cases) {
-      assertEquals(phase1Stages(design, profile), stages(design, profile), "$design\n$profile")
-    }
-  }
-
-  @Test
   fun splitEdgeGrainJoinsAndLevelsAfterFlattening() {
     val flatten = stages(Examples.b, splitB).of(StageKind.FLATTEN_PANELS)
     assertEquals(
@@ -315,6 +257,5 @@ class StagePlannerTest {
       ),
       flatten.steps,
     )
-    assertEquals(phase1Stages(Examples.b, splitB), stages(Examples.b, splitB))
   }
 }

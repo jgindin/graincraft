@@ -68,7 +68,8 @@ All in [core/.../geometry/](../core/src/commonMain/kotlin/com/jaygindin/graincra
 - `Geometry.kt` has `Vec2`, `Rect2`, `HalfPlane` and `Affine2`, a 2D transform in `Double`
   nanometres. Quarter turns and mirrors are built with exact 0 and ±1 entries.
 - `Polygon.kt` is a convex counter-clockwise polygon: area, clipping by a half-plane, transforms
-  (mirrors re-order the points) and the area of overlap with another polygon.
+  (mirrors re-order the points), the area of overlap with another polygon, and its narrowest width
+  across (`minWidth`).
 
 ## 2b. Recipes
 
@@ -97,6 +98,8 @@ All in [core/.../patterns/](../core/src/commonMain/kotlin/com/jaygindin/graincra
   places every sub-panel slice in a row, turned 180° or shifted as the pattern says.
 - `Splits.kt` splits strips into contiguous sub-panels under a width limit, splits mortar panels
   into equal parts, and names sub-panels `1A`, `1B`, ...
+- The builders check the design first with `PatternFitValidation.kt` (section 5) and read the
+  flattening tool from `Flattening.kt` in `core.shop` (section 4).
 
 ## 3. The wood catalog
 
@@ -125,36 +128,29 @@ In [core/.../design/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/cor
   so a file from a newer app is reported as such even if its shape has changed. `WorkspaceJson`
   holds the JSON settings every file shares.
 - `ShopProfile.kt` has the tools, allowances and stock thicknesses the build math reads.
+- `Flattening.kt` picks the tool that flattens a long-grain panel (planer, drum sander, or the
+  profile's end-grain method) with its allowance and width limit, and `splitLimit` gives the width
+  a sub-panel may reach (end-grain panels are also capped by the crosscut). A recipe's
+  `FlattenLongGrain` step carries the tool chosen.
 
-## 5. Fitting to the target size
+## 5. Validation, errors and the cut list
 
 In [core/.../fabrication/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core/fabrication/).
 
-- `PatternFit.kt` turns a pattern and a target size into finished column widths, rows and the
-  actual size reached, using the fitting in `core.patterns`. Widths are finished widths; trim
-  allowances are added later.
-  `PatternFitValidation.kt` checks the size ranges and bounds every pattern element first (strips
-  and mortar 1/32" to 36", cells, bricks and row heights 1/4" to 36"), so a typo cannot build a
-  board of millions of pieces or overflow the fitting arithmetic; a strip that scales below 1/32"
-  fails too (`StripOutOfRange`).
-- `CompileError.kt` lists the reasons a design cannot be compiled, shared by the later build steps.
-- `Flattening.kt` picks the tool that flattens a long-grain panel (planer, drum sander, or the
-  profile's end-grain method) with its allowance and width limit, and `splitLimit` gives the width
-  a sub-panel may reach (end-grain panels are also capped by the crosscut).
-- `Fabrication.kt` holds the build: panels (`Panel`, `PanelStrip`), the rows of the final glue-up
-  (`Row`), slice thickness and counts, and the glue-up size and final flatten.
-- `FabricationCompiler.kt` builds it from a `Fit`. It adds the side-trim allowance to the outer
-  strips (or lays out the centred brick sequence), mills strips to the row height plus the panel
-  tool's allowance, splits panels too wide for their tool, and lays out rows. A rotated or shifted
-  row applies to every sub-panel slice in it, so a rotated row lists its sub-panels in reverse.
-- `CutList.kt` turns a `Fabrication` into the parts to mill and the lumber to buy. Each strip of
-  each panel is a part; identical parts merge. Edge-grain strips take their width from stock
-  thickness (laminated from two halves when wider than the thickest stock); other parts take
-  whichever orientation needs fewer board feet. `lumber` sums board feet per species with kerf and
-  milling waste, and `formatBoardFeet` shows them to 0.1 BF.
-- `RecipeCutList.kt` has `cutListOf(recipe, profile)`, the same cut list read from a recipe's
-  milled parts: each counted `MilledPart` is one row, through the same stock-orientation rule
-  (`cutPart` in `CutList.kt`). On an edge-grain top every strip's width is the stock thickness.
+- `PatternFitValidation.kt` checks the size ranges and bounds every pattern element before a
+  builder fits it (strips and mortar 1/32" to 36", cells, bricks and row heights 1/4" to 36"), so
+  a typo cannot build a board of millions of pieces or overflow the fitting arithmetic; a strip
+  that scales below 1/32" fails too (`StripOutOfRange`).
+- `CompileError.kt` lists the reasons a design cannot be compiled. `RecipeFailed` wraps a
+  `RecipeError` from a builder's recipe that did not run: a bug the tests catch, never a fault in
+  the design.
+- `RecipeCutList.kt` has `cutListOf(recipe, profile)`, the parts to mill read from a recipe's
+  `Mill` step: each counted `MilledPart` is one row. On an edge-grain top every strip's width is
+  the stock thickness (a lamination's two boards are separate parts); any other part takes
+  whichever orientation needs fewer board feet (`cutPart` in `CutList.kt`).
+- `CutList.kt` has `CutPart`, `lumber`, which sums board feet per species with kerf and milling
+  waste (a part no stock fits is priced at its thickness rounded up to a quarter inch), and
+  `formatBoardFeet`, which shows them to 0.1 BF.
 - `CutListTable.kt` has `cutListTable(parts, woods, formatter)`, the one written form of the cut
   list (Wood, Qty, Size W × H × L, Mill from, Panels, and a legend). A laminated part says "glued
   from two boards" and a part no stock fits says to laminate or buy thicker stock. The Lumber tab
@@ -169,12 +165,8 @@ In [core/.../layout/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/cor
   milled strip it came from (`sourceStrip`), its texture seed (the panel-1 position), its slice
   row, its role and wood, the transform from the strip to the board, and the row's rotation and
   shift that the app still reads.
-- `LayoutBuilder.kt` builds it from a `Fabrication`. Each row's strips are laid across the glue-up
-  width centred on the board (a rotated row's strips reversed, a shifted row moved by its shift),
-  then clipped to `L × W`. An edge-grain strip thicker than the profile's thickest stock is split
-  into two laminated pieces.
-- `RecipeLayout.kt` has `layoutOf(run, finished)`, the same layout read from a recipe run's board
-  assembly. An end-grain face shows each part's shape; an edge-grain top shows each part reaching
+- `RecipeLayout.kt` has `layoutOf(run, finished)`, the layout read from a recipe run's board
+  assembly, its pieces listed along the length, then across. An end-grain face shows each part's shape; an edge-grain top shows each part reaching
   the top of the cross-section as a full-length piece across its x-range. Vertices snap to
   nanometres through one function (`snap`), so shared corners still meet, and slivers under a
   square micron are dropped. Each piece's panel is the sub-panel its strip was glued and split
@@ -184,10 +176,12 @@ In [core/.../layout/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/cor
 
 In [core/.../audit/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core/audit/).
 
-- `WoodAuditor.kt` holds `audit(mode, finished, fit, woods, formatter)`, which returns `Issue`s
-  sorted AVOID, WARNING, INFO. It reads the species from the fit's columns and checks species
-  suitability for the grain mode, Janka spread, colour bleed, thin strips and mortar lines,
-  end-grain thickness and oily woods. Unknown species ids are skipped.
+- `WoodAuditor.kt` holds `audit(mode, finished, run, woods, formatter)`, which returns `Issue`s
+  sorted AVOID, WARNING, INFO. It reads the species from the recipe's milled strips and checks
+  species suitability for the grain mode, Janka spread, colour bleed, end-grain thickness and oily
+  woods. A part on the board's face narrower than 1/8" across its whole shape (so a triangle's
+  tips do not count) is a thin strip, or a thin mortar line when it is mortar; `stripIndices` are
+  the parts' source strip ids. Unknown species ids are skipped.
 - `EdgeAuditor.kt` holds `auditEdges(edges, finished, formatter)`: a juice groove that does not
   fit the board is a warning (the preview leaves it out).
 
@@ -199,16 +193,15 @@ In [core/.../guide/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core
 - `Diagram.kt` holds the guide's model: `Stage` (number, kind, title, steps, callouts, diagram),
   `Callout` (a safety `WARNING` or a `TIP`), and `Diagram`, plain shapes in inches (boxes,
   polygons, lines, text and dimensions).
-- `StagePlanner.kt` has the two `planStages`. The recipe one reads buying and milling, preparing,
-  one stage per run of shop steps, then edge details when chosen and the finish. The fabrication
-  one is phase 1's, kept until the compiler moves onto recipes; both feed the same templates.
+- `StagePlanner.kt` has `planStages(design, run, ...)`: buying and milling, preparing, one stage
+  per run of the recipe's shop steps, then edge details when chosen and the finish.
   `GuideContext` carries the design, the species and the shared wording (species names, panel
   names, tools).
 - `RecipeStages.kt` walks a recipe's steps after milling: consecutive panel glue-ups and splits
   are one glue stage, consecutive flattens one flatten stage (a glue-up of the flattened
   sub-panels joins them there, with the levelling step), consecutive crosscuts one crosscut stage;
   a slice glue-up, the final flatten and a trim are a stage each. It follows panels by name, and
-  runs the engine up to the slice glue-up to draw the arrangement.
+  draws the arrangement by placing the run's slices as the slice glue-up places them.
 - `StepStages.kt` holds one stage template per kind of step, reading plain descriptions
   (`GuidePanel`, `Flattened`, `Cut`, `Arrangement`, `TrimCut`): glue-up, flatten, crosscut,
   arrange and glue (worded by its `ArrangeRule`), the final flatten (always with the
@@ -220,10 +213,13 @@ In [core/.../guide/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core
   rotated rows are hatched; a piece that is not a rectangle is drawn as a polygon.
 - `StageDiagramSvgBuilder.kt` turns a `Diagram` into a self-contained SVG string, polygons as
   paths. Numbers are written by hand so the JVM and Wasm give identical text.
-- `DesignCompiler.kt` runs the whole pipeline: it adds the design's embedded custom woods, checks
-  every species id, fits, builds the fabrication, cut list, lumber, layout (at the fitted size),
-  warnings (wood and edge) and stages, or returns `CompileResult.Failed`. `CompileError.message` gives each error
-  as one sentence in the user's units.
+- `DesignCompiler.kt` runs the whole pipeline. It adds the design's embedded custom woods and
+  checks every species id; the pattern's builder (`builderFor`) fits the pattern and writes its
+  recipe (`BuildResult`); the engine runs that recipe once; and the layout (at the size reached),
+  cut list, lumber, stages and warnings (wood and edge) are all read from that one `RecipeRun`.
+  `CompiledDesign` holds the design, the build, the run and what was read from it; a design that
+  cannot be built gives `CompileResult.Failed`. `CompileError.message` gives each error as one
+  sentence in the user's units.
 
 ## 9. Grain textures
 
@@ -233,7 +229,7 @@ In [core/.../texture/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/co
   row-major) and `textureSeed(speciesId, sourceStripIndex, laminationIndex)`. End grain draws
   warped rings around a pith 2 to 6 inches off the piece, with pores for open and semi-ring woods;
   long grain draws wavy lines along X. Everything is hand-written hash noise, so JVM and Wasm
-  agree. `mirrored` flips x.
+  agree. A turned row's mirroring is applied by whoever draws the texture.
 
 ## 10. Shop packet
 
@@ -241,7 +237,7 @@ In [core/.../packet/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/cor
 
 - `ShopPacketExporter.kt`: `html(compiled, woods, profile, formatter)` returns one self-contained
   page (inline CSS with `@media print`, inline SVG): cover with a flat top-view board drawing in raw
-  species colours, issues, shopping list, cut list (from `cutListTable`), each stage with its
+  species colours (`BoardDrawing.kt`: a `<rect>` per rectangular piece, a `<polygon>` otherwise), issues, shopping list, cut list (from `cutListTable`), each stage with its
   diagram, and the shop
   settings. `defaultFileName(name)` gives `"<name> - shop packet.html"`. All text is escaped.
 
@@ -392,11 +388,12 @@ In [ui/preview/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/pr
   its texture frame. An end-grain cell's frame is its source strip's largest cell on the board
   (by species, strip and lamination), so every slice of a strip shows the same rings and a cell
   trimmed more than the others shows part of the same frame. End-grain textures are drawn
-  transposed (texture x along board y), so `mirrored` turns a rotated row's cells end for end.
+  transposed (texture x along board y), so a mirrored texture turns a rotated row's cells end for
+  end; a piece of a turned row is `mirrored`.
   A juice groove that does not fit the board is not drawn, and corner radii are clamped to the
   board, so no live edit can make drawing throw.
-- `TextureCache` renders `GrainTexture` pixels into bitmaps, keyed by spec and size, least
-  recently used out past 256. `bucketPixelsPerInch` rounds the view density up to a power of two
+- `TextureCache` renders `GrainTexture` pixels into bitmaps, flipped left to right when mirrored,
+  keyed by spec, mirroring and size, least recently used out past 256. `bucketPixelsPerInch` rounds the view density up to a power of two
   from 16 to 256 so zooming re-renders only when it doubles or halves.
 - Common Compose has no fast pixels-to-bitmap call, so `ArgbImageFactory` is a platform service:
   `desktopMain/.../platform/SkiaArgbImageFactory.kt` copies the pixels into a Skia bitmap once.

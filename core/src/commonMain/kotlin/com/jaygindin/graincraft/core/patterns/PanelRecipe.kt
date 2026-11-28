@@ -2,8 +2,6 @@ package com.jaygindin.graincraft.core.patterns
 
 import com.jaygindin.graincraft.core.design.Dimensions
 import com.jaygindin.graincraft.core.fabrication.CompileError
-import com.jaygindin.graincraft.core.fabrication.longGrainFlattening
-import com.jaygindin.graincraft.core.fabrication.splitLimit
 import com.jaygindin.graincraft.core.geometry.Affine2
 import com.jaygindin.graincraft.core.geometry.Polygon
 import com.jaygindin.graincraft.core.geometry.Rect2
@@ -16,6 +14,8 @@ import com.jaygindin.graincraft.core.recipe.Step
 import com.jaygindin.graincraft.core.recipe.StripRole
 import com.jaygindin.graincraft.core.recipe.View
 import com.jaygindin.graincraft.core.shop.ShopProfile
+import com.jaygindin.graincraft.core.shop.longGrainFlattening
+import com.jaygindin.graincraft.core.shop.splitLimit
 import com.jaygindin.graincraft.core.units.Length
 import com.jaygindin.graincraft.core.units.sum
 

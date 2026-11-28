@@ -2,6 +2,10 @@ package com.jaygindin.graincraft.core.fabrication
 
 import com.jaygindin.graincraft.core.Examples
 import com.jaygindin.graincraft.core.design.BoardDesign
+import com.jaygindin.graincraft.core.design.Dimensions
+import com.jaygindin.graincraft.core.design.GrainMode
+import com.jaygindin.graincraft.core.design.PatternSpec
+import com.jaygindin.graincraft.core.design.Strip
 import com.jaygindin.graincraft.core.geometry.Polygon
 import com.jaygindin.graincraft.core.patterns.build
 import com.jaygindin.graincraft.core.recipe.MilledPart
@@ -15,7 +19,6 @@ import com.jaygindin.graincraft.core.units.Length
 import com.jaygindin.graincraft.core.units.Nominal
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 class RecipeCutListTest {
@@ -25,18 +28,6 @@ class RecipeCutListTest {
 
   private fun recipeParts(design: BoardDesign): List<CutPart> =
     cutListOf(build(design.grainMode, design.finished, design.pattern, profile).recipe, profile)
-
-  private fun phase1Parts(design: BoardDesign): List<CutPart> {
-    val fit =
-      assertIs<FitResult.Ok>(
-        fitPattern(design.grainMode, design.finished, design.pattern, Examples.fmt),
-      )
-    val fabrication =
-      assertIs<FabricationResult.Ok>(
-        compileFabrication(design.grainMode, design.finished, fit.fit, profile),
-      )
-    return cutList(fabrication.fabrication, profile)
-  }
 
   private val partsA by lazy { recipeParts(Examples.a) }
   private val partsB by lazy { recipeParts(Examples.b) }
@@ -75,14 +66,110 @@ class RecipeCutListTest {
     assertEquals(total, actual.total, 1e-6, "total board feet")
   }
 
+  /** An edge-grain board whose 2-1/2" middle strip is laminated from two boards. */
+  private val laminated =
+    Examples.design(
+      GrainMode.EDGE_GRAIN,
+      Dimensions(inch(16), inch(5, 1, 2), inch(1, 1, 4)),
+      PatternSpec.Stripes(
+        listOf(
+          Strip("black-walnut", inch(1, 1, 2)),
+          Strip("hard-maple", inch(2, 1, 2)),
+          Strip("black-walnut", inch(1, 1, 2)),
+        ),
+      ),
+    )
+
+  /** A laminated outer strip milled an odd number of nanometres wide. */
+  private val oddNanometre =
+    Examples.design(
+      GrainMode.EDGE_GRAIN,
+      Dimensions(inch(16), inch(4, 1, 64), inch(1, 1, 4)),
+      PatternSpec.Stripes(
+        listOf(Strip("black-walnut", inch(2)), Strip("american-cherry", inch(2, 1, 64))),
+      ),
+    )
+
   @Test
-  fun cutListAndLumberEqualPhase1ForExamplesABAndC() {
-    for (design in listOf(Examples.a, Examples.b, Examples.c)) {
-      val expected = phase1Parts(design)
-      val actual = recipeParts(design)
-      assertEquals(expected, actual, design.name)
-      assertEquals(lumber(expected, profile), lumber(actual, profile), design.name)
-    }
+  fun laminatedMiddleStrip() {
+    val h = inch(1, 5, 16)
+    val l = inch(18)
+    val walnut = inch(1, 5, 8)
+    val half = inch(1, 1, 4)
+    val parts = recipeParts(laminated)
+    assertEquals(
+      listOf(
+        part("black-walnut", 2, walnut, h, l, Nominal.EIGHT_QUARTER, walnut, h, listOf("1")),
+        part(
+          "hard-maple",
+          2,
+          half,
+          h,
+          l,
+          Nominal.SIX_QUARTER,
+          half,
+          h,
+          listOf("1"),
+          laminated = true,
+        ),
+      ),
+      parts,
+    )
+    // 2 x 2 x (1-5/16 + 1/8) x 18 / 144 x 1.3, and the maple from 6/4 at 1-1/2.
+    assertLumber(
+      listOf("black-walnut" to 0.934375, "hard-maple" to 0.700781),
+      1.635156,
+      lumber(parts, profile),
+    )
+  }
+
+  @Test
+  fun oddNanometreLaminationsAreTwoParts() {
+    val h = inch(1, 5, 16)
+    val l = inch(18)
+    // The outer walnut is milled 2-1/8 and halved; the cherry, 2-9/64, is an odd number of
+    // nanometres, so its first half takes the extra one.
+    val walnut = inch(1, 1, 16)
+    val cherry = inch(2, 9, 64).nanometres
+    assertEquals(1L, cherry % 2)
+    val first = Length((cherry + 1) / 2)
+    val second = Length(cherry / 2)
+    val six = Nominal.SIX_QUARTER
+    val names = listOf("1")
+    val parts = recipeParts(oddNanometre)
+    assertEquals(
+      listOf(
+        part("black-walnut", 2, walnut, h, l, Nominal.FIVE_QUARTER, walnut, h, names, true),
+        part("american-cherry", 1, first, h, l, six, first, h, names, laminated = true),
+        part("american-cherry", 1, second, h, l, six, second, h, names, laminated = true),
+      ),
+      parts,
+    )
+    assertLumber(
+      listOf("black-walnut" to 0.583984, "american-cherry" to 0.700781),
+      1.284766,
+      lumber(parts, profile),
+    )
+  }
+
+  @Test
+  fun anEdgeGrainStripAsThickAsTheThickestStockIsNotLaminated() {
+    val design =
+      Examples.design(
+        GrainMode.EDGE_GRAIN,
+        Dimensions(inch(16), inch(6), inch(1, 1, 4)),
+        PatternSpec.Stripes(
+          listOf(
+            Strip("black-walnut", inch(2)),
+            Strip("hard-maple", inch(1, 3, 4)),
+            Strip("black-walnut", inch(2, 1, 4)),
+          ),
+        ),
+      )
+    val maple = recipeParts(design).single { it.speciesId == "hard-maple" }
+    assertEquals(1, maple.count)
+    assertEquals(false, maple.laminated)
+    assertEquals(Nominal.EIGHT_QUARTER, maple.stock)
   }
 
   @Test
@@ -218,6 +305,23 @@ class RecipeCutListTest {
     assertEquals(inch(2, 1, 2), p.ripWidth)
     // Priced as 2" stock: 2 x (2-1/2 + 1/8) x 20 / 144 x 1.3.
     assertEquals(2 * 2.625 * 20 / 144 * 1.3, lumber(parts, profile).total, 1e-9)
+  }
+
+  @Test
+  fun tooThickPricesTheNextQuarterInch() {
+    val parts = cutListOf(singlePart(View.END_GRAIN_FACE, inch(2, 1, 8), inch(3)), profile)
+    assertNull(parts.single().stock)
+    // 2-1/8 rounds up to 2-1/4: 2.25 x (3 + 1/8) x 20 / 144 x 1.3.
+    assertEquals(2.25 * 3.125 * 20 / 144 * 1.3, lumber(parts, profile).total, 1e-9)
+  }
+
+  @Test
+  fun formatRoundsHalfUp() {
+    assertEquals("0.3 BF", formatBoardFeet(0.25))
+    assertEquals("0.2 BF", formatBoardFeet(0.249999))
+    assertEquals("12.0 BF", formatBoardFeet(11.96))
+    assertEquals("0.4 BF", formatBoardFeet(0.35))
+    assertEquals("0.0 BF", formatBoardFeet(0.0))
   }
 
   @Test

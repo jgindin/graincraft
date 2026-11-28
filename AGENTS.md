@@ -28,11 +28,13 @@ step-by-step build guide based on the user's shop tools.
 
 Packages under `com.jaygindin.graincraft`:
 
-- `core.units` (`Length` in nanometres, parser, `UnitFormatter`, board feet), `core.wood`
-  (catalog, ratings, custom woods), `core.design` (`BoardDesign`, `PatternSpec`, JSON),
-  `core.shop` (`ShopProfile`), `core.fabrication` (fitting, panels, splitting, cut list, lumber),
-  `core.layout` (the board's pieces), `core.audit` (warnings), `core.guide` (build stages and
-  diagrams), `core.compile` (`DesignCompiler`, the one entry point), `core.texture` (grain
+- `core.units` (`Length` in nanometres, parser, `UnitFormatter`, board feet), `core.geometry`
+  (polygons and transforms), `core.recipe` (shop steps and the engine that runs them),
+  `core.patterns` (each pattern's fitting and recipe, panel splitting), `core.wood` (catalog,
+  ratings, custom woods), `core.design` (`BoardDesign`, `PatternSpec`, JSON), `core.shop`
+  (`ShopProfile`, flattening tools), `core.fabrication` (validation, compile errors, cut list,
+  lumber), `core.layout` (the board's pieces), `core.audit` (warnings), `core.guide` (build stages
+  and diagrams), `core.compile` (`DesignCompiler`, the one entry point), `core.texture` (grain
   pixels), `core.packet` (shop packet HTML).
 - `app` (shell: `App`, `AppController`, `ShellNavigation`, `AppGraph`; `Main.kt` and
   `Shortcuts.kt` in `desktopMain`), `app.data` (`WorkspaceStore`, `AppSettings`;

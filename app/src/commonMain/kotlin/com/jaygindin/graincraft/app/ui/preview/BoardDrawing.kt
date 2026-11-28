@@ -67,13 +67,15 @@ private val TRANSPOSE =
  * trimmed more than the others shows part of the same frame.
  *
  * End-grain textures run along the slice: texture x is board y, so mirroring a texture turns the
- * cell end for end across the board, as rotating the slice does.
+ * cell end for end across the board, as rotating the slice does. A piece of a turned row is
+ * [mirrored].
  */
 internal class PreparedPiece(
   val piece: Piece,
   val polygon: List<Offset>,
   val frame: Rect,
   val spec: TextureSpec?,
+  val mirrored: Boolean,
   val transposed: Boolean,
 ) {
   fun contains(p: Offset): Boolean {
@@ -135,7 +137,6 @@ internal fun prepareBoard(layout: BoardLayout, woods: Woods, finish: Finish): Li
         poreType = it.poreType,
         fibre = piece.fibre,
         seed = textureSeed(piece.speciesId, piece.sourceStripIndex, piece.laminationIndex),
-        mirrored = piece.flipped,
         pixelsPerInch = 0f,
       )
     }
@@ -144,6 +145,7 @@ internal fun prepareBoard(layout: BoardLayout, woods: Woods, finish: Finish): Li
       polygon = piece.polygon.map { Offset(it.x.inches.toFloat(), it.y.inches.toFloat()) },
       frame = frame,
       spec = spec,
+      mirrored = piece.flipped,
       transposed = endGrain,
     )
   }
@@ -298,7 +300,7 @@ private fun DrawScope.drawPiece(
   while (max(texWidthIn, texHeightIn) * ppi > MAX_TEXTURE_SIDE && ppi > MIN_TEXTURE_PPI) ppi /= 2f
   val w = ceil(texWidthIn * ppi).toInt().coerceAtLeast(1)
   val h = ceil(texHeightIn * ppi).toInt().coerceAtLeast(1)
-  val image = cache.get(spec.copy(pixelsPerInch = ppi), w, h)
+  val image = cache.get(spec.copy(pixelsPerInch = ppi), p.mirrored, w, h)
   val origin = transform.toScreen(p.frame.topLeft)
   val k = transform.scale / ppi
   clipPath(path) {
