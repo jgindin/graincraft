@@ -700,11 +700,13 @@ hatching uses `halfTurns(pieces)`. The editor files already read `compiled.build
   fun suggestWoods(request: SuggestRequest): List<Suggestion>  // up to 4 per page
   ```
 - **Scoring:**
-  - Significant pairs have weight at least 0.05. `clarity` is the minimum `ΔL*` over them.
+  - Significant pairs have weight at least 0.05. `clarity` is the minimum `ΔL*` over them (not capped; the score caps it at 40).
   - A candidate is rejected if `clarity < 20`. If no candidates pass, return the best by clarity
     with `lowContrast = true` (Review Focus 4).
-  - `harmony` starts at 1. "Saturated" means `C* ≥ 25`. Two or more saturated woods whose hues
-    span more than 30° cost −0.6. A mix of warm (`h < 60°`) and cool neutrals costs −0.1.
+  - `harmony` starts at 1. "Saturated" means `C* ≥ 45` or a hue outside 30° to 95° (at `C* ≥ 25`
+    nearly every catalog wood counted as saturated). Two or more saturated woods whose hues span
+    more than 30° cost −0.6. A mix of warm (`h < 50°`) and cool neutrals costs −0.1; neutrals with
+    `C* < 5` are in neither group.
   - `score = 0.6·min(1, clarity/40) + 0.4·harmony`.
   - Cubes (`LIGHTEST`, `MIDDLE`, `DARKEST`) need `L*` decreasing by at least 10 per step, or the
     candidate is rejected.
