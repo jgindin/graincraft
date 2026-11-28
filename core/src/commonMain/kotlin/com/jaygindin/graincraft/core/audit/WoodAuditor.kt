@@ -160,12 +160,17 @@ private fun faceParts(run: RecipeRun, finished: Dimensions): List<Part> {
 
 /**
  * Parts narrower than 1/8" across the face, measured across each part's whole shape, so a
- * triangle's tips do not count. Mortar is reported as lines, everything else as strips.
+ * triangle's tips do not count. A part turned at an angle, such as a chevron's stripe, is cut on
+ * the bias by glue lines and the trim into pieces far narrower than the strip, so it is measured
+ * across its strip's profile instead. Mortar is reported as lines, everything else as strips.
  */
 private fun thinStrips(parts: List<Part>, formatter: UnitFormatter): List<Issue> {
   val thin =
     parts
-      .map { it to Length(it.shape.minWidth().roundToLong()) }
+      .map { part ->
+        val shape = if (part.fromStrip.axisAligned) part.shape else part.strip.profile
+        part to Length(shape.minWidth().roundToLong())
+      }
       .filter { (_, width) -> width < MIN_STRIP }
   val (mortar, strips) = thin.partition { (part, _) -> part.strip.role == StripRole.MORTAR }
   fun issue(thin: List<Pair<Part, Length>>, title: String, what: String, lines: String) =

@@ -57,6 +57,11 @@ class PatternConversionsTest {
         Length.inches(1, 1, 4),
         seed = -7,
       ),
+      PatternSpec.Chevron(
+        listOf(Strip(cherry, Length.inches(0, 3, 4)), Strip(walnut, Length.inches(0, 1, 4))),
+        Length.inches(2),
+        angleDegrees = 37,
+      ),
     )
 
   @Test
@@ -122,6 +127,7 @@ class PatternConversionsTest {
     assertEquals(listOf(walnut, maple, cherry), sources()[3].woodIds())
     assertEquals(listOf(cherry, walnut), sources()[4].woodIds())
     assertEquals(listOf(maple, cherry, walnut), sources()[5].woodIds())
+    assertEquals(listOf(cherry, walnut), sources()[6].woodIds())
   }
 
   @Test
@@ -132,6 +138,7 @@ class PatternConversionsTest {
     assertTrue(PatternKind.BASKETWEAVE.endGrainOnly)
     assertTrue(PatternKind.PIXEL_GRID.endGrainOnly)
     assertTrue(PatternKind.CHAOTIC.endGrainOnly)
+    assertTrue(PatternKind.CHEVRON.endGrainOnly)
   }
 
   @Test
@@ -163,6 +170,48 @@ class PatternConversionsTest {
     val back =
       assertIs<PatternSpec.Checkerboard>(convertPattern(sources()[5], PatternKind.CHECKERBOARD))
     assertEquals(PatternSpec.Checkerboard(maple, cherry, Length.inches(1, 1, 4)), back)
+  }
+
+  @Test
+  fun defaultChevronIsHalfInchStripesOfTheFirstTwoWoodsAtFortyFive() {
+    val stripe = Length.inches(0, 1, 2)
+    assertEquals(
+      PatternSpec.Chevron(listOf(Strip(walnut, stripe), Strip(maple, stripe)), half, 45),
+      defaultPattern(PatternKind.CHEVRON, listOf(walnut, maple, cherry)),
+    )
+  }
+
+  @Test
+  fun stripesCarryTheirStripsToAChevronWhenItCanBuildThem() {
+    val narrow =
+      PatternSpec.Stripes(
+        listOf(
+          Strip(walnut, Length.inches(0, 1, 2)),
+          Strip(maple, Length.inches(0, 1, 4)),
+          Strip(cherry, Length.inches(0, 1, 2)),
+        ),
+      )
+    val carried = assertIs<PatternSpec.Chevron>(convertPattern(narrow, PatternKind.CHEVRON))
+    assertEquals(narrow.strips, carried.strips)
+    assertEquals(half, carried.targetColumn)
+    assertEquals(45, carried.angleDegrees)
+    // Three 1-1/2" strips make a 4-1/2" period, too deep a row for the saw, so the chevron takes
+    // only their woods.
+    val wide = assertIs<PatternSpec.Chevron>(convertPattern(sources()[0], PatternKind.CHEVRON))
+    assertEquals(listOf(walnut, maple), wide.strips.map { it.speciesId })
+    assertEquals(
+      listOf(Length.inches(0, 1, 2), Length.inches(0, 1, 2)),
+      wide.strips.map { it.width },
+    )
+    // A single strip is not a period.
+    val single = PatternSpec.Stripes(listOf(Strip(walnut, Length.inches(0, 1, 2))))
+    val one = assertIs<PatternSpec.Chevron>(convertPattern(single, PatternKind.CHEVRON))
+    assertEquals(listOf(walnut, walnut), one.strips.map { it.speciesId })
+    // The other patterns take no size from a chevron.
+    assertEquals(
+      PatternSpec.Checkerboard(cherry, walnut, half),
+      convertPattern(sources()[6], PatternKind.CHECKERBOARD),
+    )
   }
 
   @Test

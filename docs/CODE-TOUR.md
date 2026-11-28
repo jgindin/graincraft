@@ -121,6 +121,20 @@ All in [core/.../patterns/](../core/src/commonMain/kotlin/com/jaygindin/graincra
   draws from stream ("strip", i), its width in sixteenths then its species (never the previous
   one); row `j` from stream ("row", j), its turn then its shift. So a resized board keeps its
   existing strips and rows.
+- `ChevronBuilder.kt` builds diagonal stripes in two generations. `ChevronFit` works out the
+  sizes from the design's formulas: `K` (even) columns sharing `W`, the outer two `e` wider; `m`,
+  the fewest stripe periods a row shifts that make the row `r = m·p / tan α` at least 1" (exactly
+  `m·p` at 45°); `s = m·p`; `W1 = s + (Σ columns + (K + 1)·k) / cos α` rounded up to whole strips;
+  `N` rows so each column runs `L + 2e` square past its angled end (`c_outer·tan α`) and its slide
+  (under `p / sin α`); and each column's slide. Panel 1 is the period repeated, split at strip
+  boundaries, flattened to `r` and crosscut into slices `T + 2Δf`; the slices are glued as a
+  staircase (`STAIRCASE`, row `i` moved `(i·s, i·r)`), flattened on both faces (`bothFaces`,
+  `Δf/2` a face) and ripped along the staircase (`RipAssembly`: the jointing cut, the rips between
+  columns and the cut off the far stepped edge). The columns are glued along the board
+  (`COLUMNS_MIRRORED_AND_SLID`), every other one turned over and each slid from its first end's
+  tip so its stripe crossings meet the column before's at the seam; the ends are trimmed square
+  from the middle of the length every column covers. The angle terms use the staircase's own
+  direction (from `s` and the rounded `r`), and each one is rounded to the nanometre once.
 - `SplitMix64.kt` is the pinned generator behind chaotic: SplitMix64 and `streamSeed` (FNV-1a 64
   of the stream name, mixed with the seed and index). It is part of the file format and never
   changes; `SplitMix64Test` pins its values on the JVM and on Wasm.
@@ -129,7 +143,10 @@ All in [core/.../patterns/](../core/src/commonMain/kotlin/com/jaygindin/graincra
   as a `CompileError`; the builders end with `recipeWithinLimits`. Panel and mill lengths are
   raised to `minPanelLength` where they are set, so the extra counts in the lumber.
 - `Splits.kt` splits strips into contiguous sub-panels under a width limit, splits mortar panels
-  into equal parts, and names sub-panels `1A`, `1B`, ...
+  into equal parts, and names sub-panels `1A`, `1B`, ... The split (fewest groups, then the
+  smallest widest, the widest narrowest and the leftmost boundaries) is found by binary searches
+  over the widths and a feasibility table, not by trying every split, so a chevron's 60" panel of
+  500 strips splits at once.
 - The builders check the design first with `PatternFitValidation.kt` (section 5) and read the
   flattening tool from `Flattening.kt` in `core.shop` (section 4).
 
@@ -152,9 +169,9 @@ In [core/.../design/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/cor
 
 - `BoardDesign.kt` is a saved design: grain mode, finished size, a pattern and edge treatments.
 - `PatternSpec.kt` is the sealed pattern type (`Stripes`, `Checkerboard`, `Brick`, `Basketweave`,
-  `PixelGrid`, `Chaotic`), written to JSON with a `"type"` field. A pixel grid's `cells` are
-  palette indices, row by row; a chaotic board saves its `seed`, from which every strip and row is
-  drawn.
+  `PixelGrid`, `Chaotic`, `Chevron`), written to JSON with a `"type"` field. A pixel grid's
+  `cells` are palette indices, row by row; a chaotic board saves its `seed`, from which every strip
+  and row is drawn; a chevron saves its stripe period, target column and `angleDegrees`.
 - `EdgeTreatments.kt` holds the edge details and the end-grain `FlatteningMethod`;
   `JuiceGroove.fitsOn(length, width)` says whether a groove leaves wood inside it.
 - `StripePresets.kt` fills a strip list (uniform, alternating, mirror, Fibonacci, pinstripe).
@@ -183,6 +200,10 @@ In [core/.../fabrication/](../core/src/commonMain/kotlin/com/jaygindin/graincraf
   widths 1/4" to 2" with at least one whole sixteenth from the minimum to the maximum
   (`WidthRangeEmpty`), a shift of 0 to 2" and a row height as for stripes, and the width and shift
   ranges in sixteenths that the builder draws from.
+- `ChevronValidation.kt` holds a chevron's bounds: 2 to 8 stripes (`StripeCount`) each 1/8" to
+  36", a column of 1/2" to 4" and an angle of 30° to 60° in whole degrees (`AngleOutOfRange`), and
+  `chevronStripsFit`, which says when a stripes board's strips carry over to a chevron (a period
+  of at most 3").
 - `CompileError.kt` lists the reasons a design cannot be compiled. `RecipeFailed` wraps a
   `RecipeError` from a builder's recipe that did not run: a bug the tests catch, never a fault in
   the design.
@@ -223,7 +244,9 @@ In [core/.../audit/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core
   sorted AVOID, WARNING, INFO. It reads the species from the recipe's milled strips and checks
   species suitability for the grain mode, Janka spread, colour bleed, end-grain thickness and oily
   woods. A part on the board's face narrower than 1/8" across its whole shape (so a triangle's
-  tips do not count) is a thin strip, or a thin mortar line when it is mortar; `stripIndices` are
+  tips do not count) is a thin strip, or a thin mortar line when it is mortar; a part turned at an
+  angle (a chevron's stripe, cut on the bias) is measured across its strip's profile instead,
+  since glue lines and the trim cut it into slivers far narrower than the stripe; `stripIndices` are
   the parts' source strip ids. Unknown species ids are skipped. A recipe that rips a glued panel
   (`RipAssembly`) is built in two generations and gets the `TWO_GENERATION_CURE` Info. Painted
   rows from more than 10 distinct panels get the `MANY_PANELS` Info.
@@ -265,6 +288,12 @@ In [core/.../guide/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core
   sticks they make from the run, and its templates rip the sticks (fence at the stick width, the
   riving-knife warning) and glue panel 2 (sticks turned in turn, glued flat with cauls and sanded
   flush, never flattened), with the stick-turn diagram.
+- `ChevronStages.kt` holds a chevron's own stages, which `RecipeStages` asks for first:
+  `ChevronPieces` reads the staircase glue-up, its flattening on both faces, its rip and the
+  column glue-up and trim from the run, and the templates word them, every angle-derived number
+  (shift, row depth, `W1`, fence settings, slides, the first trim cut) through `formatPrecise`.
+  `ChevronDiagrams.kt` draws the staircase from above (with the rip's cuts dashed, for the rip)
+  and the column glue-up with the turned-over columns hatched.
 - `BoardStages.kt` writes the whole-board stages: buying and milling, preparing, edge details
   (groove, corner radius, profile, grips) and finish (feet last).
 - `StageDiagrams.kt` draws the glue-up cross-sections, the crosscut side view with one dashed line

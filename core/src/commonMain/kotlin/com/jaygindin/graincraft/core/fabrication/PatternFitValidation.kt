@@ -51,6 +51,7 @@ private fun patternError(mode: GrainMode, pattern: PatternSpec): CompileError? =
     pattern is PatternSpec.Basketweave -> basketweaveError(pattern)
     pattern is PatternSpec.PixelGrid -> pixelGridError(pattern)
     pattern is PatternSpec.Chaotic -> chaoticError(pattern)
+    pattern is PatternSpec.Chevron -> chevronError(pattern)
     else -> null
   }
 

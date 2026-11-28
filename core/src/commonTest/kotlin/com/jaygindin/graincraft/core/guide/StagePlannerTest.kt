@@ -528,4 +528,135 @@ class StagePlannerTest {
     val arrange = stages(Examples.h.copy(pattern = still)).of(StageKind.ARRANGE_AND_GLUE)
     assertTrue("Row 1: not turned, centred." in arrange.steps, arrange.text())
   }
+
+  private val chevron by lazy { stages(Examples.e) }
+
+  @Test
+  fun chevronStagesFollowBothGenerations() {
+    assertEquals(
+      listOf(
+        StageKind.BUY_AND_MILL,
+        StageKind.PREPARE,
+        StageKind.GLUE_PANELS,
+        StageKind.FLATTEN_PANELS,
+        StageKind.CROSSCUT,
+        StageKind.ARRANGE_AND_GLUE,
+        StageKind.FLATTEN_BOARD,
+        StageKind.RIP_ASSEMBLY,
+        StageKind.ARRANGE_AND_GLUE,
+        StageKind.FLATTEN_BOARD,
+        StageKind.TRIM,
+        StageKind.FINISH,
+      ),
+      chevron.map { it.kind },
+    )
+    assertEquals((1..12).toList(), chevron.map { it.number })
+  }
+
+  @Test
+  fun chevronStaircaseShiftsEachRowByWholeStripePeriods() {
+    val stair = chevron.first { it.kind == StageKind.ARRANGE_AND_GLUE }
+    assertEquals("Glue up the staircase", stair.title)
+    val steps = stair.steps
+    assertTrue(
+      "Make each row from one slice of each sub-panel, side by side in order: 1A and 1B." in steps,
+      stair.text(),
+    )
+    assertTrue(
+      "Lay the 14 rows as a staircase: each row shifted 1\" (1.000\") across from the one before, " +
+        "always the same way, so every stripe runs straight on from row to row. That is 1 stripe " +
+        "period, and it sets the stripes at 45° to the staircase." in steps,
+      stair.text(),
+    )
+    assertTrue("Each row is 1\" (1.000\") deep and 20\" (20.000\") wide." in steps, stair.text())
+    val diagram = assertNotNull(stair.diagram)
+    // One box for each strip of each of the 14 rows.
+    assertEquals(560, diagram.elements.count { it is DiagramElement.Box })
+    // At 30° the row height is √3", shown to the 64th.
+    val e2 = stages(Examples.e2).first { it.kind == StageKind.ARRANGE_AND_GLUE }
+    assertTrue(
+      "Each row is 1-47/64\" (1.732\") deep and 16-1/2\" (16.500\") wide." in e2.steps,
+      e2.text(),
+    )
+    assertTrue("sets the stripes at 30° to the staircase" in e2.text(), e2.text())
+  }
+
+  @Test
+  fun chevronStaircaseIsFlattenedOnBothFacesBeforeRipping() {
+    val flatten = chevron.filter { it.kind == StageKind.FLATTEN_BOARD }
+    assertEquals("Flatten the staircase", flatten[0].title)
+    assertTrue(
+      "Flatten both faces of panel 2 to 1-5/8\" with the router sled, then sand out the router " +
+        "marks, taking about 1/16\" off each face." in flatten[0].steps,
+      flatten[0].text(),
+    )
+    assertTrue(flatten[0].callouts.any { it.kind == CalloutKind.WARNING && "planer" in it.text })
+    assertEquals("Flatten the board", flatten[1].title)
+  }
+
+  @Test
+  fun chevronRipStageJointsThenRipsColumnsAlongTheStaircase() {
+    val rip = chevron.of(StageKind.RIP_ASSEMBLY)
+    assertEquals("Rip the columns", rip.title)
+    val text = rip.text()
+    assertTrue("Wait until the glue has cured fully" in text, text)
+    assertTrue(
+      "Joint one stepped edge of panel 2 straight along the staircase, with a sled or a " +
+        "straightedge jig, cutting just inside the corners of the steps." in rip.steps,
+      text,
+    )
+    assertTrue(
+      "Set the rip fence 1-5/8\" (1.625\") from the blade, raise the blade just over 1-5/8\", " +
+        "and rip column 1 off the jointed edge." in rip.steps,
+      text,
+    )
+    assertTrue(
+      "Reset the fence to 1-1/2\" (1.500\") and rip columns 2 to 7." in rip.steps,
+      text,
+    )
+    assertTrue(
+      "Set the fence to 1-5/8\" (1.625\") again and rip column 8, leaving the other stepped edge " +
+        "as waste." in rip.steps,
+      text,
+    )
+    val lines = assertNotNull(rip.diagram).elements.filterIsInstance<DiagramElement.Line>()
+    assertEquals(9, lines.count { it.dashed })
+  }
+
+  @Test
+  fun chevronColumnsAreTurnedOverAndSlidSoTheStripesMeet() {
+    val glue = chevron.filter { it.kind == StageKind.ARRANGE_AND_GLUE }[1]
+    assertEquals("Arrange and glue the columns", glue.title)
+    val text = glue.text()
+    assertTrue(
+      "Turn every other column (columns 2, 4, 6, …) over, top face down, so its stripes slope " +
+        "the other way and meet its neighbours' in V's." in glue.steps,
+      text,
+    )
+    val slide = glue.steps.single { it.startsWith("Line up") }
+    // Column 2 slides 3-1/2 − 2√2 = 0.6716".
+    assertTrue("column 2 by 43/64\" (0.672\"), " in slide, slide)
+    assertTrue(slide.endsWith("Column 1 stays put."), slide)
+    assertEquals(7, Regex("column \\d by").findAll(slide).count(), slide)
+    val diagram = assertNotNull(glue.diagram)
+    assertTrue(diagram.elements.any { it is DiagramElement.Polygon && it.hatched })
+    assertTrue(diagram.elements.any { it is DiagramElement.Text && "turned over" in it.text })
+    val e2 = stages(Examples.e2).filter { it.kind == StageKind.ARRANGE_AND_GLUE }[1]
+    assertTrue("column 2 by 3/64\" (0.041\"), " in e2.text(), e2.text())
+  }
+
+  @Test
+  fun chevronTrimCutsBothRaggedEndsSquare() {
+    val trim = chevron.of(StageKind.TRIM)
+    val ends = trim.steps.first()
+    assertTrue(
+      ends.startsWith("Cut both ends square to make the board 16\" long: the first cut "),
+      ends,
+    )
+    assertTrue("from the tip of column 1, and the second 16\" beyond it." in ends, ends)
+    assertTrue(
+      "Trim both sides to make the board 12\" wide, taking 1/8\" from each side." in trim.steps,
+      trim.text(),
+    )
+  }
 }

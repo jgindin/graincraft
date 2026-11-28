@@ -59,6 +59,11 @@ class DesignJsonTest {
           Length.inches(1, 1, 2),
           seed = Long.MIN_VALUE,
         ),
+        PatternSpec.Chevron(
+          listOf(Strip("walnut", half), Strip("custom-1", half)),
+          Length.inches(1, 1, 2),
+          angleDegrees = 31,
+        ),
       )
     for (p in patterns) {
       val d = design(p, edges)
@@ -93,6 +98,13 @@ class DesignJsonTest {
     val text = DesignJson.encode(design(chaotic))
     assertContains(text, "\"type\": \"chaotic\"")
     assertContains(text, "\"seed\": -9000000000000")
+  }
+
+  @Test
+  fun chevronIsStoredByItsNameWithItsAngle() {
+    val text = DesignJson.encode(design(PatternSpec.Chevron(listOf(Strip("a", inch)), inch)))
+    assertContains(text, "\"type\": \"chevron\"")
+    assertContains(text, "\"angleDegrees\": 45")
   }
 
   @Test

@@ -4,10 +4,10 @@ import com.jaygindin.graincraft.core.layout.Point
 import com.jaygindin.graincraft.core.layout.halfTurns
 
 // Diagrams are in inches from the top-left corner, with a margin all round.
-private const val MARGIN = 0.5
+internal const val MARGIN = 0.5
 private const val PANEL_GAP = 1.0
-private const val LABEL_HEIGHT = 0.6
-private const val DIMENSION_GAP = 0.5
+internal const val LABEL_HEIGHT = 0.6
+internal const val DIMENSION_GAP = 0.5
 private const val SWATCH = 0.4
 private const val LEGEND_GAP = 0.3
 
@@ -179,4 +179,4 @@ private fun isRectangle(points: List<Point>): Boolean =
       p.x == q.x || p.y == q.y
     }
 
-private fun colour(g: GuideContext, speciesId: String) = g.woods.byId(speciesId)?.raw?.base
+internal fun colour(g: GuideContext, speciesId: String) = g.woods.byId(speciesId)?.raw?.base

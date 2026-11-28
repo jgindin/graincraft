@@ -1,66 +1,110 @@
 package com.jaygindin.graincraft.core.patterns
 
 import com.jaygindin.graincraft.core.units.Length
-import com.jaygindin.graincraft.core.units.max
-import com.jaygindin.graincraft.core.units.min
 import com.jaygindin.graincraft.core.units.sum
 
-private class Candidate(val groups: List<IntRange>, val widest: Length, val narrowest: Length) {
-  fun beats(other: Candidate?): Boolean =
-    other == null ||
-      widest < other.widest ||
-      (widest == other.widest && narrowest > other.narrowest)
-}
-
+/**
+ * Finds the split [splitPanel] describes without trying every one, which a panel of hundreds of
+ * narrow strips in many sub-panels would make far too slow. With the fewest groups fixed, the
+ * smallest widest group is the least width the greedy split still fits in that many groups; the
+ * widest narrowest group is the most that still leaves a split with every group between the two;
+ * and the leftmost boundaries are then taken one at a time, each as far left as leaves the rest
+ * splittable. Strip widths are positive, so the strips a group can end at form a run.
+ */
 private class Splitter(private val widths: List<Length>, private val limit: Length) {
   private val n = widths.size
 
-  /** The fewest groups that cover strips `i` until the end; `minGroups[n]` is 0. */
-  private val minGroups = IntArray(n + 1).also { fillMinGroups(it) }
-  private var best: Candidate? = null
+  /** `prefix[i]` is the width of the first `i` strips. */
+  private val prefix = LongArray(n + 1)
 
-  private fun fillMinGroups(out: IntArray) {
-    for (i in n - 1 downTo 0) {
-      var sum = Length.ZERO
-      var fewest = Int.MAX_VALUE
-      var j = i
-      while (j < n && sum + widths[j] <= limit) {
-        sum += widths[j]
-        fewest = minOf(fewest, out[j + 1] + 1)
-        j++
-      }
-      out[i] = fewest
-    }
+  init {
+    widths.forEachIndexed { i, w -> prefix[i + 1] = prefix[i] + w.nanometres }
   }
 
   fun solve(): List<IntRange> {
-    walk(0, minGroups[0], emptyList(), Length.ZERO, limit)
-    return best?.groups.orEmpty()
+    val groups = fewest(limit.nanometres)
+    // No group is narrower than its widest strip, which keeps the greedy split moving.
+    val strip = widths.maxOf { it.nanometres }
+    val widest = least(strip, limit.nanometres) { fewest(it) <= groups }
+    val narrowest = most(0L, widest) { finishing(it, widest, groups)[groups][0] }
+    return leftmost(narrowest, widest, groups)
   }
 
-  private fun walk(
-    start: Int,
-    left: Int,
-    groups: List<IntRange>,
-    widest: Length,
-    narrowest: Length,
-  ) {
-    if (start == n) {
-      // Boundaries are visited leftmost first, so only a strictly better score replaces.
-      val c = Candidate(groups, widest, narrowest)
-      if (c.beats(best)) best = c
-      return
+  /** The fewest groups no wider than [max], each taking as many strips as fit. */
+  private fun fewest(max: Long): Int {
+    var count = 0
+    var start = 0
+    while (start < n) {
+      var end = start
+      while (end < n && prefix[end + 1] - prefix[start] <= max) end++
+      count++
+      start = end
     }
-    var sum = Length.ZERO
-    var end = start
-    while (left > 0 && end < n && sum + widths[end] <= limit) {
-      sum += widths[end]
-      if (minGroups[end + 1] <= left - 1) {
-        walk(end + 1, left - 1, groups + listOf(start..end), max(sum, widest), min(sum, narrowest))
-      }
-      end++
-    }
+    return count
   }
+
+  /**
+   * `result[g][i]`: whether strips `i` until the end split into `g` groups, each from [min] to
+   * [max] wide.
+   */
+  private fun finishing(min: Long, max: Long, groups: Int): Array<BooleanArray> {
+    val can = Array(groups + 1) { BooleanArray(n + 1) }
+    can[0][n] = true
+    for (g in 1..groups) {
+      // counts[j] is how many of can[g − 1][j..n] are true, so a run is checked at once.
+      val counts = IntArray(n + 2)
+      for (j in n downTo 0) counts[j] = counts[j + 1] + if (can[g - 1][j]) 1 else 0
+      var lo = 0
+      var hi = 0
+      for (i in 0..n) {
+        // The ends j > i with min <= prefix[j] − prefix[i] <= max are lo until hi.
+        if (lo < i + 1) lo = i + 1
+        while (lo <= n && prefix[lo] - prefix[i] < min) lo++
+        if (hi < lo) hi = lo
+        while (hi <= n && prefix[hi] - prefix[i] <= max) hi++
+        can[g][i] = lo < hi && counts[lo] - counts[hi] > 0
+      }
+    }
+    return can
+  }
+
+  private fun leftmost(min: Long, max: Long, groups: Int): List<IntRange> {
+    val can = finishing(min, max, groups)
+    val result = mutableListOf<IntRange>()
+    var start = 0
+    for (left in groups downTo 1) {
+      val end =
+        (start + 1..n).first { j ->
+          val width = prefix[j] - prefix[start]
+          width in min..max && can[left - 1][j]
+        }
+      result += start until end
+      start = end
+    }
+    return result
+  }
+}
+
+/** The least value from [low] to [high] that [fits], which fits from some value on. */
+private fun least(low: Long, high: Long, fits: (Long) -> Boolean): Long {
+  var lo = low
+  var hi = high
+  while (lo < hi) {
+    val mid = lo + (hi - lo) / 2
+    if (fits(mid)) hi = mid else lo = mid + 1
+  }
+  return lo
+}
+
+/** The most value from [low] to [high] that [fits], which fits up to some value. */
+private fun most(low: Long, high: Long, fits: (Long) -> Boolean): Long {
+  var lo = low
+  var hi = high
+  while (lo < hi) {
+    val mid = lo + (hi - lo + 1) / 2
+    if (fits(mid)) lo = mid else hi = mid - 1
+  }
+  return lo
 }
 
 /**

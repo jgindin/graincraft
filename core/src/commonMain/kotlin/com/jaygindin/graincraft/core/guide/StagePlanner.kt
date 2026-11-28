@@ -57,6 +57,9 @@ internal class GuideContext(
 ) {
   fun f(length: Length): String = formatter.format(length)
 
+  /** A length that comes from an angle, to the 64th with its decimal: `55/64" (0.866")`. */
+  fun fp(length: Length): String = formatter.formatPrecise(length)
+
   fun name(speciesId: String): String = woods.byId(speciesId)?.name ?: speciesId
 
   /** `"Teak and Wenge"` for the distinct species, in order. */
