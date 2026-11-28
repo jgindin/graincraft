@@ -7,6 +7,7 @@ enum class PatternKind {
   BRICK,
   BASKETWEAVE,
   PIXEL_GRID,
+  CHAOTIC,
 }
 
 /**
@@ -19,5 +20,6 @@ val PatternKind.endGrainOnly: Boolean
       PatternKind.CHECKERBOARD,
       PatternKind.BRICK,
       PatternKind.BASKETWEAVE,
-      PatternKind.PIXEL_GRID -> true
+      PatternKind.PIXEL_GRID,
+      PatternKind.CHAOTIC -> true
     }

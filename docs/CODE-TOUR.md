@@ -113,6 +113,17 @@ All in [core/.../patterns/](../core/src/commonMain/kotlin/com/jaygindin/graincra
   glued in painted order (`PAINTED_ROWS`); a grid that is one panel takes the phase 1 rule
   instead, so a painted checker is exactly the checkerboard's recipe. Strip seeds run on across
   the panels, so every strip has its own rings and a strip's cells share them.
+- `ChaoticBuilder.kt` lays random-width strips left to right across
+  `W1 = W + 2e + 2·maxShift`, so every shifted row still covers the trimmed width; the last strip
+  takes the remainder, or joins its left neighbour when that is under the minimum (it may then be
+  wider than the maximum). Rows are counted as for stripes; each is turned 180° or not and shifted
+  as a whole (`RANDOM_FLIPS_AND_SHIFTS`), and the panel is centred before the shifts. Strip `i`
+  draws from stream ("strip", i), its width in sixteenths then its species (never the previous
+  one); row `j` from stream ("row", j), its turn then its shift. So a resized board keeps its
+  existing strips and rows.
+- `SplitMix64.kt` is the pinned generator behind chaotic: SplitMix64 and `streamSeed` (FNV-1a 64
+  of the stream name, mixed with the seed and index). It is part of the file format and never
+  changes; `SplitMix64Test` pins its values on the JVM and on Wasm.
 - `ShopLimits.kt` is `shopLimitError(recipe, profile)`: the first crosscut, rip or bevel the
   saw can't make (a tilt past `maxBladeTiltDegrees`, or a depth over `maxCutDepth` at that tilt),
   as a `CompileError`; the builders end with `recipeWithinLimits`. Panel and mill lengths are
@@ -141,8 +152,9 @@ In [core/.../design/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/cor
 
 - `BoardDesign.kt` is a saved design: grain mode, finished size, a pattern and edge treatments.
 - `PatternSpec.kt` is the sealed pattern type (`Stripes`, `Checkerboard`, `Brick`, `Basketweave`,
-  `PixelGrid`), written to JSON with a `"type"` field. A pixel grid's `cells` are palette indices,
-  row by row.
+  `PixelGrid`, `Chaotic`), written to JSON with a `"type"` field. A pixel grid's `cells` are
+  palette indices, row by row; a chaotic board saves its `seed`, from which every strip and row is
+  drawn.
 - `EdgeTreatments.kt` holds the edge details and the end-grain `FlatteningMethod`;
   `JuiceGroove.fitsOn(length, width)` says whether a groove leaves wood inside it.
 - `StripePresets.kt` fills a strip list (uniform, alternating, mirror, Fibonacci, pinstripe).
@@ -167,6 +179,10 @@ In [core/.../fabrication/](../core/src/commonMain/kotlin/com/jaygindin/graincraf
   that scales below 1/32" fails too (`StripOutOfRange`). A pixel grid has 1 to 144 columns and
   rows, 1 to 8 woods, one palette index per cell, and cells of at least 1/4" (`CellError`s);
   the length its rows make is held to the 6"–36" board range (`OutOfRange("gridLength")`).
+- `ChaoticValidation.kt` holds a chaotic board's bounds: 2 to 4 species (`SpeciesCount`), strip
+  widths 1/4" to 2" with at least one whole sixteenth from the minimum to the maximum
+  (`WidthRangeEmpty`), a shift of 0 to 2" and a row height as for stripes, and the width and shift
+  ranges in sixteenths that the builder draws from.
 - `CompileError.kt` lists the reasons a design cannot be compiled. `RecipeFailed` wraps a
   `RecipeError` from a builder's recipe that did not run: a bug the tests catch, never a fault in
   the design.
@@ -211,6 +227,8 @@ In [core/.../audit/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core
   the parts' source strip ids. Unknown species ids are skipped. A recipe that rips a glued panel
   (`RipAssembly`) is built in two generations and gets the `TWO_GENERATION_CURE` Info. Painted
   rows from more than 10 distinct panels get the `MANY_PANELS` Info.
+- `EdgeSliverAuditor.kt` gives a chaotic board the `EDGE_SLIVER` Info, naming the rows whose
+  shift leaves less than 1/4" of a strip at a trimmed side.
 - `EdgeAuditor.kt` holds `auditEdges(edges, finished, formatter)`: a juice groove that does not
   fit the board is a warning (the preview leaves it out).
 
@@ -240,7 +258,9 @@ In [core/.../guide/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core
   sub-panels in turn, numbering strips within the panel.
 - `PanelRows.kt` reads painted rows from the slice glue-up (a row's slices share one transform; a
   row is turned when it is a half turn from its panel's first row) and words them as
-  "Panel 2: rows 2, 3, 7, 8, with rows 3 and 8 turned 180° end for end."
+  "Panel 2: rows 2, 3, 7, 8, with rows 3 and 8 turned 180° end for end." It also reads a chaotic
+  board's rows (`RowDraw`: turned or not, and the shift from centred, read from the row's
+  transform) and lists them one by one: "Row 2: turned 180°, shifted 15/16" left."
 - `PieceStages.kt` holds the second generation: `RippedPieces` reads rips and the glue-up of the
   sticks they make from the run, and its templates rip the sticks (fence at the stick width, the
   riving-knife warning) and glue panel 2 (sticks turned in turn, glued flat with cauls and sanded

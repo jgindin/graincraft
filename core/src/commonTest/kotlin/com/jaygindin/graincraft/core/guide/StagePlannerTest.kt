@@ -489,4 +489,43 @@ class StagePlannerTest {
     assertEquals(listOf("Panel 1", "Panel 2", "Panel 3"), labels.take(3))
     assertTrue(glue.steps.any { it.startsWith("Glue up panel 2, left to right:") }, glue.text())
   }
+
+  @Test
+  fun chaoticListsEachRowsTurnAndShift() {
+    val arrange = stages(Examples.h).of(StageKind.ARRANGE_AND_GLUE)
+    val steps = arrange.steps
+    assertTrue(
+      "Make each row from one slice of each sub-panel, side by side in order: 1A and 1B." in steps,
+      arrange.text(),
+    )
+    assertTrue(
+      "Lay the rows in order from one end, each centred across the block and then shifted as " +
+        "listed, left and right as panel 1 was glued up. A turned row is turned end for end as " +
+        "a whole, so its slices go in the other order." in steps,
+      arrange.text(),
+    )
+    // Example H's draws: row 1 unturned +8/16, row 2 turned −15/16, row 5 turned +1.
+    assertTrue("Row 1: not turned, shifted 1/2\" right." in steps, arrange.text())
+    assertTrue("Row 2: turned 180°, shifted 15/16\" left." in steps, arrange.text())
+    assertTrue("Row 5: turned 180°, shifted 1\" right." in steps, arrange.text())
+    assertTrue("Row 8: turned 180°, shifted 5/16\" left." in steps, arrange.text())
+    assertEquals(8, steps.count { it.startsWith("Row ") }, arrange.text())
+    assertTrue(
+      "Glue the rows into a block 12\" long and 14-1/4\" wide; the sides are trimmed later." in
+        steps,
+      arrange.text(),
+    )
+    val trim = stages(Examples.h).of(StageKind.TRIM)
+    assertTrue(
+      "Trim both sides to make the board 12\" wide, taking 1-1/8\" from each side." in trim.steps,
+      trim.text(),
+    )
+  }
+
+  @Test
+  fun anUnshiftedChaoticRowIsCentred() {
+    val still = (Examples.h.pattern as PatternSpec.Chaotic).copy(maxShift = inch(0))
+    val arrange = stages(Examples.h.copy(pattern = still)).of(StageKind.ARRANGE_AND_GLUE)
+    assertTrue("Row 1: not turned, centred." in arrange.steps, arrange.text())
+  }
 }

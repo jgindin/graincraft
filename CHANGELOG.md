@@ -2,6 +2,19 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.48 (not yet released)
+
+- A new end-grain pattern, **Chaotic**: random-width strips of 2 to 4 woods (widths from 1/4" to
+  2", drawn in sixteenths, never the same wood twice in a row), sliced into rows, each row turned
+  180° or not and shifted up to 2" either way. The whole board follows from a saved seed through a
+  fixed generator (SplitMix64), so a seed gives the same board on every platform and in every
+  later version, and resizing a board keeps its existing strips and rows. The build guide lists
+  each row's turn and shift, and the Issues tab notes rows whose shift leaves less than 1/4" of a
+  strip at a trimmed side. Chaotic appears in the pattern picker; for now its woods are set
+  through Suggest woods (its other fields and Reshuffle come next). Goldens that changed, only by
+  the new picker card: `pattern_picker_light`, `pattern_picker_dark` and
+  `pattern_picker_edge_light`.
+
 ## 0.46 (not yet released)
 
 - The pixel grid's painting model, which the paint canvas will use: painting cells (with the

@@ -45,7 +45,8 @@ internal data class Cut(
  * Slices glued into a block `length × width`: each of `rows` rows takes one slice from each of
  * `panels`, with a row of `mortar` slices between rows when there is mortar. `shift` is how far
  * every other row moves across under a shifting rule. `pieces` lay the block out from above. Under
- * painted rows each row takes its slices from one of the panels instead, as `painted` lists.
+ * painted rows each row takes its slices from one of the panels instead, as `painted` lists. Under
+ * random flips and shifts, `drawn` holds each row's turn and its shift from the centred position.
  */
 internal class Arrangement(
   val rule: ArrangeRule,
@@ -57,6 +58,7 @@ internal class Arrangement(
   val width: Length,
   val pieces: List<Piece>,
   val painted: List<PanelRows> = emptyList(),
+  val drawn: List<RowDraw> = emptyList(),
 )
 
 /** The glue-up a trim cuts to the finished size; `ends` is whether its ends are cut too. */
@@ -257,11 +259,11 @@ private fun arrangeSteps(g: GuideContext, a: Arrangement): List<String> {
         )
       } else sameWay
     ArrangeRule.PAINTED_ROWS -> paintedRowSteps(a)
+    ArrangeRule.RANDOM_FLIPS_AND_SHIFTS -> drawnRowSteps(g, a)
     ArrangeRule.PANEL,
     ArrangeRule.STICKS_ALTERNATE_TURNED,
     ArrangeRule.STAIRCASE,
     ArrangeRule.COLUMNS_MIRRORED_AND_SLID,
-    ArrangeRule.RANDOM_FLIPS_AND_SHIFTS,
     ArrangeRule.BANDS_SHIFTED_HALF -> emptyList()
   }
 }

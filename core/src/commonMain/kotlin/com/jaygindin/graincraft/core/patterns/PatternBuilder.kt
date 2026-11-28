@@ -57,6 +57,7 @@ fun builderFor(pattern: PatternSpec): PatternBuilder =
     is PatternSpec.Brick -> BrickBuilder(pattern)
     is PatternSpec.Basketweave -> BasketweaveBuilder(pattern)
     is PatternSpec.PixelGrid -> PixelGridBuilder(pattern)
+    is PatternSpec.Chaotic -> ChaoticBuilder(pattern)
   }
 
 /** How many elements of `element` fit `length`, rounded half up, and at least one. */

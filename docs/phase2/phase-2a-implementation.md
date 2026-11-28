@@ -956,6 +956,19 @@ shows only Suggest woods for it, and the picker goldens show its card.
   `audit/WoodAuditor.kt`
 - Test: `core/.../core/patterns/SplitMix64Test.kt`, `ChaoticBuilderTest.kt`, `Examples.kt`
 
+**Status:** done. `SplitMix64` and `streamSeed` follow the algorithm below exactly; seed 0's first
+two values (`e220a8397b1dcdaf`, `6e789e6aa1b965f4`) match the published sequence, and more values
+are pinned from an independent arbitrary-precision computation, on the JVM and on Wasm.
+`ChaoticBuilder` writes the panel through the end-grain writer (centred, raised to
+`minPanelLength`, ending with the shop-limit check). Example H draws 13 strips (the last, 9/16,
+takes the 3/16 left for a fourteenth) and its rows are recorded in `Examples.kt`; rows 2, 5, 6
+and 7 leave a strip under 1/4" at a side, so it carries the `EDGE_SLIVER` Info. Validation adds
+`SpeciesCount` and `WidthRangeEmpty` (no whole sixteenth between min and max) in
+`ChaoticValidation.kt`; the sliver audit is `audit/EdgeSliverAuditor.kt`, and the row reading and
+wording live in `guide/PanelRows.kt`. The default chaotic pattern uses seed 168, which on a 16 × 12
+board in three woods has no edge sliver. Until Task 19 the editor shows only Suggest woods for it,
+and the picker goldens show its card.
+
 **Interfaces:**
 - Produces:
   ```kotlin
@@ -975,11 +988,13 @@ shows only Suggest woods for it, and the picker goldens show its card.
     `index·0x9E3779B97F4A7C15`, then one `nextLong` of a fresh `SplitMix64` on that value.
   - Strip `i` uses stream `("strip", i)`: first the width in sixteenths
     `nextInt(min16, max16)`, then the species, `nextInt(0, n − 2)`, skipping the previous strip's
-    species (for strip 0, `nextInt(0, n − 1)`). Strips are added until they cover `W1`. The last
-    strip is cut to the remainder, and merged into its neighbour if that leaves it under
-    `minWidth`.
+    species (for strip 0, `nextInt(0, n − 1)`; a draw `k` at or past the previous species' index
+    takes `k + 1`). `min16` is `minWidth` in sixteenths rounded up and `max16` is `maxWidth` rounded
+    down. Strips are added until they cover `W1`. The last strip is cut to the remainder, and merged
+    into its left neighbour if that leaves it under `minWidth`.
   - Row `j` uses stream `("row", j)`: first the flip, `nextDouble() < 0.5`, then the shift
-    `nextInt(−max16, max16)` sixteenths.
+    `nextInt(−max16, max16)` sixteenths, where this `max16` is `maxShift` in sixteenths rounded
+    down.
 - `IssueCode.EDGE_SLIVER` (Info) when a row's shift leaves a strip under 1/4" at a trimmed edge.
 - Roles: one `MAIN` per species.
 

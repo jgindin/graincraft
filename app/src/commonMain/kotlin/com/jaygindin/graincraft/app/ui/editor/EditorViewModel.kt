@@ -283,6 +283,7 @@ private fun speciesIds(pattern: PatternSpec): List<String> =
     is PatternSpec.Brick -> listOf(pattern.brickSpecies, pattern.mortarSpecies)
     is PatternSpec.Basketweave -> pattern.cellStrips
     is PatternSpec.PixelGrid -> pattern.palette
+    is PatternSpec.Chaotic -> pattern.species
   }.distinct()
 
 /**

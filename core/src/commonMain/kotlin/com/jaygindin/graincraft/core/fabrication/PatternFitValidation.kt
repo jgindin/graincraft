@@ -16,7 +16,7 @@ private val THICKNESS_RANGE = Length.inches(0, 3, 4)..Length.inches(3)
  */
 private val MAX_ELEMENT = Length.inches(36)
 internal val STRIP_RANGE = Length.inches(0, 1, 32)..MAX_ELEMENT
-private val BLOCK_RANGE = Length.inches(0, 1, 4)..MAX_ELEMENT
+internal val BLOCK_RANGE = Length.inches(0, 1, 4)..MAX_ELEMENT
 
 /**
  * A basketweave cell is ripped from panel 1 as a stick a cell square, so the cell is capped where
@@ -50,6 +50,7 @@ private fun patternError(mode: GrainMode, pattern: PatternSpec): CompileError? =
     pattern is PatternSpec.Brick -> brickError(pattern)
     pattern is PatternSpec.Basketweave -> basketweaveError(pattern)
     pattern is PatternSpec.PixelGrid -> pixelGridError(pattern)
+    pattern is PatternSpec.Chaotic -> chaoticError(pattern)
     else -> null
   }
 
@@ -90,7 +91,7 @@ private fun basketweaveError(pattern: PatternSpec.Basketweave): CompileError? =
   }
 
 /** Zero or less is reported as such; anything else must lie in `range`. */
-private fun element(field: String, value: Length, range: ClosedRange<Length>): CompileError? =
+internal fun element(field: String, value: Length, range: ClosedRange<Length>): CompileError? =
   if (value > Length.ZERO) rangeError(field, value, range)
   else CompileError.NonPositiveDimension(field)
 
@@ -114,5 +115,5 @@ private fun stripesError(mode: GrainMode, pattern: PatternSpec.Stripes): Compile
 internal fun stripOutOfRange(index: Int): CompileError =
   CompileError.StripOutOfRange(index, STRIP_RANGE.start, STRIP_RANGE.endInclusive)
 
-private fun rangeError(field: String, value: Length, range: ClosedRange<Length>): CompileError? =
+internal fun rangeError(field: String, value: Length, range: ClosedRange<Length>): CompileError? =
   if (value in range) null else CompileError.OutOfRange(field, range.start, range.endInclusive)

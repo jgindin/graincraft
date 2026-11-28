@@ -12,12 +12,13 @@ val PatternSpec.kind: PatternKind
       is PatternSpec.Brick -> PatternKind.BRICK
       is PatternSpec.Basketweave -> PatternKind.BASKETWEAVE
       is PatternSpec.PixelGrid -> PatternKind.PIXEL_GRID
+      is PatternSpec.Chaotic -> PatternKind.CHAOTIC
     }
 
 /**
  * The woods the pattern uses, each once, in role order: strips from first to last, the two
  * checkerboard woods, the brick then the mortar, a basketweave cell's strips from first to last, a
- * pixel grid's palette in order (used or not).
+ * pixel grid's palette in order (used or not), a chaotic board's species in order.
  */
 fun PatternSpec.woodIds(): List<String> =
   when (this) {
@@ -26,6 +27,7 @@ fun PatternSpec.woodIds(): List<String> =
     is PatternSpec.Brick -> listOf(brickSpecies, mortarSpecies)
     is PatternSpec.Basketweave -> cellStrips
     is PatternSpec.PixelGrid -> palette
+    is PatternSpec.Chaotic -> species
   }.distinct()
 
 /**
@@ -49,6 +51,8 @@ fun PatternSpec.withWoods(woods: List<String>): PatternSpec =
       )
     is PatternSpec.PixelGrid ->
       copy(palette = palette.mapIndexed { i, id -> woods.getOrElse(i) { id } })
+    is PatternSpec.Chaotic ->
+      copy(species = species.mapIndexed { i, id -> woods.getOrElse(i) { id } })
   }
 
 /** Each of the pattern's distinct woods, mapped to the wood that takes its role in [woods]. */
@@ -61,8 +65,8 @@ private fun PatternSpec.replacementOf(woods: List<String>): (String) -> String {
 /**
  * One wood per wood role of the pattern's build, in role order, repeats kept: the two checkerboard
  * woods, the brick then the mortar (which may be the same wood), for stripes and basketweave each
- * species once in strip order, and a pixel grid's palette entry by entry, as their builders declare
- * their roles.
+ * species once in strip order, and a pixel grid's palette and a chaotic board's species entry by
+ * entry, as their builders declare their roles.
  */
 fun PatternSpec.roleWoods(): List<String> =
   when (this) {
@@ -71,6 +75,7 @@ fun PatternSpec.roleWoods(): List<String> =
     is PatternSpec.Brick -> listOf(brickSpecies, mortarSpecies)
     is PatternSpec.Basketweave -> woodIds()
     is PatternSpec.PixelGrid -> palette
+    is PatternSpec.Chaotic -> species
   }
 
 private const val DEFAULT_STRIPS = 7
@@ -85,7 +90,8 @@ private val FALLBACK_WOODS = listOf("black-walnut", "hard-maple")
  * A sensible starting pattern for [kind] in common sizes. The roles take [woods] in order and
  * repeat the list when it is shorter than the roles: stripes alternate through it, a checkerboard
  * takes the first two, a brick takes the brick then the mortar, a basketweave cell is the first
- * wood either side of the second, and a pixel grid is a diamond of the second wood on the first.
+ * wood either side of the second, a pixel grid is a diamond of the second wood on the first, and a
+ * chaotic board takes up to four of the distinct woods (the one wood twice when there is only one).
  */
 fun defaultPattern(kind: PatternKind, woods: List<String>): PatternSpec {
   require(woods.isNotEmpty()) { "a pattern needs at least one wood" }
@@ -105,8 +111,29 @@ fun defaultPattern(kind: PatternKind, woods: List<String>): PatternSpec {
     PatternKind.BASKETWEAVE ->
       PatternSpec.Basketweave(listOf(wood(0), wood(1), wood(0)), DEFAULT_CELL)
     PatternKind.PIXEL_GRID -> diamond(listOf(wood(0), wood(1)))
+    PatternKind.CHAOTIC -> chaos(woods.distinct().take(MAX_CHAOS_SPECIES).ifSingle { wood(0) })
   }
 }
+
+private const val MAX_CHAOS_SPECIES = 4
+private const val CHAOS_SEED = 168L
+
+private fun List<String>.ifSingle(other: () -> String) = if (size == 1) this + other() else this
+
+/**
+ * Strips 1/2" to 1-1/2" and rows shifted up to 1", 1-1/2" long. The seed is fixed: on a 16 × 12
+ * board in three woods it lays the woods in roughly equal shares, turns about half the rows and
+ * leaves no strip under 1/4" at a trimmed side.
+ */
+private fun chaos(species: List<String>) =
+  PatternSpec.Chaotic(
+    species,
+    minWidth = Length.inches(0, 1, 2),
+    maxWidth = DEFAULT_CELL,
+    maxShift = Length.inches(1),
+    rowHeight = DEFAULT_CELL,
+    seed = CHAOS_SEED,
+  )
 
 private const val GRID_COLUMNS = 12
 private const val GRID_ROWS = 16
@@ -130,9 +157,10 @@ private fun diamond(palette: List<String>): PatternSpec.PixelGrid {
  * Turns [from] into a pattern of kind [to], so that switching patterns keeps the user's woods.
  *
  * - Roles take [woodIds] of [from] in order and repeat it when it is shorter.
- * - The row height of an end-grain board, a checkerboard's cell, a brick's height and a basketweave
- *   cell are the same measurement, so they carry across each other, a basketweave cell kept within
- *   its bounds. Every other size (strip widths, brick width, mortar) is the target's default.
+ * - The row height of an end-grain board (stripes or chaotic), a checkerboard's cell, a brick's
+ *   height and a basketweave cell are the same measurement, so they carry across each other, a
+ *   basketweave cell kept within its bounds. Every other size (strip widths, brick width, mortar, a
+ *   chaotic board's widths and shift) and a chaotic board's seed are the target's default.
  * - A pixel grid has no cell size of its own (its cells are the board's width over its columns), so
  *   it gives and takes none: converting to one gives the default grid in the source's woods.
  * - Converting to the pattern's own kind returns it unchanged.
@@ -147,6 +175,7 @@ fun convertPattern(from: PatternSpec, to: PatternKind): PatternSpec {
     is PatternSpec.Brick -> made.copy(targetBrickHeight = row)
     is PatternSpec.Basketweave -> made.copy(targetCell = row.coerceIn(BASKETWEAVE_CELL))
     is PatternSpec.PixelGrid -> made
+    is PatternSpec.Chaotic -> made.copy(rowHeight = row)
   }
 }
 
@@ -157,4 +186,5 @@ private fun rowSizeOf(pattern: PatternSpec): Length =
     is PatternSpec.Brick -> pattern.targetBrickHeight
     is PatternSpec.Basketweave -> pattern.targetCell
     is PatternSpec.PixelGrid -> DEFAULT_CELL
+    is PatternSpec.Chaotic -> pattern.rowHeight
   }

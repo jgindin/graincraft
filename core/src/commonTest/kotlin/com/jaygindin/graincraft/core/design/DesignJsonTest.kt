@@ -51,6 +51,14 @@ class DesignJsonTest {
         ),
         PatternSpec.Basketweave(listOf("walnut", "custom-1", "walnut"), Length.inches(1, 1, 2)),
         PatternSpec.PixelGrid(2, 2, listOf("walnut", "custom-1"), listOf(0, 1, 1, 0)),
+        PatternSpec.Chaotic(
+          listOf("walnut", "custom-1"),
+          Length.inches(0, 1, 2),
+          Length.inches(1, 1, 2),
+          Length.inches(1),
+          Length.inches(1, 1, 2),
+          seed = Long.MIN_VALUE,
+        ),
       )
     for (p in patterns) {
       val d = design(p, edges)
@@ -76,6 +84,15 @@ class DesignJsonTest {
     val text = DesignJson.encode(design(PatternSpec.PixelGrid(1, 1, listOf("a"), listOf(0))))
     assertContains(text, "\"type\": \"pixelGrid\"")
     assertContains(text, "\"cells\"")
+  }
+
+  @Test
+  fun chaoticIsStoredByItsNameWithItsSeed() {
+    val chaotic =
+      PatternSpec.Chaotic(listOf("a", "b"), inch, inch, inch, inch, seed = -9_000_000_000_000L)
+    val text = DesignJson.encode(design(chaotic))
+    assertContains(text, "\"type\": \"chaotic\"")
+    assertContains(text, "\"seed\": -9000000000000")
   }
 
   @Test
