@@ -39,35 +39,6 @@ data class SpeciesLumber(val speciesId: String, val boardFeet: Double)
 /** `total` is the unrounded sum of `bySpecies`. */
 data class Lumber(val bySpecies: List<SpeciesLumber>, val total: Double)
 
-/**
- * Every milled strip of every panel, with identical parts merged in order of first appearance.
- *
- * An edge-grain strip's width is the stock thickness, so a strip wider than the thickest surfaced
- * stock is laminated from two halves, the first taking the odd nanometre, as the layout draws it.
- * Every other part is cut in whichever orientation needs fewer board feet, ties going to the
- * thinner stock, so thin strips are ripped from thick stock rather than planed down from it.
- */
-fun cutList(fabrication: Fabrication, profile: ShopProfile): List<CutPart> {
-  val thickest = profile.surfacedThickness.values.maxOrNull() ?: Length.ZERO
-  val merged = LinkedHashMap<PartKey, CutPart>()
-  for (panel in fabrication.panels) {
-    for (strip in panel.strips) {
-      for (part in partsOf(panel, strip, thickest, profile)) {
-        val key = PartKey(part.speciesId, part.width, part.height, part.length, part.laminated)
-        val existing = merged[key]
-        merged[key] =
-          if (existing == null) part
-          else
-            existing.copy(
-              count = existing.count + part.count,
-              panelNames = (existing.panelNames + part.panelNames).distinct(),
-            )
-      }
-    }
-  }
-  return merged.values.toList()
-}
-
 /** Board feet per species in order of first appearance, with the profile's milling waste. */
 fun lumber(parts: List<CutPart>, profile: ShopProfile): Lumber {
   val bySpecies = LinkedHashMap<String, Double>()
@@ -83,39 +54,6 @@ fun lumber(parts: List<CutPart>, profile: ShopProfile): Lumber {
 fun formatBoardFeet(bf: Double): String {
   val tenths = floor(bf * TENTHS + 0.5 + ROUNDING_EPSILON).toLong()
   return "${tenths / TENTHS}.${tenths % TENTHS} BF"
-}
-
-private data class PartKey(
-  val speciesId: String,
-  val width: Length,
-  val height: Length,
-  val length: Length,
-  val laminated: Boolean,
-)
-
-private fun partsOf(
-  panel: Panel,
-  strip: PanelStrip,
-  thickest: Length,
-  profile: ShopProfile,
-): List<CutPart> {
-  fun part(width: Length, edgeOn: Boolean, laminated: Boolean) =
-    cutPart(
-      PartSize(strip.speciesId, width, panel.millHeight, panel.length, laminated),
-      count = 1,
-      listOf(panel.name),
-      edgeOn,
-      profile,
-    )
-
-  val width = strip.millWidth
-  if (panel.kind == PanelKind.EDGE_GRAIN_BOARD) {
-    val laminated = width > thickest
-    val first = width / 2
-    val widths = if (laminated) listOf(first, width - first) else listOf(width)
-    return widths.map { part(it, edgeOn = true, laminated) }
-  }
-  return listOf(part(width, edgeOn = false, laminated = false))
 }
 
 /** A milled part's species and cross-section, the same for every copy of it. */

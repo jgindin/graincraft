@@ -5,11 +5,11 @@ import com.jaygindin.graincraft.core.design.FlatteningMethod
 import com.jaygindin.graincraft.core.design.GrainMode
 import com.jaygindin.graincraft.core.design.PatternSpec
 import com.jaygindin.graincraft.core.fabrication.CompileError
-import com.jaygindin.graincraft.core.fabrication.FlatteningTool
 import com.jaygindin.graincraft.core.geometry.Rect2
 import com.jaygindin.graincraft.core.recipe.ArrangeRule
 import com.jaygindin.graincraft.core.recipe.Step
 import com.jaygindin.graincraft.core.recipe.View
+import com.jaygindin.graincraft.core.shop.FlatteningTool
 import com.jaygindin.graincraft.core.units.Length
 import com.jaygindin.graincraft.core.units.sum
 import kotlin.test.Test

@@ -32,23 +32,46 @@ fun bucketPixelsPerInch(pixelsPerInch: Float): Float {
   return bucket.toFloat()
 }
 
-/** Rendered grain textures, keyed by spec and size, keeping the [maxEntries] most recently used. */
+/**
+ * Rendered grain textures, keyed by spec, mirroring and size, keeping the [maxEntries] most
+ * recently used. A [mirrored] texture is the texture flipped left to right.
+ */
 class TextureCache(private val images: ArgbImageFactory, private val maxEntries: Int = 256) {
-  private data class Key(val spec: TextureSpec, val width: Int, val height: Int)
+  private data class Key(
+    val spec: TextureSpec,
+    val mirrored: Boolean,
+    val width: Int,
+    val height: Int,
+  )
 
   // A LinkedHashMap keeps insertion order, so re-inserting on every hit keeps it in LRU order.
   private val entries = LinkedHashMap<Key, ImageBitmap>()
 
-  fun get(spec: TextureSpec, widthPx: Int, heightPx: Int): ImageBitmap {
-    val key = Key(spec, widthPx, heightPx)
+  fun get(spec: TextureSpec, mirrored: Boolean, widthPx: Int, heightPx: Int): ImageBitmap {
+    val key = Key(spec, mirrored, widthPx, heightPx)
     val hit = entries.remove(key)
     if (hit != null) {
       entries[key] = hit
       return hit
     }
-    val image = images.create(GrainTexture.render(spec, widthPx, heightPx), widthPx, heightPx)
+    val pixels = GrainTexture.render(spec, widthPx, heightPx)
+    if (mirrored) mirror(pixels, widthPx)
+    val image = images.create(pixels, widthPx, heightPx)
     entries[key] = image
     while (entries.size > maxEntries) entries.remove(entries.keys.first())
     return image
+  }
+}
+
+/** Flips row-major pixels left to right in place. */
+private fun mirror(pixels: IntArray, width: Int) {
+  for (row in pixels.indices step width) {
+    var a = row
+    var b = row + width - 1
+    while (a < b) {
+      val t = pixels[a]
+      pixels[a++] = pixels[b]
+      pixels[b--] = t
+    }
   }
 }

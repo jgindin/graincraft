@@ -2,13 +2,18 @@ package com.jaygindin.graincraft.core.audit
 
 import com.jaygindin.graincraft.core.design.Dimensions
 import com.jaygindin.graincraft.core.design.GrainMode
-import com.jaygindin.graincraft.core.fabrication.Fit
-import com.jaygindin.graincraft.core.fabrication.RowKind
+import com.jaygindin.graincraft.core.recipe.Part
+import com.jaygindin.graincraft.core.recipe.RecipeEngine
+import com.jaygindin.graincraft.core.recipe.RecipeRun
+import com.jaygindin.graincraft.core.recipe.Step
+import com.jaygindin.graincraft.core.recipe.StripRole
+import com.jaygindin.graincraft.core.recipe.View
 import com.jaygindin.graincraft.core.units.Length
 import com.jaygindin.graincraft.core.units.UnitFormatter
 import com.jaygindin.graincraft.core.wood.Rating
 import com.jaygindin.graincraft.core.wood.WoodSpecies
 import com.jaygindin.graincraft.core.wood.Woods
+import kotlin.math.roundToLong
 
 /** How loudly an issue is shown; none of them blocks anything. */
 enum class Severity {
@@ -42,22 +47,25 @@ private val MIN_STRIP = Length.inches(0, 1, 8)
 private val MIN_END_GRAIN_THICKNESS = Length.inches(1, 1, 4)
 
 /**
- * Woodworking warnings for a fitted board, worst first and otherwise in a stable order. Species ids
- * the catalog does not know are skipped; the compiler reports those.
+ * Woodworking warnings for a board built by `run`, worst first and otherwise in a stable order.
+ * Species ids the catalog does not know are skipped; the compiler reports those.
  */
 fun audit(
   mode: GrainMode,
   finished: Dimensions,
-  fit: Fit,
+  run: RecipeRun,
   woods: Woods,
   formatter: UnitFormatter,
 ): List<Issue> {
-  val species = fit.columns.map { it.speciesId }.distinct().mapNotNull { woods.byId(it) }
+  val strips =
+    run.recipe.steps.filterIsInstance<Step.Mill>().flatMap { m -> m.parts.flatMap { it.strips } }
+  val species =
+    strips.sortedBy { it.id }.map { it.speciesId }.distinct().mapNotNull { woods.byId(it) }
   val issues =
     speciesIssues(mode, species) +
       jankaSpread(species) +
       colorBleed(species) +
-      thinStrips(fit, formatter) +
+      thinStrips(faceParts(run, finished), formatter) +
       endGrainThickness(mode, finished, formatter) +
       oily(species)
   return issues.sortedByDescending { it.severity }
@@ -92,9 +100,13 @@ private fun speciesIssues(mode: GrainMode, species: List<WoodSpecies>): List<Iss
 private fun jankaSpread(species: List<WoodSpecies>): List<Issue> {
   val softest = species.minByOrNull { it.jankaLbf }
   val hardest = species.maxByOrNull { it.jankaLbf }
-  val wide =
-    softest != null && hardest != null && hardest.jankaLbf - softest.jankaLbf > MAX_JANKA_SPREAD_LBF
-  if (!wide || softest == null || hardest == null) return emptyList()
+  if (
+    softest == null ||
+      hardest == null ||
+      hardest.jankaLbf - softest.jankaLbf <= MAX_JANKA_SPREAD_LBF
+  ) {
+    return emptyList()
+  }
   return listOf(
     Issue(
       IssueCode.JANKA_SPREAD,
@@ -128,34 +140,45 @@ private fun colorBleed(species: List<WoodSpecies>): List<Issue> {
   )
 }
 
-private fun thinStrips(fit: Fit, formatter: UnitFormatter): List<Issue> {
-  val thinColumns = fit.columns.withIndex().filter { it.value.finishedWidth < MIN_STRIP }
-  val thinMortar = fit.rows.filter { it.kind == RowKind.MORTAR && it.height < MIN_STRIP }
-  val issues = mutableListOf<Issue>()
-  if (thinColumns.isNotEmpty()) {
-    val narrowest = thinColumns.minOf { it.value.finishedWidth }
-    issues +=
-      Issue(
-        IssueCode.STRIP_TOO_THIN,
-        Severity.WARNING,
-        "Some strips are very thin.",
-        "The narrowest strip is ${formatter.format(narrowest)}, under " +
-          "${formatter.format(MIN_STRIP)}. Thin strips are fragile and hard to glue.",
-        thinColumns.map { it.value.speciesId }.distinct(),
-        thinColumns.map { it.index },
-      )
-  }
-  if (thinMortar.isNotEmpty()) {
-    issues +=
-      Issue(
-        IssueCode.STRIP_TOO_THIN,
-        Severity.WARNING,
-        "The mortar lines are very thin.",
-        "A mortar line is ${formatter.format(thinMortar.minOf { it.height })}, under " +
-          "${formatter.format(MIN_STRIP)}. Thin lines are fragile and hard to glue.",
-      )
-  }
-  return issues
+/**
+ * The board's parts that show on its face: all of an end-grain face's, or the parts of an
+ * edge-grain cross-section that reach the top.
+ */
+private fun faceParts(run: RecipeRun, finished: Dimensions): List<Part> {
+  val parts = run.assemblies.getValue(run.recipe.board).parts
+  if (run.recipe.view == View.END_GRAIN_FACE) return parts
+  val top = finished.thickness.nanometres - RecipeEngine.TOLERANCE_NM
+  return parts.filter { it.shape.bounds().y1 >= top }
+}
+
+/**
+ * Parts narrower than 1/8" across the face, measured across each part's whole shape, so a
+ * triangle's tips do not count. Mortar is reported as lines, everything else as strips.
+ */
+private fun thinStrips(parts: List<Part>, formatter: UnitFormatter): List<Issue> {
+  val thin =
+    parts
+      .map { it to Length(it.shape.minWidth().roundToLong()) }
+      .filter { (_, width) -> width < MIN_STRIP }
+  val (mortar, strips) = thin.partition { (part, _) -> part.strip.role == StripRole.MORTAR }
+  fun issue(thin: List<Pair<Part, Length>>, title: String, what: String, lines: String) =
+    Issue(
+      IssueCode.STRIP_TOO_THIN,
+      Severity.WARNING,
+      title,
+      "$what is ${formatter.format(thin.minOf { it.second })}, under " +
+        "${formatter.format(MIN_STRIP)}. Thin $lines are fragile and hard to glue.",
+      thin.map { it.first.strip.speciesId }.distinct(),
+      thin.map { it.first.strip.id }.distinct().sorted(),
+    )
+  return listOfNotNull(
+    strips
+      .takeIf { it.isNotEmpty() }
+      ?.let { issue(it, "Some strips are very thin.", "The narrowest strip", "strips") },
+    mortar
+      .takeIf { it.isNotEmpty() }
+      ?.let { issue(it, "The mortar lines are very thin.", "A mortar line", "lines") },
+  )
 }
 
 private fun endGrainThickness(

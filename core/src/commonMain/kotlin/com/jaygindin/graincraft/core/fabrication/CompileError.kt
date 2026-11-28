@@ -1,5 +1,6 @@
 package com.jaygindin.graincraft.core.fabrication
 
+import com.jaygindin.graincraft.core.recipe.RecipeError
 import com.jaygindin.graincraft.core.units.Length
 
 /** Why a design cannot be turned into a build plan. */
@@ -20,4 +21,10 @@ sealed interface CompileError {
   data class UnknownSpecies(val id: String) : CompileError
 
   data class NoValidSplit(val panel: String, val limit: Length) : CompileError
+
+  /**
+   * The pattern's recipe did not run. Builders write only recipes that run, so this is a bug the
+   * tests catch, never a fault in the design.
+   */
+  data class RecipeFailed(val error: RecipeError) : CompileError
 }

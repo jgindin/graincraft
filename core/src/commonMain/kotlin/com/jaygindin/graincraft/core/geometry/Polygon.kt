@@ -6,7 +6,7 @@ import kotlin.math.max
 import kotlin.math.min
 
 /** A convex polygon with its points in counter-clockwise order, in nanometres. */
-class Polygon(val points: List<Vec2>) {
+data class Polygon(val points: List<Vec2>) {
   /** The shoelace area; positive because the points run counter-clockwise. */
   fun area(): Double {
     var sum = 0.0
@@ -66,6 +66,18 @@ class Polygon(val points: List<Vec2>) {
     }
     return current.area()
   }
+
+  /**
+   * The narrowest the polygon is across, the least of its heights over each of its edges: a convex
+   * polygon is narrowest perpendicular to one of them.
+   */
+  fun minWidth(): Double =
+    points.indices.minOfOrNull { i ->
+      val p = points[i]
+      val q = points[(i + 1) % points.size]
+      val length = hypot(q.x - p.x, q.y - p.y)
+      points.maxOf { r -> abs((q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x)) } / length
+    } ?: 0.0
 
   fun bounds(): Rect2 {
     var x0 = Double.POSITIVE_INFINITY

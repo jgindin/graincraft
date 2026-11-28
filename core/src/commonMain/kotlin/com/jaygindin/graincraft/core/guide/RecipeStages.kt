@@ -2,13 +2,12 @@ package com.jaygindin.graincraft.core.guide
 
 import com.jaygindin.graincraft.core.design.Dimensions
 import com.jaygindin.graincraft.core.geometry.Affine2
-import com.jaygindin.graincraft.core.geometry.Rect2
 import com.jaygindin.graincraft.core.layout.Piece
 import com.jaygindin.graincraft.core.layout.layoutOf
 import com.jaygindin.graincraft.core.recipe.ArrangeRule
+import com.jaygindin.graincraft.core.recipe.Assembly
 import com.jaygindin.graincraft.core.recipe.MilledPart
-import com.jaygindin.graincraft.core.recipe.Recipe
-import com.jaygindin.graincraft.core.recipe.RecipeEngine
+import com.jaygindin.graincraft.core.recipe.Part
 import com.jaygindin.graincraft.core.recipe.RecipeRun
 import com.jaygindin.graincraft.core.recipe.SourceStrip
 import com.jaygindin.graincraft.core.recipe.Step
@@ -29,7 +28,9 @@ private class Milled(val strip: SourceStrip, val part: MilledPart)
  * Panels are followed by name as the steps make them, so each stage describes the panels, slices
  * and glue-ups its own steps work on.
  */
-internal class RecipeStages(private val recipe: Recipe) {
+internal class RecipeStages(private val run: RecipeRun) {
+  private val recipe = run.recipe
+
   private val milled: Map<String, Milled> =
     recipe.steps
       .filterIsInstance<Step.Mill>()
@@ -199,40 +200,35 @@ internal class RecipeStages(private val recipe: Recipe) {
   }
 
   /**
-   * The glue-up's length and its pieces from above, before the sides are trimmed, as the engine
-   * assembles it. The steps up to this glue-up have no finished board yet, so the run is asked to
-   * cover an empty one. The glue-up is moved so its first row's band starts at the origin, then
-   * laid out at `width` across, so rows shifted past that band show ragged where they are cut off.
+   * The glue-up's length and its pieces from above, before the sides are trimmed: the slices the
+   * run cut, placed as the glue-up places them, which later steps leave as they are. The glue-up is
+   * moved so its first row's band starts at the origin, then laid out at `width` across as the
+   * board of the steps so far, so rows shifted past that band show ragged where they are cut off.
    */
   private fun glueUp(g: GuideContext, glue: Step.Glue, width: Length): Pair<Length, List<Piece>> {
-    val prefix =
-      recipe.copy(steps = recipe.steps.take(recipe.steps.indexOf(glue) + 1), board = glue.into)
-    val result = RecipeEngine.run(prefix, Rect2(0.0, 0.0, 0.0, 0.0))
-    val run = checkNotNull((result as? RecipeEngine.Result.Ok)?.run) { "the recipe fails: $result" }
-    val board = run.assemblies.getValue(glue.into)
-    val bounds = board.parts.map { it.shape.bounds() }
+    val placed =
+      glue.placements.flatMap { p ->
+        run.assemblies.getValue(p.assembly).parts.map { it.moved(p.transform) }
+      }
+    val bounds = placed.map { it.shape.bounds() }
     val x0 = bounds.minOf { it.x0 }
     val y0 = bounds.minOf { it.y0 }
     val length = Length((bounds.maxOf { it.x1 } - x0).roundToLong())
     val toOrigin = Affine2.translate(-x0, -y0)
-    val moved =
-      board.copy(
-        parts =
-          board.parts.map {
-            it.copy(shape = it.shape.transformed(toOrigin), fromStrip = toOrigin * it.fromStrip)
-          },
+    val glued = Assembly(glue.into, placed.map { it.moved(toOrigin) }, length)
+    val steps = recipe.steps.take(recipe.steps.indexOf(glue) + 1)
+    val laidOut =
+      RecipeRun(
+        recipe.copy(steps = steps, board = glue.into),
+        run.assemblies + (glue.into to glued),
       )
-    val laidOut = RecipeRun(prefix, run.assemblies + (glue.into to moved))
     val size = Dimensions(length, width, g.design.finished.thickness)
-    // Rows in order along the length, each from one side across, as they are glued.
-    val pieces =
-      layoutOf(laidOut, size)
-        .pieces
-        .sortedWith(
-          compareBy({ p -> p.polygon.minOf { it.x } }, { p -> p.polygon.minOf { it.y } }),
-        )
-    return length to pieces
+    // The layout lists rows in order along the length, each from one side across, as they are
+    // glued.
+    return length to layoutOf(laidOut, size).pieces
   }
+
+  private fun Part.moved(t: Affine2) = copy(shape = shape.transformed(t), fromStrip = t * fromStrip)
 
   private companion object {
     val GROUPED = setOf(StageKind.GLUE_PANELS, StageKind.FLATTEN_PANELS, StageKind.CROSSCUT)

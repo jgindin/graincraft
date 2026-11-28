@@ -6,15 +6,13 @@ import com.jaygindin.graincraft.core.design.Dimensions
 import com.jaygindin.graincraft.core.design.GrainMode
 import com.jaygindin.graincraft.core.design.PatternSpec
 import com.jaygindin.graincraft.core.design.Strip
-import com.jaygindin.graincraft.core.fabrication.FabricationResult
-import com.jaygindin.graincraft.core.fabrication.FitResult
-import com.jaygindin.graincraft.core.fabrication.compileFabrication
-import com.jaygindin.graincraft.core.fabrication.fitPattern
 import com.jaygindin.graincraft.core.geometry.Affine2
 import com.jaygindin.graincraft.core.geometry.Polygon
 import com.jaygindin.graincraft.core.geometry.Vec2
 import com.jaygindin.graincraft.core.patterns.build
 import com.jaygindin.graincraft.core.patterns.run
+import com.jaygindin.graincraft.core.patterns.stripeRowHeights
+import com.jaygindin.graincraft.core.readTestResource
 import com.jaygindin.graincraft.core.recipe.Assembly
 import com.jaygindin.graincraft.core.recipe.Part
 import com.jaygindin.graincraft.core.recipe.Recipe
@@ -26,7 +24,6 @@ import com.jaygindin.graincraft.core.shop.ShopProfile
 import com.jaygindin.graincraft.core.units.Length
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 class RecipeLayoutTest {
@@ -41,18 +38,6 @@ class RecipeLayoutTest {
 
   private fun recipeLayout(design: BoardDesign) =
     recipeLayout(design.grainMode, design.finished, design.pattern)
-
-  private fun phase1Layout(design: BoardDesign): BoardLayout {
-    val fit =
-      assertIs<FitResult.Ok>(
-        fitPattern(design.grainMode, design.finished, design.pattern, Examples.fmt),
-      )
-    val fabrication =
-      assertIs<FabricationResult.Ok>(
-        compileFabrication(design.grainMode, design.finished, fit.fit, profile),
-      )
-    return buildLayout(fabrication.fabrication, fit.fit.actual, profile)
-  }
 
   private val layoutA by lazy { recipeLayout(Examples.a) }
   private val layoutB by lazy { recipeLayout(Examples.b) }
@@ -110,21 +95,36 @@ class RecipeLayoutTest {
       compareBy<Piece>({ it.polygon[0].x.nanometres }, { it.polygon[0].y.nanometres }),
     )
 
-  /** Every field phase 1 has, plus seeds and roles; strip ids and transforms are recipe-only. */
-  private fun Piece.comparable() = copy(sourceStrip = 0, transform = Affine2.IDENTITY)
+  @Test
+  fun layoutsOfExamplesABAndCAreTheCapturedOnes() {
+    for ((name, design) in listOf("a" to Examples.a, "b" to Examples.b, "c" to Examples.c)) {
+      assertEquals(readTestResource("layouts/$name.txt"), recipeLayout(design).describe(), name)
+    }
+  }
 
   @Test
-  fun layoutEqualsPhase1ForExamplesABAndC() {
-    for (design in listOf(Examples.a, Examples.b, Examples.c)) {
-      val expected = phase1Layout(design)
-      val actual = recipeLayout(design)
-      assertEquals(expected.size, actual.size, design.name)
-      assertEquals(expected.pieces.size, actual.pieces.size, "piece count")
-      assertEquals(
-        byFirstPoint(expected).map { it.comparable() },
-        byFirstPoint(actual).map { it.comparable() },
+  fun unequalRowsAreEachMilledToTheTallest() {
+    // Eleven rows fill 17" with heights a nanometre apart; every slice is cut to the tallest, so a
+    // row ends up to a nanometre past where its own height would end it, under the next row.
+    val design =
+      Examples.b.copy(
+        grainMode = GrainMode.END_GRAIN,
+        finished = Examples.b.finished.copy(length = inch(17)),
       )
+    val heights = stripeRowHeights(inch(17), inch(1, 1, 2))
+    assertEquals(setOf(Length(39_254_546), Length(39_254_545)), heights.toSet())
+    val starts = heights.runningFold(Length.ZERO) { x, h -> x + h }
+    val layout = recipeLayout(design)
+    assertEquals(11 * 7, layout.pieces.size)
+    var past = 0
+    for (p in layout.pieces) {
+      val row = p.sliceIndex!!
+      assertEquals(starts[row], p.minX, "$p")
+      val over = (p.maxX - starts[row + 1]).nanometres
+      assertTrue(over in 0..1, "$p")
+      if (over == 1L) past++
     }
+    assertTrue(past > 0, "the rows are unequal")
   }
 
   @Test

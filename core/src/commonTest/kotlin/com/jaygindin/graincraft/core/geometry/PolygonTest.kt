@@ -89,4 +89,16 @@ class PolygonTest {
     val q = Polygon.rect(0.0, 0.0, 2.0, 1.0).transformed(Affine2.translate(1.0, 1.0))
     assertEquals(Rect2(1.0, 1.0, 3.0, 2.0), q.bounds())
   }
+
+  @Test
+  fun minWidthIsTheNarrowestAcross() {
+    assertEquals(3.0, Polygon.rect(0.0, 0.0, 3.0, 5.0).minWidth(), 1e-9)
+    assertEquals(3.0, Polygon.rect(0.0, 0.0, 5.0, 3.0).minWidth(), 1e-9)
+    // A 3-4-5 right triangle is narrowest across its hypotenuse: 12/5, not at its tips.
+    val triangle = Polygon(listOf(Vec2(0.0, 0.0), Vec2(4.0, 0.0), Vec2(0.0, 3.0)))
+    assertEquals(2.4, triangle.minWidth(), 1e-9)
+    // Turning a shape does not change how wide it is.
+    val turned = Polygon.rect(0.0, 0.0, 3.0, 5.0).transformed(Affine2.rotate(PI / 5))
+    assertEquals(3.0, turned.minWidth(), 1e-9)
+  }
 }

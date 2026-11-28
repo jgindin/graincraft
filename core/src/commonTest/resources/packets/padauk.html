@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Example - shop packet</title>
+<style>
+body { font-family: -apple-system, Segoe UI, Helvetica, Arial, sans-serif; color: #000;
+  background: #fff; margin: 0 auto; max-width: 8in; padding: 0.5in; line-height: 1.4; }
+h1 { font-size: 1.8em; margin: 0 0 0.3em; }
+h2 { font-size: 1.3em; margin: 1.6em 0 0.4em; border-bottom: 1px solid #000; }
+h3 { font-size: 1.05em; margin: 0.8em 0 0.2em; }
+table { border-collapse: collapse; width: 100%; margin: 0.4em 0; }
+th, td { text-align: left; padding: 0.2em 0.6em 0.2em 0; border-bottom: 1px solid #999; }
+svg { max-width: 100%; height: auto; }
+.swatch { display: inline-block; width: 0.9em; height: 0.9em; border: 1px solid #333;
+  vertical-align: -0.1em; margin-right: 0.3em; }
+.species { margin-right: 1em; white-space: nowrap; }
+.callout { border: 1px solid #000; padding: 0.3em 0.6em; margin: 0.4em 0; }
+.warning { border-width: 2px; }
+.stage { margin-bottom: 1.2em; }
+.severity { font-weight: bold; }
+@media print {
+  body { padding: 0; max-width: none; }
+  .stage { break-inside: avoid; page-break-inside: avoid; }
+  h2, h3 { break-after: avoid; page-break-after: avoid; }
+  tr { break-inside: avoid; page-break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<header>
+<h1>Example</h1>
+<svg xmlns="http://www.w3.org/2000/svg" width="552" height="319.50" viewBox="0 0 552 319.50" font-family="sans-serif" font-size="12">
+<g transform="translate(36 36)">
+<rect x="0" y="0" width="480" height="58.13" fill="#C2461F" stroke="#333333" stroke-width="0.5"/>
+<rect x="0" y="58.13" width="480" height="61.88" fill="#C2461F" stroke="#333333" stroke-width="0.5"/>
+<rect x="0" y="120" width="480" height="65.63" fill="#E8D2A6" stroke="#333333" stroke-width="0.5"/>
+<rect x="0" y="185.63" width="480" height="61.88" fill="#E8D2A6" stroke="#333333" stroke-width="0.5"/>
+</g>
+<text x="276" y="26" text-anchor="middle">16&quot;</text>
+<text x="526" y="159.75">8-1/4&quot;</text>
+</svg>
+<p>Finished size: 16&quot; × 8-1/4&quot; × 1-1/4&quot;</p>
+<p>Grain: Edge grain</p>
+<p>Species: <span class="species"><span class="swatch" style="background:#C2461F"></span>African Padauk</span><span class="species"><span class="swatch" style="background:#E8D2A6"></span>Hard Maple</span></p>
+</header>
+<section>
+<h2>Issues</h2>
+<div class="callout"><span class="severity">Note:</span> <strong>A colour-bleeding wood sits next to a lighter one.</strong> African Padauk can stain Hard Maple when wet. Wipe glue squeeze-out right away and avoid water-based finishes at first.</div>
+</section>
+<section>
+<h2>Shopping list</h2>
+<table>
+<tr><th>Species</th><th>Stock</th><th>Board feet</th></tr>
+<tr><td><span class="swatch" style="background:#C2461F"></span>African Padauk</td><td></td><td>1.1 BF</td></tr>
+<tr><td><span class="swatch" style="background:#E8D2A6"></span>Hard Maple</td><td></td><td>1.1 BF</td></tr>
+<tr><th>Total</th><th></th><th>2.1 BF</th></tr>
+</table>
+<p>Includes 30% extra for milling waste.</p>
+</section>
+<section>
+<h2>Cut list</h2>
+<table>
+<tr><th>Wood</th><th>Qty</th><th>Size (W × H × L)</th><th>Mill from</th><th>Panels</th></tr>
+<tr><td><span class="swatch" style="background:#C2461F"></span>African Padauk</td><td>2</td><td>2-1/16&quot; × 1-5/16&quot; × 18&quot;, glued from two boards</td><td>No stock is thick enough: laminate or buy thicker stock</td><td>1</td></tr>
+<tr><td><span class="swatch" style="background:#E8D2A6"></span>Hard Maple</td><td>2</td><td>2-3/16&quot; × 1-5/16&quot; × 18&quot;, glued from two boards</td><td>No stock is thick enough: laminate or buy thicker stock</td><td>1</td></tr>
+</table>
+<p>W is across the board, H is up through its thickness before flattening, and L is along the strip.</p>
+</section>
+<section class="stage">
+<h2>Stage 1. Buy and mill stock</h2>
+<ol>
+<li>Buy 1.1 BF of African Padauk.</li>
+<li>Buy 1.1 BF of Hard Maple.</li>
+<li>That is 2.1 BF in all, with 30% extra for defects and milling.</li>
+<li>Mill 2 African Padauk parts 2-1/16&quot; × 1-5/16&quot; × 18&quot; (panel 1): no stock in your shop profile is that thick, so laminate it from thinner boards or buy thicker stock. Face-glue them in pairs to make the strips too wide for one board.</li>
+<li>Mill 2 Hard Maple parts 2-3/16&quot; × 1-5/16&quot; × 18&quot; (panel 1): no stock in your shop profile is that thick, so laminate it from thinner boards or buy thicker stock. Face-glue them in pairs to make the strips too wide for one board.</li>
+</ol>
+<div class="callout warning"><span class="severity">Warning:</span> African Padauk dust is an irritant: wear a respirator, run dust collection and cover your skin while milling and sanding.</div>
+<div class="callout"><span class="severity">Tip:</span> Let the lumber settle in your shop for a few days before milling, and mill every part of one size at one machine setting so they match.</div>
+</section>
+<section class="stage">
+<h2>Stage 2. Prepare for glue-up</h2>
+<ol>
+<li>Dry-fit every panel in order, and have clamps and cauls ready before you open the glue.</li>
+<li>Use Titebond III.</li>
+<li>African Padauk bleeds colour into lighter woods: glue up, then wipe off the squeeze-out promptly with a damp cloth rather than letting it dry.</li>
+</ol>
+<div class="callout"><span class="severity">Tip:</span> Draw a pencil triangle across each panel&#39;s strips, so their order and which way up they go are obvious at a glance.</div>
+</section>
+<section class="stage">
+<h2>Stage 3. Glue up the board</h2>
+<svg xmlns="http://www.w3.org/2000/svg" width="228" height="103.5" viewBox="0 0 228 103.5" font-family="sans-serif" font-size="11"><text x="12" y="19.2" fill="#333333">Panel 1</text><rect x="12" y="26.4" width="99" height="31.5" fill="#C2461F" stroke="#333333" stroke-width="1"/><rect x="111" y="26.4" width="105" height="31.5" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><line x1="12" y1="69.9" x2="216" y2="69.9" stroke="#333333" stroke-width="1"/><line x1="12" y1="65.9" x2="12" y2="73.9" stroke="#333333" stroke-width="1"/><line x1="216" y1="65.9" x2="216" y2="73.9" stroke="#333333" stroke-width="1"/><text x="114" y="65.9" text-anchor="middle" fill="#333333">8-1/2&quot;</text><rect x="12" y="81.9" width="9.6" height="9.6" fill="#C2461F" stroke="#333333" stroke-width="1"/><text x="25.2" y="91.5" fill="#333333">African Padauk</text><rect x="69.6" y="81.9" width="9.6" height="9.6" fill="#E8D2A6" stroke="#333333" stroke-width="1"/><text x="82.8" y="91.5" fill="#333333">Hard Maple</text></svg>
+<ol>
+<li>Glue up the board, left to right: African Padauk 4-1/8&quot;, Hard Maple 4-3/8&quot;. It is 8-1/2&quot; wide, with strips 1-5/16&quot; tall and 18&quot; long.</li>
+<li>Clamp with even pressure until glue beads along every joint, and let it cure as the glue&#39;s label says.</li>
+</ol>
+<div class="callout"><span class="severity">Tip:</span> Alternate clamps above and below the panel, and use cauls, so it stays flat.</div>
+</section>
+<section class="stage">
+<h2>Stage 4. Flatten the board</h2>
+<ol>
+<li>Flatten both faces of the board with the thickness planer, from 1-5/16&quot; to 1-1/4&quot;.</li>
+</ol>
+<div class="callout"><span class="severity">Tip:</span> Scrape off dried glue first, take light passes and turn the panel over between passes, so both faces end flat and parallel.</div>
+</section>
+<section class="stage">
+<h2>Stage 5. Trim to size</h2>
+<ol>
+<li>Trim both ends to make the board 16&quot; long, taking 1&quot; from each end.</li>
+<li>Trim both sides to make the board 8-1/4&quot; wide, taking 1/8&quot; from each side.</li>
+</ol>
+<div class="callout"><span class="severity">Tip:</span> Back each cut with a scrap so the wood doesn&#39;t chip out where the blade leaves it.</div>
+</section>
+<section class="stage">
+<h2>Stage 6. Finish</h2>
+<ol>
+<li>Sand every face and edge through the grits to 220, wipe with a damp cloth to raise the grain, and sand lightly again once dry.</li>
+<li>Flood the board with mineral oil, let it soak in, and wipe off the excess. Repeat until it stops soaking in.</li>
+<li>Finish with a mineral oil and beeswax board butter, buffed in.</li>
+</ol>
+<div class="callout"><span class="severity">Tip:</span> Re-oil whenever the board looks dry, and wash it by hand: never in the dishwasher.</div>
+</section>
+<section>
+<h2>Shop settings</h2>
+<table>
+<tr><th>Saw kerf</th><td>1/8&quot;</td></tr>
+<tr><th>Planer maximum width</th><td>13&quot;</td></tr>
+<tr><th>Drum sander maximum width</th><td>none</td></tr>
+<tr><th>Crosscut capacity</th><td>12&quot;</td></tr>
+<tr><th>End-grain flattening</th><td>router sled, allowance 1/8&quot;</td></tr>
+<tr><th>Long-grain panel flatten allowance</th><td>1/16&quot;</td></tr>
+<tr><th>Edge-grain flatten allowance</th><td>1/16&quot;</td></tr>
+<tr><th>End trim (total)</th><td>2&quot;</td></tr>
+<tr><th>Side trim (per side)</th><td>1/8&quot;</td></tr>
+<tr><th>Milling waste</th><td>30%</td></tr>
+<tr><th>Glue</th><td>Titebond III</td></tr>
+<tr><th>Surfaced 4/4 stock</th><td>13/16&quot;</td></tr>
+<tr><th>Surfaced 5/4 stock</th><td>1-1/16&quot;</td></tr>
+<tr><th>Surfaced 6/4 stock</th><td>1-5/16&quot;</td></tr>
+<tr><th>Surfaced 8/4 stock</th><td>1-3/4&quot;</td></tr>
+</table>
+</section>
+</body>
+</html>

@@ -11,14 +11,13 @@ import kotlin.math.sqrt
 
 /**
  * What a texture looks like: the species' tones, its pore type, the fibre direction on the face, a
- * seed (see [textureSeed]), whether it is flipped left to right, and the scale in pixels per inch.
+ * seed (see [textureSeed]) and the scale in pixels per inch.
  */
 data class TextureSpec(
   val tones: WoodTones,
   val poreType: PoreType,
   val fibre: Fibre,
   val seed: Int,
-  val mirrored: Boolean,
   val pixelsPerInch: Float,
 )
 
@@ -72,8 +71,7 @@ object GrainTexture {
     for (y in 0 until heightPx) {
       val yIn = (y + HALF) / ppi
       for (x in 0 until widthPx) {
-        val sx = if (spec.mirrored) widthPx - 1 - x else x
-        val xIn = (sx + HALF) / ppi
+        val xIn = (x + HALF) / ppi
         out[y * widthPx + x] =
           if (spec.fibre == Fibre.Z) {
             endGrain(seed, xIn - pithX, yIn - pithY, xIn, yIn, ringsPerInch, spec, base, late, pore)

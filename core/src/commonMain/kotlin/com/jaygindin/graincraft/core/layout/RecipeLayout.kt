@@ -22,10 +22,16 @@ import kotlin.math.roundToLong
  * An end-grain face shows each part's shape as it lies, fibres up. An edge-grain top is the board
  * seen from above its cross-section: each part reaching the top runs the whole length, across the
  * board where it lies across the cross-section, fibres along. Pieces are clipped to the face and
- * snapped to nanometres; one too small to see is dropped.
+ * snapped to nanometres; one too small to see is dropped. Pieces are listed along the length, then
+ * across: by their nearest corner to the board's start, then to its near side.
  */
 fun layoutOf(run: RecipeRun, finished: Dimensions): BoardLayout =
-  BoardLayout(finished, LayoutReader(run, finished).pieces())
+  BoardLayout(
+    finished,
+    LayoutReader(run, finished)
+      .pieces()
+      .sortedWith(compareBy({ p -> p.polygon.minOf { it.x } }, { p -> p.polygon.minOf { it.y } })),
+  )
 
 /**
  * Rounds a plane coordinate to the nanometre. Every vertex goes through this one function, so a

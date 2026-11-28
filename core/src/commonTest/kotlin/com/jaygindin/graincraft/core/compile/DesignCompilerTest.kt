@@ -6,17 +6,18 @@ import com.jaygindin.graincraft.core.audit.IssueCode
 import com.jaygindin.graincraft.core.audit.audit
 import com.jaygindin.graincraft.core.design.BoardDesign
 import com.jaygindin.graincraft.core.design.EdgeTreatments
+import com.jaygindin.graincraft.core.design.GrainMode
 import com.jaygindin.graincraft.core.design.JuiceGroove
 import com.jaygindin.graincraft.core.design.PatternSpec
 import com.jaygindin.graincraft.core.design.Strip
 import com.jaygindin.graincraft.core.fabrication.CompileError
-import com.jaygindin.graincraft.core.fabrication.FabricationResult
-import com.jaygindin.graincraft.core.fabrication.FitResult
-import com.jaygindin.graincraft.core.fabrication.compileFabrication
-import com.jaygindin.graincraft.core.fabrication.cutList
-import com.jaygindin.graincraft.core.fabrication.fitPattern
+import com.jaygindin.graincraft.core.fabrication.cutListOf
 import com.jaygindin.graincraft.core.fabrication.formatBoardFeet
 import com.jaygindin.graincraft.core.guide.StageKind
+import com.jaygindin.graincraft.core.layout.layoutOf
+import com.jaygindin.graincraft.core.patterns.build
+import com.jaygindin.graincraft.core.patterns.run
+import com.jaygindin.graincraft.core.recipe.RecipeError
 import com.jaygindin.graincraft.core.shop.ShopProfile
 import com.jaygindin.graincraft.core.units.FractionPrecision
 import com.jaygindin.graincraft.core.units.Length
@@ -45,22 +46,27 @@ class DesignCompilerTest {
     return result.compiled
   }
 
-  /** The compiled pieces must be exactly what the individual build steps produce. */
+  /**
+   * The compiled design is what the pattern's builder, one run of its recipe and the readers make
+   * of it: the size and notes reached, the layout, cut list and warnings read from the run.
+   */
   private fun assertMatchesBuildSteps(design: BoardDesign, compiled: CompiledDesign) {
-    val fit = fitPattern(design.grainMode, design.finished, design.pattern, Examples.fmt)
-    assertTrue(fit is FitResult.Ok)
-    assertEquals(fit.fit, compiled.fit)
-    val fabrication = compileFabrication(design.grainMode, design.finished, fit.fit, profile)
-    assertTrue(fabrication is FabricationResult.Ok)
-    assertEquals(fabrication.fabrication, compiled.fabrication)
-    assertEquals(cutList(fabrication.fabrication, profile), compiled.cutList)
-    assertEquals(fit.fit.actual, compiled.layout.size)
+    val result = build(design.grainMode, design.finished, design.pattern, profile)
+    assertEquals(result, compiled.build)
+    assertEquals(design.finished, compiled.build.actual)
+    assertEquals(emptyList(), compiled.build.notes)
+    assertEquals(result.recipe, compiled.run.recipe)
+    assertEquals(run(result), compiled.run)
+    assertEquals(cutListOf(result.recipe, profile), compiled.cutList)
+    assertEquals(layoutOf(compiled.run, result.actual), compiled.layout)
     assertEquals(
-      audit(design.grainMode, fit.fit.actual, fit.fit, woods, Examples.fmt),
+      audit(design.grainMode, result.actual, compiled.run, woods, Examples.fmt),
       compiled.issues,
     )
     assertEquals(design, compiled.design)
   }
+
+  private fun CompiledDesign.panels(): List<String> = cutList.flatMap { it.panelNames }.distinct()
 
   private fun CompiledDesign.boardFeet(): List<String> =
     lumber.bySpecies.map { formatBoardFeet(it.boardFeet) } + formatBoardFeet(lumber.total)
@@ -69,7 +75,7 @@ class DesignCompilerTest {
   fun exampleA() {
     val compiled = ok(Examples.a)
     assertMatchesBuildSteps(Examples.a, compiled)
-    assertEquals(listOf("1A", "1B"), compiled.fabrication.panels.map { it.name })
+    assertEquals(listOf("1A", "1B"), compiled.panels())
     assertEquals(listOf("2.7 BF", "2.7 BF", "5.5 BF"), compiled.boardFeet())
     assertEquals(
       listOf(
@@ -91,17 +97,57 @@ class DesignCompilerTest {
   fun exampleB() {
     val compiled = ok(Examples.b)
     assertMatchesBuildSteps(Examples.b, compiled)
-    assertEquals(listOf("1"), compiled.fabrication.panels.map { it.name })
+    assertEquals(listOf("1"), compiled.panels())
     assertEquals(listOf("0.9 BF", "0.7 BF", "0.9 BF", "2.6 BF"), compiled.boardFeet())
-    assertEquals(6, compiled.stages.size)
+    assertEquals(
+      listOf(
+        StageKind.BUY_AND_MILL,
+        StageKind.PREPARE,
+        StageKind.GLUE_PANELS,
+        StageKind.FLATTEN_PANELS,
+        StageKind.TRIM,
+        StageKind.FINISH,
+      ),
+      compiled.kinds(),
+    )
   }
 
   @Test
   fun exampleC() {
     val compiled = ok(Examples.c)
     assertMatchesBuildSteps(Examples.c, compiled)
-    assertEquals(listOf("1A", "1B", "MA", "MB"), compiled.fabrication.panels.map { it.name })
+    assertEquals(listOf("1A", "1B", "MA", "MB"), compiled.panels())
     assertEquals(listOf("5.5 BF", "3.1 BF", "8.6 BF"), compiled.boardFeet())
+    assertEquals(compiled.stages.map { it.number }, (1..compiled.stages.size).toList())
+    assertTrue(StageKind.ARRANGE_AND_GLUE in compiled.kinds())
+  }
+
+  @Test
+  fun aRecipeThatFailsIsReportedAsABug() {
+    val error = CompileError.RecipeFailed(RecipeError.Gap(1.0))
+    assertEquals(
+      "GrainCraft could not work out how to build this design. This is a bug; please report it.",
+      error.message(Examples.fmt),
+    )
+  }
+
+  @Test
+  fun everyValidDesignRunsItsRecipe() {
+    val designs =
+      listOf(Examples.a, Examples.b, Examples.c) +
+        listOf(inch(6), inch(17), inch(36)).flatMap { length ->
+          listOf(Examples.a, Examples.b, Examples.c).map {
+            it.copy(finished = it.finished.copy(length = length))
+          }
+        } +
+        Examples.b.copy(grainMode = GrainMode.END_GRAIN) +
+        Examples.c.copy(finished = Examples.c.finished.copy(width = inch(24)))
+    for (shop in listOf(profile, ShopProfile(planerMaxWidth = inch(6)))) {
+      for (design in designs) {
+        val result = DesignCompiler.compile(design, woods, shop, Examples.fmt)
+        assertTrue(result is CompileResult.Ok, "$result for $design")
+      }
+    }
   }
 
   @Test
@@ -109,7 +155,7 @@ class DesignCompilerTest {
     val design = Examples.a.copy(finished = Examples.a.finished.copy(length = inch(17)))
     val compiled = ok(design)
     assertEquals(inch(16, 1, 2), compiled.layout.size.length)
-    assertTrue(compiled.fit.notes.isNotEmpty())
+    assertTrue(compiled.build.notes.isNotEmpty())
   }
 
   @Test

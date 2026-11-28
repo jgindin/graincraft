@@ -485,6 +485,16 @@ polygons.
 
 ### Task 6: Compiler on the recipe; delete the old model
 
+**Status:** done. `DesignCompiler` builds through `builderFor`, runs the recipe once and passes
+the `RecipeRun` to `layoutOf`, `audit` and `planStages`, which places the run's slices for the
+arrangement diagram rather than running the engine again. `Fabrication`, `FabricationCompiler`,
+`PatternFit`, `LayoutBuilder`, the old cut list and the phase 1 planner are deleted; `Flattening`
+moved to `core.shop`, so `core.recipe` no longer depends on `core.fabrication`. The packets of A,
+B and C and seven guide variations, and the layouts of A, B and C, were captured before the switch
+under `commonTest/resources/` and are asserted equal (read on the JVM and on Node).
+`layoutOf` lists pieces along the length, then across, as phase 1 did. `STRIP_TOO_THIN` measures
+each face part's `Polygon.minWidth`; the app mirrors textures itself (`TextureCache`).
+
 **Files:**
 - Modify: `compile/DesignCompiler.kt`, `audit/WoodAuditor.kt`, `packet/ShopPacketExporter.kt`,
   `packet/BoardDrawing.kt`, `texture/GrainTexture.kt` (remove `TextureSpec.mirrored`)

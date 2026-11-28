@@ -1,9 +1,9 @@
 package com.jaygindin.graincraft.core.guide
 
 import com.jaygindin.graincraft.core.design.FlatteningMethod
-import com.jaygindin.graincraft.core.fabrication.FlatteningTool
 import com.jaygindin.graincraft.core.layout.Piece
 import com.jaygindin.graincraft.core.recipe.ArrangeRule
+import com.jaygindin.graincraft.core.shop.FlatteningTool
 import com.jaygindin.graincraft.core.units.Length
 import com.jaygindin.graincraft.core.units.sum
 

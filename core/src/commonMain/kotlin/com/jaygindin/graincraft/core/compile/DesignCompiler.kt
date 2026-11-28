@@ -7,28 +7,33 @@ import com.jaygindin.graincraft.core.design.BoardDesign
 import com.jaygindin.graincraft.core.design.PatternSpec
 import com.jaygindin.graincraft.core.fabrication.CompileError
 import com.jaygindin.graincraft.core.fabrication.CutPart
-import com.jaygindin.graincraft.core.fabrication.Fabrication
-import com.jaygindin.graincraft.core.fabrication.FabricationResult
-import com.jaygindin.graincraft.core.fabrication.Fit
-import com.jaygindin.graincraft.core.fabrication.FitResult
 import com.jaygindin.graincraft.core.fabrication.Lumber
-import com.jaygindin.graincraft.core.fabrication.compileFabrication
-import com.jaygindin.graincraft.core.fabrication.cutList
-import com.jaygindin.graincraft.core.fabrication.fitPattern
+import com.jaygindin.graincraft.core.fabrication.cutListOf
 import com.jaygindin.graincraft.core.fabrication.lumber
+import com.jaygindin.graincraft.core.geometry.Rect2
 import com.jaygindin.graincraft.core.guide.Stage
 import com.jaygindin.graincraft.core.guide.planStages
 import com.jaygindin.graincraft.core.layout.BoardLayout
-import com.jaygindin.graincraft.core.layout.buildLayout
+import com.jaygindin.graincraft.core.layout.layoutOf
+import com.jaygindin.graincraft.core.patterns.BuildOutcome
+import com.jaygindin.graincraft.core.patterns.BuildResult
+import com.jaygindin.graincraft.core.patterns.builderFor
+import com.jaygindin.graincraft.core.patterns.nm
+import com.jaygindin.graincraft.core.recipe.RecipeEngine
+import com.jaygindin.graincraft.core.recipe.RecipeRun
+import com.jaygindin.graincraft.core.recipe.View
 import com.jaygindin.graincraft.core.shop.ShopProfile
 import com.jaygindin.graincraft.core.units.UnitFormatter
 import com.jaygindin.graincraft.core.wood.Woods
 
-/** Everything the app shows for a design: the fitted size, the build, the guide and warnings. */
+/**
+ * Everything the app shows for a design: the pattern built to size, the run of its recipe, and the
+ * board, cut list, guide and warnings read from that run.
+ */
 data class CompiledDesign(
   val design: BoardDesign,
-  val fit: Fit,
-  val fabrication: Fabrication,
+  val build: BuildResult,
+  val run: RecipeRun,
   val layout: BoardLayout,
   val cutList: List<CutPart>,
   val lumber: Lumber,
@@ -45,9 +50,9 @@ sealed interface CompileResult {
 object DesignCompiler {
   /**
    * Compiles a design in one pure pass. Species ids are checked first, so every unknown one is
-   * reported together; then the pattern is fitted and the build worked out, stopping at the first
-   * error. The design's embedded custom woods count even when `woods` lacks them, so an imported
-   * design compiles on any machine.
+   * reported together; then the pattern's builder fits it and writes its recipe, which runs once,
+   * and everything else is read from that run. The design's embedded custom woods count even when
+   * `woods` lacks them, so an imported design compiles on any machine.
    */
   fun compile(
     design: BoardDesign,
@@ -58,43 +63,55 @@ object DesignCompiler {
     val allWoods = woods.withExtra(design.embeddedCustomWoods)
     val unknown = speciesIds(design.pattern).filter { allWoods.byId(it) == null }
     if (unknown.isNotEmpty()) return CompileResult.Failed(unknown.map(CompileError::UnknownSpecies))
-    return when (val r = fitPattern(design.grainMode, design.finished, design.pattern, formatter)) {
-      is FitResult.Failed -> CompileResult.Failed(listOf(r.error))
-      is FitResult.Ok -> build(design, r.fit, allWoods, profile, formatter)
+    val builder = builderFor(design.pattern)
+    return when (val r = builder.build(design.grainMode, design.finished, profile, formatter)) {
+      is BuildOutcome.Failed -> CompileResult.Failed(listOf(r.error))
+      is BuildOutcome.Ok -> run(design, r.result, allWoods, profile, formatter)
     }
   }
 
-  private fun build(
+  private fun run(
     design: BoardDesign,
-    fit: Fit,
+    build: BuildResult,
     woods: Woods,
     profile: ShopProfile,
     formatter: UnitFormatter,
   ): CompileResult {
-    val fabrication =
-      when (val r = compileFabrication(design.grainMode, design.finished, fit, profile)) {
-        is FabricationResult.Failed -> return CompileResult.Failed(listOf(r.error))
-        is FabricationResult.Ok -> r.fabrication
+    val run =
+      when (val r = RecipeEngine.run(build.recipe, finishedRect(build))) {
+        is RecipeEngine.Result.Failed ->
+          return CompileResult.Failed(listOf(CompileError.RecipeFailed(r.error)))
+        is RecipeEngine.Result.Ok -> r.run
       }
-    val parts = cutList(fabrication, profile)
+    val parts = cutListOf(build.recipe, profile)
     val lumber = lumber(parts, profile)
     // A checkerboard's length can snap away from the target, so the layout and the warnings use
     // the size actually reached.
+    val actual = build.actual
     return CompileResult.Ok(
       CompiledDesign(
         design = design,
-        fit = fit,
-        fabrication = fabrication,
-        layout = buildLayout(fabrication, fit.actual, profile),
+        build = build,
+        run = run,
+        layout = layoutOf(run, actual),
         cutList = parts,
         lumber = lumber,
-        stages = planStages(design, fabrication, parts, lumber, woods, profile, formatter),
+        stages = planStages(design, run, parts, lumber, woods, profile, formatter),
         issues =
-          (audit(design.grainMode, fit.actual, fit, woods, formatter) +
-              auditEdges(design.edges, fit.actual, formatter))
+          (audit(design.grainMode, actual, run, woods, formatter) +
+              auditEdges(design.edges, actual, formatter))
             .sortedByDescending { it.severity },
       ),
     )
+  }
+
+  /** The finished board in the board assembly's coordinates, as [RecipeEngine.run] checks it. */
+  private fun finishedRect(build: BuildResult): Rect2 {
+    val a = build.actual
+    return when (build.recipe.view) {
+      View.END_GRAIN_FACE -> Rect2(0.0, 0.0, a.length.nm, a.width.nm)
+      View.EDGE_GRAIN_TOP -> Rect2(0.0, 0.0, a.width.nm, a.thickness.nm)
+    }
   }
 
   private fun speciesIds(pattern: PatternSpec): List<String> =
@@ -122,6 +139,8 @@ fun CompileError.message(formatter: UnitFormatter): String =
     is CompileError.NoValidSplit ->
       "Panel $panel can't be split into sub-panels ${formatter.format(limit)} wide or less, " +
         "because a single strip is wider than that; use narrower strips or a wider tool."
+    is CompileError.RecipeFailed ->
+      "GrainCraft could not work out how to build this design. This is a bug; please report it."
   }
 
 private fun fieldName(field: String): String =

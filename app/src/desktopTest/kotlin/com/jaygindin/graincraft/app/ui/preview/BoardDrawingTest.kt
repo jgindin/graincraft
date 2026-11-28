@@ -22,7 +22,7 @@ class BoardDrawingTest {
       near(1.5f, p.frame.width)
       near(1.5f, p.frame.height)
       assertEquals(strip1.first().spec!!.seed, p.spec!!.seed)
-      assertEquals(p.piece.flipped, p.spec!!.mirrored)
+      assertEquals(p.piece.flipped, p.mirrored)
       assertTrue(p.transposed)
     }
     // Upright rows put strip 1 at the near edge and turned rows at the far edge.

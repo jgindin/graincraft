@@ -1,12 +1,20 @@
 package com.jaygindin.graincraft.core.packet
 
 import com.jaygindin.graincraft.core.Examples
+import com.jaygindin.graincraft.core.Examples.inch
 import com.jaygindin.graincraft.core.compile.CompileResult
 import com.jaygindin.graincraft.core.compile.CompiledDesign
 import com.jaygindin.graincraft.core.compile.DesignCompiler
 import com.jaygindin.graincraft.core.design.BoardDesign
+import com.jaygindin.graincraft.core.design.EdgeProfile
 import com.jaygindin.graincraft.core.design.EdgeTreatments
+import com.jaygindin.graincraft.core.design.FlatteningMethod
+import com.jaygindin.graincraft.core.design.GrainMode
+import com.jaygindin.graincraft.core.design.JuiceGroove
+import com.jaygindin.graincraft.core.design.PatternSpec
+import com.jaygindin.graincraft.core.design.Strip
 import com.jaygindin.graincraft.core.fabrication.cutListTable
+import com.jaygindin.graincraft.core.readTestResource
 import com.jaygindin.graincraft.core.shop.ShopProfile
 import com.jaygindin.graincraft.core.units.FractionPrecision
 import com.jaygindin.graincraft.core.units.LengthUnit
@@ -27,6 +35,63 @@ class ShopPacketExporterTest {
 
   private fun html(design: BoardDesign = Examples.a, formatter: UnitFormatter = fmt): String =
     ShopPacketExporter.html(compile(design, formatter), woods, profile, formatter)
+
+  /**
+   * Examples A, B and C, and the variations the build guide words differently, each with the packet
+   * saved under `resources/packets/`: the stages, drawings, issues and lists all show.
+   */
+  private val captured by lazy {
+    val edges =
+      EdgeTreatments(
+        cornerRadius = inch(0, 1, 2),
+        edgeProfile = EdgeProfile.CHAMFER,
+        edgeProfileSize = inch(0, 1, 8),
+        juiceGroove = JuiceGroove(inch(0, 1, 2), inch(0, 1, 4), inch(0, 3, 4)),
+        fingerGrips = true,
+        feet = true,
+      )
+    val padauk =
+      Examples.design(
+        GrainMode.EDGE_GRAIN,
+        Examples.b.finished,
+        PatternSpec.Stripes(
+          listOf(Strip("african-padauk", inch(4)), Strip("hard-maple", inch(4, 1, 4))),
+        ),
+      )
+    val endGrainStripes =
+      Examples.b.copy(
+        grainMode = GrainMode.END_GRAIN,
+        pattern = (Examples.b.pattern as PatternSpec.Stripes).copy(rowHeight = inch(1)),
+      )
+    val noPlaner = ShopProfile(planerMaxWidth = null, drumSanderMaxWidth = inch(10))
+    val belt =
+      ShopProfile(planerMaxWidth = null, endGrainFlattening = FlatteningMethod.BELT_AND_ORBITAL)
+    listOf(
+      Triple("a", Examples.a, profile),
+      Triple("b", Examples.b, profile),
+      Triple("c", Examples.c, profile),
+      Triple("a-edges", Examples.a.copy(edges = edges), profile),
+      Triple("b-split", Examples.b, ShopProfile(planerMaxWidth = inch(6))),
+      Triple("padauk", padauk, profile),
+      Triple("end-grain-stripes", endGrainStripes, profile),
+      Triple(
+        "a-drum-sander",
+        Examples.a,
+        ShopProfile(endGrainFlattening = FlatteningMethod.DRUM_SANDER),
+      ),
+      Triple("c-drum-sander", Examples.c, noPlaner),
+      Triple("c-belt", Examples.c, belt),
+    )
+  }
+
+  @Test
+  fun rendersTheCapturedPackets() {
+    for ((name, design, shop) in captured) {
+      val compiled = DesignCompiler.compile(design, woods, shop, fmt)
+      val page = ShopPacketExporter.html((compiled as CompileResult.Ok).compiled, woods, shop, fmt)
+      assertEquals(readTestResource("packets/$name.html"), page, name)
+    }
+  }
 
   @Test
   fun hasEverySection() {

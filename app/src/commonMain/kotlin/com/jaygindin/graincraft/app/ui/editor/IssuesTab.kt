@@ -58,10 +58,10 @@ internal fun IssuesTab(compiled: CompiledDesign?, errors: List<CompileError>, mo
         Modifier.testTag("issue-${issue.code.name}"),
       )
     }
-    compiled.fit.notes.forEachIndexed { i, note ->
-      IssueCard(Severity.INFO, "Fitted to size", note, Modifier.testTag("fit-note-$i"))
+    compiled.build.notes.forEachIndexed { i, note ->
+      IssueCard(Severity.INFO, "Fitted to size", note.text, Modifier.testTag("fit-note-$i"))
     }
-    if (compiled.issues.isEmpty() && compiled.fit.notes.isEmpty()) {
+    if (compiled.issues.isEmpty() && compiled.build.notes.isEmpty()) {
       Text(
         "No issues: these woods and sizes suit this board.",
         style = MaterialTheme.typography.bodyMedium,

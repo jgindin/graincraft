@@ -16,11 +16,12 @@ private const val HUNDREDTHS = 100
 private const val RGB_MASK = 0xFFFFFF
 private const val HEX_DIGITS = 6
 private const val HEX_RADIX = 16
+private const val RECTANGLE_CORNERS = 4
 
 /**
  * A flat top view of the board in the colour `fill` gives each species, with the length and width
- * marked. There is one `<rect>` per layout piece; rounded corners clip the group through a path, so
- * the rect count stays equal to the piece count.
+ * marked. There is one `<rect>` per rectangular layout piece and one `<polygon>` per other piece;
+ * rounded corners clip the group through a path, so the shape count stays equal to the piece count.
  */
 internal fun boardDrawingSvg(
   layout: BoardLayout,
@@ -42,7 +43,7 @@ internal fun boardDrawingSvg(
     append("<g transform=\"translate(${n(m)} ${n(m)})\"")
     if (clip > 0) append(" clip-path=\"url(#board-clip)\"")
     append(">\n")
-    for (piece in layout.pieces) append(pieceRect(piece, ppi, fill(piece.speciesId)))
+    for (piece in layout.pieces) append(pieceShape(piece, ppi, fill(piece.speciesId)))
     append("</g>\n")
     val length = escapeHtml(formatter.format(layout.size.length))
     val width = escapeHtml(formatter.format(layout.size.width))
@@ -63,13 +64,29 @@ private fun roundedClip(w: Double, h: Double, r: Double): String {
   return "<defs><clipPath id=\"board-clip\"><path d=\"$d\"/></clipPath></defs>\n"
 }
 
-private fun pieceRect(piece: Piece, ppi: Double, fill: String): String {
+private fun pieceShape(piece: Piece, ppi: Double, fill: String): String {
+  if (!isRectangle(piece)) {
+    val points =
+      piece.polygon.joinToString(" ") { "${n(it.x.inches * ppi)},${n(it.y.inches * ppi)}" }
+    return "<polygon points=\"$points\" fill=\"$fill\" stroke=\"$OUTLINE\" stroke-width=\"0.5\"/>\n"
+  }
   val x0 = piece.polygon.minOf { it.x.inches } * ppi
   val x1 = piece.polygon.maxOf { it.x.inches } * ppi
   val y0 = piece.polygon.minOf { it.y.inches } * ppi
   val y1 = piece.polygon.maxOf { it.y.inches } * ppi
   return "<rect x=\"${n(x0)}\" y=\"${n(y0)}\" width=\"${n(x1 - x0)}\" height=\"${n(y1 - y0)}\" " +
     "fill=\"$fill\" stroke=\"$OUTLINE\" stroke-width=\"0.5\"/>\n"
+}
+
+/** Four corners, each sharing an x or a y with the next, make an axis-aligned rectangle. */
+private fun isRectangle(piece: Piece): Boolean {
+  val points = piece.polygon
+  return points.size == RECTANGLE_CORNERS &&
+    points.indices.all { i ->
+      val p = points[i]
+      val q = points[(i + 1) % points.size]
+      p.x == q.x || p.y == q.y
+    }
 }
 
 internal fun hex(rgb: Rgb): String =
