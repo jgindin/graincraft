@@ -2,6 +2,23 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.42 (not yet released)
+
+- A **Suggest woods** button under the pattern's wood fields (stripes, checkerboard and brick)
+  opens a dialog with a row for each wood role showing its current wood and a **Pin** toggle, an
+  **Include Caution woods** switch, and four suggested combinations. Each suggestion is a flat
+  preview of your board in those woods, its woods with swatches, a short reason, and a note when a
+  wood changes colour with age. A suggestion whose touching woods are too close in lightness is
+  marked **Low contrast**. **More** adds the next four. **Apply** sets the woods and is one undo
+  step. When the woods you pinned leave no wood that fits another role, the dialog says "No wood
+  fits the woods you pinned" and asks you to unpin one. The button is disabled while the design
+  cannot be built, since suggestions read the compiled board. The previews and the search run off
+  the main thread. New goldens show the dialog in light and dark. Goldens that
+  changed, only in the bottom of the design pane where the button now sits: `editor_a_light`,
+  `editor_a_dark`, `editor_a_build`, `editor_a_lumber`, `editor_a_collapsed`, `editor_c_light`,
+  `editor_c_dark`, `pattern_picker_light` and `pattern_picker_dark`; the preview, Build and Lumber
+  areas are pixel-identical.
+
 ## 0.41 (not yet released)
 
 - Internal: the engine behind a coming "Suggest woods" feature, in `core.palette`. It reads each

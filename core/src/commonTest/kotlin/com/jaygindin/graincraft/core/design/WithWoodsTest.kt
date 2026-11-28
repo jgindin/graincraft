@@ -1,0 +1,103 @@
+package com.jaygindin.graincraft.core.design
+
+import com.jaygindin.graincraft.core.patterns.BuildOutcome
+import com.jaygindin.graincraft.core.patterns.builderFor
+import com.jaygindin.graincraft.core.shop.ShopProfile
+import com.jaygindin.graincraft.core.units.FractionPrecision
+import com.jaygindin.graincraft.core.units.Length
+import com.jaygindin.graincraft.core.units.LengthUnit
+import com.jaygindin.graincraft.core.units.UnitFormatter
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class WithWoodsTest {
+  private val half = Length.inches(1, 1, 2)
+
+  @Test
+  fun stripesReplaceEachDistinctWoodEverywhereItAppears() {
+    val pattern =
+      PatternSpec.Stripes(
+        listOf(
+          Strip("black-walnut", half),
+          Strip("hard-maple", half),
+          Strip("black-walnut", half),
+          Strip("american-cherry", half),
+        ),
+      )
+    val out = pattern.withWoods(listOf("padauk", "ash", "purpleheart")) as PatternSpec.Stripes
+    assertEquals(listOf("padauk", "ash", "padauk", "purpleheart"), out.strips.map { it.speciesId })
+    assertEquals(pattern.strips.map { it.width }, out.strips.map { it.width })
+    assertEquals(listOf("padauk", "ash", "purpleheart"), out.woodIds())
+  }
+
+  @Test
+  fun checkerboardTakesWoodAThenB() {
+    val out =
+      PatternSpec.Checkerboard("black-walnut", "hard-maple", half)
+        .withWoods(listOf("padauk", "ash"))
+    assertEquals(PatternSpec.Checkerboard("padauk", "ash", half), out)
+  }
+
+  @Test
+  fun brickTakesBrickThenMortar() {
+    val brick =
+      PatternSpec.Brick("american-cherry", "hard-maple", half, half, Length.inches(0, 1, 4))
+    assertEquals(
+      brick.copy(brickSpecies = "padauk", mortarSpecies = "ash"),
+      brick.withWoods(listOf("padauk", "ash")),
+    )
+  }
+
+  @Test
+  fun aShorterListKeepsTheRemainingRolesAsTheyWere() {
+    val pattern = PatternSpec.Checkerboard("black-walnut", "hard-maple", half)
+    assertEquals(
+      PatternSpec.Checkerboard("padauk", "hard-maple", half),
+      pattern.withWoods(listOf("padauk")),
+    )
+  }
+
+  @Test
+  fun roleWoodsKeepsRepeatsAndMatchesTheBuildersRoleCount() {
+    val fmt = UnitFormatter(LengthUnit.INCH, FractionPrecision.SIXTEENTH)
+    val patterns =
+      listOf(
+        PatternSpec.Checkerboard("hard-maple", "hard-maple", half) to GrainMode.END_GRAIN,
+        PatternSpec.Brick(
+          "hard-maple",
+          "hard-maple",
+          Length.inches(3),
+          half,
+          Length.inches(0, 1, 4),
+        ) to GrainMode.END_GRAIN,
+        PatternSpec.Stripes(
+          listOf(Strip("hard-maple", half), Strip("black-walnut", half), Strip("hard-maple", half)),
+        ) to GrainMode.EDGE_GRAIN,
+      )
+    patterns.forEach { (p, mode) ->
+      val size = Dimensions(Length.inches(16), Length.inches(12), half)
+      val built = builderFor(p).build(mode, size, ShopProfile(), fmt)
+      assertEquals(
+        (built as BuildOutcome.Ok).result.roles.size,
+        p.roleWoods().size,
+        p.toString(),
+      )
+    }
+    assertEquals(listOf("hard-maple", "hard-maple"), patterns[0].first.roleWoods())
+    assertEquals(listOf("hard-maple", "black-walnut"), patterns[2].first.roleWoods())
+  }
+
+  @Test
+  fun withWoodsAcceptsARepeatedWoodAcrossStripesRoles() {
+    val p =
+      PatternSpec.Stripes(
+        listOf(
+          Strip("hard-maple", half),
+          Strip("black-walnut", half),
+          Strip("american-cherry", half),
+        ),
+      )
+    val out = p.withWoods(listOf("padauk", "ash", "padauk")) as PatternSpec.Stripes
+    assertEquals(listOf("padauk", "ash", "padauk"), out.strips.map { it.speciesId })
+  }
+}

@@ -39,6 +39,7 @@ internal fun PatternParams(
   grainMode: GrainMode,
   boardWidth: Length,
   woods: Woods,
+  suggest: @Composable () -> Unit,
   update: PartUpdate<PatternSpec>,
 ) {
   when (pattern) {
@@ -48,6 +49,7 @@ internal fun PatternParams(
         grainMode,
         boardWidth,
         woods,
+        suggest,
         update.part<PatternSpec, PatternSpec.Stripes> { p, f ->
           if (p is PatternSpec.Stripes) f(p) else p
         },
@@ -57,6 +59,7 @@ internal fun PatternParams(
         pattern,
         grainMode,
         woods,
+        suggest,
         update.part<PatternSpec, PatternSpec.Checkerboard> { p, f ->
           if (p is PatternSpec.Checkerboard) f(p) else p
         },
@@ -66,6 +69,7 @@ internal fun PatternParams(
         pattern,
         grainMode,
         woods,
+        suggest,
         update.part<PatternSpec, PatternSpec.Brick> { p, f ->
           if (p is PatternSpec.Brick) f(p) else p
         },
@@ -78,6 +82,7 @@ private fun CheckerboardParams(
   pattern: PatternSpec.Checkerboard,
   grainMode: GrainMode,
   woods: Woods,
+  suggest: @Composable () -> Unit,
   update: PartUpdate<PatternSpec.Checkerboard>,
 ) {
   Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
@@ -87,6 +92,7 @@ private fun CheckerboardParams(
     SpeciesDropdown("Wood B", woods, pattern.speciesB, grainMode, "checker-b") { id ->
       update { it.copy(speciesB = id) }
     }
+    suggest()
     LengthField(
       label = "Cell size",
       value = pattern.targetCell,
@@ -104,6 +110,7 @@ private fun BrickParams(
   pattern: PatternSpec.Brick,
   grainMode: GrainMode,
   woods: Woods,
+  suggest: @Composable () -> Unit,
   update: PartUpdate<PatternSpec.Brick>,
 ) {
   Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
@@ -113,6 +120,7 @@ private fun BrickParams(
     SpeciesDropdown("Mortar", woods, pattern.mortarSpecies, grainMode, "mortar-species") { id ->
       update { it.copy(mortarSpecies = id) }
     }
+    suggest()
     LengthField(
       label = "Brick width",
       value = pattern.targetBrickWidth,

@@ -62,6 +62,7 @@ internal fun StripListEditor(
   grainMode: GrainMode,
   boardWidth: Length,
   woods: Woods,
+  suggest: @Composable () -> Unit,
   update: PartUpdate<PatternSpec.Stripes>,
 ) {
   val strips = pattern.strips
@@ -95,6 +96,7 @@ internal fun StripListEditor(
       }
       PresetsMenu(boardWidth) { preset -> change { preset(it) } }
     }
+    suggest()
     if (grainMode == GrainMode.END_GRAIN) {
       LengthField(
         label = "Row height",

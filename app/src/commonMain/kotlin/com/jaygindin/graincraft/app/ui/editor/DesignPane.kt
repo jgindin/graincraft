@@ -53,8 +53,13 @@ internal fun DesignPane(
       HorizontalDivider()
       Heading("Pattern")
       PatternChoice(state, viewModel)
-      PatternParams(design.pattern, design.grainMode, design.finished.width, state.woods) { key, f
-        ->
+      PatternParams(
+        design.pattern,
+        design.grainMode,
+        design.finished.width,
+        state.woods,
+        suggest = { SuggestWoods(state, viewModel) },
+      ) { key, f ->
         viewModel.edit(key) { it.copy(pattern = f(it.pattern)) }
       }
       HorizontalDivider()
