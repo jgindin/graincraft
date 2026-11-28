@@ -2,6 +2,21 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.45 (not yet released)
+
+- A new end-grain pattern, **Pixel grid**: up to 144 × 144 square cells of at least 1/4",
+  each painted with one of up to 8 woods, whose rows make a board 6" to 36" long. Neighbouring cells of one wood in a row are one strip,
+  and rows painted alike (or as mirror images) share one panel, the mirrored rows turned 180°, so
+  each distinct row is glued, flattened and crosscut once. A grid painted as a two-wood checker
+  builds exactly like the checkerboard. The build guide lists the rows each panel makes ("Panel
+  2: rows 2, 3, 7, 8, with rows 3 and 8 turned 180° end for end"), and the Issues tab notes a grid
+  of more than 10 different panels. A new pixel grid starts as a walnut diamond on maple; Pixel
+  grid appears in the pattern picker, and painting its cells comes later, so for now its palette
+  is set through Suggest woods. The new-design dialog's pattern chips now wrap onto a second line
+  and use the picker's names, so "Pixel grid" fits. Goldens that changed, only by the new picker
+  card and the wrapped chips: `pattern_picker_light`, `pattern_picker_dark`,
+  `pattern_picker_edge_light`, `new_design_light` and `new_design_dark`.
+
 ## 0.43 (not yet released)
 
 - A new end-grain pattern, **Basketweave**: square cells of 2 to 5 strips (3/4" to 3" cells),

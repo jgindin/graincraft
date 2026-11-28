@@ -39,4 +39,18 @@ sealed interface PatternSpec {
   @Serializable
   @SerialName("basketweave")
   data class Basketweave(val cellStrips: List<String>, val targetCell: Length) : PatternSpec
+
+  /**
+   * A painted grid of square end-grain cells, `columns` across the width and `rows` along the
+   * length. `cells` holds a palette index for each cell, row by row from the first row (at one end
+   * of the board), each row from one side across.
+   */
+  @Serializable
+  @SerialName("pixelGrid")
+  data class PixelGrid(
+    val columns: Int,
+    val rows: Int,
+    val palette: List<String>,
+    val cells: List<Int>,
+  ) : PatternSpec
 }

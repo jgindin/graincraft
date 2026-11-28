@@ -83,8 +83,7 @@ private class BasketweaveWriter(
   private val writer = RecipeWriter()
   private val kerf = profile.kerf
   private val finalMethod = profile.endGrainFlattening
-  private val finalAllowance =
-    profile.endGrainFlattenAllowance[finalMethod] ?: profile.panelFlattenAllowance
+  private val finalAllowance = profile.finalFlattenAllowance()
   private val sliceThickness = actual.thickness + finalAllowance
 
   private val pitch = (cell + kerf).nm

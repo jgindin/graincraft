@@ -207,6 +207,24 @@ class DesignCompilerTest {
   }
 
   @Test
+  fun exampleGCompiles() {
+    val compiled = ok(Examples.g)
+    assertEquals(listOf("4.1 BF", "3.4 BF", "0.7 BF", "8.2 BF"), compiled.boardFeet())
+    assertTrue(compiled.issues.none { it.code == IssueCode.MANY_PANELS })
+  }
+
+  @Test
+  fun everyUnknownPaletteWoodIsReportedOnce() {
+    val grid = Examples.g.pattern as PatternSpec.PixelGrid
+    val design =
+      Examples.g.copy(pattern = grid.copy(palette = listOf("nope-1", "nope-1", "hard-maple")))
+    assertEquals(
+      CompileResult.Failed(listOf(CompileError.UnknownSpecies("nope-1"))),
+      compile(design),
+    )
+  }
+
+  @Test
   fun outOfRangeFails() {
     val design = Examples.b.copy(finished = Examples.b.finished.copy(length = inch(40)))
     assertEquals(
@@ -350,6 +368,27 @@ class DesignCompilerTest {
     assertEquals(
       "A basketweave cell needs 2 to 5 strips.",
       CompileError.CellStripCount(2, 5).message(Examples.fmt),
+    )
+    assertEquals(
+      listOf(
+        "The pixel grid needs 1 to 144 columns.",
+        "The pixel grid needs 1 to 144 rows.",
+        "The pixel grid needs 1 to 8 woods in its palette.",
+        "Each cell must be at least 1/4\" across: use fewer columns or a wider board.",
+        "The pixel grid has 79 cells but needs 80, one for each column of each row.",
+        "Cell 18 is painted with a wood that is not in the palette.",
+        "The length the grid's rows make must be between 6\" and 36\".",
+      ),
+      listOf(
+          CompileError.GridCountOutOfRange("columns", 1, 144),
+          CompileError.GridCountOutOfRange("rows", 1, 144),
+          CompileError.GridCountOutOfRange("palette", 1, 8),
+          CompileError.CellTooSmall(inch(0, 1, 4)),
+          CompileError.GridCellCount(80, 79),
+          CompileError.PaintOutOfPalette(17),
+          CompileError.OutOfRange("gridLength", inch(6), inch(36)),
+        )
+        .map { it.message(Examples.fmt) },
     )
   }
 

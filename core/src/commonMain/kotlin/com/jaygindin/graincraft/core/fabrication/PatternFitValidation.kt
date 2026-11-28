@@ -26,11 +26,20 @@ private val BLOCK_RANGE = Length.inches(0, 1, 4)..MAX_ELEMENT
 internal val BASKETWEAVE_CELL = Length.inches(0, 3, 4)..Length.inches(3)
 private val CELL_STRIPS = 2..5
 
+/**
+ * A pixel grid's columns and rows are each capped so its cells stay few enough to compile quickly;
+ * at the smallest cell the widest board takes 96 columns and the longest 144 rows.
+ */
+private val GRID_SIZE = 1..144
+private val PALETTE_SIZE = 1..8
+internal val MIN_PIXEL_CELL = Length.inches(0, 1, 4)
+
 internal fun validate(mode: GrainMode, target: Dimensions, pattern: PatternSpec): CompileError? =
   rangeError("length", target.length, LENGTH_RANGE)
     ?: rangeError("width", target.width, WIDTH_RANGE)
     ?: rangeError("thickness", target.thickness, THICKNESS_RANGE)
     ?: patternError(mode, pattern)
+    ?: (pattern as? PatternSpec.PixelGrid)?.let { pixelCellError(target, it) }
 
 private fun patternError(mode: GrainMode, pattern: PatternSpec): CompileError? =
   when {
@@ -40,8 +49,38 @@ private fun patternError(mode: GrainMode, pattern: PatternSpec): CompileError? =
     pattern is PatternSpec.Checkerboard -> element("targetCell", pattern.targetCell, BLOCK_RANGE)
     pattern is PatternSpec.Brick -> brickError(pattern)
     pattern is PatternSpec.Basketweave -> basketweaveError(pattern)
+    pattern is PatternSpec.PixelGrid -> pixelGridError(pattern)
     else -> null
   }
+
+private fun pixelGridError(pattern: PatternSpec.PixelGrid): CompileError? {
+  val expected = pattern.columns * pattern.rows
+  val unpainted = pattern.cells.indexOfFirst { it !in pattern.palette.indices }
+  return when {
+    pattern.columns !in GRID_SIZE -> gridCount("columns", GRID_SIZE)
+    pattern.rows !in GRID_SIZE -> gridCount("rows", GRID_SIZE)
+    pattern.palette.size !in PALETTE_SIZE -> gridCount("palette", PALETTE_SIZE)
+    pattern.cells.size != expected -> CompileError.GridCellCount(expected, pattern.cells.size)
+    unpainted >= 0 -> CompileError.PaintOutOfPalette(unpainted)
+    else -> null
+  }
+}
+
+private fun gridCount(field: String, range: IntRange) =
+  CompileError.GridCountOutOfRange(field, range.first, range.last)
+
+/**
+ * The cell is the board's width over the columns, and the board is as long as its rows of cells
+ * whatever the target, so both are checked on the fitted board: the length against the same range
+ * as any board's.
+ */
+private fun pixelCellError(target: Dimensions, pattern: PatternSpec.PixelGrid): CompileError? {
+  val cell = target.width / pattern.columns
+  return when {
+    cell < MIN_PIXEL_CELL -> CompileError.CellTooSmall(MIN_PIXEL_CELL)
+    else -> rangeError("gridLength", cell * pattern.rows, LENGTH_RANGE)
+  }
+}
 
 private fun basketweaveError(pattern: PatternSpec.Basketweave): CompileError? =
   if (pattern.cellStrips.size !in CELL_STRIPS) {

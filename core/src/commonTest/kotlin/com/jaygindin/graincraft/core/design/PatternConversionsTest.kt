@@ -48,6 +48,7 @@ class PatternConversionsTest {
         Length.inches(0, 1, 4),
       ),
       PatternSpec.Basketweave(listOf(walnut, maple, cherry, maple), Length.inches(1, 3, 4)),
+      PatternSpec.PixelGrid(4, 3, listOf(cherry, walnut, cherry), List(12) { it % 3 }),
     )
 
   @Test
@@ -111,6 +112,7 @@ class PatternConversionsTest {
     assertEquals(listOf(maple, walnut), stripes.woodIds())
     assertEquals(listOf(cherry, maple), sources()[2].woodIds())
     assertEquals(listOf(walnut, maple, cherry), sources()[3].woodIds())
+    assertEquals(listOf(cherry, walnut), sources()[4].woodIds())
   }
 
   @Test
@@ -119,6 +121,37 @@ class PatternConversionsTest {
     assertTrue(PatternKind.CHECKERBOARD.endGrainOnly)
     assertTrue(PatternKind.BRICK.endGrainOnly)
     assertTrue(PatternKind.BASKETWEAVE.endGrainOnly)
+    assertTrue(PatternKind.PIXEL_GRID.endGrainOnly)
+  }
+
+  @Test
+  fun pixelGridConvertsFromItsPaletteAndToTheDefaultGrid() {
+    val grid = sources()[4] as PatternSpec.PixelGrid
+    assertEquals(
+      PatternSpec.Checkerboard(cherry, walnut, half),
+      convertPattern(grid, PatternKind.CHECKERBOARD),
+    )
+    val painted =
+      assertIs<PatternSpec.PixelGrid>(convertPattern(sources()[1], PatternKind.PIXEL_GRID))
+    assertEquals(defaultPattern(PatternKind.PIXEL_GRID, listOf(walnut, maple)), painted)
+  }
+
+  @Test
+  fun defaultPixelGridIsAWalnutDiamondOnMapleForA16By12Board() {
+    val grid =
+      assertIs<PatternSpec.PixelGrid>(
+        defaultPattern(PatternKind.PIXEL_GRID, listOf(maple, walnut, cherry)),
+      )
+    assertEquals(12, grid.columns)
+    assertEquals(16, grid.rows)
+    assertEquals(listOf(maple, walnut), grid.palette)
+    val rows = grid.cells.chunked(12)
+    assertEquals(List(12) { 0 }, rows[0])
+    assertEquals(List(12) { 0 }, rows[1])
+    assertEquals(List(12) { if (it == 5 || it == 6) 1 else 0 }, rows[2])
+    assertEquals(List(12) { 1 }, rows[7])
+    assertEquals(rows, rows.reversed())
+    assertTrue(rows.all { it == it.reversed() })
   }
 
   @Test

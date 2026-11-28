@@ -838,6 +838,16 @@ dropdowns, 2–5, and the target cell field), the picker card, goldens.
   list), `audit/WoodAuditor.kt`
 - Test: `core/.../core/patterns/PixelGridBuilderTest.kt`, `Examples.kt`
 
+**Status:** done. `PixelGridBuilder` merges each row's same-species cells, shares a panel between
+identical and reversed rows (turned 180°), splits every panel at the same cell boundaries (example
+G's MM strip becomes two) and lays the rows with `PAINTED_ROWS`. The recipe names the panels 1, 2,
+3 (so the guide's "Panel 2" and sub-panels 2A, 2B; the plan's P1, P2 are these), which lets the
+painted checker equal example A's recipe exactly: a grid that is one panel takes the phase 1 rule
+(`ALTERNATE_ROTATED` or `SAME_WAY`). The guide's glue stage describes each panel's sub-panels and
+the arrange stage lists each panel's rows (`guide/PanelRows.kt`). Converting to a pixel grid gives
+the default 12 × 16 diamond (a pixel grid has no cell size to carry). Until Task 17 the editor
+shows only Suggest woods for it, and the picker goldens show its card.
+
 **Interfaces:**
 - Produces:
   ```kotlin

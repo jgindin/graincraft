@@ -105,6 +105,14 @@ All in [core/.../patterns/](../core/src/commonMain/kotlin/com/jaygindin/graincra
   sticks with every other one turned a quarter (`STICKS_ALTERNATE_TURNED`) and is not flattened;
   it is split at stick boundaries under `crosscutMaxWidth` (2A, 2B, …), crosscut into rows, each
   row a slice of every sub-panel, every other row shifted one cell (`ROWS_SHIFTED_BY_CELL`).
+- `PixelGridBuilder.kt` builds a painted grid of cells `W / M` square. Each row's neighbouring
+  cells of one species merge into one strip; rows with the same strips share a panel, and a row
+  that is another reversed shares it turned 180°. Panels are named 1, 2, … in order of first use,
+  all split at the same cell boundaries (a strip crossing one is milled as two), and each is
+  crosscut into as many slices as rows use it, milled at least `minPanelLength` long. The rows are
+  glued in painted order (`PAINTED_ROWS`); a grid that is one panel takes the phase 1 rule
+  instead, so a painted checker is exactly the checkerboard's recipe. Strip seeds run on across
+  the panels, so every strip has its own rings and a strip's cells share them.
 - `ShopLimits.kt` is `shopLimitError(recipe, profile)`: the first crosscut, rip or bevel the
   saw can't make (a tilt past `maxBladeTiltDegrees`, or a depth over `maxCutDepth` at that tilt),
   as a `CompileError`; the builders end with `recipeWithinLimits`. Panel and mill lengths are
@@ -132,8 +140,9 @@ In [core/.../design/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/cor
 [core/.../shop/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core/shop/).
 
 - `BoardDesign.kt` is a saved design: grain mode, finished size, a pattern and edge treatments.
-- `PatternSpec.kt` is the sealed pattern type (`Stripes`, `Checkerboard`, `Brick`, `Basketweave`),
-  written to JSON with a `"type"` field.
+- `PatternSpec.kt` is the sealed pattern type (`Stripes`, `Checkerboard`, `Brick`, `Basketweave`,
+  `PixelGrid`), written to JSON with a `"type"` field. A pixel grid's `cells` are palette indices,
+  row by row.
 - `EdgeTreatments.kt` holds the edge details and the end-grain `FlatteningMethod`;
   `JuiceGroove.fitsOn(length, width)` says whether a groove leaves wood inside it.
 - `StripePresets.kt` fills a strip list (uniform, alternating, mirror, Fibonacci, pinstripe).
@@ -155,7 +164,9 @@ In [core/.../fabrication/](../core/src/commonMain/kotlin/com/jaygindin/graincraf
 - `PatternFitValidation.kt` checks the size ranges and bounds every pattern element before a
   builder fits it (strips and mortar 1/32" to 36", cells, bricks and row heights 1/4" to 36"), so
   a typo cannot build a board of millions of pieces or overflow the fitting arithmetic; a strip
-  that scales below 1/32" fails too (`StripOutOfRange`).
+  that scales below 1/32" fails too (`StripOutOfRange`). A pixel grid has 1 to 144 columns and
+  rows, 1 to 8 woods, one palette index per cell, and cells of at least 1/4" (`CellError`s);
+  the length its rows make is held to the 6"–36" board range (`OutOfRange("gridLength")`).
 - `CompileError.kt` lists the reasons a design cannot be compiled. `RecipeFailed` wraps a
   `RecipeError` from a builder's recipe that did not run: a bug the tests catch, never a fault in
   the design.
@@ -198,7 +209,8 @@ In [core/.../audit/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core
   woods. A part on the board's face narrower than 1/8" across its whole shape (so a triangle's
   tips do not count) is a thin strip, or a thin mortar line when it is mortar; `stripIndices` are
   the parts' source strip ids. Unknown species ids are skipped. A recipe that rips a glued panel
-  (`RipAssembly`) is built in two generations and gets the `TWO_GENERATION_CURE` Info.
+  (`RipAssembly`) is built in two generations and gets the `TWO_GENERATION_CURE` Info. Painted
+  rows from more than 10 distinct panels get the `MANY_PANELS` Info.
 - `EdgeAuditor.kt` holds `auditEdges(edges, finished, formatter)`: a juice groove that does not
   fit the board is a warning (the preview leaves it out).
 
@@ -224,7 +236,11 @@ In [core/.../guide/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core
 - `StepStages.kt` holds one stage template per kind of step, reading plain descriptions
   (`GuidePanel`, `Flattened`, `Cut`, `Arrangement`, `TrimCut`): glue-up, flatten, crosscut,
   arrange and glue (worded by its `ArrangeRule`), the final flatten (always with the
-  never-a-planer warning) and trim.
+  never-a-planer warning) and trim. A glue-up of several split panels describes each panel's
+  sub-panels in turn, numbering strips within the panel.
+- `PanelRows.kt` reads painted rows from the slice glue-up (a row's slices share one transform; a
+  row is turned when it is a half turn from its panel's first row) and words them as
+  "Panel 2: rows 2, 3, 7, 8, with rows 3 and 8 turned 180° end for end."
 - `PieceStages.kt` holds the second generation: `RippedPieces` reads rips and the glue-up of the
   sticks they make from the run, and its templates rip the sticks (fence at the stick width, the
   riving-knife warning) and glue panel 2 (sticks turned in turn, glued flat with cauls and sanded

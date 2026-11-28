@@ -13,13 +13,17 @@ import com.jaygindin.graincraft.core.units.sum
 /** A strip across a panel as the guide names it; the boards of a lamination are one strip. */
 internal data class GuideStrip(val speciesId: String, val millWidth: Length)
 
-/** A long-grain glue-up, its strips milled to `millHeight` and `length`. */
+/**
+ * A long-grain glue-up, its strips milled to `millHeight` and `length`; `parent` is the panel it
+ * was split from, or its own name.
+ */
 internal data class GuidePanel(
   val name: String,
   val mortar: Boolean,
   val strips: List<GuideStrip>,
   val millHeight: Length,
   val length: Length,
+  val parent: String = name,
 ) {
   val width: Length
     get() = strips.map { it.millWidth }.sum()
@@ -40,7 +44,8 @@ internal data class Cut(
 /**
  * Slices glued into a block `length × width`: each of `rows` rows takes one slice from each of
  * `panels`, with a row of `mortar` slices between rows when there is mortar. `shift` is how far
- * every other row moves across under a shifting rule. `pieces` lay the block out from above.
+ * every other row moves across under a shifting rule. `pieces` lay the block out from above. Under
+ * painted rows each row takes its slices from one of the panels instead, as `painted` lists.
  */
 internal class Arrangement(
   val rule: ArrangeRule,
@@ -51,6 +56,7 @@ internal class Arrangement(
   val length: Length,
   val width: Length,
   val pieces: List<Piece>,
+  val painted: List<PanelRows> = emptyList(),
 )
 
 /** The glue-up a trim cuts to the finished size; `ends` is whether its ends are cut too. */
@@ -66,38 +72,32 @@ internal fun gluePanels(
   tool: FlatteningTool?,
   crosscut: Boolean,
 ): Stage {
-  val panel1 = panels.filter { !it.mortar }
+  val parents = panels.filter { !it.mortar }.groupBy { it.parent }
   val mortar = panels.filter { it.mortar }
   val endGrain = !g.edgeGrain
   val title =
     when {
       !endGrain -> "Glue up the board"
+      parents.size > 1 -> "Glue up the panels"
       mortar.isEmpty() -> "Glue up panel 1"
       else -> "Glue up panel 1 and the mortar panel"
     }
   val steps = mutableListOf<String>()
-  if (panel1.size > 1) {
-    val splitFor = g.tool(checkNotNull(tool) { "a panel is split for its flattening tool" })
-    val what = if (endGrain) "Panel 1" else "The board"
-    val why =
-      when {
-        !endGrain -> "for the $splitFor; they are joined after flattening"
-        crosscut -> "for the $splitFor and the crosscut"
-        else -> "for the $splitFor"
-      }
-    steps +=
-      "$what is made as ${panel1.size} sub-panels " +
-        "(${joinAnd(panel1.map { it.name })}), each narrow enough $why."
-  }
-  var next = 1
-  for (panel in panel1) {
-    val range = next until next + panel.strips.size
-    next = range.last + 1
-    val strips = panel.strips.joinToString(", ") { "${g.name(it.speciesId)} ${g.f(it.millWidth)}" }
-    val which = if (panel1.size > 1) " from strips ${range.first}–${range.last}" else ""
-    steps +=
-      "Glue up ${g.label(panel)}$which, left to right: $strips. It is ${g.f(panel.width)} wide, " +
-        "with strips ${g.f(panel.millHeight)} tall and ${g.f(panel.length)} long."
+  for ((parent, subPanels) in parents) {
+    if (subPanels.size > 1) {
+      val splitFor = g.tool(checkNotNull(tool) { "a panel is split for its flattening tool" })
+      val what = if (endGrain) "Panel $parent" else "The board"
+      val why =
+        when {
+          !endGrain -> "for the $splitFor; they are joined after flattening"
+          crosscut -> "for the $splitFor and the crosscut"
+          else -> "for the $splitFor"
+        }
+      steps +=
+        "$what is made as ${subPanels.size} sub-panels " +
+          "(${joinAnd(subPanels.map { it.name })}), each narrow enough $why."
+    }
+    steps += glueSteps(g, subPanels)
   }
   if (mortar.isNotEmpty()) steps += mortarStep(g, mortar)
   steps +=
@@ -109,6 +109,19 @@ internal fun gluePanels(
       "Alternate clamps above and below the panel, and use cauls, so it stays flat.",
     )
   return stage(StageKind.GLUE_PANELS, title, steps, listOf(tip), glueDiagram(g, panels))
+}
+
+/** One step per sub-panel of one panel, its strips numbered across the whole panel. */
+private fun glueSteps(g: GuideContext, subPanels: List<GuidePanel>): List<String> {
+  var next = 1
+  return subPanels.map { panel ->
+    val range = next until next + panel.strips.size
+    next = range.last + 1
+    val strips = panel.strips.joinToString(", ") { "${g.name(it.speciesId)} ${g.f(it.millWidth)}" }
+    val which = if (subPanels.size > 1) " from strips ${range.first}–${range.last}" else ""
+    "Glue up ${g.label(panel)}$which, left to right: $strips. It is ${g.f(panel.width)} wide, " +
+      "with strips ${g.f(panel.millHeight)} tall and ${g.f(panel.length)} long."
+  }
 }
 
 private fun mortarStep(g: GuideContext, mortar: List<GuidePanel>): String {
@@ -194,7 +207,7 @@ internal fun crosscut(g: GuideContext, cuts: List<Cut>): Stage {
 
 internal fun arrangeAndGlue(g: GuideContext, a: Arrangement): Stage {
   val steps = mutableListOf("Turn every slice a quarter turn so its end grain faces up.")
-  if (a.panels.size > 1) {
+  if (a.panels.size > 1 && a.rule != ArrangeRule.PAINTED_ROWS) {
     steps +=
       "Make each row from one slice of each sub-panel, side by side in order: " +
         "${joinAnd(a.panels.map { it.name })}."
@@ -243,11 +256,11 @@ private fun arrangeSteps(g: GuideContext, a: Arrangement): List<String> {
             "so every cell lies beside cells woven the other way.",
         )
       } else sameWay
+    ArrangeRule.PAINTED_ROWS -> paintedRowSteps(a)
     ArrangeRule.PANEL,
     ArrangeRule.STICKS_ALTERNATE_TURNED,
     ArrangeRule.STAIRCASE,
     ArrangeRule.COLUMNS_MIRRORED_AND_SLID,
-    ArrangeRule.PAINTED_ROWS,
     ArrangeRule.RANDOM_FLIPS_AND_SHIFTS,
     ArrangeRule.BANDS_SHIFTED_HALF -> emptyList()
   }

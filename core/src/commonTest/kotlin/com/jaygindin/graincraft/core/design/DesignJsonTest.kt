@@ -50,6 +50,7 @@ class DesignJsonTest {
           Length.inches(0, 1, 4),
         ),
         PatternSpec.Basketweave(listOf("walnut", "custom-1", "walnut"), Length.inches(1, 1, 2)),
+        PatternSpec.PixelGrid(2, 2, listOf("walnut", "custom-1"), listOf(0, 1, 1, 0)),
       )
     for (p in patterns) {
       val d = design(p, edges)
@@ -68,6 +69,13 @@ class DesignJsonTest {
     val text = DesignJson.encode(design(PatternSpec.Basketweave(listOf("a", "b"), inch)))
     assertContains(text, "\"type\": \"basketweave\"")
     assertContains(text, "\"cellStrips\"")
+  }
+
+  @Test
+  fun pixelGridIsStoredByItsName() {
+    val text = DesignJson.encode(design(PatternSpec.PixelGrid(1, 1, listOf("a"), listOf(0))))
+    assertContains(text, "\"type\": \"pixelGrid\"")
+    assertContains(text, "\"cells\"")
   }
 
   @Test

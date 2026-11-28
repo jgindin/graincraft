@@ -16,8 +16,23 @@ sealed interface CompileError {
   /** A strip, as drawn or once fitted to the board's width, is outside the buildable range. */
   data class StripOutOfRange(val stripIndex: Int, val min: Length, val max: Length) : CompileError
 
+  /** A pattern's cells are outside what it can build: how many there are, or their size. */
+  sealed interface CellError : CompileError
+
   /** A basketweave cell holds fewer than `min` or more than `max` strips. */
-  data class CellStripCount(val min: Int, val max: Int) : CompileError
+  data class CellStripCount(val min: Int, val max: Int) : CellError
+
+  /** A pixel grid's `field` (columns, rows or palette) counts fewer than `min` or over `max`. */
+  data class GridCountOutOfRange(val field: String, val min: Int, val max: Int) : CellError
+
+  /** A pixel grid's cells, the board's width over its columns, are narrower than `min`. */
+  data class CellTooSmall(val min: Length) : CellError
+
+  /** A pixel grid holds `actual` cells where its columns and rows make `expected`. */
+  data class GridCellCount(val expected: Int, val actual: Int) : CellError
+
+  /** Cell `cellIndex` (row by row, from 0) holds no index into the palette. */
+  data class PaintOutOfPalette(val cellIndex: Int) : CellError
 
   data class NonPositiveDimension(val field: String) : CompileError
 
