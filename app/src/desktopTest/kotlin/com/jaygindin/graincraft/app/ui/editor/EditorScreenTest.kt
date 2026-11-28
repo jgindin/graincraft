@@ -1,7 +1,6 @@
 package com.jaygindin.graincraft.app.ui.editor
 
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -135,7 +134,7 @@ class EditorScreenTest {
         val design = it.viewModel.state.value.design
         assertEquals(GrainMode.EDGE_GRAIN, design.grainMode)
         assertTrue(design.pattern is PatternSpec.Stripes)
-        onNodeWithTag("pattern-stripes").assertIsSelected()
+        assertEquals("Stripes", textOf("pattern-card-name"))
         onNodeWithTag("strip-0-species").assertExists()
       }
     }

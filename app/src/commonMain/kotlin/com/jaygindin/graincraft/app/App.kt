@@ -134,7 +134,15 @@ private fun editorFactory(
   shop: ShopViewModel,
   formatter: StateFlow<UnitFormatter>,
 ): (BoardDesign) -> EditorViewModel = { design ->
-  EditorViewModel(design, graph.store, woods.woods, shop.profile, formatter, graph.clock)
+  EditorViewModel(
+    design,
+    graph.store,
+    woods.woods,
+    shop.profile,
+    formatter,
+    graph.clock,
+    compileDispatcher = graph.compute,
+  )
 }
 
 /** Shows each of the store's notices once, such as a settings file it had to keep aside. */
