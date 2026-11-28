@@ -30,8 +30,8 @@ private val CELL_STRIPS = 2..5
  * A pixel grid's columns and rows are each capped so its cells stay few enough to compile quickly;
  * at the smallest cell the widest board takes 96 columns and the longest 144 rows.
  */
-private val GRID_SIZE = 1..144
-private val PALETTE_SIZE = 1..8
+internal val GRID_SIZE = 1..144
+internal val PALETTE_SIZE = 1..8
 internal val MIN_PIXEL_CELL = Length.inches(0, 1, 4)
 
 internal fun validate(mode: GrainMode, target: Dimensions, pattern: PatternSpec): CompileError? =

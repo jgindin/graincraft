@@ -445,6 +445,14 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/edi
   design, woods, profile and units are unchanged. A kind that does not compile shows its first
   error's message instead of a board. Adding a pattern means adding its title, description and
   group in `PatternCard.kt`.
+- Painting the pixel grid: `core.design.PixelGridEditing.kt` has the pure operations (`paint`,
+  `flood`, `mirrorCells`, `resized`, `paintedCellsLostBy`, `withoutPaletteEntry`, `panelCount`);
+  `panelCount` reads `panelPlan()` in `PixelGridBuilder.kt`, the same row keys the builder uses. The
+  view model's painting API is in `ui/editor/Painting.kt` (extensions: `beginStroke`, `paintCells`,
+  `endStroke`, `fill`, `pick`, `resizeGrid`, `removePaletteEntry`, `selectTool`,
+  `selectPaletteEntry`, `setMirror`), with `PaintState` (tool, current entry, mirrors, painting)
+  exposed as `viewModel.paintState`. A stroke's cells share the coalesce key `paint-<n>`, so it is
+  one undo step; resizing and palette removal do not ask, the screen checks `paintedCellsLost`.
 
 - `roleWoods()` (one wood per build role, repeats kept) and `withWoods(woods)` (in `core.design`, beside `woodIds`) sets a pattern's woods in role order and
   replaces a role's wood in every strip that has it. `viewModel.applyWoods(woods)` is one `edit`

@@ -94,6 +94,15 @@ class EditorViewModel(
       formatter = { formatter.value },
     )
 
+  internal val paintMutable = MutableStateFlow(PaintState())
+
+  /** The painting tool, current palette entry and mirror toggles; see `Painting.kt`. */
+  val paintState: StateFlow<PaintState> = paintMutable.asStateFlow()
+
+  // The stroke in progress: its coalescing key, and how many strokes have begun.
+  internal var strokeKey: String? = null
+  internal var strokeCount = 0
+
   private val undoStack = ArrayDeque<BoardDesign>()
   private val redoStack = ArrayDeque<BoardDesign>()
 

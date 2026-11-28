@@ -19,10 +19,52 @@ import com.jaygindin.graincraft.core.units.max
 import com.jaygindin.graincraft.core.units.sum
 
 /** One strip of a painted row: `cells` neighbouring cells of one species. */
-private data class PaintedStrip(val speciesId: String, val woodRole: Int, val cells: Int)
+internal data class PaintedStrip(val speciesId: String, val woodRole: Int, val cells: Int)
 
 /** A row of the board: the panel its slice comes from, and whether it is turned 180°. */
-private data class PaintedRow(val panel: Int, val rotated: Boolean)
+internal data class PaintedRow(val panel: Int, val rotated: Boolean)
+
+/** The distinct panels of a painted grid and, for each row, the panel it is sliced from. */
+internal data class PanelPlan(val panels: List<List<PaintedStrip>>, val rows: List<PaintedRow>)
+
+/**
+ * The panels of a painted grid, numbered 0, 1, … in the order the rows first use them. A row's key
+ * is its strips (neighbouring cells of one species merged); a row that is another reversed shares
+ * its panel, turned 180°. Both the builder and the editor's live panel count read this.
+ */
+internal fun PatternSpec.PixelGrid.panelPlan(): PanelPlan {
+  val panels = mutableListOf<List<PaintedStrip>>()
+  val known = HashMap<List<PaintedStrip>, Int>()
+  val rows =
+    (0 until rows).map { r ->
+      val strips = stripsOf(r)
+      known[strips]?.let { PaintedRow(it, rotated = false) }
+        ?: known[strips.reversed()]?.let { PaintedRow(it, rotated = true) }
+        ?: PaintedRow(panels.size, rotated = false).also {
+          known[strips] = panels.size
+          panels += strips
+        }
+    }
+  return PanelPlan(panels, rows)
+}
+
+/**
+ * Row `r`'s strips across the width. Cells merge by species, so a palette that lists a wood twice
+ * gives both entries' cells the first entry's role.
+ */
+private fun PatternSpec.PixelGrid.stripsOf(r: Int): List<PaintedStrip> {
+  val strips = mutableListOf<PaintedStrip>()
+  for (c in 0 until columns) {
+    val species = palette[cells[r * columns + c]]
+    val last = strips.lastOrNull()
+    if (last?.speciesId == species) {
+      strips[strips.lastIndex] = last.copy(cells = last.cells + 1)
+    } else {
+      strips += PaintedStrip(species, palette.indexOf(species), 1)
+    }
+  }
+  return strips
+}
 
 /**
  * A painted grid of square end-grain cells. The cell is the width over the columns, so the width is
@@ -47,40 +89,11 @@ class PixelGridBuilder(private val pattern: PatternSpec.PixelGrid) : PatternBuil
     val cell = target.width / pattern.columns
     val actual = target.copy(length = cell * pattern.rows)
     val notes = listOfNotNull(squareLengthNote(actual.length, target.length, formatter))
-    val panels = mutableListOf<List<PaintedStrip>>()
-    val known = HashMap<List<PaintedStrip>, Int>()
-    val rows =
-      (0 until pattern.rows).map { r ->
-        val strips = stripsOf(r)
-        known[strips]?.let { PaintedRow(it, rotated = false) }
-          ?: known[strips.reversed()]?.let { PaintedRow(it, rotated = true) }
-          ?: PaintedRow(panels.size, rotated = false).also {
-            known[strips] = panels.size
-            panels += strips
-          }
-      }
+    val (panels, rows) = pattern.panelPlan()
     val cells = splitEvenly(target.width, pattern.columns)
     val written = PaintedWriter(actual, cell, cells, panels, rows, profile).write()
     val roles = pattern.palette.indices.map { WoodRole("Wood ${it + 1}", RoleKind.MAIN) }
     return written.toOutcome(actual, notes.map(::FitNote), roles)
-  }
-
-  /**
-   * Row `r`'s strips across the width. Cells merge by species, so a palette that lists a wood twice
-   * gives both entries' cells the first entry's role.
-   */
-  private fun stripsOf(r: Int): List<PaintedStrip> {
-    val strips = mutableListOf<PaintedStrip>()
-    for (c in 0 until pattern.columns) {
-      val species = pattern.palette[pattern.cells[r * pattern.columns + c]]
-      val last = strips.lastOrNull()
-      if (last?.speciesId == species) {
-        strips[strips.lastIndex] = last.copy(cells = last.cells + 1)
-      } else {
-        strips += PaintedStrip(species, pattern.palette.indexOf(species), 1)
-      }
-    }
-    return strips
   }
 }
 

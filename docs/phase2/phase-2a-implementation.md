@@ -912,6 +912,11 @@ shows only Suggest woods for it, and the picker goldens show its card.
   and expect PASS.
 - [ ] **Step 3: Commit** on bookmark `pixel-editing`.
 
+**Status:** done. The operations are in `core.design.PixelGridEditing.kt`; `panelCount` shares
+`panelPlan()` with the builder. The view model's painting API is extensions in
+`ui/editor/Painting.kt` (the state and stroke key live in the view model, `PaintState` in
+`PaintState.kt`). Resizing and palette removal do not ask: Task 17's screen uses `paintedCellsLost`.
+
 ### Task 17: Paint canvas and pixel grid parameters
 
 **Files:**
