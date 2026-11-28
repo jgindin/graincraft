@@ -5,6 +5,7 @@ import com.jaygindin.graincraft.core.design.BoardDesign
 import com.jaygindin.graincraft.core.design.Dimensions
 import com.jaygindin.graincraft.core.design.EdgeTreatments
 import com.jaygindin.graincraft.core.design.GrainMode
+import com.jaygindin.graincraft.core.design.PatternKind
 import com.jaygindin.graincraft.core.shop.ShopProfile
 import com.jaygindin.graincraft.core.units.Length
 import com.jaygindin.graincraft.core.wood.Woods
@@ -23,7 +24,7 @@ fun sampleDesign(
     updatedAtMillis = updatedAtMillis,
     grainMode = if (kind == PatternKind.STRIPES) GrainMode.EDGE_GRAIN else GrainMode.END_GRAIN,
     finished = Dimensions(Length.inches(18), Length.inches(12), Length.inches(1, 1, 2)),
-    pattern = defaultPattern(kind),
+    pattern = startingPattern(kind),
     edges = EdgeTreatments(),
   )
 

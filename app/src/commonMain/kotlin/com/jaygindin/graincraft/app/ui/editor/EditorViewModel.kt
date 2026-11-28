@@ -5,12 +5,12 @@ import androidx.lifecycle.viewModelScope
 import com.jaygindin.graincraft.app.data.WorkspaceStore
 import com.jaygindin.graincraft.app.platform.FileDialogs
 import com.jaygindin.graincraft.app.platform.SaveResult
-import com.jaygindin.graincraft.app.ui.library.PatternKind
-import com.jaygindin.graincraft.app.ui.library.defaultPattern
+import com.jaygindin.graincraft.app.ui.library.startingPattern
 import com.jaygindin.graincraft.core.compile.CompileResult
 import com.jaygindin.graincraft.core.compile.DesignCompiler
 import com.jaygindin.graincraft.core.design.BoardDesign
 import com.jaygindin.graincraft.core.design.GrainMode
+import com.jaygindin.graincraft.core.design.PatternKind
 import com.jaygindin.graincraft.core.design.PatternSpec
 import com.jaygindin.graincraft.core.shop.ShopProfile
 import com.jaygindin.graincraft.core.units.UnitFormatter
@@ -138,7 +138,7 @@ class EditorViewModel(
     if (!mutable.value.pendingGrainSwitch) return
     mutable.update { it.copy(pendingGrainSwitch = false) }
     edit {
-      it.copy(grainMode = GrainMode.EDGE_GRAIN, pattern = defaultPattern(PatternKind.STRIPES))
+      it.copy(grainMode = GrainMode.EDGE_GRAIN, pattern = startingPattern(PatternKind.STRIPES))
     }
   }
 

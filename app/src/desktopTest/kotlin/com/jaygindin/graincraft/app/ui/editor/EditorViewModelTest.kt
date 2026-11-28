@@ -1,12 +1,12 @@
 package com.jaygindin.graincraft.app.ui.editor
 
 import com.jaygindin.graincraft.app.testutil.FakeWorkspaceStore
-import com.jaygindin.graincraft.app.ui.library.PatternKind
-import com.jaygindin.graincraft.app.ui.library.defaultPattern
 import com.jaygindin.graincraft.app.ui.library.sampleDesign
+import com.jaygindin.graincraft.app.ui.library.startingPattern
 import com.jaygindin.graincraft.core.compile.CompileResult
 import com.jaygindin.graincraft.core.compile.DesignCompiler
 import com.jaygindin.graincraft.core.design.GrainMode
+import com.jaygindin.graincraft.core.design.PatternKind
 import com.jaygindin.graincraft.core.design.PatternSpec
 import com.jaygindin.graincraft.core.design.Strip
 import com.jaygindin.graincraft.core.shop.ShopProfile
@@ -109,7 +109,7 @@ class EditorViewModelTest {
     vm.confirmGrainSwitch()
     assertFalse(vm.state.value.pendingGrainSwitch)
     assertEquals(GrainMode.EDGE_GRAIN, vm.state.value.design.grainMode)
-    assertEquals(defaultPattern(PatternKind.STRIPES), vm.state.value.design.pattern)
+    assertEquals(startingPattern(PatternKind.STRIPES), vm.state.value.design.pattern)
 
     // Stripes switch freely, and the confirmed switch was one undo step.
     vm.requestGrainMode(GrainMode.END_GRAIN)

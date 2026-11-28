@@ -1,9 +1,9 @@
 package com.jaygindin.graincraft.app.ui.editor
 
 import com.jaygindin.graincraft.app.testutil.FakeWorkspaceStore
-import com.jaygindin.graincraft.app.ui.library.PatternKind
 import com.jaygindin.graincraft.app.ui.library.sampleDesign
 import com.jaygindin.graincraft.core.compile.CompileResult
+import com.jaygindin.graincraft.core.design.PatternKind
 import com.jaygindin.graincraft.core.design.PatternSpec
 import com.jaygindin.graincraft.core.design.Strip
 import com.jaygindin.graincraft.core.units.Length

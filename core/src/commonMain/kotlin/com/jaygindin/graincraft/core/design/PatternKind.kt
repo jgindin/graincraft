@@ -1,0 +1,19 @@
+package com.jaygindin.graincraft.core.design
+
+/** The pattern families a design can use. */
+enum class PatternKind {
+  STRIPES,
+  CHECKERBOARD,
+  BRICK,
+}
+
+/**
+ * True for the patterns that need end-to-end glue joints, so they are offered only in end grain.
+ */
+val PatternKind.endGrainOnly: Boolean
+  get() =
+    when (this) {
+      PatternKind.STRIPES -> false
+      PatternKind.CHECKERBOARD,
+      PatternKind.BRICK -> true
+    }

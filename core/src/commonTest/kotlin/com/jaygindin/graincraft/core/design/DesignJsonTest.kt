@@ -65,9 +65,31 @@ class DesignJsonTest {
   @Test
   fun newerSchemaIsRefusedEvenWhenTheShapeDiffers() {
     assertEquals(
-      DesignDecode.NewerSchema(2),
-      DesignJson.decode("""{"schemaVersion": 2, "somethingNew": [1, 2]}"""),
+      DesignDecode.NewerSchema(3),
+      DesignJson.decode("""{"schemaVersion": 3, "somethingNew": [1, 2]}"""),
     )
+  }
+
+  @Test
+  fun savesSchemaTwo() {
+    val text = DesignJson.encode(design(PatternSpec.Checkerboard("a", "b", inch)))
+    assertContains(text, "\"schemaVersion\": 2")
+  }
+
+  @Test
+  fun readsSchemaOneAndSavesItAsTwo() {
+    val d = design(PatternSpec.Checkerboard("a", "b", inch))
+    val v1 = DesignJson.encode(d).replace("\"schemaVersion\": 2", "\"schemaVersion\": 1")
+    val decoded = assertIs<DesignDecode.Ok>(DesignJson.decode(v1))
+    assertEquals(d, decoded.design)
+    assertContains(DesignJson.encode(decoded.design), "\"schemaVersion\": 2")
+  }
+
+  @Test
+  fun aFileWithoutAVersionReadsAsSchemaOne() {
+    val d = design(PatternSpec.Checkerboard("a", "b", inch))
+    val text = DesignJson.encode(d).lines().filterNot { "schemaVersion" in it }.joinToString("\n")
+    assertEquals(DesignDecode.Ok(d), DesignJson.decode(text))
   }
 
   @Test

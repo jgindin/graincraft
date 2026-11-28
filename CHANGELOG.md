@@ -2,6 +2,14 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.39 (not yet released)
+
+- Internal: designs are saved as schema 2. Schema 1 files still open and become 2 the next time
+  they are saved; a file from a newer version is still refused and never overwritten. Patterns can
+  be converted to each other keeping their woods and any size that means the same thing (checker
+  cell, row height, brick height), ready for the pattern picker, and measurements that come from
+  angles can be shown as the nearest 64th plus three decimals. Nothing you see changes yet.
+
 ## 0.38 (not yet released)
 
 - The Shop screen has three new settings: the steepest blade tilt (45 degrees by default), the

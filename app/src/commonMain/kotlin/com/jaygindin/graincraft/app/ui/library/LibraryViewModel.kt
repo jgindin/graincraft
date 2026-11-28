@@ -14,6 +14,7 @@ import com.jaygindin.graincraft.core.design.DesignJson
 import com.jaygindin.graincraft.core.design.Dimensions
 import com.jaygindin.graincraft.core.design.EdgeTreatments
 import com.jaygindin.graincraft.core.design.GrainMode
+import com.jaygindin.graincraft.core.design.PatternKind
 import com.jaygindin.graincraft.core.shop.ShopProfile
 import com.jaygindin.graincraft.core.units.FractionPrecision
 import com.jaygindin.graincraft.core.units.LengthUnit
@@ -107,7 +108,7 @@ class LibraryViewModel(
         updatedAtMillis = graph.clock(),
         grainMode = mode,
         finished = size,
-        pattern = defaultPattern(pattern),
+        pattern = startingPattern(pattern),
         edges = EdgeTreatments(),
       )
     viewModelScope.launch { work.run("create the design") { graph.store.saveDesign(design) } }
