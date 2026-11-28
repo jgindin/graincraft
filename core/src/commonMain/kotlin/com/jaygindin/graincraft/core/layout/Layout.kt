@@ -4,6 +4,7 @@ import com.jaygindin.graincraft.core.design.Dimensions
 import com.jaygindin.graincraft.core.geometry.Affine2
 import com.jaygindin.graincraft.core.recipe.StripRole
 import com.jaygindin.graincraft.core.units.Length
+import kotlin.math.abs
 
 /** Which way the wood fibres run in a piece: `X` along the board's length, `Z` up out of it. */
 enum class Fibre {
@@ -25,9 +26,6 @@ data class Point(val x: Length, val y: Length)
  * boards, numbered by `laminationIndex`. `sliceIndex` counts the rows of the same kind (null for
  * edge grain, which is not sliced). `role` and `woodRole` say what the strip is in the pattern and
  * which of its woods.
- *
- * `sourceStripIndex` (the same as `seedIndex`), `flipped` and `shiftY` (the row's half turn and its
- * shift across the board, relative to the first row) are what the app still reads.
  */
 data class Piece(
   val polygon: List<Point>,
@@ -41,10 +39,28 @@ data class Piece(
   val woodRole: Int,
   val transform: Affine2,
   val panelName: String,
-  val sourceStripIndex: Int,
-  val flipped: Boolean,
-  val shiftY: Length,
 )
 
 /** The finished board: its size and the pieces that tile `[0, L] × [0, W]`. */
 data class BoardLayout(val size: Dimensions, val pieces: List<Piece>)
+
+/** How far a transform's entries may stray from a half turn's and still be one. */
+private const val TURN_TOLERANCE = 1e-9
+
+/**
+ * Whether each of [pieces] lies a half turn from the first of them cut from the same strip: in a
+ * glue-up listed along its length, the pieces of a row turned end for end from the first row.
+ */
+fun halfTurns(pieces: List<Piece>): List<Boolean> {
+  val first = HashMap<Int, Piece>()
+  for (p in pieces) first.getOrPut(p.sourceStrip) { p }
+  return pieces.map {
+    isHalfTurn(it.transform * first.getValue(it.sourceStrip).transform.inverse())
+  }
+}
+
+private fun isHalfTurn(t: Affine2): Boolean =
+  abs(t.a + 1) < TURN_TOLERANCE &&
+    abs(t.d + 1) < TURN_TOLERANCE &&
+    abs(t.b) < TURN_TOLERANCE &&
+    abs(t.c) < TURN_TOLERANCE

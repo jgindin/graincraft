@@ -146,13 +146,14 @@ class RecipeLayoutTest {
     assertEquals("hard-maple", row0[1].speciesId)
     assertEquals("hard-maple", row1[0].speciesId)
     val first = row0.associateBy { it.sourceStrip }
-    for (p in layoutA.pieces) {
+    val turns = halfTurns(layoutA.pieces)
+    for ((i, p) in layoutA.pieces.withIndex()) {
       // Laying a slice down on its end face mirrors the strip's profile; that is physical.
       assertTrue(p.transform.mirrored, "piece $p")
       val turned = p.sliceIndex!! % 2 == 1
       val expected = if (turned) halfTurn else noTurn
       assertEquals(expected, relative(p.transform, first.getValue(p.sourceStrip).transform))
-      assertEquals(turned, p.flipped)
+      assertEquals(turned, turns[i])
     }
     assertTrue(row1.all { it.sliceIndex == 1 })
     assertEquals(listOf("1B", "1B", "1B", "1B", "1A", "1A", "1A", "1A"), row1.map { it.panelName })
@@ -167,7 +168,6 @@ class RecipeLayoutTest {
     assertEquals(row0.map { it.sourceStrip }.reversed(), row1.map { it.sourceStrip })
     assertEquals((0..7).toList(), row0.map { it.seedIndex })
     assertEquals((7 downTo 0).toList(), row1.map { it.seedIndex })
-    assertEquals(row0.map { it.seedIndex }, row0.map { it.sourceStripIndex })
     assertEquals(listOf(0, 1, 0, 1, 0, 1, 0, 1), row0.map { it.woodRole })
     assertTrue(layoutA.pieces.all { it.role == StripRole.PLAIN })
   }
@@ -198,9 +198,8 @@ class RecipeLayoutTest {
       // In strip coordinates the row's shift across the board runs along the strip's x.
       assertEquals(inch(1, 5, 8).nanometres.toDouble(), shift.tx)
     }
-    assertTrue(row0.all { it.shiftY == Length.ZERO && it.sliceIndex == 0 })
-    assertTrue(row2.all { it.shiftY == inch(1, 5, 8) && it.sliceIndex == 1 })
-    assertTrue(row0.none { it.flipped } && row2.none { it.flipped })
+    assertTrue(row0.all { it.sliceIndex == 0 } && row2.all { it.sliceIndex == 1 })
+    assertTrue(halfTurns(layoutC.pieces).none { it })
     assertEquals(inch(1), row0.first().width)
     assertEquals(inch(1), row0.last().width)
 
@@ -238,7 +237,8 @@ class RecipeLayoutTest {
   fun edgeGrainRunsTheFullLength() {
     assertEquals(7, layoutB.pieces.size)
     assertTrue(layoutB.pieces.all { it.minX == Length.ZERO && it.maxX == inch(16) })
-    assertTrue(layoutB.pieces.all { it.sliceIndex == null && !it.flipped })
+    assertTrue(layoutB.pieces.all { it.sliceIndex == null })
+    assertTrue(halfTurns(layoutB.pieces).none { it })
     val across = layoutB.pieces.sortedBy { it.minY }
     assertEquals((0..6).toList(), across.map { it.seedIndex })
     assertTrue(layoutB.pieces.all { it.laminationIndex == 0 })

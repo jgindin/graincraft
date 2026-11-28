@@ -16,7 +16,6 @@ internal fun BoardLayout.describe(): String = buildString {
     append(p.polygon.joinToString(" ") { "${it.x.nanometres},${it.y.nanometres}" })
     append(" | ${p.speciesId} ${p.fibre} strip=${p.sourceStrip} seed=${p.seedIndex}")
     append(" lam=${p.laminationIndex} slice=${p.sliceIndex} ${p.role} wood=${p.woodRole}")
-    append(" t=$linear,${t.tx.roundToLong()},${t.ty.roundToLong()} panel=${p.panelName}")
-    append(" source=${p.sourceStripIndex} flipped=${p.flipped} shift=${p.shiftY.nanometres}\n")
+    append(" t=$linear,${t.tx.roundToLong()},${t.ty.roundToLong()} panel=${p.panelName}\n")
   }
 }
