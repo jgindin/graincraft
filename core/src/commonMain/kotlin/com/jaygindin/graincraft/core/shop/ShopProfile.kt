@@ -11,6 +11,9 @@ private val PLANER_WIDTH = Length.inches(13)
 private val CROSSCUT_WIDTH = Length.inches(12)
 private val END_TRIM = Length.inches(2)
 private const val DEFAULT_MILLING_WASTE = 0.30
+private const val DEFAULT_MAX_TILT = 45.0
+private val MAX_CUT_DEPTH = Length.inches(3)
+private val MIN_PANEL_LENGTH = Length.inches(12)
 
 private val FOUR_QUARTER_SURFACED = Length.inches(0, 13, 16)
 private val FIVE_QUARTER_SURFACED = Length.inches(1, 1, 16)
@@ -50,4 +53,10 @@ data class ShopProfile(
       Nominal.EIGHT_QUARTER to EIGHT_QUARTER_SURFACED,
     ),
   val glue: String = "Titebond III",
+  /** The steepest angle from square the saw's blade tilts to. */
+  val maxBladeTiltDegrees: Double = DEFAULT_MAX_TILT,
+  /** The deepest cut the saw makes with the blade square; a tilted blade cuts less deep. */
+  val maxCutDepth: Length = MAX_CUT_DEPTH,
+  /** Panels and milled parts shorter than this are milled this long, so they can be held safely. */
+  val minPanelLength: Length = MIN_PANEL_LENGTH,
 )

@@ -204,6 +204,27 @@ class DesignCompilerTest {
   }
 
   @Test
+  fun shopChangeMakesDesignUnbuildable() {
+    val design =
+      Examples.a.copy(
+        finished = Examples.a.finished.copy(length = inch(10), width = inch(5)),
+        pattern = PatternSpec.Checkerboard("black-walnut", "hard-maple", inch(2, 1, 2)),
+      )
+    fun compileWith(depth: Length) =
+      DesignCompiler.compile(design, woods, ShopProfile(maxCutDepth = depth), Examples.fmt)
+    assertTrue(compileWith(inch(3)) is CompileResult.Ok)
+    assertEquals(
+      CompileResult.Failed(
+        listOf(
+          CompileError.CutTooDeep("crosscutting panel 1 into slices", inch(2, 1, 2), inch(2)),
+        ),
+      ),
+      compileWith(inch(2)),
+    )
+    assertTrue(compileWith(inch(3)) is CompileResult.Ok)
+  }
+
+  @Test
   fun embeddedCustomWoodIsUsed() {
     val olive =
       WoodSpecies(
@@ -252,6 +273,8 @@ class DesignCompilerTest {
         CompileError.NonPositiveDimension("targetCell"),
         CompileError.UnknownSpecies("no-such-wood"),
         CompileError.NoValidSplit("1", inch(12)),
+        CompileError.BladeTiltTooSteep("ripping the walnut blanks", 52.5, 45.0),
+        CompileError.CutTooDeep("crosscutting panel 1 into slices", inch(3, 1, 2), inch(3)),
       )
     for (error in errors) {
       val message = error.message(Examples.fmt)
@@ -264,6 +287,10 @@ class DesignCompilerTest {
     assertTrue("cell size" in errors[4].message(Examples.fmt))
     assertTrue("no-such-wood" in errors[5].message(Examples.fmt))
     assertTrue("12\"" in errors[6].message(Examples.fmt))
+    assertTrue("52.5" in errors[7].message(Examples.fmt))
+    assertTrue("45" in errors[7].message(Examples.fmt))
+    assertTrue("crosscutting panel 1 into slices" in errors[8].message(Examples.fmt))
+    assertTrue("3-1/2\"" in errors[8].message(Examples.fmt))
   }
 
   @Test

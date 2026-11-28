@@ -44,6 +44,24 @@ class ShopProfileTest {
   }
 
   @Test
+  fun limitsDefaultToACommonShop() {
+    val p = ShopProfile()
+    assertEquals(45.0, p.maxBladeTiltDegrees)
+    assertEquals(Length.inches(3), p.maxCutDepth)
+    assertEquals(Length.inches(12), p.minPanelLength)
+  }
+
+  @Test
+  fun oldProfileReadsWithDefaults() {
+    val old = """{"kerf": 1587500, "glue": "Hide glue"}"""
+    val p = WorkspaceJson.json.decodeFromString(ShopProfile.serializer(), old)
+    assertEquals(45.0, p.maxBladeTiltDegrees)
+    assertEquals(Length.inches(3), p.maxCutDepth)
+    assertEquals(Length.inches(12), p.minPanelLength)
+    assertEquals("Hide glue", p.glue)
+  }
+
+  @Test
   fun mapsSerialiseKeyedByEnumName() {
     val text = WorkspaceJson.json.encodeToString(ShopProfile.serializer(), ShopProfile())
     assertTrue("\"ROUTER_SLED\"" in text && "\"EIGHT_QUARTER\"" in text, text)

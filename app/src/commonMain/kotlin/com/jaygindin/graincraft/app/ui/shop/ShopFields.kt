@@ -111,29 +111,55 @@ internal fun PercentField(
   help: String,
   onChange: (Double) -> Unit,
 ) {
+  BoundedNumberField(label, percentText(fraction), MAX_PERCENT, tag, help) { onChange(it / 100.0) }
+}
+
+/** A blade tilt in degrees, 0 to 45; out-of-range text is not saved. */
+@Composable
+internal fun DegreesField(
+  label: String,
+  degrees: Double,
+  tag: String,
+  help: String,
+  onChange: (Double) -> Unit,
+) {
+  BoundedNumberField(label, tenthsText(degrees), MAX_DEGREES, tag, help, onChange)
+}
+
+/** A number from 0 to [max]; text that is not a number in that range is flagged and not saved. */
+@Composable
+private fun BoundedNumberField(
+  label: String,
+  shown: String,
+  max: Double,
+  tag: String,
+  help: String,
+  onChange: (Double) -> Unit,
+) {
   // Non-null only while the field has been edited and not yet left.
   var typed by remember { mutableStateOf<String?>(null) }
-  val percent = typed?.trim()?.toDoubleOrNull()?.takeIf { it.isFinite() && it in 0.0..100.0 }
+  fun parse(text: String) = text.trim().toDoubleOrNull()?.takeIf { it.isFinite() && it in 0.0..max }
+  val invalid = typed != null && parse(typed.orEmpty()) == null
   OutlinedTextField(
-    value = typed ?: percentText(fraction),
+    value = typed ?: shown,
     onValueChange = {
       typed = it
-      it
-        .trim()
-        .toDoubleOrNull()
-        ?.takeIf { v -> v.isFinite() && v in 0.0..100.0 }
-        ?.let { v -> onChange(v / 100.0) }
+      parse(it)?.let(onChange)
     },
     label = { Text(label) },
-    isError = typed != null && percent == null,
-    supportingText = { Text(if (typed != null && percent == null) "Enter 0 to 100" else help) },
+    isError = invalid,
+    supportingText = { Text(if (invalid) "Enter 0 to ${tenthsText(max)}" else help) },
     singleLine = true,
     modifier =
       Modifier.fillMaxWidth().testTag(tag).onFocusChanged { if (!it.isFocused) typed = null },
   )
 }
 
+private const val MAX_PERCENT = 100.0
+private const val MAX_DEGREES = 45.0
 private const val TENTHS = 10.0
 
-private fun percentText(fraction: Double): String =
-  ((fraction * 100 * TENTHS).roundToInt() / TENTHS).toString().removeSuffix(".0")
+private fun percentText(fraction: Double): String = tenthsText(fraction * MAX_PERCENT)
+
+private fun tenthsText(value: Double): String =
+  ((value * TENTHS).roundToInt() / TENTHS).toString().removeSuffix(".0")

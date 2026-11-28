@@ -280,9 +280,10 @@ class WorkspaceStoreFilesTest : StoreTestBase() {
       store.saveSettings(AppSettings(theme = ThemeChoice.DARK))
       store.saveShopProfile(ShopProfile())
       store.saveCustomWoods(listOf(WoodCatalog.builtIns.first().copy(id = "mine", custom = true)))
-      for (name in listOf("settings.json", "shop-profile.json", "custom-woods.json")) {
+      val versions = mapOf("settings.json" to 1, "shop-profile.json" to 2, "custom-woods.json" to 1)
+      for ((name, version) in versions) {
         val text = root.resolve(name).readText()
-        assertTrue(text.contains("\"schemaVersion\": 1"), "$name: $text")
+        assertTrue(text.contains("\"schemaVersion\": $version"), "$name: $text")
       }
       assertTrue(root.resolve("custom-woods.json").readText().contains("\"woods\""))
       assertEquals("mine", store.loadCustomWoods().single().id)
@@ -309,7 +310,7 @@ class WorkspaceStoreFilesTest : StoreTestBase() {
   @Test
   fun newerSchemaProfileIsNotOverwritten() =
     runBlocking<Unit> {
-      val text = """{"schemaVersion": 2, "kerf": 1}"""
+      val text = """{"schemaVersion": 3, "kerf": 1}"""
       root.resolve("shop-profile.json").writeText(text)
       assertEquals(ShopProfile(), store.loadShopProfile())
       assertEquals(text, keptAside("shop-profile").readText())
@@ -322,6 +323,18 @@ class WorkspaceStoreFilesTest : StoreTestBase() {
       store.saveShopProfile(ShopProfile(kerf = Length.inches(0, 3, 32)))
       assertEquals(text, keptAside("shop-profile").readText())
       assertEquals(Length.inches(0, 3, 32), store.loadShopProfile().kerf)
+    }
+
+  @Test
+  fun versionOneProfileReadsWithTheNewLimitsAtTheirDefaults() =
+    runBlocking<Unit> {
+      root.resolve("shop-profile.json").writeText("""{"schemaVersion": 1, "glue": "Hide glue"}""")
+      val profile = store.loadShopProfile()
+      assertEquals(ShopProfile(glue = "Hide glue"), profile)
+      assertEquals(45.0, profile.maxBladeTiltDegrees)
+      assertEquals(Length.inches(3), profile.maxCutDepth)
+      assertEquals(Length.inches(12), profile.minPanelLength)
+      assertTrue(store.notices.pending.value.isEmpty())
     }
 
   @Test

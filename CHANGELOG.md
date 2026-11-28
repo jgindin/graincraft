@@ -2,6 +2,14 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.38 (not yet released)
+
+- The Shop screen has three new settings: the steepest blade tilt (45 degrees by default), the
+  deepest cut your saw makes (3") and the minimum panel length (12"). A design that needs a cut
+  deeper than the saw makes now says which step is too deep instead of giving a plan you can't
+  cut, and panels shorter than the minimum are milled to it, the extra counting in the lumber you
+  buy. Examples A, B and C are unaffected. An older shop profile file reads with the defaults.
+
 ## 0.37 (not yet released)
 
 - Internal: the board preview draws from each piece's transform from its strip. Pieces that lie

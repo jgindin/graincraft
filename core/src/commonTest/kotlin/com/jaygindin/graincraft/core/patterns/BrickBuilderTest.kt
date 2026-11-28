@@ -7,6 +7,7 @@ import com.jaygindin.graincraft.core.fabrication.CompileError
 import com.jaygindin.graincraft.core.recipe.ArrangeRule
 import com.jaygindin.graincraft.core.recipe.Step
 import com.jaygindin.graincraft.core.recipe.StripRole
+import com.jaygindin.graincraft.core.shop.ShopProfile
 import com.jaygindin.graincraft.core.units.Length
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -173,7 +174,10 @@ class BrickBuilderTest {
 
   @Test
   fun singleBrickRowHasNoMortarPanel() {
-    val r = build(end, dims(inch(6), inch(12)), PatternSpec.Brick("c", "m", brick, inch(4), mortar))
+    // The 6" row is deeper than the default cut, so the shop saw is taken to be a deep one.
+    val deep = ShopProfile(maxCutDepth = inch(8))
+    val one = PatternSpec.Brick("c", "m", brick, inch(4), mortar)
+    val r = build(end, dims(inch(6), inch(12)), one, deep)
     val recipe = r.recipe
     assertTrue(recipe.mill().parts.flatMap { it.strips }.none { it.seedIndex < 0 })
     assertTrue(recipe.stepsOf<Step.Glue>().none { it.into == "M" })

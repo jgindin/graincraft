@@ -96,6 +96,10 @@ All in [core/.../patterns/](../core/src/commonMain/kotlin/com/jaygindin/graincra
   `PanelRecipe.kt`, which mills, glues, splits, flattens and crosscuts panel 1 (and brick's mortar
   panel) and glues the slices into rows. A slice keeps panel 1's coordinates, so one transform
   places every sub-panel slice in a row, turned 180° or shifted as the pattern says.
+- `ShopLimits.kt` is `shopLimitError(recipe, profile)`: the first crosscut, rip or bevel the
+  saw can't make (a tilt past `maxBladeTiltDegrees`, or a depth over `maxCutDepth` at that tilt),
+  as a `CompileError`; the builders end with `recipeWithinLimits`. Panel and mill lengths are
+  raised to `minPanelLength` where they are set, so the extra counts in the lumber.
 - `Splits.kt` splits strips into contiguous sub-panels under a width limit, splits mortar panels
   into equal parts, and names sub-panels `1A`, `1B`, ...
 - The builders check the design first with `PatternFitValidation.kt` (section 5) and read the
@@ -127,7 +131,8 @@ In [core/.../design/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/cor
 - `DesignJson.kt` encodes and decodes design files. It reads `schemaVersion` before anything else,
   so a file from a newer app is reported as such even if its shape has changed. `WorkspaceJson`
   holds the JSON settings every file shares.
-- `ShopProfile.kt` has the tools, allowances and stock thicknesses the build math reads.
+- `ShopProfile.kt` has the tools, allowances and stock thicknesses the build math reads, and the
+  saw's limits: blade tilt, cut depth and minimum panel length.
 - `Flattening.kt` picks the tool that flattens a long-grain panel (planer, drum sander, or the
   profile's end-grain method) with its allowance and width limit, and `splitLimit` gives the width
   a sub-panel may reach (end-grain panels are also capped by the crosscut). A recipe's
@@ -267,7 +272,8 @@ In [app/.../data/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/dat
 - `WorkspaceStore` is everything the app keeps on disk: designs, a 30-day trash, shop profile,
   custom woods and settings. `FileWorkspaceStore` keeps `designs/<id>.graincraft.json`,
   `trash/<id>.graincraft.json` (trash time is the file's modified time), `shop-profile.json`,
-  `custom-woods.json` and `settings.json` under `xdgDataRoot(...)`.
+  `custom-woods.json` and `settings.json` under `xdgDataRoot(...)`. Each `SettingsFile` has its
+  own schema version (the shop profile is at 2); an older file reads with defaults for new fields.
 - Every write goes to `<name>.tmp` and is renamed over the target. A design file that does not
   parse, or was made by a newer version, is listed as `Unreadable` and never overwritten; trash
   and restore refuse to replace an existing file. A design is identified by its file name: a file
@@ -349,7 +355,8 @@ In [ui/woods/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/wood
   custom wood: hex fields with a live swatch, the rating computed by `rateCustomWood`, and an
   override switch that needs a reason.
 - `ShopViewModel` loads and saves the `ShopProfile` on every change; `ShopScreen` is a form of cards
-  with help text under each field and an "I have one" switch for the optional machines. "Reset to
+  with help text under each field (`ShopFields.kt` has the percentage and degrees fields beside
+  `LengthField`) and an "I have one" switch for the optional machines. "Reset to
   defaults" asks first.
 - `LengthField` keeps what the user types while editing, shows `parseLength`'s reason as an error,
   and commits on valid input; otherwise it shows the length with `LocalUnitFormatter`.

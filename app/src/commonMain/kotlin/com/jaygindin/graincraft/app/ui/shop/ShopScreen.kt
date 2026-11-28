@@ -144,6 +144,23 @@ private fun SawsCard(p: ShopProfile, onChange: (ShopProfile) -> Unit) {
     ) {
       onChange(p.copy(crosscutMaxWidth = it))
     }
+    DegreesField(
+      "Blade tilt (degrees)",
+      p.maxBladeTiltDegrees,
+      "shop-max-tilt",
+      "Steepest angle your saw's blade tilts to; bevelled cuts steeper than this can't be built.",
+    ) {
+      onChange(p.copy(maxBladeTiltDegrees = it))
+    }
+    ShopLength(
+      "Cut depth",
+      p.maxCutDepth,
+      "shop-max-cut-depth",
+      "Deepest cut your saw makes with the blade square; a tilted blade cuts less deep.",
+      allowZero = false,
+    ) {
+      onChange(p.copy(maxCutDepth = it))
+    }
   }
 }
 
@@ -247,6 +264,15 @@ private fun AllowancesCard(p: ShopProfile, onChange: (ShopProfile) -> Unit) {
       "Removed from each side when squaring the glued board.",
     ) {
       onChange(p.copy(edgeTrimPerSide = it))
+    }
+    ShopLength(
+      "Minimum panel length",
+      p.minPanelLength,
+      "shop-min-panel-length",
+      "Shorter panels are milled this long so they can be held safely; the extra is offcut.",
+      allowZero = false,
+    ) {
+      onChange(p.copy(minPanelLength = it))
     }
     PercentField(
       "Milling waste (%)",
