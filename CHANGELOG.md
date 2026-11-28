@@ -2,6 +2,18 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.40 (not yet released)
+
+- The pattern chips in the editor are replaced by a pattern card: a thumbnail of the board, the
+  pattern's name and a **Change** button. Change opens a picker with a card for every pattern, each
+  showing your design built in that pattern, in your woods and size, with a one-line description,
+  grouped under "Edge or end grain" and "End grain only". On an edge-grain board the end-grain-only
+  patterns are dimmed with the reason, and choosing one asks to switch the board to end grain.
+  Your woods carry over to the new pattern, and the change (with the switch to end grain, if any)
+  is one undo step. The cards are compiled off the main thread. The editor goldens changed only
+  in the design pane (the chips became the card); the preview, Build and Lumber areas are
+  pixel-identical. New goldens show the picker in light and dark.
+
 ## 0.39 (not yet released)
 
 - Internal: designs are saved as schema 2. Schema 1 files still open and become 2 the next time

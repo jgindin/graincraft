@@ -2,13 +2,11 @@ package com.jaygindin.graincraft.app.ui.editor
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
@@ -21,15 +19,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.jaygindin.graincraft.app.ui.LocalUnitFormatter
 import com.jaygindin.graincraft.app.ui.components.LengthField
-import com.jaygindin.graincraft.app.ui.library.startingPattern
 import com.jaygindin.graincraft.app.ui.theme.Spacing
 import com.jaygindin.graincraft.core.compile.message
 import com.jaygindin.graincraft.core.design.Dimensions
 import com.jaygindin.graincraft.core.design.GrainMode
-import com.jaygindin.graincraft.core.design.PatternKind
-import com.jaygindin.graincraft.core.design.PatternSpec
-import com.jaygindin.graincraft.core.design.endGrainOnly
-import com.jaygindin.graincraft.core.design.kind
 import com.jaygindin.graincraft.core.fabrication.CompileError
 import com.jaygindin.graincraft.core.units.Length
 
@@ -59,11 +52,7 @@ internal fun DesignPane(
       }
       HorizontalDivider()
       Heading("Pattern")
-      PatternPicker(design.pattern, design.grainMode) { kind ->
-        viewModel.edit {
-          if (it.pattern.kind == kind) it else it.copy(pattern = startingPattern(kind))
-        }
-      }
+      PatternChoice(state, viewModel)
       PatternParams(design.pattern, design.grainMode, design.finished.width, state.woods) { key, f
         ->
         viewModel.edit(key) { it.copy(pattern = f(it.pattern)) }
@@ -148,21 +137,5 @@ private fun SizeFields(
     field("Length", "length", finished.length) { d, l -> d.copy(length = l) }
     field("Width", "width", finished.width) { d, l -> d.copy(width = l) }
     field("Thickness", "thickness", finished.thickness) { d, l -> d.copy(thickness = l) }
-  }
-}
-
-@Composable
-private fun PatternPicker(pattern: PatternSpec, mode: GrainMode, onPick: (PatternKind) -> Unit) {
-  Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-    PatternKind.entries.forEach { k ->
-      FilterChip(
-        selected = pattern.kind == k,
-        onClick = { onPick(k) },
-        // Edge grain can only be striped: the other patterns need end-to-end glue joints.
-        enabled = mode == GrainMode.END_GRAIN || !k.endGrainOnly,
-        label = { Text(k.name.lowercase().replaceFirstChar { it.uppercase() }) },
-        modifier = Modifier.testTag("pattern-${k.name.lowercase()}"),
-      )
-    }
   }
 }

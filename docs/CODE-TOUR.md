@@ -383,6 +383,18 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/edi
   change pending for the next edit or flush.
 - The debounces run in an injectable scope and compile dispatcher, so `EditorViewModelTest` drives
   them with virtual time.
+- `viewModel.choosePattern(kind)` (an extension in `PatternChoice.kt`) is one `edit`:
+  `convertPattern` keeps the woods, and an end-grain-only kind also switches the board to end grain,
+  so grain and pattern come back with one undo. `PatternChoice` asks first (the "Switch to end
+  grain?" dialog, tags `grain-switch-confirm` and `-cancel`) when an end-grain-only kind is chosen
+  on an edge-grain board; cancelling changes nothing.
+- The design pane shows a `PatternCard` (thumbnail, name, Change). Change opens
+  `PatternPickerDialog`: a card per `PatternKind` grouped by `endGrainOnly`, each with a thumbnail
+  from `PatternThumbnails`, which compiles the design converted to every kind on the compile
+  dispatcher (an end-grain-only kind is compiled as end grain) and keeps the last result while the
+  design, woods, profile and units are unchanged. A kind that does not compile shows its first
+  error's message instead of a board. Adding a pattern means adding its title, description and
+  group in `PatternCard.kt`.
 
 ## 17. Board preview
 

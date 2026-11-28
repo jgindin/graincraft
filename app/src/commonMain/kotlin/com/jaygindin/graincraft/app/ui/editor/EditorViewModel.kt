@@ -74,6 +74,17 @@ class EditorViewModel(
     )
   val state: StateFlow<EditorState> = mutable.asStateFlow()
 
+  /**
+   * The design built in every pattern, for the picker's cards, compiled off the main thread with
+   * the woods, shop profile and units as they are now.
+   */
+  val patternThumbnails: suspend () -> Map<PatternKind, PatternThumbnail> = {
+    val current = mutable.value
+    thumbnails.thumbnails(current.design, current.woods, profile.value, formatter.value)
+  }
+
+  private val thumbnails = PatternThumbnails(compileDispatcher)
+
   private val undoStack = ArrayDeque<BoardDesign>()
   private val redoStack = ArrayDeque<BoardDesign>()
 
