@@ -20,8 +20,11 @@ import kotlinx.serialization.builtins.ListSerializer
 private const val DESIGN_SUFFIX = ".graincraft.json"
 private const val TRASH_MILLIS = 30L * 24 * 60 * 60 * 1000
 
+// Version 2 added the saw's tilt and depth limits and the minimum panel length.
 private val SHOP_PROFILE =
-  SettingsFile("shop-profile", "shop profile", ShopProfile.serializer()) { ShopProfile() }
+  SettingsFile("shop-profile", "shop profile", ShopProfile.serializer(), version = 2) {
+    ShopProfile()
+  }
 private val CUSTOM_WOODS =
   SettingsFile(
     "custom-woods",

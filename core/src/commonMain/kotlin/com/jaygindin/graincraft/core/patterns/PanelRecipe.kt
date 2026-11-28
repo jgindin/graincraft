@@ -17,6 +17,7 @@ import com.jaygindin.graincraft.core.shop.ShopProfile
 import com.jaygindin.graincraft.core.shop.longGrainFlattening
 import com.jaygindin.graincraft.core.shop.splitLimit
 import com.jaygindin.graincraft.core.units.Length
+import com.jaygindin.graincraft.core.units.max
 import com.jaygindin.graincraft.core.units.sum
 
 internal const val PANEL_1 = "1"
@@ -70,6 +71,10 @@ internal fun Written.toOutcome(
     is Written.Ok -> BuildOutcome.Ok(BuildResult(recipe, actual, notes, roles))
     is Written.Failed -> BuildOutcome.Failed(error)
   }
+
+/** The recipe, or the first cut the shop's saw can't make. */
+internal fun recipeWithinLimits(recipe: Recipe, profile: ShopProfile): Written =
+  shopLimitError(recipe, profile)?.let { Written.Failed(it) } ?: Written.Ok(recipe)
 
 /** `splitPanel` only fails under a limit, so `limit` is set here. */
 internal fun noValidSplit(limit: Length?): Written =
@@ -235,10 +240,11 @@ private class EndGrainWriter(private val board: EndGrainBoard, private val profi
       )
     }
     glueRows(panel1, mortar)
-    return Written.Ok(writer.recipe(BOARD, View.END_GRAIN_FACE))
+    return recipeWithinLimits(writer.recipe(BOARD, View.END_GRAIN_FACE), profile)
   }
 
-  private fun panelLength(count: Int) = (sliceThickness + profile.kerf) * count + profile.endTrim
+  private fun panelLength(count: Int) =
+    max((sliceThickness + profile.kerf) * count + profile.endTrim, profile.minPanelLength)
 
   private fun subPanels(panel: Cut, groups: List<IntRange>): List<Cut> {
     val names = subPanelNames(panel.panel, groups.size)

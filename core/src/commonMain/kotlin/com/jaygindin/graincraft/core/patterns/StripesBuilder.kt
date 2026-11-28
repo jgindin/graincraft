@@ -19,6 +19,7 @@ import com.jaygindin.graincraft.core.shop.longGrainFlattening
 import com.jaygindin.graincraft.core.shop.splitLimit
 import com.jaygindin.graincraft.core.units.Length
 import com.jaygindin.graincraft.core.units.UnitFormatter
+import com.jaygindin.graincraft.core.units.max
 import com.jaygindin.graincraft.core.units.sum
 
 /** A species whose strips are all narrower than this is an accent. */
@@ -119,7 +120,8 @@ private fun writeEdgeGrain(
   val writer = RecipeWriter()
   val milled = columns.mapIndexed { i, c ->
     val spec = StripSpec(c.speciesId, c.role, c.woodRole, seedIndex = i)
-    val into = MillTarget(panelOf[i], height, target.length + profile.endTrim)
+    val into =
+      MillTarget(panelOf[i], height, max(target.length + profile.endTrim, profile.minPanelLength))
     if (c.width > thickest) {
       val first = c.width / 2
       listOf(
@@ -142,5 +144,5 @@ private fun writeEdgeGrain(
   }
   val e = profile.edgeTrimPerSide
   writer.add(Step.Trim(board, Rect2(e.nm, 0.0, (e + target.width).nm, t.nm), ends = true))
-  return Written.Ok(writer.recipe(board, View.EDGE_GRAIN_TOP))
+  return recipeWithinLimits(writer.recipe(board, View.EDGE_GRAIN_TOP), profile)
 }

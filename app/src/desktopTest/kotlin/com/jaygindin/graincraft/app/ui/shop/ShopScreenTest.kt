@@ -51,6 +51,25 @@ class ShopScreenTest {
   }
 
   @Test
+  fun editsNewFields() = runComposeUiTest {
+    val platform = FakePlatform()
+    openShop(platform)
+
+    onNodeWithTag("shop-max-tilt").performScrollTo().performTextReplacement("30")
+    waitUntil { platform.store.shopProfile.maxBladeTiltDegrees == 30.0 }
+    onNodeWithTag("shop-max-cut-depth").performScrollTo().performTextReplacement("2 1/2")
+    waitUntil { platform.store.shopProfile.maxCutDepth == Length.inches(2, 1, 2) }
+    onNodeWithTag("shop-min-panel-length").performScrollTo().performTextReplacement("15")
+    waitUntil { platform.store.shopProfile.minPanelLength == Length.inches(15) }
+
+    // A tilt past 45 degrees is not saved.
+    val saves = platform.store.savedShopProfiles.size
+    onNodeWithTag("shop-max-tilt").performTextReplacement("46")
+    waitForIdle()
+    assertEquals(saves, platform.store.savedShopProfiles.size)
+  }
+
+  @Test
   fun machineSwitchesAddAndRemoveTheWidth() = runComposeUiTest {
     val platform = FakePlatform()
     openShop(platform)

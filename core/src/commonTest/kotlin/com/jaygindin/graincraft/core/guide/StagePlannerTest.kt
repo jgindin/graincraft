@@ -11,7 +11,9 @@ import com.jaygindin.graincraft.core.design.PatternSpec
 import com.jaygindin.graincraft.core.design.Strip
 import com.jaygindin.graincraft.core.fabrication.cutListOf
 import com.jaygindin.graincraft.core.fabrication.lumber
+import com.jaygindin.graincraft.core.layout.layoutOf
 import com.jaygindin.graincraft.core.patterns.build
+import com.jaygindin.graincraft.core.patterns.mill
 import com.jaygindin.graincraft.core.patterns.run
 import com.jaygindin.graincraft.core.shop.ShopProfile
 import com.jaygindin.graincraft.core.wood.Woods
@@ -180,6 +182,17 @@ class StagePlannerTest {
     val c = stages(Examples.c).of(StageKind.ARRANGE_AND_GLUE).text()
     assertTrue("mortar row" in c, c)
     assertTrue("1-5/8\"" in c && "shift" in c.lowercase(), c)
+  }
+
+  @Test
+  fun shortEdgeGrainBoardIsTrimmedToItsFinishedLength() {
+    // A 6" board is milled 12" long for the shop's minimum, so 3" comes off each end.
+    val design = Examples.b.copy(finished = Examples.b.finished.copy(length = inch(6)))
+    val text = stages(design).of(StageKind.TRIM).text()
+    assertTrue("6\" long, taking 3\" from each end" in text, text)
+    val result = build(design.grainMode, design.finished, design.pattern, ShopProfile())
+    assertEquals(inch(12), result.recipe.mill().parts.first().length)
+    assertEquals(inch(6), layoutOf(run(result), result.actual).size.length)
   }
 
   @Test

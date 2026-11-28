@@ -9,14 +9,16 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
 
-private const val SCHEMA_VERSION = 1
+private const val FIRST_VERSION = 1
 private const val VERSION_KEY = "schemaVersion"
 
 /**
- * One of the app's own files beside the designs, as `{"schemaVersion": 1, ...fields}`. A list is
+ * One of the app's own files beside the designs, as `{"schemaVersion": n, ...fields}`. A list is
  * kept under [listKey]. A file without a version is version 1, and a bare list is read as the
- * version 1 list.
+ * version 1 list. A file written by an older version reads with the defaults of any field it lacks;
+ * one written by a newer version is refused.
  *
+ * @param version the schema version this build reads and writes.
  * @param stem the file name without `.json`.
  * @param label what the file holds, for a sentence like "Couldn't read your [label]".
  */
@@ -24,6 +26,7 @@ internal class SettingsFile<T>(
   val stem: String,
   val label: String,
   private val serializer: KSerializer<T>,
+  private val version: Int = FIRST_VERSION,
   private val listKey: String? = null,
   val default: () -> T,
 ) {
@@ -34,7 +37,7 @@ internal class SettingsFile<T>(
     val fields = if (listKey != null) mapOf(listKey to body) else (body as JsonObject).toMap()
     return WorkspaceJson.json.encodeToString(
       JsonObject.serializer(),
-      JsonObject(mapOf(VERSION_KEY to JsonPrimitive(SCHEMA_VERSION)) + fields),
+      JsonObject(mapOf(VERSION_KEY to JsonPrimitive(version)) + fields),
     )
   }
 
@@ -43,7 +46,7 @@ internal class SettingsFile<T>(
     try {
       when (val root = WorkspaceJson.json.parseToJsonElement(text)) {
         is JsonArray if listKey != null -> decodeBody(root)
-        is JsonObject -> if (version(root) > SCHEMA_VERSION) null else decodeObject(root)
+        is JsonObject -> if (versionOf(root) > version) null else decodeObject(root)
         else -> null
       }
     } catch (_: IllegalArgumentException) {
@@ -58,8 +61,8 @@ internal class SettingsFile<T>(
   private fun decodeBody(body: JsonElement): T =
     WorkspaceJson.json.decodeFromJsonElement(serializer, body)
 
-  private fun version(root: JsonObject): Int =
+  private fun versionOf(root: JsonObject): Int =
     root[VERSION_KEY]?.let {
       requireNotNull(it.jsonPrimitive.intOrNull) { "schemaVersion is not a whole number" }
-    } ?: SCHEMA_VERSION
+    } ?: FIRST_VERSION
 }

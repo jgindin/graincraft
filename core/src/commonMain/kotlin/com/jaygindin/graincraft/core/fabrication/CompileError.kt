@@ -22,6 +22,12 @@ sealed interface CompileError {
 
   data class NoValidSplit(val panel: String, val limit: Length) : CompileError
 
+  /** A cut in `step` needs the blade tilted more than the saw does. */
+  data class BladeTiltTooSteep(val step: String, val needed: Double, val max: Double) : CompileError
+
+  /** A cut in `step` is deeper than the saw cuts, at the tilt it is made at. */
+  data class CutTooDeep(val step: String, val depth: Length, val max: Length) : CompileError
+
   /**
    * The pattern's recipe did not run. Builders write only recipes that run, so this is a bug the
    * tests catch, never a fault in the design.

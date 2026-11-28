@@ -10,6 +10,7 @@ import com.jaygindin.graincraft.core.recipe.ArrangeRule
 import com.jaygindin.graincraft.core.recipe.Step
 import com.jaygindin.graincraft.core.recipe.View
 import com.jaygindin.graincraft.core.shop.FlatteningTool
+import com.jaygindin.graincraft.core.shop.ShopProfile
 import com.jaygindin.graincraft.core.units.Length
 import com.jaygindin.graincraft.core.units.sum
 import kotlin.test.Test
@@ -25,6 +26,17 @@ class CheckerboardBuilderTest {
 
   private val a: BuildResult
     get() = build(Examples.a.grainMode, Examples.a.finished, Examples.a.pattern)
+
+  @Test
+  fun checkerCellOverCutDepthFails() {
+    // A 3-1/2" cell makes 3-1/2" rows, deeper than the default 3" cut.
+    assertEquals(
+      BuildOutcome.Failed(
+        CompileError.CutTooDeep("crosscutting panel 1 into slices", inch(3, 1, 2), inch(3)),
+      ),
+      outcome(end, dims(inch(14), inch(7)), checker(inch(3, 1, 2))),
+    )
+  }
 
   @Test
   fun exampleA_milledParts() {
@@ -178,7 +190,9 @@ class CheckerboardBuilderTest {
 
   @Test
   fun checkerboardCellLargerThanBoardClampsToTwoColumns() {
-    val r = build(end, dims(inch(18), inch(12)), checker(inch(20)))
+    // The 6" rows are deeper than the default cut, so the shop saw is taken to be a deep one.
+    val deep = ShopProfile(maxCutDepth = inch(8))
+    val r = build(end, dims(inch(18), inch(12)), checker(inch(20)), deep)
     assertEquals(listOf(inch(6), inch(6)), run(r).faceColumns().map { it.second })
   }
 

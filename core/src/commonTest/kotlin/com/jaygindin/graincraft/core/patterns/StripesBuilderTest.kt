@@ -12,6 +12,7 @@ import com.jaygindin.graincraft.core.recipe.Step
 import com.jaygindin.graincraft.core.recipe.StripRole
 import com.jaygindin.graincraft.core.recipe.View
 import com.jaygindin.graincraft.core.shop.FlatteningTool
+import com.jaygindin.graincraft.core.shop.ShopProfile
 import com.jaygindin.graincraft.core.units.Length
 import com.jaygindin.graincraft.core.units.sum
 import kotlin.test.Test
@@ -226,6 +227,40 @@ class StripesBuilderTest {
     // Trimming to the thickness takes off the 1/32" left proud for levelling the joint.
     assertEquals(nm(inch(1, 1, 4)), recipe.stepsOf<Step.Trim>().single().keep.y1)
     assertEquals(20, run(r).boardParts().size)
+  }
+
+  @Test
+  fun shortPanelIsLengthenedToMinimum() {
+    // Three 2" rows: (1-5/8 + 1/8) x 3 + 2" of trim is 7-1/4", under the 12" minimum.
+    val r = build(end, dims(inch(6), inch(8)), stripes(listOf(inch(4), inch(4)), inch(2)))
+    assertEquals(3, r.recipe.crosscut("1").count)
+    assertEquals(listOf(inch(12)), r.recipe.mill().parts.map { it.length }.distinct())
+  }
+
+  @Test
+  fun shortEdgeGrainPanelIsLengthenedToMinimum() {
+    val r = build(edge, dims(inch(6), inch(8), inch(1, 1, 4)), stripes(listOf(inch(4), inch(4))))
+    assertEquals(listOf(inch(12)), r.recipe.mill().parts.map { it.length }.distinct())
+  }
+
+  @Test
+  fun minimumPanelLengthComesFromTheProfile() {
+    val profile = ShopProfile(minPanelLength = inch(20))
+    val r = build(end, dims(inch(6), inch(8)), stripes(listOf(inch(4), inch(4)), inch(2)), profile)
+    assertTrue(r.recipe.mill().parts.all { it.length == inch(20) })
+  }
+
+  @Test
+  fun rowTallerThanTheCutDepthFails() {
+    val profile = ShopProfile(maxCutDepth = inch(1, 1, 4))
+    val widths = listOf(inch(4), inch(4))
+    val error = outcome(end, dims(inch(16), inch(8)), stripes(widths, inch(2)), profile)
+    assertEquals(
+      BuildOutcome.Failed(
+        CompileError.CutTooDeep("crosscutting panel 1 into slices", inch(2), inch(1, 1, 4)),
+      ),
+      error,
+    )
   }
 
   @Test
