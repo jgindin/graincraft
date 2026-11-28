@@ -532,6 +532,14 @@ each face part's `Polygon.minWidth`; the app mirrors textures itself (`TextureCa
 
 ### Task 7: App on the recipe
 
+**Status:** done. `prepareBoard` (now in `ui/preview/PreparedBoard.kt`) reads each piece's
+`transform`: an axis-aligned one is drawn from its frame as before, `transposed` when the strip's
+x runs across the board and `mirrored` when it runs backwards (only the strip's x is flipped, as
+phase 1 drew a turned row), so no golden changed; any other gets a `StripPlacement` and is drawn
+under its matrix. `TextureCache` is keyed by `TextureKey` and size and re-renders when the spec
+changes. `Piece.sourceStripIndex`, `flipped` and `shiftY` are removed; the arrangement diagram's
+hatching uses `halfTurns(pieces)`. The editor files already read `compiled.build` (Task 6).
+
 **Files:**
 - Modify: `app/.../ui/preview/BoardDrawing.kt`, `BoardPreview.kt`, `TextureCache.kt`,
   `FlatBoardDrawing.kt`, and `ui/editor/IssuesTab.kt`, `LumberTab.kt`, `ResultsPane.kt`,

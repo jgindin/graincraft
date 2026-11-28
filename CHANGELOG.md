@@ -2,6 +2,16 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.37 (not yet released)
+
+- Internal: the board preview draws from each piece's transform from its strip. Pieces that lie
+  square to the board look exactly as before; a piece turned by any other angle is drawn from its
+  strip's texture under its transform, ready for the patterns to come. Textures are cached by
+  strip, finish and density. The layout's phase 1 leftovers (the strip index, turn flag and row
+  shift) are gone.
+- The preview's tooltip says "mortar" for every mortar piece, including the mortar between the
+  bricks of a row, which it used to number as a strip.
+
 ## 0.36 (not yet released)
 
 - Internal: the design compiler builds every board from its pattern's recipe. The pattern's

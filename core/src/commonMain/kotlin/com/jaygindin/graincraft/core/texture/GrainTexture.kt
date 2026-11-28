@@ -26,10 +26,10 @@ data class TextureSpec(
  * is hashed by hand (FNV-1a over UTF-16 units) so the value cannot depend on a platform's
  * `String.hashCode`.
  */
-fun textureSeed(speciesId: String, sourceStripIndex: Int, laminationIndex: Int): Int {
+fun textureSeed(speciesId: String, seedIndex: Int, laminationIndex: Int): Int {
   var h = FNV_OFFSET
   for (c in speciesId) h = (h xor c.code) * FNV_PRIME
-  h = mix(h xor (sourceStripIndex * GOLDEN))
+  h = mix(h xor (seedIndex * GOLDEN))
   return mix(h xor (laminationIndex * SECOND_PRIME + 1))
 }
 

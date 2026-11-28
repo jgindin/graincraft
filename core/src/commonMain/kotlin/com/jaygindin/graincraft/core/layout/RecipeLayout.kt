@@ -12,7 +12,6 @@ import com.jaygindin.graincraft.core.recipe.RecipeRun
 import com.jaygindin.graincraft.core.recipe.Step
 import com.jaygindin.graincraft.core.recipe.View
 import com.jaygindin.graincraft.core.units.Length
-import kotlin.math.abs
 import kotlin.math.roundToLong
 
 /**
@@ -42,14 +41,6 @@ internal fun snap(nanometres: Double): Length = Length(nanometres.roundToLong())
 /** A piece under a square micron is a sliver left by rounding, not wood anyone can see. */
 private const val MIN_AREA = RecipeEngine.TOLERANCE_NM * RecipeEngine.TOLERANCE_NM
 
-/** How far a transform's entries may stray from a half turn's and still be one. */
-private const val TURN_TOLERANCE = 1e-9
-
-/** A row's half turn and its shift across the board, relative to the first row. */
-private class RowPlacement(val flipped: Boolean, val shiftY: Length)
-
-private val UNMOVED = RowPlacement(false, Length.ZERO)
-
 private class LayoutReader(private val run: RecipeRun, private val finished: Dimensions) {
   private val length = finished.length.nanometres.toDouble()
   private val width = finished.width.nanometres.toDouble()
@@ -58,13 +49,8 @@ private class LayoutReader(private val run: RecipeRun, private val finished: Dim
   fun pieces(): List<Piece> {
     val board = run.assemblies.getValue(run.recipe.board)
     return when (run.recipe.view) {
-      View.END_GRAIN_FACE -> {
-        val rows = rowPlacements(run)
-        board.parts.mapNotNull { part ->
-          val row = rows[part.strip.id to part.sliceIndex] ?: UNMOVED
-          piece(part, part.shape, Fibre.Z, part.fromStrip, row)
-        }
-      }
+      View.END_GRAIN_FACE ->
+        board.parts.mapNotNull { part -> piece(part, part.shape, Fibre.Z, part.fromStrip) }
       View.EDGE_GRAIN_TOP -> {
         val top = finished.thickness.nanometres - RecipeEngine.TOLERANCE_NM
         board.parts
@@ -75,19 +61,13 @@ private class LayoutReader(private val run: RecipeRun, private val finished: Dim
             // The strip's length runs along the board and its profile's x across it.
             val toBoard = Affine2(1.0, 0.0, 0.0, f.a, 0.0, f.tx)
             val face = Polygon.rect(0.0, across.x0, length, across.x1)
-            piece(part, face, Fibre.X, toBoard, UNMOVED)
+            piece(part, face, Fibre.X, toBoard)
           }
       }
     }
   }
 
-  private fun piece(
-    part: Part,
-    shape: Polygon,
-    fibre: Fibre,
-    transform: Affine2,
-    row: RowPlacement,
-  ): Piece? {
+  private fun piece(part: Part, shape: Polygon, fibre: Fibre, transform: Affine2): Piece? {
     val polygon = shape.clipToFace()?.let(::snapped) ?: return null
     val strip = part.strip
     return Piece(
@@ -102,9 +82,6 @@ private class LayoutReader(private val run: RecipeRun, private val finished: Dim
       woodRole = strip.woodRole,
       transform = transform,
       panelName = panels[strip.id] ?: run.recipe.board,
-      sourceStripIndex = strip.seedIndex,
-      flipped = row.flipped,
-      shiftY = row.shiftY,
     )
   }
 
@@ -165,54 +142,3 @@ private fun panelNames(run: RecipeRun): Map<Int, String> {
   }
   return names
 }
-
-/**
- * Each end-grain board part's row placement, by its strip and slice: whether the row is turned a
- * half turn from the first row's placement, and how far the row's band across the board starts from
- * the first row's. Rows are the board glue-up's placements grouped by where they start along the
- * length.
- */
-private fun rowPlacements(run: RecipeRun): Map<Pair<Int, Int?>, RowPlacement> {
-  val placed = placedSlices(run)
-  val rows = placed.groupBy { it.start }
-  val firstStart = rows.keys.minOrNull() ?: return emptyMap()
-  val first = rows.getValue(firstStart)
-  val base = first.first().transform.inverse()
-  val baseY = first.minOf { it.y0 }
-  val result = HashMap<Pair<Int, Int?>, RowPlacement>()
-  for (row in rows.values) {
-    val shift = snap(row.minOf { it.y0 } - baseY)
-    for (p in row) {
-      val placement = RowPlacement(isHalfTurn(p.transform * base), shift)
-      for (part in p.parts) result[part.strip.id to part.sliceIndex] = placement
-    }
-  }
-  return result
-}
-
-/** The board glue-up's placements, each with its slice's parts and its band on the board. */
-private fun placedSlices(run: RecipeRun): List<Placed> {
-  val glue =
-    run.recipe.steps.filterIsInstance<Step.Glue>().lastOrNull { it.into == run.recipe.board }
-  return glue?.placements.orEmpty().mapNotNull { p ->
-    val parts = run.assemblies[p.assembly]?.parts.orEmpty()
-    if (parts.isEmpty()) null
-    else {
-      val bounds = parts.map { it.shape.transformed(p.transform).bounds() }
-      Placed(p.transform, parts, snap(bounds.minOf { it.x0 }), bounds.minOf { it.y0 })
-    }
-  }
-}
-
-private class Placed(
-  val transform: Affine2,
-  val parts: List<Part>,
-  val start: Length,
-  val y0: Double,
-)
-
-private fun isHalfTurn(t: Affine2): Boolean =
-  abs(t.a + 1) < TURN_TOLERANCE &&
-    abs(t.d + 1) < TURN_TOLERANCE &&
-    abs(t.b) < TURN_TOLERANCE &&
-    abs(t.c) < TURN_TOLERANCE

@@ -1,8 +1,8 @@
 size 406400000 209550000 31750000
-0,0 406400000,0 406400000,38100000 0,38100000 | black-walnut X strip=0 seed=0 lam=0 slice=null PLAIN wood=0 t=1,0,0,1,0,-3175000 panel=1 source=0 flipped=false shift=0
-0,38100000 406400000,38100000 406400000,57150000 0,57150000 | hard-maple X strip=1 seed=1 lam=0 slice=null PLAIN wood=1 t=1,0,0,1,0,38100000 panel=1 source=1 flipped=false shift=0
-0,57150000 406400000,57150000 406400000,95250000 0,95250000 | american-cherry X strip=2 seed=2 lam=0 slice=null PLAIN wood=2 t=1,0,0,1,0,57150000 panel=1 source=2 flipped=false shift=0
-0,95250000 406400000,95250000 406400000,114300000 0,114300000 | hard-maple X strip=3 seed=3 lam=0 slice=null PLAIN wood=1 t=1,0,0,1,0,95250000 panel=1 source=3 flipped=false shift=0
-0,114300000 406400000,114300000 406400000,152400000 0,152400000 | american-cherry X strip=4 seed=4 lam=0 slice=null PLAIN wood=2 t=1,0,0,1,0,114300000 panel=1 source=4 flipped=false shift=0
-0,152400000 406400000,152400000 406400000,171450000 0,171450000 | hard-maple X strip=5 seed=5 lam=0 slice=null PLAIN wood=1 t=1,0,0,1,0,152400000 panel=1 source=5 flipped=false shift=0
-0,171450000 406400000,171450000 406400000,209550000 0,209550000 | black-walnut X strip=6 seed=6 lam=0 slice=null PLAIN wood=0 t=1,0,0,1,0,171450000 panel=1 source=6 flipped=false shift=0
+0,0 406400000,0 406400000,38100000 0,38100000 | black-walnut X strip=0 seed=0 lam=0 slice=null PLAIN wood=0 t=1,0,0,1,0,-3175000 panel=1
+0,38100000 406400000,38100000 406400000,57150000 0,57150000 | hard-maple X strip=1 seed=1 lam=0 slice=null PLAIN wood=1 t=1,0,0,1,0,38100000 panel=1
+0,57150000 406400000,57150000 406400000,95250000 0,95250000 | american-cherry X strip=2 seed=2 lam=0 slice=null PLAIN wood=2 t=1,0,0,1,0,57150000 panel=1
+0,95250000 406400000,95250000 406400000,114300000 0,114300000 | hard-maple X strip=3 seed=3 lam=0 slice=null PLAIN wood=1 t=1,0,0,1,0,95250000 panel=1
+0,114300000 406400000,114300000 406400000,152400000 0,152400000 | american-cherry X strip=4 seed=4 lam=0 slice=null PLAIN wood=2 t=1,0,0,1,0,114300000 panel=1
+0,152400000 406400000,152400000 406400000,171450000 0,171450000 | hard-maple X strip=5 seed=5 lam=0 slice=null PLAIN wood=1 t=1,0,0,1,0,152400000 panel=1
+0,171450000 406400000,171450000 406400000,209550000 0,209550000 | black-walnut X strip=6 seed=6 lam=0 slice=null PLAIN wood=0 t=1,0,0,1,0,171450000 panel=1

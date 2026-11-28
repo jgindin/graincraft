@@ -29,9 +29,6 @@ class BoardDrawingTest {
       woodRole = 0,
       transform = Affine2.IDENTITY,
       panelName = "1",
-      sourceStripIndex = 0,
-      flipped = false,
-      shiftY = Length.ZERO,
     )
 
   @Test

@@ -1,6 +1,7 @@
 package com.jaygindin.graincraft.core.guide
 
 import com.jaygindin.graincraft.core.layout.Point
+import com.jaygindin.graincraft.core.layout.halfTurns
 
 // Diagrams are in inches from the top-left corner, with a margin all round.
 private const val MARGIN = 0.5
@@ -99,7 +100,8 @@ internal fun crosscutDiagram(g: GuideContext, cut: Cut): Diagram {
  */
 internal fun arrangeDiagram(g: GuideContext, a: Arrangement): Diagram {
   val elements = mutableListOf<DiagramElement>()
-  for (piece in a.pieces) {
+  val turned = halfTurns(a.pieces)
+  for ((piece, hatched) in a.pieces.zip(turned)) {
     val x0 = piece.polygon.minOf { it.x.inches }
     val x1 = piece.polygon.maxOf { it.x.inches }
     val y0 = piece.polygon.minOf { it.y.inches }
@@ -114,11 +116,11 @@ internal fun arrangeDiagram(g: GuideContext, a: Arrangement): Diagram {
           y1 - y0,
           fill,
           null,
-          hatched = piece.flipped,
+          hatched = hatched,
         )
       } else {
         val points = piece.polygon.map { MARGIN + it.x.inches to MARGIN + it.y.inches }
-        DiagramElement.Polygon(points, fill, null, hatched = piece.flipped)
+        DiagramElement.Polygon(points, fill, null, hatched = hatched)
       }
   }
   val length = a.length.inches
@@ -128,7 +130,7 @@ internal fun arrangeDiagram(g: GuideContext, a: Arrangement): Diagram {
   elements += DiagramElement.Dimension(MARGIN, below, MARGIN + length, below, g.f(a.length))
   elements += DiagramElement.Dimension(right, MARGIN, right, MARGIN + width, g.f(a.width))
   var height = below + DIMENSION_GAP
-  if (a.pieces.any { it.flipped }) {
+  if (turned.any { it }) {
     height += LABEL_HEIGHT
     elements += DiagramElement.Text(MARGIN, height, "Hatched rows are rotated 180°.")
   }

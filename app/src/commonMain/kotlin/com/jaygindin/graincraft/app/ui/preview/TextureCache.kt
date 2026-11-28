@@ -3,6 +3,8 @@ package com.jaygindin.graincraft.app.ui.preview
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.ImageBitmap
+import com.jaygindin.graincraft.app.ui.editor.Finish
+import com.jaygindin.graincraft.core.layout.Fibre
 import com.jaygindin.graincraft.core.texture.GrainTexture
 import com.jaygindin.graincraft.core.texture.TextureSpec
 
@@ -33,31 +35,44 @@ fun bucketPixelsPerInch(pixelsPerInch: Float): Float {
 }
 
 /**
- * Rendered grain textures, keyed by spec, mirroring and size, keeping the [maxEntries] most
- * recently used. A [mirrored] texture is the texture flipped left to right.
+ * Which texture a strip needs: the strip (its species, its seed index and which board of a
+ * lamination), its fibre, the finish, the bucketed density, and whether the image is [mirrored],
+ * flipped left to right.
+ */
+data class TextureKey(
+  val speciesId: String,
+  val seedIndex: Int,
+  val laminationIndex: Int,
+  val fibre: Fibre,
+  val finish: Finish,
+  val pixelsPerInch: Float,
+  val mirrored: Boolean,
+)
+
+/**
+ * Rendered grain textures, keyed by strip and size, keeping the [maxEntries] most recently used.
+ * The spec a texture was rendered from is kept with it, so a wood whose colours were edited since
+ * is rendered again rather than shown stale.
  */
 class TextureCache(private val images: ArgbImageFactory, private val maxEntries: Int = 256) {
-  private data class Key(
-    val spec: TextureSpec,
-    val mirrored: Boolean,
-    val width: Int,
-    val height: Int,
-  )
+  private data class Key(val texture: TextureKey, val width: Int, val height: Int)
+
+  private class Entry(val spec: TextureSpec, val image: ImageBitmap)
 
   // A LinkedHashMap keeps insertion order, so re-inserting on every hit keeps it in LRU order.
-  private val entries = LinkedHashMap<Key, ImageBitmap>()
+  private val entries = LinkedHashMap<Key, Entry>()
 
-  fun get(spec: TextureSpec, mirrored: Boolean, widthPx: Int, heightPx: Int): ImageBitmap {
-    val key = Key(spec, mirrored, widthPx, heightPx)
-    val hit = entries.remove(key)
+  fun get(texture: TextureKey, spec: TextureSpec, widthPx: Int, heightPx: Int): ImageBitmap {
+    val key = Key(texture, widthPx, heightPx)
+    val hit = entries.remove(key)?.takeIf { it.spec == spec }
     if (hit != null) {
       entries[key] = hit
-      return hit
+      return hit.image
     }
     val pixels = GrainTexture.render(spec, widthPx, heightPx)
-    if (mirrored) mirror(pixels, widthPx)
+    if (texture.mirrored) mirror(pixels, widthPx)
     val image = images.create(pixels, widthPx, heightPx)
-    entries[key] = image
+    entries[key] = Entry(spec, image)
     while (entries.size > maxEntries) entries.remove(entries.keys.first())
     return image
   }
