@@ -23,6 +23,8 @@ import com.jaygindin.graincraft.app.ui.LocalUnitFormatter
 import com.jaygindin.graincraft.app.ui.preview.LocalArgbImageFactory
 import com.jaygindin.graincraft.app.ui.preview.PreviewExamples
 import com.jaygindin.graincraft.app.ui.theme.GrainCraftTheme
+import com.jaygindin.graincraft.core.compile.CompileResult
+import com.jaygindin.graincraft.core.compile.DesignCompiler
 import com.jaygindin.graincraft.core.design.BoardDesign
 import com.jaygindin.graincraft.core.shop.ShopProfile
 import com.jaygindin.graincraft.core.units.UnitFormatter
@@ -40,6 +42,8 @@ class LiveEditor(
   design: BoardDesign,
   formatter: UnitFormatter = inchFormatter,
   val store: FakeWorkspaceStore = FakeWorkspaceStore(),
+  compile: (BoardDesign, Woods, ShopProfile, UnitFormatter) -> CompileResult =
+    DesignCompiler::compile,
 ) {
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
   val viewModel =
@@ -51,6 +55,7 @@ class LiveEditor(
       formatter = MutableStateFlow(formatter),
       clock = { START_MILLIS },
       scope = scope,
+      compile = compile,
     )
 
   fun close() = scope.cancel()
@@ -79,9 +84,11 @@ fun ComposeUiTest.withEditor(
   design: BoardDesign,
   formatter: UnitFormatter = inchFormatter,
   dark: Boolean = false,
+  compile: (BoardDesign, Woods, ShopProfile, UnitFormatter) -> CompileResult =
+    DesignCompiler::compile,
   block: ComposeUiTest.(LiveEditor) -> Unit,
 ) {
-  val editor = LiveEditor(design, formatter)
+  val editor = LiveEditor(design, formatter, compile = compile)
   try {
     setContent { EditorHost(editor.viewModel, formatter, dark) }
     waitUntil(timeoutMillis = WAIT_MILLIS) { editor.viewModel.state.value.compile != null }
@@ -126,12 +133,16 @@ private fun androidx.compose.ui.semantics.SemanticsNode.allTexts(): List<String>
     children.flatMap { it.allTexts() }
 
 /**
- * Shows the app with example A stored as design "a", opens it from the library, and routes key
- * presses to [controller]'s shortcuts as the window does.
+ * Shows the app with [design] (example A unless given) stored as design "a", opens it from the
+ * library, and routes key presses to [controller]'s shortcuts as the window does.
  */
 @OptIn(ExperimentalTestApi::class)
-fun ComposeUiTest.openInApp(platform: FakePlatform, controller: AppController = AppController()) {
-  platform.store.designs["a"] = PreviewExamples.a.copy(id = "a")
+fun ComposeUiTest.openInApp(
+  platform: FakePlatform,
+  controller: AppController = AppController(),
+  design: BoardDesign = PreviewExamples.a,
+) {
+  platform.store.designs["a"] = design.copy(id = "a")
   setContent { ShortcutHost(platform, controller) }
   awaitTag("design-card-a")
   onNodeWithTag("design-card-a").performClick()

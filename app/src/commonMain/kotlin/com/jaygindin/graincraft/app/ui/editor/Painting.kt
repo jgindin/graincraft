@@ -23,28 +23,34 @@ internal fun EditorViewModel.editGrid(
 /** Starts a stroke: the cells painted until [endStroke] are one undo step. */
 fun EditorViewModel.beginStroke() {
   strokeCount++
-  strokeKey = "paint-$strokeCount"
   paintMutable.update { it.copy(painting = true) }
 }
 
 /**
  * Paints [cells], and their mirror images when the toggles are on, with the current entry. Cells
  * outside the grid are ignored; a cell that already has the colour records nothing.
+ *
+ * The toggles mean the board as it is shown: its rows lie along the length, left to right, and its
+ * columns across the width, top to bottom. So left-right reflects rows and top-bottom columns,
+ * which `mirrorCells` calls top-bottom and left-right in the grid's own terms.
  */
 fun EditorViewModel.paintCells(cells: Collection<Cell>) {
   val paint = paintState.value
-  editGrid(strokeKey.takeIf { paint.painting }) { grid ->
+  editGrid("paint-$strokeCount".takeIf { paint.painting }) { grid ->
     val all = cells.flatMap {
-      mirrorCells(it, grid.columns, grid.rows, paint.mirrorLeftRight, paint.mirrorTopBottom)
+      mirrorCells(
+        it,
+        grid.columns,
+        grid.rows,
+        leftRight = paint.mirrorTopBottom,
+        topBottom = paint.mirrorLeftRight,
+      )
     }
     grid.paint(all, paint.current)
   }
 }
 
-fun EditorViewModel.endStroke() {
-  strokeKey = null
-  paintMutable.update { it.copy(painting = false) }
-}
+fun EditorViewModel.endStroke() = paintMutable.update { it.copy(painting = false) }
 
 /** Flood-fills the region at [at] with the current entry, as one undo step. */
 fun EditorViewModel.fill(at: Cell) {

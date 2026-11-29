@@ -31,13 +31,33 @@ import kotlinx.coroutines.withTimeoutOrNull
 /** How long closing the window waits for each write before it exits anyway. */
 const val CLOSE_TIMEOUT_MILLIS = 5_000L
 
-/** What a keyboard shortcut asks the app to do. */
+/**
+ * What a keyboard shortcut asks the app to do. The painting ones (a tool, or palette entry 1 to 8)
+ * are plain keys, which the paint canvas handles only while it has focus.
+ */
 enum class AppAction {
   NEW_DESIGN,
   UNDO,
   REDO,
   EXPORT_PACKET,
   FIND_WOOD,
+  BRUSH,
+  FILL,
+  PICK,
+  SPECIES_1,
+  SPECIES_2,
+  SPECIES_3,
+  SPECIES_4,
+  SPECIES_5,
+  SPECIES_6,
+  SPECIES_7,
+  SPECIES_8;
+
+  companion object {
+    /** Choosing palette entries 1 to 8, in order. */
+    val SPECIES =
+      listOf(SPECIES_1, SPECIES_2, SPECIES_3, SPECIES_4, SPECIES_5, SPECIES_6, SPECIES_7, SPECIES_8)
+  }
 }
 
 /**
@@ -162,7 +182,13 @@ internal fun EditorRoute(
         AppAction.EXPORT_PACKET to { if (editor.state.value.compile is CompileResult.Ok) export() },
       ),
     )
-    EditorScreen(editor, onBack = onBack, onExport = export, snackbars = snackbars)
+    EditorScreen(
+      editor,
+      onBack = onBack,
+      onExport = export,
+      snackbars = snackbars,
+      paintKeys = { RegisterActions(controller, it) },
+    )
   }
 }
 

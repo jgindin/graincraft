@@ -1,46 +1,17 @@
 package com.jaygindin.graincraft.app.ui.editor
 
-import com.jaygindin.graincraft.app.ui.library.sampleDesign
-import com.jaygindin.graincraft.core.design.BoardDesign
+import com.jaygindin.graincraft.app.testutil.cells
+import com.jaygindin.graincraft.app.testutil.painter
+import com.jaygindin.graincraft.app.testutil.pixelGrid
 import com.jaygindin.graincraft.core.design.Cell
-import com.jaygindin.graincraft.core.design.GrainMode
-import com.jaygindin.graincraft.core.design.PatternSpec
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
 /** The painting API of the editor view model: strokes, fills, picks, resizing, palette removal. */
 class PaintingModelTest {
-  private fun gridDesign(vararg rows: String, palette: List<String> = listOf("a", "b", "c")) =
-    sampleDesign("d1", "Board")
-      .copy(
-        grainMode = GrainMode.END_GRAIN,
-        pattern =
-          PatternSpec.PixelGrid(
-            rows[0].length,
-            rows.size,
-            palette,
-            rows.flatMap { r -> r.map { it - '0' } },
-          ),
-      )
-
-  private fun TestScope.painter(
-    vararg rows: String,
-    palette: List<String> = listOf("a", "b", "c"),
-  ) = editor(gridDesign(*rows, palette = palette))
-
-  private val EditorViewModel.cells: List<String>
-    get() =
-      (state.value.design.pattern as PatternSpec.PixelGrid).let { g ->
-        g.cells.chunked(g.columns).map { it.joinToString("") }
-      }
-
-  private val EditorViewModel.design: BoardDesign
-    get() = state.value.design
-
   @Test
   fun strokeIsOneUndoStep() = runTest {
     val vm = painter("000", "000")
@@ -78,34 +49,42 @@ class PaintingModelTest {
   }
 
   @Test
-  fun aStrokeCompilesOnceAfterItEnds() = runTest {
-    val vm =
-      editor(
-        gridDesign(
-          *List(9) { "000000" }.toTypedArray(),
-          palette = listOf("hard-maple", "black-walnut"),
-        ),
-      )
-    vm.selectPaletteEntry(1)
-    vm.beginStroke()
-    vm.paintCells(listOf(Cell(0, 0)))
-    advance(50)
-    vm.paintCells(listOf(Cell(1, 0)))
-    advance(100)
-    // Less than the debounce since the last change: the compile still shows the unpainted board.
-    assertEquals(List(9) { "000000" }, compiledCells(vm))
-    vm.endStroke()
-    advance(200)
-    assertEquals(listOf("110000") + List(8) { "000000" }, compiledCells(vm))
+  fun fillIgnoresTheMirrorToggles() = runTest {
+    val vm = painter("1100", "1000", "0000")
+    vm.selectPaletteEntry(2)
+    vm.setMirror(leftRight = true, topBottom = true)
+    // The corner's reflections are in the other region, which a mirrored fill would flood too.
+    vm.fill(Cell(0, 0))
+    assertEquals(listOf("2200", "2000", "0000"), vm.cells)
   }
 
-  private fun compiledCells(vm: EditorViewModel): List<String> {
-    val grid =
-      (vm.state.value.compile as com.jaygindin.graincraft.core.compile.CompileResult.Ok)
-        .compiled
-        .design
-        .pattern as PatternSpec.PixelGrid
-    return grid.cells.chunked(grid.columns).map { it.joinToString("") }
+  @Test
+  fun undoKeepsTheCurrentEntryInThePalette() = runTest {
+    val vm = painter("01", palette = listOf("a", "b"))
+    vm.addPaletteEntry("c")
+    assertEquals(2, vm.paintState.value.current)
+    vm.undo()
+    // The palette is back to two entries, so painting with the third would do nothing.
+    assertEquals(1, vm.paintState.value.current)
+    vm.beginStroke()
+    vm.paintCells(listOf(Cell(0, 0)))
+    vm.endStroke()
+    assertEquals(listOf("11"), vm.cells)
+  }
+
+  @Test
+  fun redoAndPaletteChangesKeepTheCurrentEntryInThePalette() = runTest {
+    val vm = painter("012", palette = listOf("a", "b", "c"))
+    vm.selectPaletteEntry(2)
+    vm.removePaletteEntry(2, 0)
+    assertEquals(0, vm.paintState.value.current)
+    vm.undo()
+    vm.selectPaletteEntry(2)
+    vm.redo()
+    assertEquals(1, vm.paintState.value.current)
+    // Another pattern's edit that shrinks the palette, such as applying suggested woods.
+    vm.edit { it.copy(pattern = vm.pixelGrid.copy(palette = listOf("a"), cells = listOf(0, 0, 0))) }
+    assertEquals(0, vm.paintState.value.current)
   }
 
   @Test
@@ -119,6 +98,27 @@ class PaintingModelTest {
     assertEquals(listOf("2002", "0000", "2002"), vm.cells)
     vm.undo()
     assertEquals(listOf("0000", "0000", "0000"), vm.cells)
+  }
+
+  /**
+   * The rows lie along the board's length, left to right as the preview and the canvas show it, so
+   * the left-right mirror reflects a cell into the last row and top-bottom into the last column.
+   */
+  @Test
+  fun theMirrorsReflectAsTheBoardIsShown() = runTest {
+    val vm = painter("000", "000", "000", "000")
+    vm.selectPaletteEntry(1)
+    vm.setMirror(leftRight = true, topBottom = false)
+    vm.beginStroke()
+    vm.paintCells(listOf(Cell(0, 0)))
+    vm.endStroke()
+    assertEquals(listOf("100", "000", "000", "100"), vm.cells)
+    vm.setMirror(leftRight = false, topBottom = true)
+    vm.selectPaletteEntry(2)
+    vm.beginStroke()
+    vm.paintCells(listOf(Cell(0, 1)))
+    vm.endStroke()
+    assertEquals(listOf("100", "202", "000", "100"), vm.cells)
   }
 
   @Test

@@ -28,6 +28,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -41,11 +43,13 @@ private const val HISTORY_STEPS = 100
 /**
  * The open design: edits with undo and redo, a compile 150 ms after the last change (and whenever
  * the woods, shop profile or units change), and an autosave 1 s after the last change. Nothing is
- * lost on close as long as the caller awaits [flush].
+ * lost on close as long as the caller awaits [flush]. A paint stroke compiles once, after it ends,
+ * however long it takes.
  *
  * @param scope where the debounces run; null means [viewModelScope]. Tests pass a test scope so
  *   virtual time drives them.
  * @param compileDispatcher where compiling runs, off the main thread.
+ * @param compile the compiler; tests count its calls.
  */
 class EditorViewModel(
   initial: BoardDesign,
@@ -56,6 +60,8 @@ class EditorViewModel(
   private val clock: () -> Long,
   scope: CoroutineScope? = null,
   private val compileDispatcher: CoroutineDispatcher = Dispatchers.Default,
+  private val compile: (BoardDesign, Woods, ShopProfile, UnitFormatter) -> CompileResult =
+    DesignCompiler::compile,
 ) : ViewModel() {
   private val scope: CoroutineScope = scope ?: viewModelScope
 
@@ -99,8 +105,7 @@ class EditorViewModel(
   /** The painting tool, current palette entry and mirror toggles; see `Painting.kt`. */
   val paintState: StateFlow<PaintState> = paintMutable.asStateFlow()
 
-  // The stroke in progress: its coalescing key, and how many strokes have begun.
-  internal var strokeKey: String? = null
+  // How many strokes have begun; the stroke in progress coalesces under its number.
   internal var strokeCount = 0
 
   private val undoStack = ArrayDeque<BoardDesign>()
@@ -119,14 +124,24 @@ class EditorViewModel(
   init {
     this.scope.launch {
       var first = true
-      combine(contentVersion, woods, profile, formatter) { _, w, p, f -> Triple(w, p, f) }
-        .collectLatest { (w, p, f) ->
-          mutable.update { it.copy(woods = w.withExtra(it.design.embeddedCustomWoods)) }
+      var compiled: CompileInputs? = null
+      val painting = paintMutable.map { it.painting }.distinctUntilChanged()
+      combine(contentVersion, woods, profile, formatter, painting) { v, w, p, f, stroke ->
+          CompileInputs(v, w, p, f) to stroke
+        }
+        .collectLatest { (inputs, stroke) ->
+          mutable.update { it.copy(woods = inputs.woods.withExtra(it.design.embeddedCustomWoods)) }
+          // A stroke compiles when it ends, and one that changed nothing does not compile at all.
+          if (stroke || inputs == compiled) return@collectLatest
           // The design shows at once on open; after that, typing should not compile every key.
           if (!first) delay(COMPILE_DELAY_MILLIS)
           first = false
           val design = mutable.value.design
-          val result = withContext(compileDispatcher) { DesignCompiler.compile(design, w, p, f) }
+          val result =
+            withContext(compileDispatcher) {
+              compile(design, inputs.woods, inputs.profile, inputs.formatter)
+            }
+          compiled = inputs
           mutable.update { it.copy(compile = result) }
         }
     }
@@ -222,6 +237,10 @@ class EditorViewModel(
         woods = woods.value.withExtra(design.embeddedCustomWoods),
       )
     }
+    // Undo, redo or another pattern's edit can shorten the palette under the entry painted with.
+    val palette = (design.pattern as? PatternSpec.PixelGrid)?.palette
+    if (palette != null)
+      paintMutable.update { it.copy(current = it.current.coerceIn(palette.indices)) }
     contentVersion.value++
     saveDelay?.cancel()
     saveDelay = scope.launch {
@@ -275,6 +294,14 @@ class EditorViewModel(
     }
   }
 }
+
+/** What a compile reads besides the design, which [version] stands for. */
+private data class CompileInputs(
+  val version: Int,
+  val woods: Woods,
+  val profile: ShopProfile,
+  val formatter: UnitFormatter,
+)
 
 private fun speciesIds(pattern: PatternSpec): List<String> =
   when (pattern) {

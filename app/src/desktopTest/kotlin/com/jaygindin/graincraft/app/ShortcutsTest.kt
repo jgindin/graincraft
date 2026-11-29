@@ -43,6 +43,20 @@ class ShortcutsTest {
   }
 
   @Test
+  fun paintingKeysAreAloneOrNotAtAll() {
+    assertEquals(AppAction.BRUSH, shortcutAction(Key.B, ctrl = false))
+    assertEquals(AppAction.FILL, shortcutAction(Key.F, ctrl = false))
+    assertEquals(AppAction.PICK, shortcutAction(Key.I, ctrl = false))
+    assertEquals(AppAction.SPECIES_1, shortcutAction(Key.One, ctrl = false))
+    assertEquals(AppAction.SPECIES_8, shortcutAction(Key.Eight, ctrl = false))
+    assertEquals(AppAction.SPECIES_3, shortcutAction(Key.NumPad3, ctrl = false))
+    assertNull(shortcutAction(Key.Nine, ctrl = false))
+    assertNull(shortcutAction(Key.B, ctrl = false, shift = true))
+    assertNull(shortcutAction(Key.One, ctrl = false, alt = true))
+    assertNull(shortcutAction(Key.B, ctrl = true))
+  }
+
+  @Test
   fun otherKeysAreLeftAlone() {
     assertNull(shortcutAction(Key.N, ctrl = false))
     assertNull(shortcutAction(Key.Z, ctrl = false, shift = true))
