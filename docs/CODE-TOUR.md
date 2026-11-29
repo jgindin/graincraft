@@ -570,6 +570,10 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/edi
   `chevron-angle-slider` (30 to 60, one degree a step). The field takes any whole number, so
   `AngleOutOfRange` shows under it (`chevron-angle-message`) while the slider rests at the nearest
   end; each follows the other. `chevron-strips-error` shows a refused strip count or width.
+- `CubesParams.kt` has a tumbling cubes board's fields: the wood dropdowns `cubes-top`,
+  `cubes-left` and `cubes-right` (with swatches), Suggest woods, and `cubes-edge` (an edge the
+  compiler refuses shows under it). The woods are in role order, so a suggestion applies through
+  `withWoods` and keeps the cubes' tops lightest and right faces darkest.
 
 - `roleWoods()` (one wood per build role, repeats kept) and `withWoods(woods)` (in `core.design`, beside `woodIds`) sets a pattern's woods in role order and
   replaces a role's wood in every strip that has it. `viewModel.applyWoods(woods)` is one `edit`

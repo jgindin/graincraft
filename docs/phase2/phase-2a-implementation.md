@@ -1198,6 +1198,12 @@ goldens changed (the picker's new card is below the fold, so its goldens did not
 
 ### Task 23: Tumbling cubes (app)
 
+**Status:** done. `CubesParams` has its own file with three `SpeciesDropdown`s (Top, Left face, Right
+face) and the cube edge. The picker card was done with the core. `suggestKeepsLightToDarkOrder`
+applies the first two suggestions and checks the palette's CIELAB `L*` falls from top to left to
+right; the order comes from the core's role kinds, so the app adds no rule of its own. Goldens
+`editor_d_light` and `editor_d_dark` (example D, added to `PreviewExamples`).
+
 **Files:** `PatternParams.kt` (`CubesParams`: top, left and right species dropdowns with
 swatches, target edge), the picker card, goldens.
 **Tags:** `cubes-top`, `cubes-left`, `cubes-right`, `cubes-edge`.
