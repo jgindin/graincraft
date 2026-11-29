@@ -5,6 +5,10 @@
 > checkbox (`- [ ]`) syntax for tracking. When a task is finished, add a **Status:** line under its
 > heading saying what was done and where it differs from the steps.
 
+**Status (phase 2a):** done. All 24 tasks are built, in milestone order but with each pattern's core
+task before its app task. Versions 0.31 to 0.59 in `CHANGELOG.md`. Each task's Status note below
+says where it differs from its steps.
+
 **Goal:** Five new end-grain patterns (basketweave, pixel grid with a painting editor, chaotic,
 chevron at 30°–60°, tumbling cubes), a pattern picker and wood suggestions, all built on one general
 shop-step recipe that the phase 1 patterns move onto first.
@@ -217,6 +221,9 @@ height 1-1/2, seed 42.
 
 ### Task 1: Geometry primitives
 
+**Status:** Built as written, in `core.geometry` (`Geometry.kt`, `Polygon.kt`), on bookmark
+`geometry`.
+
 **Files:**
 - Create: `core/.../core/geometry/Geometry.kt` (`Vec2`, `Affine2`), `Polygon.kt`
 - Test: `core/.../core/geometry/Affine2Test.kt`, `PolygonTest.kt`
@@ -256,7 +263,7 @@ height 1-1/2, seed 42.
   data class Rect2(val x0: Double, val y0: Double, val x1: Double, val y1: Double)
   ```
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `rotateQuarterTurnsIsExact`: `rotateQuarterTurns(1).apply(Vec2(1.0, 0.0)) == Vec2(0.0, 1.0)`
     exactly, and `axisAligned` is true.
   - `composeAndInverse`: `(t * t.inverse()).apply(p)` is within 1e-6 of `p` for a rotate-30°,
@@ -269,14 +276,17 @@ height 1-1/2, seed 42.
   - `intersectionAreaOfOffsetSquares`: two 2 × 2 squares offset by (1, 1) intersect with area 1
     (scaled).
   - `parallelogramArea`: sides `a = 1"` and 60° give `a²·sin 60°`.
-- [ ] **Step 2: Run** `./gradlew :core:jvmTest --tests '*Affine2Test' --tests '*PolygonTest'` and
+- [x] **Step 2: Run** `./gradlew :core:jvmTest --tests '*Affine2Test' --tests '*PolygonTest'` and
   expect FAIL.
-- [ ] **Step 3: Implement.** Use Sutherland–Hodgman against one half-plane at a time, and compute
+- [x] **Step 3: Implement.** Use Sutherland–Hodgman against one half-plane at a time, and compute
   `intersectionArea` by clipping one polygon by the other's edges.
-- [ ] **Step 4: Run** `./gradlew :core:allTests` and expect PASS (Wasm included).
-- [ ] **Step 5: Commit** on bookmark `geometry`.
+- [x] **Step 4: Run** `./gradlew :core:allTests` and expect PASS (Wasm included).
+- [x] **Step 5: Commit** on bookmark `geometry`.
 
 ### Task 2: Recipe model and engine
+
+**Status:** Built as written, in `core.recipe` (`Recipe.kt`, `RecipeEngine.kt`, `RecipeError.kt`),
+on bookmark `recipe-engine`.
 
 **Files:**
 - Create: `core/.../core/recipe/Recipe.kt` (model), `RecipeEngine.kt`, `RecipeError.kt`
@@ -336,7 +346,7 @@ height 1-1/2, seed 42.
   }
   ```
 
-- [ ] **Step 1: Write the failing tests** with small synthetic recipes:
+- [x] **Step 1: Write the failing tests** with small synthetic recipes:
   - `millMakesOneAssemblyPerStrip`;
   - `glueTransformsParts` (a strip placed rotated 90° lands where expected, and `fromStrip`
     composes);
@@ -351,14 +361,14 @@ height 1-1/2, seed 42.
   - `gapDetected` (a finished rect not fully covered → `Gap`);
   - `tooManyParts` (a glue-up of `MAX_PARTS + 1` parts → `TooManyParts`, without running the glue);
   - `endGrainFlattenBothFacesShortensTwice`.
-- [ ] **Step 2: Run** `./gradlew :core:jvmTest --tests '*RecipeEngineTest'` and expect FAIL.
-- [ ] **Step 3: Implement** the steps in order over a mutable name → `Assembly` map.
+- [x] **Step 2: Run** `./gradlew :core:jvmTest --tests '*RecipeEngineTest'` and expect FAIL.
+- [x] **Step 3: Implement** the steps in order over a mutable name → `Assembly` map.
   - Overlap check: pairwise within a glue, with bounding boxes as a prefilter.
   - Coverage check on the board: the sum of the clipped part areas equals the rect area within
     `TOLERANCE_NM × perimeter`, and no overlaps.
   - Count parts before each step that multiplies them (`Crosscut`), and fail early.
-- [ ] **Step 4: Run** `./gradlew :core:allTests` and expect PASS.
-- [ ] **Step 5: Commit** on bookmark `recipe-engine`.
+- [x] **Step 4: Run** `./gradlew :core:allTests` and expect PASS.
+- [x] **Step 5: Commit** on bookmark `recipe-engine`.
 
 ### Task 3: Phase 1 recipe builders
 
@@ -401,7 +411,7 @@ differs from the fit column index (0 or 1) but is what phase 1's layout seeds te
 - **Seeds:** `seedIndex` equals phase 1's `sourceStripIndex`: the fit column index, and
   `-1 - subPanelIndex` for mortar boards. Source strip `id`s are new and unique per recipe.
 
-- [ ] **Step 1: Port the tests.** For each of A, B and C, assert from the recipe's steps:
+- [x] **Step 1: Port the tests.** For each of A, B and C, assert from the recipe's steps:
   - A: the `Mill` parts (3 + 1 per species with the stated sizes), `FlattenLongGrain` to 1-1/2
     with allowance 1/16, `Split` into `1A` = strips 0–3 and `1B` = 4–7, `Crosscut` 12 × 1-5/8 from
     each, and a `Glue` with `ALTERNATE_ROTATED` where odd rows take `1B` then `1A`, rotated 180°.
@@ -411,14 +421,17 @@ differs from the fit column index (0 or 1) but is what phase 1's layout seeds te
     each, and shifted rows of 1-5/8.
   - Every `PatternFitTest` case (stripe scaling and remainder, even checker `M`, actual length
     note, brick row fitting, every bound and error) through `builderFor(...).build(...)`.
-- [ ] **Step 2: Run** `./gradlew :core:jvmTest --tests '*BuilderTest'` and expect FAIL.
-- [ ] **Step 3: Implement the three builders,** moving the fitting logic from `PatternFit.kt` into
+- [x] **Step 2: Run** `./gradlew :core:jvmTest --tests '*BuilderTest'` and expect FAIL.
+- [x] **Step 3: Implement the three builders,** moving the fitting logic from `PatternFit.kt` into
   them. Keep the old files compiling for now (Task 6 deletes them).
-- [ ] **Step 4: Run** `./gradlew :core:allTests`, expect PASS, and also run
+- [x] **Step 4: Run** `./gradlew :core:allTests`, expect PASS, and also run
   `RecipeEngine.run` on A, B and C in a test (`phase1RecipesRunClean`).
-- [ ] **Step 5: Commit** on bookmark `phase1-recipes`.
+- [x] **Step 5: Commit** on bookmark `phase1-recipes`.
 
 ### Task 4: Layout and cut list from a recipe run
+
+**Status:** Built as written: `layoutOf` and `cutListOf` (`RecipeLayout.kt`, `RecipeCutList.kt`), on
+bookmark `recipe-readers`.
 
 **Files:**
 - Create: `core/.../core/layout/RecipeLayout.kt`, `core/.../core/fabrication/RecipeCutList.kt`
@@ -441,13 +454,13 @@ differs from the fit column index (0 or 1) but is what phase 1's layout seeds te
   rounding function, and pieces under 1 µm² are dropped. `cutListOf` maps each `MilledPart` through
   phase 1's stock-orientation rule, with a bevelled part's blank as the part.
 
-- [ ] **Step 1: Port the tests.** `LayoutBuilderTest`'s A, B and C assertions now go through
+- [x] **Step 1: Port the tests.** `LayoutBuilderTest`'s A, B and C assertions now go through
   `layoutOf`: tiling, checker rotations (as `transform.mirrored == false` and a 180° rotation),
   brick shifts, `seedIndex` values and the fibre. `CutListTest`'s exact A, B and C parts and board
   feet go through `cutListOf`, along with `thinStripsAreRippedFromThickStock`, `tooThickBothWays`
   and `wideEdgeGrainStripIsTwoLaminations`.
-- [ ] **Step 2: Run,** expect FAIL; **implement;** run `./gradlew :core:allTests` and expect PASS.
-- [ ] **Step 3: Commit** on bookmark `recipe-readers`.
+- [x] **Step 2: Run,** expect FAIL; **implement;** run `./gradlew :core:allTests` and expect PASS.
+- [x] **Step 3: Commit** on bookmark `recipe-readers`.
 
 ### Task 5: Stages from steps, and polygon diagrams
 
@@ -483,11 +496,11 @@ polygons.
     tasks: `RIP_BEVELS`, `RIP_ASSEMBLY`.
   - The text for the phase 1 rules is moved verbatim from `BoardStages.kt`.
 
-- [ ] **Step 1: Repoint `StagePlannerTest`** to build A, B and C through `builderFor` and
+- [x] **Step 1: Repoint `StagePlannerTest`** to build A, B and C through `builderFor` and
   `planStages(recipe, ...)`. Its expected stage lists and step strings stay the same. Add
   `polygonRendersAsSvgPath` to the SVG builder test.
-- [ ] **Step 2: Run,** expect FAIL; **implement;** run `./gradlew :core:allTests` and expect PASS.
-- [ ] **Step 3: Commit** on bookmark `recipe-stages`.
+- [x] **Step 2: Run,** expect FAIL; **implement;** run `./gradlew :core:allTests` and expect PASS.
+- [x] **Step 3: Commit** on bookmark `recipe-stages`.
 
 ### Task 6: Compiler on the recipe; delete the old model
 
@@ -524,17 +537,17 @@ each face part's `Polygon.minWidth`; the app mirrors textures itself (`TextureCa
   tips. Its `stripIndices` are source strip ids. `CompileError` gains `RecipeFailed(error:
   RecipeError)`, an internal error. Tests assert it never happens for valid designs.
 
-- [ ] **Step 1: Update the tests:**
+- [x] **Step 1: Update the tests:**
   - `DesignCompilerTest` asserts the same results for A, B and C via `build.actual`,
     `build.notes`, `cutList`, `lumber` and `stages`;
   - `ShopPacketExporterTest` renders the same HTML for A, B and C as before (assert equality with
     a string captured before the change, saved under `commonTest/resources/packets/`);
   - `GrainTextureTest` drops the mirrored case (mirroring is now the transform).
-- [ ] **Step 2: Run,** expect FAIL; **switch the compiler, delete the old files,** run
+- [x] **Step 2: Run,** expect FAIL; **switch the compiler, delete the old files,** run
   `./gradlew :core:allTests koverVerify` and expect PASS with coverage at least 85%.
-- [ ] **Step 3: Verify the deletion:** `grep -rn "Fabrication\b\|FitRow\|FitStrip\|buildLayout"
+- [x] **Step 3: Verify the deletion:** `grep -rn "Fabrication\b\|FitRow\|FitStrip\|buildLayout"
   core/src` prints nothing.
-- [ ] **Step 4: Commit** on bookmark `recipe-compiler`.
+- [x] **Step 4: Commit** on bookmark `recipe-compiler`.
 
 ### Task 7: App on the recipe
 
@@ -561,17 +574,20 @@ hatching uses `halfTurns(pieces)`. The editor files already read `compiled.build
   fibre, finish, bucketed pixels per inch)`.
 - The tooltip says "mortar" when `role == MORTAR`, and "strip N" otherwise.
 
-- [ ] **Step 1: Update `BoardDrawingTest`** for the new fields, and add
+- [x] **Step 1: Update `BoardDrawingTest`** for the new fields, and add
   `rotatedPieceUsesTransformPath` (a synthetic piece rotated 30° takes the matrix path; an
   axis-aligned one doesn't).
-- [ ] **Step 2: Run** `./gradlew :app:desktopTest`, expect FAIL; **implement;** run
+- [x] **Step 2: Run** `./gradlew :app:desktopTest`, expect FAIL; **implement;** run
   `./gradlew :app:desktopTest verifyRoborazziDesktop` and expect PASS with **no golden changes**.
-- [ ] **Step 3: Run** `./scripts/ci.sh` and expect exit 0.
-- [ ] **Step 4: Commit** on bookmark `recipe-app`. Milestone 1 is done.
+- [x] **Step 3: Run** `./scripts/ci.sh` and expect exit 0.
+- [x] **Step 4: Commit** on bookmark `recipe-app`. Milestone 1 is done.
 
 ## Milestone 2: shared additions
 
 ### Task 8: Shop limits: blade tilt, cut depth, minimum panel length
+
+**Status:** Built as written: the three shop limits in `core.shop.ShopProfile` (shop profile file
+schema 2) and `core.patterns.ShopLimits.kt`, on bookmark `shop-limits`.
 
 **Files:**
 - Modify: `shop/ShopProfile.kt` (fields, schema version +1), `ShopProfileJson` / store reader,
@@ -595,7 +611,7 @@ hatching uses `halfTurns(pieces)`. The editor files already read `compiled.build
   raise every panel and `MilledPart` length to at least `minPanelLength`. Shop screen tags:
   `shop-max-tilt`, `shop-max-cut-depth`, `shop-min-panel-length`.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `oldProfileReadsWithDefaults` (a version-1 profile JSON gets 45°, 3" and 12");
   - examples A, B and C are unchanged (their depths are at most 1-9/16 and lengths at least 18);
   - `checkerCellOverCutDepthFails` (a 3-1/2" cell → `CutTooDeep` naming the crosscut);
@@ -603,11 +619,15 @@ hatching uses `halfTurns(pieces)`. The editor files already read `compiled.build
   - Review Focus 3: `DesignCompilerTest.shopChangeMakesDesignUnbuildable` (a 2-1/2" checker cell
     compiles at 3", fails with `CutTooDeep` at 2", and compiles again at 3");
   - `ShopScreenTest.editsNewFields`.
-- [ ] **Step 2: Run,** expect FAIL; **implement;** run `./gradlew :core:allTests :app:desktopTest`
+- [x] **Step 2: Run,** expect FAIL; **implement;** run `./gradlew :core:allTests :app:desktopTest`
   and expect PASS.
-- [ ] **Step 3: Commit** on bookmark `shop-limits`.
+- [x] **Step 3: Commit** on bookmark `shop-limits`.
 
 ### Task 9: Design schema 2, pattern conversions, precise measurements
+
+**Status:** Built as written: designs are written as schema 2 and schema 1 is still read;
+`PatternKind` and the conversions are in `core.design`, and `formatPrecise` is in `UnitFormatter`.
+Bookmark `schema-2`.
 
 **Files:**
 - Modify: `design/DesignJson.kt` (`SCHEMA_VERSION = 2`; reads 1 and 2), `units/UnitFormatter.kt`;
@@ -634,17 +654,20 @@ hatching uses `halfTurns(pieces)`. The editor files already read `compiled.build
   their tasks, so until then `convertPattern` to them is not reachable from the UI. Each pattern
   task extends `convertPattern`, `defaultPattern` and the conversion test.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `savesSchemaTwo`, `readsSchemaOne`, `refusesSchemaThree`;
   - `formatPrecise` gives `55/64" (0.866")` for 21,997,045 nm and `22.0 mm` in metric;
   - `PatternConversionsTest.everyKindConvertsToEveryKind` (Review Focus 2) over the kinds that
     exist so far: the result's `woodIds()` are all from the source, and it compiles for a
     16 × 12 × 1-1/2 board;
   - `checkerToStripesKeepsBothWoods`.
-- [ ] **Step 2: Run,** expect FAIL; **implement;** run and expect PASS.
-- [ ] **Step 3: Commit** on bookmark `schema-2`.
+- [x] **Step 2: Run,** expect FAIL; **implement;** run and expect PASS.
+- [x] **Step 3: Commit** on bookmark `schema-2`.
 
 ### Task 10: Pattern picker
+
+**Status:** Built as written: `PatternCard`, `PatternPickerDialog` and `PatternThumbnails` in
+`ui/editor/`, on bookmark `pattern-picker`.
 
 **Files:**
 - Create: `app/.../ui/editor/PatternCard.kt`, `PatternPickerDialog.kt`, `PatternThumbnails.kt`
@@ -667,23 +690,25 @@ hatching uses `halfTurns(pieces)`. The editor files already read `compiled.build
     Disabled reason: "End grain only: an edge-grain <name> needs end-to-end glue joints, which
     fail".
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `cardShowsCurrentPattern`;
   - `dialogListsKindsGroupedByGrain`;
   - `endGrainKindsDisabledInEdgeGrainWithReason`;
   - `choosingEndGrainKindInEdgeGrainAsksToSwitch`;
   - `woodsCarryOverAndOneUndoStep`;
   - `thumbnailsAppearWhenCompiled` (with `FakePlatform`'s unconfined compute).
-- [ ] **Step 2: Run,** expect FAIL; **implement;** run `./gradlew :app:desktopTest` and expect
+- [x] **Step 2: Run,** expect FAIL; **implement;** run `./gradlew :app:desktopTest` and expect
   PASS.
-- [ ] **Step 3: Re-record the goldens:**
+- [x] **Step 3: Re-record the goldens:**
   1. `./gradlew recordRoborazziDesktop`.
   2. Look at every changed PNG. Only the design pane may differ.
   3. `./gradlew verifyRoborazziDesktop` passes.
   4. Add goldens for the picker dialog, light and dark, and say so in the PR.
-- [ ] **Step 4: Commit** on bookmark `pattern-picker`.
+- [x] **Step 4: Commit** on bookmark `pattern-picker`.
 
 ### Task 11: Wood suggestion engine
+
+**Status:** Built as written, in `core.palette`, on bookmark `palette`.
 
 **Files:**
 - Create: `core/.../core/palette/Lab.kt`, `TouchWeights.kt`, `Scoring.kt`, `SuggestWoods.kt`
@@ -735,7 +760,7 @@ hatching uses `halfTurns(pieces)`. The editor files already read `compiled.build
 - `reason` follows the scores, for example "Strong light–dark contrast; neutral woods with a
   padauk accent". `agingNote` comes from catalog notes that mention darkening or fading.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `LabTest`: the white, black and mid-grey values, and `#8B5A2B` against a reference to within
     0.5; `extremesAreFinite`.
   - `TouchWeightsTest`: a checkerboard's single pair has weight 1; a brick layout has a
@@ -750,10 +775,13 @@ hatching uses `halfTurns(pieces)`. The editor files already read `compiled.build
     - `rankingPinnedForCatalog` (the top four for example A's roles, recorded once and reviewed
       by eye);
     - `threeRolesUnder200ms` (JVM only).
-- [ ] **Step 2: Run,** expect FAIL; **implement;** run `./gradlew :core:allTests` and expect PASS.
-- [ ] **Step 3: Commit** on bookmark `palette`.
+- [x] **Step 2: Run,** expect FAIL; **implement;** run `./gradlew :core:allTests` and expect PASS.
+- [x] **Step 3: Commit** on bookmark `palette`.
 
 ### Task 12: Suggest woods dialog
+
+**Status:** Built as written: `SuggestWoodsDialog.kt` and `WoodSuggester.kt` in `ui/editor/`, on
+bookmark `suggest-woods`.
 
 **Files:**
 - Create: `app/.../ui/editor/SuggestWoodsDialog.kt`
@@ -769,12 +797,12 @@ hatching uses `halfTurns(pieces)`. The editor files already read `compiled.build
 - **Dialog states:** "Low contrast" chip on low-contrast suggestions; a spinner until the
   previews are ready.
 
-- [ ] **Step 1: Write the failing tests:** `opensWithCurrentWoods`, `pinKeepsWood`,
+- [x] **Step 1: Write the failing tests:** `opensWithCurrentWoods`, `pinKeepsWood`,
   `moreShowsNextPage`, `applyIsOneUndoStep`, `cautionSwitchChangesResults`,
   `lowContrastChipShown`.
-- [ ] **Step 2: Run,** expect FAIL; **implement;** run `./gradlew :app:desktopTest` and expect
+- [x] **Step 2: Run,** expect FAIL; **implement;** run `./gradlew :app:desktopTest` and expect
   PASS. Record the dialog goldens (light and dark), look at them, and verify.
-- [ ] **Step 3: Commit** on bookmark `suggest-woods`. Milestone 2 is done.
+- [x] **Step 3: Commit** on bookmark `suggest-woods`. Milestone 2 is done.
 
 ## Milestones 3–7: one pattern each
 
@@ -811,15 +839,15 @@ was flattened. The cure Info's title ends with a period like every other issue t
   Roles: one `MAIN` per distinct species in `cellStrips`, with the middle strip `CONTRAST` when
   there are three.
 
-- [ ] **Step 1: Write the failing tests** for **example F**: `N`, `c`, `w`, `m`, the two 8"
+- [x] **Step 1: Write the failing tests** for **example F**: `N`, `c`, `w`, `m`, the two 8"
   sub-panels and their strip widths, `H1`, the `RipAssembly` into 10 sticks 1-1/2 wide (depth
   1-1/2), panel 2 with alternate 90° turns and no flatten step, 10 slices, rows shifted 1-1/2, the
   cut parts, the board feet (4.8, 2.2, 7.0), the stage kinds in order, and the cure Info. Also:
   - `layoutTiles`, and `turnedCellsShowTurnedTransform` (a quarter turn on alternating cells);
   - the bounds (cell 3/4–3, 2–5 strips, each at least 1/8);
   - `cellOverCutDepthFails` (cell 3 with `maxCutDepth` 2-1/2).
-- [ ] **Step 2: Run,** expect FAIL; **implement;** run `./gradlew :core:allTests` and expect PASS.
-- [ ] **Step 3: Commit** on bookmark `basketweave`.
+- [x] **Step 2: Run,** expect FAIL; **implement;** run `./gradlew :core:allTests` and expect PASS.
+- [x] **Step 3: Commit** on bookmark `basketweave`.
 
 ### Task 14: Basketweave (app)
 
@@ -836,11 +864,11 @@ picker card and new-design chip came with Task 13. `BasketweaveParamsTest` has
 strip; the goldens `editor_f_light` and `editor_f_dark` are new, in `PatternParamsScreenshotTest`
 (`EditorScreenshotTest` was at detekt's function limit, so both share `editorShot`).
 
-- [ ] **Step 1: Write the failing tests:** `editingCellUpdatesPreviewAndLumber`,
+- [x] **Step 1: Write the failing tests:** `editingCellUpdatesPreviewAndLumber`,
   `stripCountLimited2to5`.
-- [ ] **Step 2: Implement;** run `./gradlew :app:desktopTest`; record the new goldens only,
+- [x] **Step 2: Implement;** run `./gradlew :app:desktopTest`; record the new goldens only,
   look at them, verify, and expect PASS.
-- [ ] **Step 3: Commit** on bookmark `basketweave-ui`.
+- [x] **Step 3: Commit** on bookmark `basketweave-ui`.
 
 ### Task 15: Pixel grid (core)
 
@@ -876,7 +904,7 @@ shows only Suggest woods for it, and the picker goldens show its card.
   - `IssueCode.MANY_PANELS` (Info) when there are more than 10 distinct panels.
   - Roles: one `MAIN` per palette entry.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - **example G**: the panels, slice counts, rotations, minimum length 12, the splits including
     the split merged strip, the cut parts and the board feet (4.1, 3.4, 0.7, 8.2);
   - `paintedCheckerEqualsExampleA` (the recipe equals A's: same `Mill` parts, splits, slices and
@@ -886,8 +914,8 @@ shows only Suggest woods for it, and the picker goldens show its card.
     index in range);
   - `largestGridUnderGuardAndFast` (96 × 144 with random paint, seeded, compiles in under 2 s on
     the JVM).
-- [ ] **Step 2: Run,** expect FAIL; **implement;** run and expect PASS.
-- [ ] **Step 3: Commit** on bookmark `pixel-grid`.
+- [x] **Step 2: Run,** expect FAIL; **implement;** run and expect PASS.
+- [x] **Step 3: Commit** on bookmark `pixel-grid`.
 
 ### Task 16: Pixel grid editing model
 
@@ -916,13 +944,13 @@ shows only Suggest woods for it, and the picker goldens show its card.
   `paintCells` call until `endStroke` uses it. The compile debounce means a stroke compiles once
   after it ends.
 
-- [ ] **Step 1: Write the failing tests:** paint, flood (not across other species), each mirror
+- [x] **Step 1: Write the failing tests:** paint, flood (not across other species), each mirror
   combination, resize keeping paint and counting lost cells, palette removal with replacement,
   `panelCount` matching the builder for example G, and in the view model `strokeIsOneUndoStep`
   and `fillIsOneUndoStep`.
-- [ ] **Step 2: Run,** expect FAIL; **implement;** run `./gradlew :core:allTests :app:desktopTest`
+- [x] **Step 2: Run,** expect FAIL; **implement;** run `./gradlew :core:allTests :app:desktopTest`
   and expect PASS.
-- [ ] **Step 3: Commit** on bookmark `pixel-editing`.
+- [x] **Step 3: Commit** on bookmark `pixel-editing`.
 
 **Status:** done. The operations are in `core.design.PixelGridEditing.kt`; `panelCount` shares
 `panelPlan()` with the builder. The view model's painting API is extensions in `ui/editor/`:
@@ -949,7 +977,7 @@ shows only Suggest woods for it, and the picker goldens show its card.
 - **Confirmations:** removing painted cells by resizing asks "Remove N painted cells?". Removing
   a palette species that cells use asks which species replaces it.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `brushPaintsDraggedCells`, `fillFloods`, `pickSetsCurrent`;
   - `mirrorPaintsBoth`;
   - `numberKeysChooseSpecies`, `toolKeys`;
@@ -957,9 +985,9 @@ shows only Suggest woods for it, and the picker goldens show its card.
   - `statusShowsPanelCount`;
   - Review Focus 1: `longDragIsOneUndoStepAndOneCompile` (a drag across 96 × 144 → one undo step
     and exactly one compile after release, counted with a fake compile counter).
-- [ ] **Step 2: Implement;** run `./gradlew :app:desktopTest`; record the paint-mode and
+- [x] **Step 2: Implement;** run `./gradlew :app:desktopTest`; record the paint-mode and
   pixel-grid editor goldens, look at them, verify, and expect PASS.
-- [ ] **Step 3: Commit** on bookmark `paint-canvas`.
+- [x] **Step 3: Commit** on bookmark `paint-canvas`.
 
 **Status:** done. The canvas lays the grid as the preview lays the board (rows along the length,
 left to right; core's layout puts row `r` at x and column `c` at y), so the canvas matches the
@@ -1027,7 +1055,7 @@ and the picker goldens show its card.
 - `IssueCode.EDGE_SLIVER` (Info) when a row's shift leaves a strip under 1/4" at a trimmed edge.
 - Roles: one `MAIN` per species.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `SplitMix64Test.referenceValue`: seed 0 gives a first `nextLong` of `0xE220A8397B1DCDAF`;
   - `sameSeedSameOutputOnEveryPlatform` (it runs on Wasm too);
   - **example H**: `W1`, `N`, `L1`, every width in range and in sixteenths, coverage exactly
@@ -1036,8 +1064,8 @@ and the picker goldens show its card.
   - `resizingKeepsExistingStripsAndRows` (W 12 → 13 keeps the first strips and every row draw);
   - `edgeSliverInfo`;
   - the bounds.
-- [ ] **Step 2: Run,** expect FAIL; **implement;** run and expect PASS.
-- [ ] **Step 3: Commit** on bookmark `chaotic`.
+- [x] **Step 2: Run,** expect FAIL; **implement;** run and expect PASS.
+- [x] **Step 3: Commit** on bookmark `chaotic`.
 
 ### Task 19: Chaotic (app)
 
@@ -1054,10 +1082,10 @@ shift, row height, Reshuffle), `EditorViewModel.reshuffle()` (a new seed from th
 **Tags:** `chaos-species-<i>`, `chaos-min`, `chaos-max`, `chaos-shift`, `chaos-row`,
 `chaos-reshuffle`.
 
-- [ ] **Step 1: Write the failing tests:** `reshuffleChangesSeedAndIsUndoable`,
+- [x] **Step 1: Write the failing tests:** `reshuffleChangesSeedAndIsUndoable`,
   `minAboveMaxShowsError`.
-- [ ] **Step 2: Implement;** run; record the new goldens, look at them, verify, and expect PASS.
-- [ ] **Step 3: Commit** on bookmark `chaotic-ui`.
+- [x] **Step 2: Implement;** run; record the new goldens, look at them, verify, and expect PASS.
+- [x] **Step 3: Commit** on bookmark `chaotic-ui`.
 
 ### Task 20: Chevron (core)
 
@@ -1095,7 +1123,7 @@ goldens changed.
   the stripe phase at each column's start along the staircase. Roles: stripes as for Stripes.
   Panel 1 split as phase 1 (strip boundaries). The cure Info applies.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - **example E** (45°) and **E2** (30°): `K`, `c`, `m`, `r`, `s`, `W1` strip counts, `H1`, the
     stock choice, `N`, column length, `L1`, the cut parts, the board feet (4.0 and 8.0; 6.1, 5.8
     and 11.9), the stage kinds, and every slide in range;
@@ -1104,8 +1132,8 @@ goldens changed.
   - `layoutTiles` at 30°, 45° and 60°;
   - `rowOverCutDepthFails` (a 3" period at 30°);
   - the bounds (angle 29° and 61° rejected).
-- [ ] **Step 2: Run,** expect FAIL; **implement;** run and expect PASS.
-- [ ] **Step 3: Commit** on bookmark `chevron`.
+- [x] **Step 2: Run,** expect FAIL; **implement;** run and expect PASS.
+- [x] **Step 3: Commit** on bookmark `chevron`.
 
 ### Task 21: Chevron (app)
 
@@ -1122,10 +1150,10 @@ goldens at 45° and 30°.
 **Tags:** `chevron-column`, `chevron-angle`, `chevron-angle-slider`, plus `StripListEditor`'s
 existing tags.
 
-- [ ] **Step 1: Write the failing tests:** `angleSliderAndFieldAgree`,
+- [x] **Step 1: Write the failing tests:** `angleSliderAndFieldAgree`,
   `angleOutOfRangeShowsError`, `changingAngleUpdatesLumber`.
-- [ ] **Step 2: Implement;** run; record the new goldens, look at them, verify, and expect PASS.
-- [ ] **Step 3: Commit** on bookmark `chevron-ui`.
+- [x] **Step 2: Implement;** run; record the new goldens, look at them, verify, and expect PASS.
+- [x] **Step 3: Commit** on bookmark `chevron-ui`.
 
 ### Task 22: Tumbling cubes (core)
 
@@ -1183,18 +1211,18 @@ goldens changed (the picker's new card is below the fold, so its goldens did not
   from a test strip".
 - **Roles:** `LIGHTEST` top, `MIDDLE` left, `DARKEST` right.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - **example D**: every value in its list (`P` and the blank thickness to the nanometre, the
     fence advance to the nanometre, the part counts, `H1`, `t`, `L1`, the 2 sub-panels, the shift,
-    the covered width 12.990" ± 1 µm, and the board feet 2.2, 2.2, 3.9 and 8.3);
+    the covered width 12.990" ± 1 µm, and the board feet 2.4, 2.4, 3.9 and 8.7, the 1" fence remnant included);
   - `topFaceHasGlueLineBetweenTwoMaplePieces` (the layout has two pieces from different source
     strips sharing each top rhombus's long diagonal);
   - `layoutTiles`;
   - `tiltOverMaxFails` (`maxBladeTilt` 20 → `BladeTiltTooSteep` naming the rip);
   - the bounds (edge 1/2–2);
   - `largestCubesUnderGuard`.
-- [ ] **Step 2: Run,** expect FAIL; **implement;** run and expect PASS.
-- [ ] **Step 3: Commit** on bookmark `cubes`.
+- [x] **Step 2: Run,** expect FAIL; **implement;** run and expect PASS.
+- [x] **Step 3: Commit** on bookmark `cubes`.
 
 ### Task 23: Tumbling cubes (app)
 
@@ -1208,18 +1236,21 @@ right; the order comes from the core's role kinds, so the app adds no rule of it
 swatches, target edge), the picker card, goldens.
 **Tags:** `cubes-top`, `cubes-left`, `cubes-right`, `cubes-edge`.
 
-- [ ] **Step 1: Write the failing tests:** `editingEdgeUpdatesPreview`,
+- [x] **Step 1: Write the failing tests:** `editingEdgeUpdatesPreview`,
   `suggestKeepsLightToDarkOrder` (suggestions applied to cubes keep `L*` decreasing).
-- [ ] **Step 2: Implement;** run; record the new goldens, look at them, verify, and expect PASS.
-- [ ] **Step 3: Commit** on bookmark `cubes-ui`.
+- [x] **Step 2: Implement;** run; record the new goldens, look at them, verify, and expect PASS.
+- [x] **Step 3: Commit** on bookmark `cubes-ui`.
 
 ### Task 24: Docs and phase 2a status
+
+**Status:** done. README, `AGENTS.md`, `docs/CODE-TOUR.md`, `CHANGELOG.md`, `NOTICE` and
+`docs/roadmap.md` are updated, on bookmark `phase-2a-docs`.
 
 **Files:** `README.md` (new patterns, picker, suggestions, painting keys), `AGENTS.md`
 (packages: `core.geometry`, `core.recipe`, `core.patterns`, `core.palette`, and the removal of the
 fabrication model), `docs/CODE-TOUR.md`, `CHANGELOG.md`, `docs/roadmap.md` (phase 2 split into
 2a/2b/2c), and the Status lines in this plan.
 
-- [ ] **Step 1: Update the docs,** checking that every package and command they name exists.
-- [ ] **Step 2: Run** `./scripts/ci.sh` and expect exit 0.
-- [ ] **Step 3: Commit** on bookmark `phase-2a-docs`.
+- [x] **Step 1: Update the docs,** checking that every package and command they name exists.
+- [x] **Step 2: Run** `./scripts/ci.sh` and expect exit 0.
+- [x] **Step 3: Commit** on bookmark `phase-2a-docs`.

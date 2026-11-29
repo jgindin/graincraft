@@ -10,14 +10,23 @@ desktop app; Windows, Android and a web version follow from the same code.
 
 ## What it does now
 
-Phase 1 (see [the roadmap](docs/roadmap.md) and [the phase 1 design](docs/phase1/phase-1-design.md)):
+Phases 1 and 2a (see [the roadmap](docs/roadmap.md), [the phase 1 design](docs/phase1/phase-1-design.md)
+and [the phase 2 design](docs/phase2/phase-2-patterns-design.md)):
 
-- **Designs:** edge-grain stripes, and end-grain stripes, checkerboard and brick. A library of
+- **Designs:** edge-grain stripes, and end-grain stripes, checkerboard, brick, basketweave, pixel
+  grid, chaotic, chevron (30° to 60°) and tumbling cubes. A pattern card in the editor opens a
+  picker whose thumbnails are your own woods and size in each pattern. A library of
   cards with thumbnails; new, rename, duplicate, delete with undo, and import or export of
   `.graincraft.json` files. Everything saves itself.
 - **Editor:** size, pattern, woods and edge details on the left; a preview of the finished board
   in the centre, with grain textures in raw or oiled tones; and the issues, the step-by-step build
   guide with diagrams, and the lumber and cut list on the right. Undo and redo.
+- **Suggest woods:** under each pattern's woods, a dialog proposes combinations that keep touching
+  pieces apart in lightness and in colour harmony. Pin the woods you want to keep, allow Caution
+  woods if you like, and apply a suggestion as one undo step.
+- **Painting a pixel grid:** the editor's `Preview | Paint` switch shows the grid as flat cells.
+  Brush, Fill and Pick, left-right and top-bottom mirrors, zoom, and a live count of the panels the
+  grid needs. Chaotic has a Reshuffle button that draws the strips again.
 - **Woods:** 26 built-in species rated for edge- and end-grain boards, plus your own custom woods.
 - **Shop:** your saws, planer, sander and allowances, which the build math follows.
 - **Shop packet:** Export packet saves one HTML page (cover, issues, shopping and cut lists, every
@@ -26,7 +35,8 @@ Phase 1 (see [the roadmap](docs/roadmap.md) and [the phase 1 design](docs/phase1
 - Inches at 1/16" or 1/32", or millimetres; light and dark themes.
 
 Keyboard shortcuts: Ctrl+N new design, Ctrl+Z undo, Ctrl+Shift+Z or Ctrl+Y redo, Ctrl+P export the
-shop packet, Ctrl+F search woods.
+shop packet, Ctrl+F search woods. While the paint canvas has focus: B brush, F fill, I pick, and 1
+to 8 choose the wood in the palette; pan with the right or middle mouse button.
 
 Your designs and settings live in `~/.local/share/graincraft-studio/` (or
 `$XDG_DATA_HOME/graincraft-studio/`).
