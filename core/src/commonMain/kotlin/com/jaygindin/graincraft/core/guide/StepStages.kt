@@ -15,7 +15,8 @@ internal data class GuideStrip(val speciesId: String, val millWidth: Length)
 
 /**
  * A long-grain glue-up, its strips milled to `millHeight` and `length`; `parent` is the panel it
- * was split from, or its own name.
+ * was split from, or its own name. Its width is its strips' side by side, or `overallWidth` when
+ * its pieces nest rather than stand side by side, as a tumbling cubes band's do.
  */
 internal data class GuidePanel(
   val name: String,
@@ -24,9 +25,10 @@ internal data class GuidePanel(
   val millHeight: Length,
   val length: Length,
   val parent: String = name,
+  val overallWidth: Length? = null,
 ) {
   val width: Length
-    get() = strips.map { it.millWidth }.sum()
+    get() = overallWidth ?: strips.map { it.millWidth }.sum()
 }
 
 /** A panel flattened to `to` with `tool`. */
@@ -64,13 +66,15 @@ internal class Arrangement(
 /**
  * The glue-up a trim cuts to the finished size; `ends` is whether its ends are cut too. Ragged
  * ends, such as a chevron's slid columns, are cut `firstCut` from the tip of the first column's
- * first end, rather than evenly from each end.
+ * first end, rather than evenly from each end. Ragged sides, such as tumbling cubes' shifted bands,
+ * are measured from their outermost tips, a distance that comes from the angle.
  */
 internal data class TrimCut(
   val ends: Boolean,
   val length: Length,
   val width: Length,
   val firstCut: Length? = null,
+  val raggedSides: Boolean = false,
 )
 
 /** A board flattened before it is ripped, to `thickness`, rather than the finished board. */
@@ -227,9 +231,11 @@ internal fun arrangeAndGlue(g: GuideContext, a: Arrangement): Stage {
         "${joinAnd(a.panels.map { it.name })}."
   }
   steps += arrangeSteps(g, a)
+  // Shifted bands are as wide as the angle makes them.
+  val width = if (a.rule == ArrangeRule.BANDS_SHIFTED_HALF) g.fp(a.width) else g.f(a.width)
   steps +=
-    "Glue the rows into a block ${g.f(a.length)} long and ${g.f(a.width)} wide; the sides are " +
-      "trimmed later."
+    "Glue the rows into a block ${g.f(a.length)} long and $width wide; the sides are trimmed " +
+      "later."
   val callouts =
     listOf(
       Callout(
@@ -272,11 +278,18 @@ private fun arrangeSteps(g: GuideContext, a: Arrangement): List<String> {
       } else sameWay
     ArrangeRule.PAINTED_ROWS -> paintedRowSteps(a)
     ArrangeRule.RANDOM_FLIPS_AND_SHIFTS -> drawnRowSteps(g, a)
+    ArrangeRule.BANDS_SHIFTED_HALF ->
+      if (a.rows > 1) {
+        listOf(
+          "Shift every other row (rows 2, 4, 6, …) ${g.fp(a.shift)} across the width, half a " +
+            "period, so each row's down triangles meet the next row's up triangles in the " +
+            "cubes' top faces.",
+        )
+      } else sameWay
     ArrangeRule.PANEL,
     ArrangeRule.STICKS_ALTERNATE_TURNED,
     ArrangeRule.STAIRCASE,
-    ArrangeRule.COLUMNS_MIRRORED_AND_SLID,
-    ArrangeRule.BANDS_SHIFTED_HALF -> emptyList()
+    ArrangeRule.COLUMNS_MIRRORED_AND_SLID -> emptyList()
   }
 }
 
@@ -349,9 +362,15 @@ internal fun flattenBoard(
 
 internal fun trim(g: GuideContext, cut: TrimCut): Stage {
   val finished = g.design.finished
+  val each = (cut.width - finished.width) / 2
   val side =
-    "Trim both sides to make the board ${g.f(finished.width)} wide, taking " +
-      "${g.f((cut.width - finished.width) / 2)} from each side."
+    if (cut.raggedSides) {
+      "Trim both sides to make the board ${g.f(finished.width)} wide, taking ${g.fp(each)} " +
+        "from each side, measured from the outermost tips."
+    } else {
+      "Trim both sides to make the board ${g.f(finished.width)} wide, taking ${g.f(each)} from " +
+        "each side."
+    }
   val steps =
     if (cut.firstCut != null) {
       listOf(

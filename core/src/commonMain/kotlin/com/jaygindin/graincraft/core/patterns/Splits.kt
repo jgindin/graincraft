@@ -111,14 +111,25 @@ private fun most(low: Long, high: Long, fits: (Long) -> Boolean): Long {
  * Splits strips into contiguous groups no wider than `limit`. Picks the fewest groups, then the
  * smallest widest group, then the widest narrowest group, then the leftmost boundaries (compared in
  * order). Null when a single strip exceeds the limit; a null limit gives one group.
+ *
+ * Every group is `edge` wider than its strips: pieces that meet along a zigzag rather than a
+ * straight line, such as a tumbling cubes band's periods, overhang the strips' widths at the
+ * group's ends. The same `edge` widens every group, so the choice is the one for strips under
+ * `limit − edge`.
  */
-fun splitPanel(stripWidths: List<Length>, limit: Length?): List<IntRange>? =
-  when {
+fun splitPanel(
+  stripWidths: List<Length>,
+  limit: Length?,
+  edge: Length = Length.ZERO,
+): List<IntRange>? {
+  val within = limit?.let { it - edge }
+  return when {
     stripWidths.isEmpty() -> emptyList()
-    limit == null || stripWidths.sum() <= limit -> listOf(stripWidths.indices)
-    stripWidths.any { it > limit } -> null
-    else -> Splitter(stripWidths, limit).solve()
+    within == null || stripWidths.sum() <= within -> listOf(stripWidths.indices)
+    stripWidths.any { it > within } -> null
+    else -> Splitter(stripWidths, within).solve()
   }
+}
 
 /** `ceil(width / limit)` equal parts that sum to `width`; the first parts take the leftover. */
 fun splitEvenly(width: Length, limit: Length?): List<Length> {

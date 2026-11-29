@@ -83,4 +83,18 @@ sealed interface PatternSpec {
     val targetColumn: Length,
     val angleDegrees: Int = 45,
   ) : PatternSpec
+
+  /**
+   * Hexagons of three woods that read as stacked cubes: rhombi with 60° and 120° corners, `top` for
+   * the cubes' tops, `left` and `right` for their sides. `targetEdge` is the cube edge aimed for,
+   * from 1/2" to 2".
+   */
+  @Serializable
+  @SerialName("tumblingCubes")
+  data class TumblingCubes(
+    val top: String,
+    val left: String,
+    val right: String,
+    val targetEdge: Length,
+  ) : PatternSpec
 }

@@ -9,8 +9,8 @@ private const val MAPLE = "hard-maple"
 private const val CHERRY = "american-cherry"
 
 /**
- * The pattern a new design of [kind] starts with: contrasting woods (three for chaotic), in common
- * sizes.
+ * The pattern a new design of [kind] starts with: contrasting woods (three for chaotic and cubes),
+ * in common sizes.
  */
 fun startingPattern(kind: PatternKind): PatternSpec =
   defaultPattern(
@@ -24,5 +24,7 @@ fun startingPattern(kind: PatternKind): PatternSpec =
       PatternKind.PIXEL_GRID -> listOf(MAPLE, WALNUT)
       PatternKind.BRICK -> listOf(CHERRY, MAPLE)
       PatternKind.CHAOTIC -> listOf(WALNUT, MAPLE, CHERRY)
+      // Maple tops on cherry and walnut sides, light to dark.
+      PatternKind.TUMBLING_CUBES -> listOf(MAPLE, CHERRY, WALNUT)
     },
   )

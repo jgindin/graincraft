@@ -62,6 +62,7 @@ class PatternConversionsTest {
         Length.inches(2),
         angleDegrees = 37,
       ),
+      PatternSpec.TumblingCubes(cherry, maple, walnut, Length.inches(1, 1, 4)),
     )
 
   @Test
@@ -128,6 +129,11 @@ class PatternConversionsTest {
     assertEquals(listOf(cherry, walnut), sources()[4].woodIds())
     assertEquals(listOf(maple, cherry, walnut), sources()[5].woodIds())
     assertEquals(listOf(cherry, walnut), sources()[6].woodIds())
+    assertEquals(listOf(cherry, maple, walnut), sources()[7].woodIds())
+    assertEquals(
+      listOf(maple, walnut),
+      PatternSpec.TumblingCubes(maple, walnut, maple, half).woodIds(),
+    )
   }
 
   @Test
@@ -139,6 +145,7 @@ class PatternConversionsTest {
     assertTrue(PatternKind.PIXEL_GRID.endGrainOnly)
     assertTrue(PatternKind.CHAOTIC.endGrainOnly)
     assertTrue(PatternKind.CHEVRON.endGrainOnly)
+    assertTrue(PatternKind.TUMBLING_CUBES.endGrainOnly)
   }
 
   @Test
@@ -288,6 +295,53 @@ class PatternConversionsTest {
     assertEquals(
       PatternSpec.Basketweave(listOf(walnut, maple, walnut), half),
       defaultPattern(PatternKind.BASKETWEAVE, listOf(walnut, maple)),
+    )
+  }
+
+  @Test
+  fun defaultCubesTakeTheWoodsLightToDark() {
+    val inch = Length.inches(1)
+    assertEquals(
+      PatternSpec.TumblingCubes(maple, cherry, walnut, inch),
+      defaultPattern(PatternKind.TUMBLING_CUBES, listOf(walnut, maple, cherry)),
+    )
+    // Two woods: the lighter on top, the darker on both sides.
+    assertEquals(
+      PatternSpec.TumblingCubes(maple, walnut, walnut, inch),
+      defaultPattern(PatternKind.TUMBLING_CUBES, listOf(walnut, maple)),
+    )
+    assertEquals(
+      PatternSpec.TumblingCubes(walnut, walnut, walnut, inch),
+      defaultPattern(PatternKind.TUMBLING_CUBES, listOf(walnut)),
+    )
+    // A wood not in the catalog counts as a middle tone.
+    assertEquals(
+      PatternSpec.TumblingCubes(maple, "custom-1", walnut, inch),
+      defaultPattern(PatternKind.TUMBLING_CUBES, listOf(walnut, "custom-1", maple)),
+    )
+  }
+
+  @Test
+  fun aCubesBandIsARowOneAndAHalfEdgesTall() {
+    // Stripes' 1-3/4" rows make cubes with a 1.167" edge, and a 1-1/4" edge makes 1-7/8" rows.
+    val cubes =
+      assertIs<PatternSpec.TumblingCubes>(convertPattern(sources()[0], PatternKind.TUMBLING_CUBES))
+    assertEquals(Length.inches(1, 3, 4) * 2 / 3, cubes.targetEdge)
+    assertEquals(listOf(maple, cherry, walnut), listOf(cubes.top, cubes.left, cubes.right))
+    val stripes = assertIs<PatternSpec.Stripes>(convertPattern(sources()[7], PatternKind.STRIPES))
+    assertEquals(Length.inches(1, 7, 8), stripes.rowHeight)
+    // The edge is kept within its bounds.
+    val big = PatternSpec.Checkerboard(walnut, maple, Length.inches(4))
+    assertEquals(
+      Length.inches(2),
+      assertIs<PatternSpec.TumblingCubes>(convertPattern(big, PatternKind.TUMBLING_CUBES))
+        .targetEdge,
+    )
+    val small = PatternSpec.Checkerboard(walnut, maple, Length.inches(0, 1, 2))
+    assertEquals(
+      Length.inches(0, 1, 2),
+      assertIs<PatternSpec.TumblingCubes>(convertPattern(small, PatternKind.TUMBLING_CUBES))
+        .targetEdge,
     )
   }
 }

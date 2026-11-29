@@ -217,6 +217,23 @@ class DesignCompilerTest {
   }
 
   @Test
+  fun exampleDCompiles() {
+    val d = ok(Examples.d)
+    assertEquals(listOf("2.4 BF", "2.4 BF", "3.9 BF", "8.7 BF"), d.boardFeet())
+    assertEquals(StageKind.RIP_BEVELS, d.stages[2].kind)
+    // A single glue-up of bevelled strips: nothing is ripped from a glued panel.
+    assertTrue(d.issues.none { it.code == IssueCode.TWO_GENERATION_CURE }, "${d.issues}")
+  }
+
+  @Test
+  fun cubeMessagesNameTheBounds() {
+    assertEquals(
+      "The cube edge must be between 1/2\" and 2\".",
+      CompileError.OutOfRange("targetEdge", inch(0, 1, 2), inch(2)).message(Examples.fmt),
+    )
+  }
+
+  @Test
   fun exampleGCompiles() {
     val compiled = ok(Examples.g)
     assertEquals(listOf("4.1 BF", "3.4 BF", "0.7 BF", "8.2 BF"), compiled.boardFeet())

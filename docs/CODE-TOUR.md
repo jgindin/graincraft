@@ -135,18 +135,32 @@ All in [core/.../patterns/](../core/src/commonMain/kotlin/com/jaygindin/graincra
   tip so its stripe crossings meet the column before's at the seam; the ends are trimmed square
   from the middle of the length every column covers. The angle terms use the staircase's own
   direction (from `s` and the rounded `r`), and each one is rounded to the nanometre once.
+- `TumblingCubesBuilder.kt` builds stacked cubes in one generation. `CubesFit` works out `N` rows
+  `h = L/N` long (kept so the edge `a = 2h/3` stays within 1/2"–2"), `P = a·√3`, `n` periods so
+  every row covers `W + 2e` once shifted, the parallelogram blanks (`a·sin 60°` thick,
+  `n·a + (n + 1)·k/cos 30° + a/2` wide plus a 1" `FENCE_REMNANT` left against the fence, fence
+  advance `a + k/cos 30°`) and the triangle blanks
+  (`P` wide, `a/2 + Δp/2` thick, cut on edge); each angle-derived number is rounded once. The
+  band is the extra up triangle, then per period a left and a right parallelogram, a down triangle
+  (an up one turned end for end) and an up triangle, every piece a bevelled `MilledPart` strip
+  (`BevelCut`, through `RecipeWriter.millBevelled`: one blank per side wood, one per triangle). It
+  is split by period (`splitPanel` with a half-period `edge`, the first period half a period
+  wider), flattened to `h`, crosscut, and the slices are glued with every other row shifted `P/2`
+  (`BANDS_SHIFTED_HALF`), centred on the width every row covers.
 - `SplitMix64.kt` is the pinned generator behind chaotic: SplitMix64 and `streamSeed` (FNV-1a 64
   of the stream name, mixed with the seed and index). It is part of the file format and never
   changes; `SplitMix64Test` pins its values on the JVM and on Wasm.
 - `ShopLimits.kt` is `shopLimitError(recipe, profile)`: the first crosscut, rip or bevel the
-  saw can't make (a tilt past `maxBladeTiltDegrees`, or a depth over `maxCutDepth` at that tilt),
+  saw can't make (a tilt past `maxBladeTiltDegrees`, or a depth over `maxCutDepth` at that tilt;
+  a bevel's `depth`, when set, is how high the blade rises, else the stock's thickness),
   as a `CompileError`; the builders end with `recipeWithinLimits`. Panel and mill lengths are
   raised to `minPanelLength` where they are set, so the extra counts in the lumber.
 - `Splits.kt` splits strips into contiguous sub-panels under a width limit, splits mortar panels
   into equal parts, and names sub-panels `1A`, `1B`, ... The split (fewest groups, then the
   smallest widest, the widest narrowest and the leftmost boundaries) is found by binary searches
   over the widths and a feasibility table, not by trying every split, so a chevron's 60" panel of
-  500 strips splits at once.
+  500 strips splits at once. An `edge` widens every group by the same amount, for pieces that meet
+  along a zigzag (a cubes band's periods), so the split is the one under `limit − edge`.
 - The builders check the design first with `PatternFitValidation.kt` (section 5) and read the
   flattening tool from `Flattening.kt` in `core.shop` (section 4).
 
@@ -169,9 +183,10 @@ In [core/.../design/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/cor
 
 - `BoardDesign.kt` is a saved design: grain mode, finished size, a pattern and edge treatments.
 - `PatternSpec.kt` is the sealed pattern type (`Stripes`, `Checkerboard`, `Brick`, `Basketweave`,
-  `PixelGrid`, `Chaotic`, `Chevron`), written to JSON with a `"type"` field. A pixel grid's
-  `cells` are palette indices, row by row; a chaotic board saves its `seed`, from which every strip
-  and row is drawn; a chevron saves its stripe period, target column and `angleDegrees`.
+  `PixelGrid`, `Chaotic`, `Chevron`, `TumblingCubes`), written to JSON with a `"type"` field. A
+  pixel grid's `cells` are palette indices, row by row; a chaotic board saves its `seed`, from
+  which every strip and row is drawn; a chevron saves its stripe period, target column and
+  `angleDegrees`; tumbling cubes save their top, left and right woods and `targetEdge`.
 - `EdgeTreatments.kt` holds the edge details and the end-grain `FlatteningMethod`;
   `JuiceGroove.fitsOn(length, width)` says whether a groove leaves wood inside it.
 - `StripePresets.kt` fills a strip list (uniform, alternating, mirror, Fibonacci, pinstripe).
@@ -203,7 +218,7 @@ In [core/.../fabrication/](../core/src/commonMain/kotlin/com/jaygindin/graincraf
 - `ChevronValidation.kt` holds a chevron's bounds: 2 to 8 stripes (`StripeCount`) each 1/8" to
   36", a column of 1/2" to 4" and an angle of 30° to 60° in whole degrees (`AngleOutOfRange`), and
   `chevronStripsFit`, which says when a stripes board's strips carry over to a chevron (a period
-  of at most 3").
+  of at most 3"). `PatternFitValidation.kt` also holds the cube edge's bounds, `CUBE_EDGE`.
 - `CompileError.kt` lists the reasons a design cannot be compiled. `RecipeFailed` wraps a
   `RecipeError` from a builder's recipe that did not run: a bug the tests catch, never a fault in
   the design.
@@ -216,8 +231,9 @@ In [core/.../fabrication/](../core/src/commonMain/kotlin/com/jaygindin/graincraf
   `formatBoardFeet`, which shows them to 0.1 BF.
 - `CutListTable.kt` has `cutListTable(parts, woods, formatter)`, the one written form of the cut
   list (Wood, Qty, Size W × H × L, Mill from, Panels, and a legend). A laminated part says "glued
-  from two boards" and a part no stock fits says to laminate or buy thicker stock. The Lumber tab
-  and the shop packet both show these rows.
+  from two boards" and a part no stock fits says to laminate or buy thicker stock. A bevelled
+  blank's cross-section is shown to the 64th with its decimal. The Lumber tab and the shop packet
+  both show these rows.
 
 ## 6. Layout of the finished board
 
@@ -294,8 +310,18 @@ In [core/.../guide/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core
   (shift, row depth, `W1`, fence settings, slides, the first trim cut) through `formatPrecise`.
   `ChevronDiagrams.kt` draws the staircase from above (with the rip's cuts dashed, for the rip)
   and the column glue-up with the turned-over columns hatched.
-- `BoardStages.kt` writes the whole-board stages: buying and milling, preparing, edge details
-  (groove, corner radius, profile, grips) and finish (feet last).
+- `CubesStages.kt` holds tumbling cubes' own stages, which `RecipeStages` asks for next: a `Mill`
+  with bevelled parts is the `RIP_BEVELS` stage (the tilt, each blank's offcut and fence advance,
+  the closing check "after 8 strips, the band should measure …", and the triangles bevelled on
+  edge), and the glue-up of bevelled pieces is the band (its sub-panels by period, measured at
+  their widest, and registered as panels so the flatten and crosscut stages find them).
+  `CubesDiagrams.kt` draws the blanks' cross-sections with the cuts dashed, and the band with its
+  sub-panels drawn apart along their zigzag. The shifted rows are worded in `StepStages.kt`
+  (`BANDS_SHIFTED_HALF`, the shift and the block's width through `formatPrecise`), and their
+  ragged sides are trimmed "measured from the outermost tips" (`TrimCut.raggedSides`).
+- `BoardStages.kt` writes the whole-board stages: buying and milling (a bevelled blank's sizes to
+  the 64th), preparing, edge details (groove, corner radius, profile, grips) and finish (feet
+  last).
 - `StageDiagrams.kt` draws the glue-up cross-sections, the crosscut side view with one dashed line
   per slice, and the arrangement from above at the glue-up size, so shifted rows show ragged and
   rotated rows are hatched; a piece that is not a rectangle is drawn as a polygon. The stick-turn
@@ -433,7 +459,8 @@ In [ui/library/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/li
 - `PatternKind` and `defaultPattern(kind, woods)` live in `core.design` (`PatternConversions.kt`,
   with `convertPattern` and `PatternSpec.woodIds()`); `NewDesignDefaults.kt` has
   `startingPattern(kind)`, which gives `defaultPattern` the woods a new design starts with (the
-  editor reuses it).
+  editor reuses it). Default tumbling cubes take the distinct woods from lightest to darkest by
+  their catalog colour, and a cubes band (one and a half edges) carries across as a row size.
 - `LibraryScreen` is the card grid (`LazyVerticalGrid`) with the card menu, rename dialog, the empty
   state and the Undo snackbar; `NewDesignDialog` asks for name, grain, pattern and size (edge grain
   disables checkerboard and brick). Unreadable files show as "Can't open" cards.

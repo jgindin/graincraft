@@ -51,7 +51,9 @@ internal fun buyAndMill(g: GuideContext, parts: List<CutPart>, lumber: Lumber): 
 }
 
 private fun millStep(g: GuideContext, part: CutPart): String {
-  val size = "${g.f(part.width)} × ${g.f(part.height)} × ${g.f(part.length)}"
+  // A bevelled blank's cross-section comes from the angle, so it is shown to the 64th.
+  fun f(length: Length) = if (part.bevel != null) g.fp(length) else g.f(length)
+  val size = "${f(part.width)} × ${f(part.height)} × ${g.f(part.length)}"
   val panels = part.panelNames.joinToString(", ")
   val head =
     "Mill ${plural(part.count, "${g.name(part.speciesId)} part")} $size " +
@@ -62,8 +64,8 @@ private fun millStep(g: GuideContext, part: CutPart): String {
       ": no stock in your shop profile is that thick, so laminate it from thinner boards or " +
         "buy thicker stock."
     } else {
-      ": plane ${stock.label} stock to ${g.f(part.fromThickness)}, then rip to " +
-        "${g.f(part.ripWidth)}."
+      ": plane ${stock.label} stock to ${f(part.fromThickness)}, then rip to " +
+        "${f(part.ripWidth)}."
     }
   val laminated =
     if (part.laminated) " Face-glue them in pairs to make the strips too wide for one board."

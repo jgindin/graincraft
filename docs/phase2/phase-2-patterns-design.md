@@ -327,8 +327,10 @@ preview shows that glue line and the rings that don't match across it**, because
 build produces.
 
 No straight line runs between the pieces of this tiling, so a band wider than the limit is split
-into sub-panels along a zigzag of piece edges (up the edge between a left and right parallelogram,
-then along a down triangle's side). Sub-panels are chosen by the phase 1 tie-break rule.
+into sub-panels along a zigzag of piece edges between periods (up the side of an up triangle, then
+up the edge between a right and a left parallelogram, so each period keeps its left and right
+parallelograms, its down triangle and the up triangle to its right). Sub-panels are chosen by the
+phase 1 tie-break rule.
 
 - **Parameters:** top, left and right species, and a target cube edge `a`.
 - **Fit:** `N = round(L / (1.5·a_target))` rows, `h = L / N` (length exact, remainder to the last
@@ -337,9 +339,11 @@ then along a down triangle's side). Sub-panels are chosen by the phase 1 tie-bre
   parallelograms, `n` down triangles and `n + 1` up triangles, the extra one filling the left end.
   Height `h + Δp`, flattened to `h`. The ends overhang by up to `P/2` and are trimmed off. Length
   `L1 = N·(t + k) + endTrim`.
-- **Bevel rips:** the fence moves `a + k / cos 30°` per parallelogram. The first cut in a blank
-  leaves an offcut `a·sin 60°·tan 30° = a/2` wide. How the triangles nest in their blank (and so
-  how wide the blank is) is settled in the implementation plan with a hand check.
+- **Bevel rips:** the fence moves `a + k / cos 30°` per parallelogram. The strips come off the far
+  side of a blade tilted away from the fence, and the first cut leaves an offcut
+  `a·sin 60°·tan 30° = a/2` wide on the far end's table face. The blank also leaves a 1" remnant
+  against the fence after its last cut. How the triangles nest in their blank (and so how wide
+  the blank is) is settled in the implementation plan with a hand check.
 - **Shop requirement:** a blade that tilts to 30°. The Shop gets **maximum blade tilt** (default
   45°). A pattern needing more is an error naming the tilt and the step.
 
@@ -365,7 +369,7 @@ default shop:
 | Triangle profile | base 1.7321", height 1/2" + 1/32" |
 | Rows shifted | every other row by `P/2` = 0.8660" |
 | Final glue-up width covered by every row, `(n − ½)·P` | 12.990" (at least `W + 2e` = 12-1/4") |
-| Final glue-up overall, ragged ends | about 15" × 14.72", sides trimmed to 12" |
+| Final glue-up overall, ragged ends, `(n + 1½)·P` from the outermost triangle tips | 15" × 16.454", sides trimmed to 12" |
 
 ### Chaotic
 

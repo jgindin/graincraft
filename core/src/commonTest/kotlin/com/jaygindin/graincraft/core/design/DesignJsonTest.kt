@@ -64,6 +64,7 @@ class DesignJsonTest {
           Length.inches(1, 1, 2),
           angleDegrees = 31,
         ),
+        PatternSpec.TumblingCubes("walnut", "custom-1", "walnut", half),
       )
     for (p in patterns) {
       val d = design(p, edges)
@@ -105,6 +106,13 @@ class DesignJsonTest {
     val text = DesignJson.encode(design(PatternSpec.Chevron(listOf(Strip("a", inch)), inch)))
     assertContains(text, "\"type\": \"chevron\"")
     assertContains(text, "\"angleDegrees\": 45")
+  }
+
+  @Test
+  fun tumblingCubesAreStoredByTheirName() {
+    val text = DesignJson.encode(design(PatternSpec.TumblingCubes("a", "b", "c", inch)))
+    assertContains(text, "\"type\": \"tumblingCubes\"")
+    assertContains(text, "\"targetEdge\"")
   }
 
   @Test

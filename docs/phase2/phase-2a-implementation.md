@@ -106,18 +106,21 @@ American Cherry.
     limit, split between periods 4 and 5 by the phase 1 tie-break.
   - `H1 = 1-9/16`, flattened to 1-1/2. `t = 1-5/8`, `N_s = 10`, `L1 = 19-1/2`.
 - **Parallelogram blank** (one per species): thickness `a·sin 60° = 21,997,045 nm` (0.8660"), from
-  5/4. Width `8a + 9k/cos 30° + a/2` = 9.7990". Fence advance `a + k/cos 30° = 29,066,174 nm`
-  (1.1443"). Tilt 30°.
+  5/4. Width `8a + 9k/cos 30° + a/2 + r` = 10.7990" (274,295,568 nm), where `r` = 1" is the
+  remnant left against the fence after the last cut (the strips come off the far side of a blade
+  tilted away from the fence, so without it the last cut would need the blade at the fence). The
+  first cut takes `a/2` off the far end of the table face. Fence advance
+  `a + k/cos 30° = 29,066,174 nm` (1.1443"). Tilt 30°.
 - **Triangle blanks:** 17 maple, each a pentagon blank `P` wide × `a/2 + Δp/2 = 17/32"` thick ×
   19-1/2, cut with two 30° bevels, stock on edge (one triangle per blank). Stock choice: 8/4 planed
   to 1.7321, ripped 17/32.
 - Rows: every other row shifted `P/2` = 0.8660". The width every row covers is `(n − ½)P` =
   12.990". Sides trimmed to 12.
 - **Lumber:**
-  - walnut `1.25 × (9.7990 + 0.125) × 19.5 / 144 × 1.3 = 2.183805` → **2.2**;
-  - cherry the same → **2.2**;
+  - walnut `1.25 × (10.7990 + 0.125) × 19.5 / 144 × 1.3 = 2.403857` → **2.4**;
+  - cherry the same → **2.4**;
   - maple `17 × 2 × (0.53125 + 0.125) × 19.5 / 144 × 1.3 = 3.927930` → **3.9**;
-  - total `8.295540` → **8.3**.
+  - total `8.735644` → **8.7**.
 
 **E. Chevron at 45°,** 16 × 12 × 1-1/2, stripes Walnut 1/2 and Maple 1/2 (`p = 1`), target column
 1-1/2.
@@ -1086,6 +1089,31 @@ existing tags.
 
 ### Task 22: Tumbling cubes (core)
 
+**Status:** done. `CubesFit` and `TumblingCubesBuilder` follow the design's formulas and example
+D matches every number above, which were hand-checked again: `P = 43,994,091 nm`, blank
+thickness `21,997,045 nm`, fence advance `29,066,174 nm`, blank width 10.7990", 2 sub-panels of
+`5P` (with the extra up triangle) and `4.5P` split between periods 4 and 5, covered width
+`7.5P` = 12.990", and 2.4, 2.4, 3.9 and 8.7 BF. The parallelogram blank was first sized
+`n·a + (n + 1)·k/cos 30° + a/2` as planned, which leaves nothing against the fence for the last
+cut; on review it gained a 1" fence-side remnant (`FENCE_REMNANT`; no shop setting gives this
+size), so the side woods went from 2.2 to 2.4 BF and the total from 8.3 to 8.7. The guide says
+the strips come off the far side of a blade tilted away from the fence, the first cut taking
+`a/2` off the far end of the table face, and the diagram shows the fence, the first cut and the
+remnant. Decisions the plan left open: period `j` is
+`L_j`, `R_j`, `Down_j` and `Up_j` with `Up_j` to the right of the cube, so the zigzag between
+periods runs up the side of an up triangle and then between a right and a left parallelogram
+(the design's prose says "a down triangle's side", which no split with these groups can follow);
+`splitPanel` takes an `edge` added to every group (`P/2` here, the first period `1.5P`), which
+keeps the exact search; a triangle's bevel on edge rises only `P/2` through its blank, so
+`BevelRip` gained an optional `depth` that the shop-limit check uses (with the whole width, the
+largest bounded cubes, 2" edge, would fail a default shop's 3" saw at 30°); `N` is kept within the
+range that holds the fitted edge to 1/2"–2" (round(L / 1.5·a) alone can give a 2.33" edge on a 7"
+board); and the default cubes take the distinct woods from lightest to darkest by catalog colour.
+The block before trimming is `(n + 1½)·P` = 16.454" wide, from the outermost triangle tips; the
+design's "about 15" × 14.72"" is the full-height part only. The guide's cubes stages are in
+`guide/CubesStages.kt` and `CubesDiagrams.kt`; the new-design chip is added, so the new-design
+goldens changed (the picker's new card is below the fold, so its goldens did not).
+
 **Files:**
 - Create: `core/.../core/patterns/TumblingCubesBuilder.kt`
 - Modify: `design/PatternSpec.kt`, `patterns/Splits.kt` (split by period widths, with zigzag
@@ -1108,8 +1136,8 @@ existing tags.
   extra up triangle belongs to the first period. `splitPanel` chooses among them, and sub-panel
   part groups follow the zigzag (period `j` holds `L_j`, `R_j`, `Down_j` and `Up_j`).
 - **Blank widths:**
-  - parallelogram blank `n·a + (n + 1)·k/cos 30° + a/2`, bevel tilt 30°, fence advance
-    `a + k/cos 30°`;
+  - parallelogram blank `n·a + (n + 1)·k/cos 30° + a/2 + r` (`r` = 1" left against the fence),
+    bevel tilt 30°, fence advance `a + k/cos 30°`;
   - triangle blank `P` wide × `(a/2 + Δp/2)` thick, two 30° bevels, stock on edge.
 - **Closing check:** "after 8 strips, the band should measure 13-55/64" (13.856"); set the fence
   from a test strip".

@@ -2,6 +2,25 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.52 (not yet released)
+
+- A new end-grain pattern, **Tumbling cubes**: rhombi of three woods (tops, left sides and right
+  sides) that read as stacked cubes, with a cube edge from 1/2" to 2". It is built in one
+  generation: the side woods are bevel-ripped at 30° from one blank each into parallelograms and
+  the top wood into triangles, glued into a band that is flattened and crosscut, and every other
+  row is shifted half a cube across so each row's triangles meet the next row's in the cubes' tops
+  (with a glue line along each top, as the build makes it). A band too wide for the planer or the
+  crosscut is split into sub-panels along a zigzag of piece edges. The build guide gives the tilt,
+  the fence advance, the blanks' sizes and a closing check ("after 8 strips, the band should
+  measure 13-55/64" (13.856")") to the 64th with the decimal, with diagrams of the blanks and the
+  band; the cut list shows bevelled blanks the same way. The strips come off the far side of a
+  blade tilted away from the fence, and each side wood's blank leaves 1" against the fence after
+  its last cut, so the blade never meets the fence. The fit keeps the cube edge within its
+  bounds on short boards, and a saw that tilts less than 30° is an error naming the rip. Tumbling
+  cubes appears in the pattern picker and the new design dialog; for now its woods are set
+  through Suggest woods (its own fields come next). Goldens that changed, only by the new chip:
+  `new_design_light` and `new_design_dark` (the picker's new card is below the fold).
+
 ## 0.50 (not yet released)
 
 - A new end-grain pattern, **Chevron**: columns of diagonal stripes, every other column turned

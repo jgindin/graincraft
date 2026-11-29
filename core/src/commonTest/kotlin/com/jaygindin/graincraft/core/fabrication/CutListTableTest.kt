@@ -2,6 +2,8 @@ package com.jaygindin.graincraft.core.fabrication
 
 import com.jaygindin.graincraft.core.Examples
 import com.jaygindin.graincraft.core.Examples.inch
+import com.jaygindin.graincraft.core.recipe.BevelRip
+import com.jaygindin.graincraft.core.units.Length
 import com.jaygindin.graincraft.core.units.Nominal
 import com.jaygindin.graincraft.core.wood.Woods
 import kotlin.test.Test
@@ -61,5 +63,23 @@ class CutListTableTest {
   fun aPartNoStockFitsSaysToLaminateOrBuyThicker() {
     val row = cutListTable(listOf(part(null)), woods, Examples.fmt).rows.single()
     assertEquals("No stock is thick enough: laminate or buy thicker stock", row.cells[3])
+  }
+
+  @Test
+  fun aBevelledBlankIsSizedToTheSixtyFourth() {
+    val blank =
+      part(Nominal.FIVE_QUARTER)
+        .copy(
+          count = 1,
+          width = Length(248_895_568),
+          height = Length(21_997_045),
+          length = inch(19, 1, 2),
+          fromThickness = Length(21_997_045),
+          ripWidth = Length(248_895_568),
+          bevel = BevelRip(30.0, Length(29_066_174), stockOnEdge = false),
+        )
+    val row = cutListTable(listOf(blank), woods, Examples.fmt).rows.single()
+    assertEquals("9-51/64\" (9.799\") × 55/64\" (0.866\") × 19-1/2\"", row.cells[2])
+    assertEquals("5/4 stock, 55/64\" (0.866\") thick, rip 9-51/64\" (9.799\")", row.cells[3])
   }
 }

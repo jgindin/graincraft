@@ -212,4 +212,21 @@ class WithWoodsTest {
     val out = p.withWoods(listOf("padauk", "ash", "padauk")) as PatternSpec.Stripes
     assertEquals(listOf("padauk", "ash", "padauk"), out.strips.map { it.speciesId })
   }
+
+  @Test
+  fun cubesHaveOneRoleEachForTopLeftAndRight() {
+    val cubes = PatternSpec.TumblingCubes("hard-maple", "black-walnut", "hard-maple", half)
+    val size = Dimensions(Length.inches(16), Length.inches(12), half)
+    val built = builderFor(cubes).build(GrainMode.END_GRAIN, size, ShopProfile(), Examples.fmt)
+    assertEquals((built as BuildOutcome.Ok).result.roles.size, cubes.roleWoods().size)
+    assertEquals(listOf("hard-maple", "black-walnut", "hard-maple"), cubes.roleWoods())
+    assertEquals(
+      PatternSpec.TumblingCubes("padauk", "ash", "hard-maple", half),
+      cubes.withWoods(listOf("padauk", "ash")),
+    )
+    assertEquals(
+      PatternSpec.TumblingCubes("padauk", "ash", "wenge", half),
+      cubes.withWoods(listOf("padauk", "ash", "wenge", "extra")),
+    )
+  }
 }

@@ -53,7 +53,18 @@ enum class ArrangeRule {
   BANDS_SHIFTED_HALF,
 }
 
-data class BevelRip(val tiltDegrees: Double, val fenceAdvance: Length, val stockOnEdge: Boolean)
+/**
+ * A blank bevel-ripped with the blade `tiltDegrees` from square, the fence moved `fenceAdvance` for
+ * each cut (or, for a blank stood on edge, set that far from the blade at the table). The blade
+ * rises through the stock's thickness, its width when it stands on edge, unless the cut stops
+ * `depth` up.
+ */
+data class BevelRip(
+  val tiltDegrees: Double,
+  val fenceAdvance: Length,
+  val stockOnEdge: Boolean,
+  val depth: Length? = null,
+)
 
 /**
  * Counted milled parts; the cut list reads these. A bevelled part is a blank ripped into strips.

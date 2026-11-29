@@ -21,9 +21,11 @@ private const val LEGEND =
  * glued from two boards says so, and so does a part no stock is thick enough for.
  */
 fun cutListTable(parts: List<CutPart>, woods: Woods, formatter: UnitFormatter): CutListTable {
-  fun f(length: Length) = formatter.format(length)
   val rows = parts.map { p ->
-    val size = "${f(p.width)} × ${f(p.height)} × ${f(p.length)}"
+    // A bevelled blank's cross-section comes from the angle, so it is shown to the 64th.
+    fun f(length: Length) =
+      if (p.bevel != null) formatter.formatPrecise(length) else formatter.format(length)
+    val size = "${f(p.width)} × ${f(p.height)} × ${formatter.format(p.length)}"
     val millFrom =
       p.stock?.let { "${it.label} stock, ${f(p.fromThickness)} thick, rip ${f(p.ripWidth)}" }
         ?: "No stock is thick enough: laminate or buy thicker stock"

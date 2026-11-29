@@ -123,6 +123,7 @@ object DesignCompiler {
       is PatternSpec.PixelGrid -> pattern.palette
       is PatternSpec.Chaotic -> pattern.species
       is PatternSpec.Chevron -> pattern.strips.map { it.speciesId }
+      is PatternSpec.TumblingCubes -> listOf(pattern.top, pattern.left, pattern.right)
     }.distinct()
 }
 
@@ -207,5 +208,6 @@ private fun fieldName(field: String): String =
     "maxWidth" -> "maximum strip width"
     "maxShift" -> "maximum row shift"
     "targetColumn" -> "column width"
+    "targetEdge" -> "cube edge"
     else -> field
   }

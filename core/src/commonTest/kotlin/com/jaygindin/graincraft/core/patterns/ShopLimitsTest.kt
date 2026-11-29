@@ -86,4 +86,22 @@ class ShopLimitsTest {
       ),
     )
   }
+
+  @Test
+  fun aBevelThatRisesPartWayCutsOnlyThatDeep() {
+    // A triangle bevel on edge rises only half the stock's 4" width, so 2" is within reach at 30°
+    // (2.598"), where the whole width would not be.
+    val bevel = BevelRip(30.0, inch(0, 1, 32), stockOnEdge = true, depth = inch(2))
+    val part = part(inch(1), bevel, stockWidth = inch(4))
+    assertNull(shopLimitError(recipe(Step.Mill(listOf(part))), ShopProfile()))
+    val deep = part.copy(bevel = bevel.copy(depth = inch(2, 5, 8)))
+    assertEquals(
+      CompileError.CutTooDeep(
+        "bevel-ripping the walnut blanks",
+        inch(2, 5, 8),
+        ShopProfile().depthAtTilt(30.0),
+      ),
+      shopLimitError(recipe(Step.Mill(listOf(deep))), ShopProfile()),
+    )
+  }
 }
