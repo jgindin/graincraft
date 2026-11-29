@@ -10,7 +10,9 @@ enum class PaintTool {
 /**
  * The painting controls: the tool, the palette entry painted with ([current]), the mirror toggles,
  * and whether a stroke is in progress. It belongs to the editor session, not to the design, so it
- * is not undone and not saved.
+ * is not undone and not saved. The mirrors are as the board is shown, with its length left to
+ * right: [mirrorLeftRight] also paints each cell's reflection across the middle of the length, and
+ * [mirrorTopBottom] across the middle of the width.
  */
 data class PaintState(
   val tool: PaintTool = PaintTool.BRUSH,

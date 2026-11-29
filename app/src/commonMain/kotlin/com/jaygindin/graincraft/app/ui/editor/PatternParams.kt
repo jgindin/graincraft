@@ -46,7 +46,10 @@ private val SWATCH_SIZE = 20.dp
 private val ROW_ICON = 20.dp
 private const val FALLBACK_CELL_STRIP = "black-walnut"
 
-/** The fields of whichever pattern the design has. */
+/**
+ * The fields of whichever pattern the design has. A pixel grid's ([pixelGrid]) resize and remove
+ * woods through the editor, which asks before dropping paint, so they come in as a slot.
+ */
 @Composable
 internal fun PatternParams(
   pattern: PatternSpec,
@@ -54,6 +57,7 @@ internal fun PatternParams(
   boardWidth: Length,
   woods: Woods,
   suggest: @Composable () -> Unit,
+  pixelGrid: @Composable (PatternSpec.PixelGrid) -> Unit,
   update: PartUpdate<PatternSpec>,
 ) {
   when (pattern) {
@@ -98,8 +102,7 @@ internal fun PatternParams(
           if (p is PatternSpec.Basketweave) f(p) else p
         },
       )
-    // The palette can be suggested; painting the cells comes with the grid editor.
-    is PatternSpec.PixelGrid -> suggest()
+    is PatternSpec.PixelGrid -> pixelGrid(pattern)
     // The species can be suggested; the widths, shift, row height and Reshuffle come later.
     is PatternSpec.Chaotic -> suggest()
     // The woods can be suggested; the stripes, column width and angle come later.

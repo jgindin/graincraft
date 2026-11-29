@@ -35,6 +35,7 @@ internal fun DesignPane(
   state: EditorState,
   viewModel: EditorViewModel,
   errors: List<CompileError>,
+  onEditPicture: () -> Unit,
   modifier: Modifier,
 ) {
   val design = state.design
@@ -59,6 +60,15 @@ internal fun DesignPane(
         design.finished.width,
         state.woods,
         suggest = { SuggestWoods(state, viewModel) },
+        pixelGrid = { grid ->
+          PixelGridParams(
+            grid,
+            state.woods,
+            viewModel,
+            suggest = { SuggestWoods(state, viewModel) },
+            onEditPicture = onEditPicture,
+          )
+        },
       ) { key, f ->
         viewModel.edit(key) { it.copy(pattern = f(it.pattern)) }
       }

@@ -13,12 +13,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -37,6 +33,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -54,8 +51,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.jaygindin.graincraft.app.ui.LocalUnitFormatter
-import com.jaygindin.graincraft.app.ui.preview.BoardPreview
+import com.jaygindin.graincraft.app.AppAction
 import com.jaygindin.graincraft.app.ui.theme.Spacing
 import com.jaygindin.graincraft.core.compile.CompileResult
 import com.jaygindin.graincraft.core.compile.CompiledDesign
@@ -63,7 +59,6 @@ import com.jaygindin.graincraft.core.compile.message
 import com.jaygindin.graincraft.core.fabrication.CompileError
 import graincraft.app.generated.resources.Res
 import graincraft.app.generated.resources.ic_arrow_back
-import graincraft.app.generated.resources.ic_error
 import graincraft.app.generated.resources.ic_print
 import graincraft.app.generated.resources.ic_redo
 import graincraft.app.generated.resources.ic_undo
@@ -80,6 +75,7 @@ private val NAME_FIELD_WIDTH = 320.dp
  * beside the preview.
  *
  * @param snackbars where the shop packet export reports that it saved the file.
+ * @param paintKeys registers the painting shortcuts while the paint canvas has focus.
  */
 @Composable
 fun EditorScreen(
@@ -87,12 +83,15 @@ fun EditorScreen(
   onBack: () -> Unit,
   onExport: () -> Unit,
   snackbars: SnackbarHostState = remember { SnackbarHostState() },
+  paintKeys: @Composable (Map<AppAction, () -> Unit>) -> Unit = {},
 ) {
   val state by viewModel.state.collectAsState()
   val focus = LocalFocusManager.current
   val compiled = rememberLastCompiled(state.compile)
   val errors = (state.compile as? CompileResult.Failed)?.errors.orEmpty()
-  var tab by rememberSaveable { mutableStateOf(EditorTab.PREVIEW) }
+  val tab = rememberSaveable { mutableStateOf(EditorTab.PREVIEW) }
+  val centre =
+    CentreState(rememberSaveable { mutableStateOf(CentreMode.PREVIEW) }, viewModel, paintKeys)
 
   Scaffold(
     topBar = {
@@ -118,36 +117,62 @@ fun EditorScreen(
     containerColor = MaterialTheme.colorScheme.background,
     modifier = Modifier.fillMaxSize().testTag("screen-editor"),
   ) { padding ->
-    Box(Modifier.padding(padding).fillMaxSize()) {
-      // The window's width, not the editor's: the rail beside the editor does not count.
-      val threePanes = windowWidth() >= THREE_PANES_FROM
-      Row(Modifier.fillMaxSize()) {
-        DesignPane(state, viewModel, errors, Modifier.width(DESIGN_PANE_WIDTH).fillMaxHeight())
-        VerticalDivider()
-        if (threePanes) {
-          Centre(state, compiled, errors, Modifier.weight(1f).fillMaxHeight())
-          VerticalDivider()
-          Column(Modifier.width(RESULTS_PANE_WIDTH).fillMaxHeight()) {
-            val shown = if (tab == EditorTab.PREVIEW) EditorTab.ISSUES else tab
-            ResultTabs(EditorTab.RESULTS, shown, onSelect = { tab = it })
-            ResultContent(shown, state, compiled, errors, Modifier.weight(1f))
-          }
-        } else {
-          Column(Modifier.weight(1f).fillMaxHeight()) {
-            ResultTabs(EditorTab.entries, tab, onSelect = { tab = it })
-            if (tab == EditorTab.PREVIEW) {
-              Centre(state, compiled, errors, Modifier.weight(1f).fillMaxWidth())
-            } else {
-              ResultContent(tab, state, compiled, errors, Modifier.weight(1f))
-            }
-          }
-        }
-      }
-    }
+    EditorPanes(state, viewModel, compiled, errors, centre, tab, Modifier.padding(padding))
   }
 
   if (state.pendingGrainSwitch) {
     GrainSwitchDialog(viewModel::confirmGrainSwitch, viewModel::cancelGrainSwitch)
+  }
+}
+
+/**
+ * The design pane, the centre and the results: three panes from 1200 dp of window width, or the
+ * design pane beside tabs that include the centre as Preview.
+ */
+@Composable
+private fun EditorPanes(
+  state: EditorState,
+  viewModel: EditorViewModel,
+  compiled: CompiledDesign?,
+  errors: List<CompileError>,
+  centre: CentreState,
+  tab: MutableState<EditorTab>,
+  modifier: Modifier,
+) {
+  Box(modifier.fillMaxSize()) {
+    // The window's width, not the editor's: the rail beside the editor does not count.
+    val threePanes = windowWidth() >= THREE_PANES_FROM
+    Row(Modifier.fillMaxSize()) {
+      DesignPane(
+        state,
+        viewModel,
+        errors,
+        onEditPicture = {
+          centre.mode.value = CentreMode.PAINT
+          tab.value = EditorTab.PREVIEW
+        },
+        Modifier.width(DESIGN_PANE_WIDTH).fillMaxHeight(),
+      )
+      VerticalDivider()
+      if (threePanes) {
+        Centre(state, compiled, errors, centre, Modifier.weight(1f).fillMaxHeight())
+        VerticalDivider()
+        Column(Modifier.width(RESULTS_PANE_WIDTH).fillMaxHeight()) {
+          val shown = if (tab.value == EditorTab.PREVIEW) EditorTab.ISSUES else tab.value
+          ResultTabs(EditorTab.RESULTS, shown, onSelect = { tab.value = it })
+          ResultContent(shown, state, compiled, errors, Modifier.weight(1f))
+        }
+      } else {
+        Column(Modifier.weight(1f).fillMaxHeight()) {
+          ResultTabs(EditorTab.entries, tab.value, onSelect = { tab.value = it })
+          if (tab.value == EditorTab.PREVIEW) {
+            Centre(state, compiled, errors, centre, Modifier.weight(1f).fillMaxWidth())
+          } else {
+            ResultContent(tab.value, state, compiled, errors, Modifier.weight(1f))
+          }
+        }
+      }
+    }
   }
 }
 
@@ -305,71 +330,6 @@ private fun FinishPicker(finish: Finish, onPick: (Finish) -> Unit, modifier: Mod
         modifier = Modifier.testTag("editor-finish-${f.name.lowercase()}"),
       ) {
         Text(if (f == Finish.RAW) "Raw" else "Oiled")
-      }
-    }
-  }
-}
-
-/** The board preview, with any compile errors in a card above it. */
-@Composable
-private fun Centre(
-  state: EditorState,
-  compiled: CompiledDesign?,
-  errors: List<CompileError>,
-  modifier: Modifier,
-) {
-  var showDimensions by rememberSaveable { mutableStateOf(true) }
-  Column(modifier) {
-    if (errors.isNotEmpty()) {
-      CompileErrorCard(errors, Modifier.fillMaxWidth().padding(Spacing.lg))
-    }
-    Box(Modifier.weight(1f).fillMaxWidth()) {
-      if (compiled != null) {
-        BoardPreview(
-          layout = compiled.layout,
-          woods = state.woods,
-          finish = state.finish,
-          edges = state.design.edges,
-          target = state.design.finished,
-          showDimensions = showDimensions,
-          modifier = Modifier.fillMaxSize(),
-        )
-      } else if (errors.isEmpty()) {
-        CircularProgressIndicator(Modifier.align(Alignment.Center))
-      }
-      FilterChip(
-        selected = showDimensions,
-        onClick = { showDimensions = !showDimensions },
-        label = { Text("Dimensions") },
-        modifier =
-          Modifier.align(Alignment.TopEnd).padding(Spacing.md).testTag("preview-dimensions-toggle"),
-      )
-    }
-  }
-}
-
-@Composable
-private fun CompileErrorCard(errors: List<CompileError>, modifier: Modifier) {
-  val formatter = LocalUnitFormatter.current
-  Card(
-    colors =
-      CardDefaults.cardColors(
-        containerColor = MaterialTheme.colorScheme.errorContainer,
-        contentColor = MaterialTheme.colorScheme.onErrorContainer,
-      ),
-    modifier = modifier.testTag("compile-error"),
-  ) {
-    Row(Modifier.padding(Spacing.lg), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-      Icon(painterResource(Res.drawable.ic_error), contentDescription = "Error")
-      Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-        Text("This design can't be built yet", style = MaterialTheme.typography.titleSmall)
-        errors.forEachIndexed { i, error ->
-          Text(
-            error.message(formatter),
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.testTag("compile-error-$i"),
-          )
-        }
       }
     }
   }

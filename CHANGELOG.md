@@ -2,6 +2,23 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.55 (not yet released)
+
+- **Painting a pixel grid.** A pixel grid's editor has a `Preview | Paint` switch above the centre
+  pane (and Edit picture in its fields). Paint shows the grid as flat cells of each wood, laid as
+  the preview lays the board, with Brush (click or drag), Fill and Pick, left-right and top-bottom
+  mirrors, zoom and pan as in the preview (pan with the right or middle button), the hovered
+  cell's row, column and wood, and a status line with the grid, cell size and live panel count.
+  Keys B, F, I and 1 to 8 choose a tool or a wood while the canvas has focus. A stroke is one undo
+  step and compiles once, when it ends, however long it takes.
+- The pixel grid's fields: columns and rows (applied on Enter or leaving the field; dropping
+  painted cells asks "Remove N painted cells?"; a hint under each says which way it runs, columns
+  across the width and rows along the length), the palette as chips that choose the wood to paint
+  with, Remove (a wood that cells use asks which wood replaces it) and Add wood (up to 8).
+- Undo, redo or any palette change keeps the wood painted with inside the palette.
+- New goldens: `editor_g_light`, `editor_g_dark`, `editor_g_paint_light` and
+  `editor_g_paint_dark` (example G); no other golden changed.
+
 ## 0.54 (not yet released)
 
 - **Basketweave** has its own fields in the editor: the cell's strips from first to last, each a

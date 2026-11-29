@@ -15,16 +15,20 @@ import graincraft.app.generated.resources.ic_add
 import graincraft.app.generated.resources.ic_arrow_back
 import graincraft.app.generated.resources.ic_arrow_downward
 import graincraft.app.generated.resources.ic_arrow_upward
+import graincraft.app.generated.resources.ic_brush
 import graincraft.app.generated.resources.ic_carpenter
 import graincraft.app.generated.resources.ic_check
 import graincraft.app.generated.resources.ic_close
+import graincraft.app.generated.resources.ic_colorize
 import graincraft.app.generated.resources.ic_delete
 import graincraft.app.generated.resources.ic_download
 import graincraft.app.generated.resources.ic_edit
 import graincraft.app.generated.resources.ic_error
 import graincraft.app.generated.resources.ic_expand_less
 import graincraft.app.generated.resources.ic_expand_more
+import graincraft.app.generated.resources.ic_fill
 import graincraft.app.generated.resources.ic_fit_screen
+import graincraft.app.generated.resources.ic_flip
 import graincraft.app.generated.resources.ic_folder_open
 import graincraft.app.generated.resources.ic_forest
 import graincraft.app.generated.resources.ic_grid_view
@@ -153,6 +157,10 @@ class ThemeTest {
         Res.drawable.ic_expand_less,
         Res.drawable.ic_water_drop,
         Res.drawable.ic_palette,
+        Res.drawable.ic_brush,
+        Res.drawable.ic_fill,
+        Res.drawable.ic_colorize,
+        Res.drawable.ic_flip,
       )
     setContent { icons.forEach { Image(painterResource(it), contentDescription = null) } }
     waitForIdle()

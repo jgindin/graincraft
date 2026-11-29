@@ -3,6 +3,7 @@ package com.jaygindin.graincraft.app.ui.editor
 import com.jaygindin.graincraft.app.data.WorkspaceStore
 import com.jaygindin.graincraft.app.testutil.FakeWorkspaceStore
 import com.jaygindin.graincraft.core.compile.CompileResult
+import com.jaygindin.graincraft.core.compile.DesignCompiler
 import com.jaygindin.graincraft.core.design.BoardDesign
 import com.jaygindin.graincraft.core.shop.ShopProfile
 import com.jaygindin.graincraft.core.units.FractionPrecision
@@ -36,7 +37,12 @@ class EditorInputs(
 
 /** An editor driven by virtual time; it has started and compiled its first design on return. */
 @OptIn(ExperimentalCoroutinesApi::class)
-fun TestScope.editor(design: BoardDesign, inputs: EditorInputs = EditorInputs()): EditorViewModel {
+fun TestScope.editor(
+  design: BoardDesign,
+  inputs: EditorInputs = EditorInputs(),
+  compile: (BoardDesign, Woods, ShopProfile, UnitFormatter) -> CompileResult =
+    DesignCompiler::compile,
+): EditorViewModel {
   val vm =
     EditorViewModel(
       initial = design,
@@ -47,6 +53,7 @@ fun TestScope.editor(design: BoardDesign, inputs: EditorInputs = EditorInputs())
       clock = { START_MILLIS + testScheduler.currentTime },
       scope = backgroundScope,
       compileDispatcher = StandardTestDispatcher(testScheduler),
+      compile = compile,
     )
   runCurrent()
   return vm

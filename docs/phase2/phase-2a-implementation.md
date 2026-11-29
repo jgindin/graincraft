@@ -925,9 +925,10 @@ shows only Suggest woods for it, and the picker goldens show its card.
 - [ ] **Step 3: Commit** on bookmark `pixel-editing`.
 
 **Status:** done. The operations are in `core.design.PixelGridEditing.kt`; `panelCount` shares
-`panelPlan()` with the builder. The view model's painting API is extensions in
-`ui/editor/Painting.kt` (the state and stroke key live in the view model, `PaintState` in
-`PaintState.kt`). Resizing and palette removal do not ask: Task 17's screen uses `paintedCellsLost`.
+`panelPlan()` with the builder. The view model's painting API is extensions in `ui/editor/`:
+`Painting.kt` (strokes, fill, pick), `PaintControls.kt` (tool, palette entry, mirrors) and
+`GridStructure.kt` (resize, palette removal); the state lives in the view model, `PaintState` in
+`PaintState.kt`. Resizing and palette removal do not ask: Task 17's screen uses `paintedCellsLost`.
 
 ### Task 17: Paint canvas and pixel grid parameters
 
@@ -959,6 +960,22 @@ shows only Suggest woods for it, and the picker goldens show its card.
 - [ ] **Step 2: Implement;** run `./gradlew :app:desktopTest`; record the paint-mode and
   pixel-grid editor goldens, look at them, verify, and expect PASS.
 - [ ] **Step 3: Commit** on bookmark `paint-canvas`.
+
+**Status:** done. The canvas lays the grid as the preview lays the board (rows along the length,
+left to right; core's layout puts row `r` at x and column `c` at y), so the canvas matches the
+preview and the mirror toggles mean the screen (left-right reflects rows). The pixel grid's fields
+are in their own `PixelGridParams.kt` (detekt's function count), reached from `PatternParams`
+through a slot; `PaintPane` (toolbar, canvas, status band) is in `PaintCanvas.kt` and the pointer
+handling in `PaintGestures.kt`. `PreviewView` moved to `ui/preview/PreviewView.kt` to be shared, and the centre pane to
+`EditorCentre.kt` (detekt's method length for `EditorScreen`). The tests are `PaintingTest` (the
+listed ones), `PaintModeTest`, `PaintCompileModelTest` and helpers in `PaintCanvasHost.kt`.
+The painting keys are plain-key `AppAction`s registered only while the paint pane has focus, so a
+number typed into a field stays the field's. Columns and rows apply on Enter or leaving the field.
+Beyond the steps: the view model takes its compiler as a parameter (the tests' counter), a stroke
+never compiles until it ends and one that changed nothing never compiles, `current` is kept in
+the palette on every change, `addPaletteEntry` adds a wood, `GRID_SIZE` and `PALETTE_SIZE` are
+public, and the painting test helpers are shared in `testutil/Painting.kt`. Goldens:
+`editor_g_light`, `editor_g_dark`, `editor_g_paint_light`, `editor_g_paint_dark`.
 
 ### Task 18: Chaotic (core)
 

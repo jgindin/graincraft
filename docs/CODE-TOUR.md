@@ -525,11 +525,38 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/edi
 - Painting the pixel grid: `core.design.PixelGridEditing.kt` has the pure operations (`paint`,
   `flood`, `mirrorCells`, `resized`, `paintedCellsLostBy`, `withoutPaletteEntry`, `panelCount`);
   `panelCount` reads `panelPlan()` in `PixelGridBuilder.kt`, the same row keys the builder uses. The
-  view model's painting API is in `ui/editor/Painting.kt` (extensions: `beginStroke`, `paintCells`,
-  `endStroke`, `fill`, `pick`, `resizeGrid`, `removePaletteEntry`, `selectTool`,
-  `selectPaletteEntry`, `setMirror`), with `PaintState` (tool, current entry, mirrors, painting)
-  exposed as `viewModel.paintState`. A stroke's cells share the coalesce key `paint-<n>`, so it is
-  one undo step; resizing and palette removal do not ask, the screen checks `paintedCellsLost`.
+  view model's painting API is extensions in `ui/editor/`: `Painting.kt` (`beginStroke`,
+  `paintCells`, `endStroke`, `fill`, `pick`), `PaintControls.kt` (`selectTool`,
+  `selectPaletteEntry`, `setMirror`) and `GridStructure.kt` (`resizeGrid`, `paintedCellsLost`,
+  `removePaletteEntry`, `addPaletteEntry`), with `PaintState` (tool, current entry, mirrors,
+  painting) exposed as `viewModel.paintState`. A stroke's cells share the coalesce key
+  `paint-<n>`, so it is one undo step, and the compile waits while `painting` is set, so a stroke
+  compiles once after it ends; a stroke that changed nothing does not compile. Every design
+  change keeps `current` within the palette. The mirrors mean the board as shown: the grid's rows
+  lie along the length (left to right), so left-right reflects rows. The compiler is a
+  constructor parameter (`compile`), which tests replace with a counting one.
+- The centre pane (`Centre` in `EditorCentre.kt`, with `CentreMode` and `CentreState`; the
+  panes are laid out by `EditorPanes` in `EditorScreen.kt`) of a pixel grid has a
+  `Preview | Paint` switch (`CentreModeButtons` in `PaintToolbar.kt`; tags `centre-preview`,
+  `centre-paint`). `PaintPane` in
+  `PaintCanvas.kt` holds the toolbar (`PaintToolbar`: `paint-brush`, `paint-fill`, `paint-pick`,
+  `paint-mirror-lr`, `paint-mirror-tb`), the canvas (`paint-canvas`) and a bottom band
+  (`paint-band`) with the status (`paint-status`, "24 × 32 cells · 1/2" · 9 panels"), the hovered
+  cell (`paint-hover`) and the preview's `ZoomButtons`. The canvas uses the preview's
+  `PreviewView` for zoom and pan and draws each row's same-wood run as one rectangle, with grid
+  lines from `PaintCanvasColors` (theme colours, like `BoardPreviewColors`); the hover ring is a
+  layer of its own, so hovering does not redraw the cells. `PaintGestures.kt` has the pointer
+  (primary button paints, others pan, wheel zooms), `PaintInput` (press, drag, release per tool)
+  and `cellsBetween`, which fills the cells a fast drag skips. While the pane has focus it hands
+  `paintKeys` its shortcuts (`AppAction.BRUSH`, `FILL`, `PICK`, `SPECIES_1`–`8`), which
+  `EditorRoute` registers with the `AppController`; `shortcutAction` maps B, F, I and 1–8 alone to
+  them, so outside the canvas the keys stay with the focused field.
+- `PixelGridParams.kt` has the grid's fields: `grid-columns` and `grid-rows` (applied on Enter or
+  leaving the field; dropping paint asks, `resize-confirm`/`resize-cancel`), the palette chips
+  (`palette-<i>`, choosing the wood to paint with), `palette-remove-<i>` (a used wood asks for its
+  replacement, `replace-with-<i>`/`replace-cancel`), `palette-add` (menu items
+  `palette-add-<id>`), Suggest woods and `grid-edit-picture`. `PatternParams` takes it as the
+  `pixelGrid` slot from `DesignPane`.
 
 - `roleWoods()` (one wood per build role, repeats kept) and `withWoods(woods)` (in `core.design`, beside `woodIds`) sets a pattern's woods in role order and
   replaces a role's wood in every strip that has it. `viewModel.applyWoods(woods)` is one `edit`
@@ -557,7 +584,8 @@ In [ui/preview/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/pr
   Only pieces on screen get their textures rendered.
 - `PreviewTransform` maps board inches to screen pixels: `fit` centres the board with a 5% margin,
   `zoomAt` keeps the point under the pointer still and clamps zoom to 0.25–8 times the fit.
-  `PreviewView` (private) keeps the board fitted until the user zooms or pans.
+  `PreviewView` (in `PreviewView.kt`, shared with the paint canvas) keeps the board fitted until
+  the user zooms or pans.
 - `PreparedBoard.kt` prepares each piece once per layout and finish (`prepareBoard`): its texture
   `TextureSpec` and how to draw it, read from the piece's `transform`. Texture x is the strip's x.
   An axis-aligned piece is drawn from a frame on the board under its own quarter turn or mirror
