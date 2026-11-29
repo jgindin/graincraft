@@ -7,7 +7,7 @@ A walk through the GrainCraft Studio code. Paths are relative to the repository 
 ```
 graincraft/
 ├── core/              Kotlin Multiplatform library (JVM + Wasm): the domain, no platform code
-├── app/               Compose Multiplatform desktop app: UI in commonMain, entry point in desktopMain
+├── app/               Compose desktop app: UI in commonMain, entry in desktopMain
 ├── config/detekt/     Static analysis settings (overrides only)
 ├── scripts/           ci.sh (everything CI runs), run-desktop.sh
 ├── docs/              Roadmap, per-phase design and plan, this tour
@@ -247,11 +247,11 @@ In [core/.../layout/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/cor
   pieces lie a half turn from the first piece of their strip (a turned row), for the hatching in
   the arrangement diagram.
 - `RecipeLayout.kt` has `layoutOf(run, finished)`, the layout read from a recipe run's board
-  assembly, its pieces listed along the length, then across. An end-grain face shows each part's shape; an edge-grain top shows each part reaching
-  the top of the cross-section as a full-length piece across its x-range. Vertices snap to
-  nanometres through one function (`snap`), so shared corners still meet, and slivers under a
-  square micron are dropped. Each piece's panel is the sub-panel its strip was glued and split
-  into.
+  assembly, its pieces listed along the length, then across. An end-grain face shows each part's
+  shape; an edge-grain top shows each part reaching the top of the cross-section as a full-length
+  piece across its x-range. Vertices snap to nanometres through one function (`snap`), so shared
+  corners still meet, and slivers under a square micron are dropped. Each piece's panel is the
+  sub-panel its strip was glued and split into.
 
 ## 7. Woodworking warnings
 
@@ -353,17 +353,18 @@ In [core/.../palette/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/co
 
 - `Lab.kt`: `Rgb.toLab()` (sRGB gamma-decoded, XYZ under D65, CIELAB) and `Lab` with `chroma` and
   `hueDegrees`.
-- `TouchWeights.kt`: `touchWeights(layout)` reads which wood roles touch from the compiled board,
-  by overlapping collinear piece edges (collinear to 1 micrometre, grouped by direction then offset), and weights each `(min, max)` role pair by
-  shared boundary length, normalised to sum 1.
+- `TouchWeights.kt`: `touchWeights(layout)` reads which wood roles touch from the compiled board, by
+  overlapping collinear piece edges (collinear to 1 micrometre, grouped by direction then offset),
+  and weights each `(min, max)` role pair by shared boundary length, normalised to sum 1.
 - `Scoring.kt`: the thresholds and the clarity, harmony and score formulas, plus the reason and
   aging note texts. `Interchangeable.kt` finds roles that can swap woods (a checkerboard's two) so
-  mirrored suggestions count once. `PairRules.kt`: the hard rules between two roles (touching woods differ, bleed,
-  Janka spread, cube order, contrast floor).
+  mirrored suggestions count once. `PairRules.kt`: the hard rules between two roles (touching woods
+  differ, bleed, Janka spread, cube order, contrast floor).
 - `SuggestWoods.kt`: `suggestWoods(SuggestRequest)` gives up to four `Suggestion`s per page. It is
-  exhaustive for three roles or fewer and greedy above that, tries a looser tier when a stricter
-  one finds nothing (low contrast, then pins only, which relaxes the rules only between two pinned roles), keeps suggestions apart by half the roles, and
-  breaks ties by the joined wood ids, so it is deterministic.
+  exhaustive for three roles or fewer and greedy above that, tries a looser tier when a stricter one
+  finds nothing (low contrast, then pins only, which relaxes the rules only between two pinned
+  roles), keeps suggestions apart by half the roles, and breaks ties by the joined wood ids, so it
+  is deterministic.
 
 ## 10. Shop packet
 
@@ -371,8 +372,8 @@ In [core/.../packet/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/cor
 
 - `ShopPacketExporter.kt`: `html(compiled, woods, profile, formatter)` returns one self-contained
   page (inline CSS with `@media print`, inline SVG): cover with a flat top-view board drawing in raw
-  species colours (`BoardDrawing.kt`: a `<rect>` per rectangular piece, a `<polygon>` otherwise), issues, shopping list, cut list (from `cutListTable`), each stage with its
-  diagram, and the shop
+  species colours (`BoardDrawing.kt`: a `<rect>` per rectangular piece, a `<polygon>` otherwise),
+  issues, shopping list, cut list (from `cutListTable`), each stage with its diagram, and the shop
   settings. `defaultFileName(name)` gives `"<name> - shop packet.html"`. All text is escaped.
 
 ## 11. App theme
@@ -421,8 +422,8 @@ In [app/.../app/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/) an
 
 - `platform/Platform.kt` holds the platform interfaces: `FileDialogs` (open a design file's text,
   save text to a chosen path, returning a `SaveResult`: `Saved(path)`, `Cancelled` or
-  `Failed(reason)`, never throwing), `ExternalBrowser` (open a file or folder with the desktop's apps)
-  and `Clock`. `desktopMain/.../platform/DesktopPlatform.kt` implements them with FileKit and
+  `Failed(reason)`, never throwing), `ExternalBrowser` (open a file or folder with the desktop's
+  apps) and `Clock`. `desktopMain/.../platform/DesktopPlatform.kt` implements them with FileKit and
   `xdg-open`.
 - `AppGraph` carries the store, dialogs, browser, clock, id source, the `ArgbImageFactory` for
   grain textures and `compute`, the dispatcher the library compiles on (tests pass an immediate
@@ -575,18 +576,19 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/edi
   compiler refuses shows under it). The woods are in role order, so a suggestion applies through
   `withWoods` and keeps the cubes' tops lightest and right faces darkest.
 
-- `roleWoods()` (one wood per build role, repeats kept) and `withWoods(woods)` (in `core.design`, beside `woodIds`) sets a pattern's woods in role order and
-  replaces a role's wood in every strip that has it. `viewModel.applyWoods(woods)` is one `edit`
-  with it, so applying a suggestion is one undo step.
-- A **Suggest woods** button (`SuggestWoods` in `SuggestWoodsDialog.kt`, passed into
-  `PatternParams` as a slot and drawn under each pattern's wood fields) opens
-  `SuggestWoodsDialog`. `viewModel.woodSuggester.suggest(pins, includeCaution, page)` runs `suggestWoods` on
-  the compile dispatcher with the roles of the compiled build and `touchWeights` of its layout (the
-  button is disabled while the design does not compile); `viewModel.woodSuggester.preview(woods)` compiles
-  the design in a suggestion's woods on the same dispatcher for the card's flat preview, with a
-  spinner until it returns. `SuggestWoodsState` holds the pins (role index to wood), the Caution
-  switch, the pages loaded so far and the chosen card. An empty result shows `suggest-empty`
-  instead of cards; Low contrast suggestions carry a chip. Tags: `suggest-woods`, `suggest-dialog`,
+- `roleWoods()` (one wood per build role, repeats kept) and `withWoods(woods)` (in `core.design`,
+  beside `woodIds`) sets a pattern's woods in role order and replaces a role's wood in every strip
+  that has it. `viewModel.applyWoods(woods)` is one `edit` with it, so applying a suggestion is one
+  undo step.
+- A **Suggest woods** button (`SuggestWoods` in `SuggestWoodsDialog.kt`, passed into `PatternParams`
+  as a slot and drawn under each pattern's wood fields) opens `SuggestWoodsDialog`.
+  `viewModel.woodSuggester.suggest(pins, includeCaution, page)` runs `suggestWoods` on the compile
+  dispatcher with the roles of the compiled build and `touchWeights` of its layout (the button is
+  disabled while the design does not compile); `viewModel.woodSuggester.preview(woods)` compiles the
+  design in a suggestion's woods on the same dispatcher for the card's flat preview, with a spinner
+  until it returns. `SuggestWoodsState` holds the pins (role index to wood), the Caution switch, the
+  pages loaded so far and the chosen card. An empty result shows `suggest-empty` instead of cards;
+  Low contrast suggestions carry a chip. Tags: `suggest-woods`, `suggest-dialog`,
   `suggest-pin-<role>`, `suggest-caution`, `suggest-card-<i>`, `suggest-low-contrast-<i>`,
   `suggest-more`, `suggest-apply`, `suggest-empty`.
 
@@ -626,7 +628,8 @@ In [ui/preview/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/pr
   `desktopMain/.../platform/SkiaArgbImageFactory.kt` copies the pixels into a Skia bitmap once.
   `AppShell` provides it as `LocalArgbImageFactory` from the `AppGraph`.
 - `BoardPreviewScreenshotTest` records examples A, B and C (rebuilt with F in `PreviewExamples.kt`
-  from the worked examples) in both finishes, stripes with a corner radius and groove, and A with dimensions.
+  from the worked examples) in both finishes, stripes with a corner radius and groove, and A with
+  dimensions.
 
 ## 18. Design editor
 
@@ -634,18 +637,20 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/edi
 [ui/diagram/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/diagram/) and
 [AppController.kt](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/AppController.kt).
 
-- `EditorScreen(viewModel, onBack, onExport, snackbars)` is a `Scaffold` whose top bar has back, the name
-  (renamed as it is typed, so leaving never loses it), the save status, undo and redo (which clear focus first, so a
-  field being typed in shows the restored value), the Raw / Oiled segmented button and Export
-  packet. Below it the layout follows the window's width (`LocalWindowInfo`, so the rail does not count): from 1200 dp, the design pane (360 dp),
-  the preview and the results pane (380 dp); narrower, the design pane and a `PrimaryTabRow` of
-  Preview, Issues, Build and Lumber (`EditorTab`).
+- `EditorScreen(viewModel, onBack, onExport, snackbars)` is a `Scaffold` whose top bar has back, the
+  name (renamed as it is typed, so leaving never loses it), the save status, undo and redo (which
+  clear focus first, so a field being typed in shows the restored value), the Raw / Oiled segmented
+  button and Export packet. Below it the layout follows the window's width (`LocalWindowInfo`, so
+  the rail does not count): from 1200 dp, the design pane (360 dp), the preview and the results pane
+  (380 dp); narrower, the design pane and a `PrimaryTabRow` of Preview, Issues, Build and Lumber
+  (`EditorTab`).
 - The centre shows `BoardPreview` with a Dimensions toggle and, when the design does not compile,
   a card of `CompileError.message`s above it. The preview keeps the last board that compiled.
 - `DesignPane` has grain, size (`dim-*` length fields, with range errors as supporting text),
-  pattern chips (edge grain allows only stripes), `PatternParams` and `EdgeDetailsSection`. Every
-  control applies a transform to the design as it is when the edit lands, through a `PartUpdate`,
-  as one undo step; a text field passes its tag as a coalescing key, so typing into it is one step.
+  the pattern card (it opens the picker dialog, and edge grain allows only stripes), `PatternParams`
+  and `EdgeDetailsSection`. Every control applies a transform to the design as it is when the edit
+  lands, through a `PartUpdate`, as one undo step; a text field passes its tag as a coalescing key,
+  so typing into it is one step.
   `PatternParams` holds `SpeciesDropdown` (every wood with its swatch, unsuitable ones marked in the
   rating colour), checkerboard and brick fields, and `BasketweaveParams` (the cell's strips as
   `bw-strip-<i>` dropdowns with `bw-remove-<i>`, `bw-add-strip`, which copies the strip before the
@@ -654,8 +659,9 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/edi
   `StripePresets`, and the row height for end grain.
 - `ResultsPane.kt` switches between `IssuesTab` (compile errors, then issues with severity icons in
   rating colours, then fit notes), `BuildTab` (a card per stage with steps, callouts and
-  `DiagramCanvas`) and `LumberTab` (board feet per species, the total, and the cut list from
-  core's `cutListTable`, the same rows the packet prints). Build and Lumber wait for a design that compiles.
+  `DiagramCanvas`) and `LumberTab` (board feet per species, the total, and the cut list from core's
+  `cutListTable`, the same rows the packet prints). Build and Lumber wait for a design that
+  compiles.
 - `DiagramCanvas` draws a core `Diagram` (inches) scaled to its width; below 20 dp an inch it
   stays at that scale and scrolls sideways so its labels can be read. Box fills are wood colours,
   hatched boxes get diagonal lines, and strokes use the theme's ink.
@@ -694,7 +700,9 @@ and [desktopMain/.../Shortcuts.kt](../app/src/desktopMain/kotlin/com/jaygindin/g
   `IOException`) shows "Couldn't save: <reason>" instead, here and in the library's Export file,
   and nothing else is disturbed.
 - Shortcuts: `shortcutAction(key, ctrl, shift, alt, meta)` is the pure key → `AppAction` map
-  (Ctrl+N, Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y, Ctrl+P, Ctrl+F), and `AppController.onKeyEvent` is what
+  (Ctrl+N, Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y, Ctrl+P, Ctrl+F, and, without Ctrl, B, F and I for the
+  brush, fill and pick tools and 1 to 8 for the palette entry, which only the focused paint canvas
+  takes), and `AppController.onKeyEvent` is what
   `Window(onPreviewKeyEvent = ...)` calls, so a shortcut works wherever the focus is. Screens
   register what each action does with `RegisterActions` while they are shown: the shell registers
   new design and find wood (through `ShellNavigation`), `EditorRoute` registers undo, redo (both

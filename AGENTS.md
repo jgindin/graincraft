@@ -14,9 +14,10 @@ step-by-step build guide based on the user's shop tools.
 - Kotlin Multiplatform + Compose Multiplatform. Package root `com.jaygindin.graincraft`.
 - The first app is a **native Linux desktop app**. Windows, Android and web come later from the same
   code; see [docs/roadmap.md](docs/roadmap.md).
-- **Current state:** phase 1 is built: the domain in `:core` and the desktop app in `:app` (designs
-  library, editor with preview, build guide and lumber, Woods, Shop, Settings, shop packet export,
-  keyboard shortcuts and a `.deb`). See `README.md` for what it does and
+- **Current state:** phases 1 and 2a are built: the domain in `:core` and the desktop app in `:app`
+  (designs library, editor with preview, build guide and lumber, Woods, Shop, Settings, shop packet
+  export, keyboard shortcuts and a `.deb`, plus the pattern picker, wood suggestions and the
+  basketweave, pixel grid, chaotic, chevron and tumbling cubes patterns). See `README.md` for what it does and
   [docs/CODE-TOUR.md](docs/CODE-TOUR.md) for where each part lives.
 
 ## Modules (phase 1)
@@ -35,7 +36,11 @@ Packages under `com.jaygindin.graincraft`:
   (`ShopProfile`, flattening tools), `core.fabrication` (validation, compile errors, cut list,
   lumber), `core.layout` (the board's pieces), `core.audit` (warnings), `core.guide` (build stages
   and diagrams), `core.compile` (`DesignCompiler`, the one entry point), `core.texture` (grain
-  pixels), `core.packet` (shop packet HTML).
+  pixels), `core.palette` (wood suggestions scored in CIELAB), `core.packet` (shop packet HTML).
+- Every pattern is a recipe builder in `core.patterns`; `DesignCompiler` runs its recipe once and
+  the layout, cut list, guide and warnings are read from that run. Phase 1's separate fabrication
+  model (`Fabrication`, `FitRow`, the old layout builder) is gone: do not add per-pattern layout
+  or cut-list code, add a builder. Designs are written as schema 2 and schema 1 is still read.
 - `app` (shell: `App`, `AppController`, `ShellNavigation`, `AppGraph`; `Main.kt` and
   `Shortcuts.kt` in `desktopMain`), `app.data` (`WorkspaceStore`, `AppSettings`;
   `FileWorkspaceStore` in `desktopMain`), `app.platform` (dialogs, browser, clock), and

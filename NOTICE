@@ -2,3 +2,7 @@ GrainCraft Studio
 Copyright 2026 Jay R. Gindin
 
 This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+The app's icons are Material Symbols by Google, licensed under the Apache License, Version 2.0.
+The bundled Noto Sans fonts are licensed under the SIL Open Font License, Version 1.1
+(app/src/commonMain/composeResources/font/OFL.txt).

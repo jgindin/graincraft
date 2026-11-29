@@ -2,6 +2,14 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.59 (not yet released)
+
+- **Phase 2a is complete.** Documentation only: the README, `AGENTS.md`, the code tour, the roadmap
+  (phase 2 is now 2a, 2b and 2c) and the phase 2a plan's status notes describe the recipe engine,
+  schema 2, the pattern picker, wood suggestions and the five new patterns (basketweave, pixel
+  grid with its paint canvas, chaotic, chevron and tumbling cubes). `NOTICE` credits the Material
+  Symbols icons. No golden changed.
+
 ## 0.58 (not yet released)
 
 - **Tumbling cubes** has its own fields in the editor: the top, left face and right face as wood
