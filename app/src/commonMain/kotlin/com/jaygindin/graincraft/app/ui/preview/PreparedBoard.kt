@@ -7,6 +7,7 @@ import com.jaygindin.graincraft.app.ui.editor.Finish
 import com.jaygindin.graincraft.core.geometry.Affine2
 import com.jaygindin.graincraft.core.geometry.Vec2
 import com.jaygindin.graincraft.core.layout.BoardLayout
+import com.jaygindin.graincraft.core.layout.Fibre
 import com.jaygindin.graincraft.core.layout.Piece
 import com.jaygindin.graincraft.core.recipe.StripRole
 import com.jaygindin.graincraft.core.texture.TextureSpec
@@ -29,11 +30,9 @@ internal class StripPlacement(val frame: Rect, val toBoard: Affine2)
  * layout keeps only what survives the trim), so every slice of a strip shows the same rings, and a
  * cell trimmed more than the others shows part of the same frame.
  *
- * An axis-aligned piece is drawn from its frame. Its strip's x is texture x, so a piece whose strip
- * x runs across the board is [transposed] (end grain: texture x is board y), and one whose strip x
- * runs backwards is [mirrored], which turns a cell of a turned row end for end. Only the strip's x
- * is ever reversed in the image, so a half-turned row keeps the look the preview has always given
- * it.
+ * An axis-aligned piece is drawn from its frame under its own quarter turn or mirror (see
+ * [imageToBoard]). Its strip's x is texture x, so a piece whose strip x runs across the board is
+ * [transposed] (texture x is board y).
  *
  * Any other piece has a [placement] and is drawn from its strip's texture under its transform.
  */
@@ -42,7 +41,6 @@ internal class PreparedPiece(
   val polygon: List<Offset>,
   val frame: Rect,
   val spec: TextureSpec?,
-  val mirrored: Boolean,
   val transposed: Boolean,
   val finish: Finish,
   val placement: StripPlacement? = null,
@@ -70,10 +68,6 @@ private val Piece.stripKey: StripKey
 /** True when the piece's strip x runs across the board, as an end-grain cell's does. */
 private val Affine2.transposed: Boolean
   get() = a == 0.0
-
-/** True when the piece's strip x runs backwards along the board axis it lies on. */
-private val Affine2.mirroredAlongStrip: Boolean
-  get() = (if (transposed) c else a) < 0.0
 
 private fun Length.inchesF(): Float = inches.toFloat()
 
@@ -104,7 +98,8 @@ private fun Piece.bounds(): Rect {
 /** Works out each piece's polygon, texture frame and texture spec once per layout and finish. */
 internal fun prepareBoard(layout: BoardLayout, woods: Woods, finish: Finish): List<PreparedPiece> {
   val bounds = layout.pieces.map { it.bounds() }
-  // The largest cell of each strip is its whole cross-section; trimmed cells are smaller.
+  // The largest cell of each strip is its whole cross-section; trimmed cells are smaller. It is
+  // kept in the strip's axes, so cells turned a quarter from each other share it.
   val sections = mutableMapOf<StripKey, Size>()
   // The part of each strip that its pieces cover, for pieces drawn under their transform.
   val stripFrames = mutableMapOf<StripKey, Rect>()
@@ -113,8 +108,8 @@ internal fun prepareBoard(layout: BoardLayout, woods: Woods, finish: Finish): Li
     if (!piece.transform.axisAligned) {
       val b = stripBounds(piece, piece.transform.inInches())
       stripFrames[key] = stripFrames[key]?.union(b) ?: b
-    } else if (piece.transform.transposed) {
-      val b = bounds[i]
+    } else if (piece.fibre == Fibre.Z) {
+      val b = bounds[i].size.inStripAxes(piece.transform)
       val seen = sections[key] ?: Size.Zero
       sections[key] = Size(max(seen.width, b.width), max(seen.height, b.height))
     }
@@ -126,19 +121,25 @@ internal fun prepareBoard(layout: BoardLayout, woods: Woods, finish: Finish): Li
       if (t.axisAligned) null
       else StripPlacement(stripFrames.getValue(piece.stripKey), t.inInches())
     val frame =
-      if (placement == null && t.transposed) cellFrame(b, sections.getValue(piece.stripKey)) else b
+      if (placement == null && piece.fibre == Fibre.Z) {
+        cellFrame(b, sections.getValue(piece.stripKey).inStripAxes(t))
+      } else {
+        b
+      }
     PreparedPiece(
       piece = piece,
       polygon = piece.polygon.map { Offset(it.x.inchesF(), it.y.inchesF()) },
       frame = frame,
       spec = textureSpec(piece, woods, finish),
-      mirrored = placement == null && t.mirroredAlongStrip,
       transposed = placement == null && t.transposed,
       finish = finish,
       placement = placement,
     )
   }
 }
+
+/** A size on the board measured along its strip's axes, or back: transposing is its own inverse. */
+private fun Size.inStripAxes(t: Affine2): Size = if (t.transposed) Size(height, width) else this
 
 private fun Rect.union(other: Rect): Rect =
   Rect(

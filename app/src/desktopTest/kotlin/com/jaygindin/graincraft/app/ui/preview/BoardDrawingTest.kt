@@ -38,7 +38,7 @@ class BoardDrawingTest {
       assertTrue(p.transposed)
     }
     // Upright rows put strip 1 at the near edge and turned rows at the far edge.
-    val (turned, upright) = strip1.partition { it.mirrored }
+    val (turned, upright) = strip1.partition { it.piece.sliceIndex!! % 2 == 1 }
     assertEquals(6, turned.size)
     upright.forEach { near(0f, it.frame.top) }
     turned.forEach { near(10.5f, it.frame.top) }
@@ -71,26 +71,17 @@ class BoardDrawingTest {
     prepared.forEach { near(16f, it.frame.width) }
   }
 
-  /**
-   * Phase 1 drew end grain transposed and mirrored the cells of A's turned rows, which are its odd
-   * slices; nothing else was mirrored.
-   */
+  /** Examples A, B and C are drawn from frames, and only their end grain is transposed. */
   @Test
-  fun axisAlignedPiecesDeriveThePhaseOneDrawingFromTheirTransform() {
+  fun axisAlignedPiecesAreDrawnFromFramesAndEndGrainIsTransposed() {
     val b = PreviewExamples.compile(PreviewExamples.b)
     for (compiled in listOf(a, b, c)) {
       val prepared = prepareBoard(compiled.layout, PreviewExamples.woods, Finish.RAW)
       for (p in prepared) {
         assertNull(p.placement, "piece ${p.piece}")
         assertEquals(p.piece.fibre == Fibre.Z, p.transposed)
-        val turnedRow = compiled === a && p.piece.sliceIndex!! % 2 == 1
-        assertEquals(turnedRow, p.mirrored, "piece ${p.piece}")
       }
     }
-    assertEquals(
-      48,
-      prepareBoard(a.layout, PreviewExamples.woods, Finish.RAW).count { it.mirrored },
-    )
   }
 
   @Test

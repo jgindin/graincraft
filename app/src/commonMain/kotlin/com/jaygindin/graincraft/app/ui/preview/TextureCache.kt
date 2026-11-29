@@ -36,8 +36,8 @@ fun bucketPixelsPerInch(pixelsPerInch: Float): Float {
 
 /**
  * Which texture a strip needs: the strip (its species, its seed index and which board of a
- * lamination), its fibre, the finish, the bucketed density, and whether the image is [mirrored],
- * flipped left to right.
+ * lamination), its fibre, the finish and the bucketed density. A turned piece is drawn from the
+ * same image under its turn, so every piece of a strip shares it.
  */
 data class TextureKey(
   val speciesId: String,
@@ -46,7 +46,6 @@ data class TextureKey(
   val fibre: Fibre,
   val finish: Finish,
   val pixelsPerInch: Float,
-  val mirrored: Boolean,
 )
 
 /**
@@ -70,23 +69,9 @@ class TextureCache(private val images: ArgbImageFactory, private val maxEntries:
       return hit.image
     }
     val pixels = GrainTexture.render(spec, widthPx, heightPx)
-    if (texture.mirrored) mirror(pixels, widthPx)
     val image = images.create(pixels, widthPx, heightPx)
     entries[key] = Entry(spec, image)
     while (entries.size > maxEntries) entries.remove(entries.keys.first())
     return image
-  }
-}
-
-/** Flips row-major pixels left to right in place. */
-private fun mirror(pixels: IntArray, width: Int) {
-  for (row in pixels.indices step width) {
-    var a = row
-    var b = row + width - 1
-    while (a < b) {
-      val t = pixels[a]
-      pixels[a++] = pixels[b]
-      pixels[b--] = t
-    }
   }
 }

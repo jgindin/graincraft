@@ -344,7 +344,7 @@ In [core/.../texture/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/co
   row-major) and `textureSeed(speciesId, seedIndex, laminationIndex)`. End grain draws
   warped rings around a pith 2 to 6 inches off the piece, with pores for open and semi-ring woods;
   long grain draws wavy lines along X. Everything is hand-written hash noise, so JVM and Wasm
-  agree. A turned row's mirroring is applied by whoever draws the texture.
+  agree. A turned piece's turn is applied by whoever draws the texture.
 
 ## 9a. Wood suggestions
 
@@ -559,11 +559,11 @@ In [ui/preview/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/pr
   `PreviewView` (private) keeps the board fitted until the user zooms or pans.
 - `PreparedBoard.kt` prepares each piece once per layout and finish (`prepareBoard`): its texture
   `TextureSpec` and how to draw it, read from the piece's `transform`. Texture x is the strip's x.
-  An axis-aligned piece is drawn from a frame on the board: it is `transposed` when the strip's x
-  runs across the board (end grain) and `mirrored` when it runs backwards (the cells of a turned
-  row); only the strip's x is ever reversed, which is how the preview has always drawn a turned
-  row. An end-grain cell's frame is its strip's largest cell on the board (by species, seed index
-  and lamination), so every slice of a strip shows the same rings and a cell trimmed more than
+  An axis-aligned piece is drawn from a frame on the board under its own quarter turn or mirror
+  (`imageToBoard` in `BoardDrawing.kt`), so each of the eight ways a cell can lie draws exactly;
+  it is `transposed` when the strip's x runs across the board. An end-grain cell's frame is its
+  strip's largest cell (by species, seed index and lamination), measured in the strip's axes, so
+  every slice of a strip shows the same rings however it is turned and a cell trimmed more than
   the others shows part of the same frame. Any other piece (rotated by an angle) gets a
   `StripPlacement`: the part of its strip its pieces cover, drawn under the piece's transform.
   The tooltip label (`Piece.label`) says "mortar" for a mortar piece and "strip N" (its panel-1
@@ -571,9 +571,9 @@ In [ui/preview/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/pr
 - `BoardDrawing.kt` draws the prepared pieces, clipped to their polygons, with the glue lines, the
   hover highlight, the juice groove and the outline. A juice groove that does not fit the board
   is not drawn, and corner radii are clamped to the board, so no live edit can make drawing throw.
-- `TextureCache` renders `GrainTexture` pixels into bitmaps, flipped left to right when mirrored,
-  keyed by `TextureKey` (species, seed index, lamination, fibre, finish, bucketed density and
-  mirroring) and size, least recently used out past 256. A wood whose colours changed is rendered
+- `TextureCache` renders `GrainTexture` pixels into bitmaps, keyed by `TextureKey` (species,
+  seed index, lamination, fibre, finish and bucketed density) and size, one per strip however its
+  pieces are turned, least recently used out past 256. A wood whose colours changed is rendered
   again. `bucketPixelsPerInch` rounds the view density up to a power of two from 16 to 256 so
   zooming re-renders only when it doubles or halves.
 - Common Compose has no fast pixels-to-bitmap call, so `ArgbImageFactory` is a platform service:
