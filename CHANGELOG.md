@@ -2,6 +2,17 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.53 (not yet released)
+
+- The board preview draws every turned or mirrored cell exactly as the wood lies: a half-turned
+  row of a checkerboard now shows its rings turned end for end, not mirrored, and every quarter
+  turn and mirror of a cell draws its texture under that turn. End-grain cells of one strip share
+  one texture frame however they are turned, so a quarter-turned cell shows the same rings as its
+  strip's other cells. Each strip's texture is rendered once and drawn under each piece's turn.
+  Goldens that changed, only by the turned rows' rings: `preview_a_raw`, `preview_a_oiled`,
+  `preview_a_dimensions`, `editor_a_light`, `editor_a_dark`, `editor_a_build`,
+  `editor_a_collapsed` and `editor_a_lumber`.
+
 ## 0.52 (not yet released)
 
 - A new end-grain pattern, **Tumbling cubes**: rhombi of three woods (tops, left sides and right

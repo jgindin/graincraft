@@ -30,7 +30,7 @@ class TextureCacheTest {
     TextureSpec(walnut.raw, walnut.poreType, Fibre.Z, seed, pixelsPerInch = ppi)
 
   /** The key for a strip of walnut whose seed index is the spec's seed. */
-  private fun key(spec: TextureSpec, mirrored: Boolean) =
+  private fun key(spec: TextureSpec) =
     TextureKey(
       "black-walnut",
       spec.seed,
@@ -38,37 +38,35 @@ class TextureCacheTest {
       spec.fibre,
       Finish.RAW,
       spec.pixelsPerInch,
-      mirrored,
     )
 
   @Test
   fun theSameSpecAndSizeReturnTheSameBitmap() {
     val factory = CountingFactory()
     val cache = TextureCache(factory)
-    val first = cache.get(key(spec(), false), spec(), 48, 48)
-    val second = cache.get(key(spec(), false), spec(), 48, 48)
+    val first = cache.get(key(spec()), spec(), 48, 48)
+    val second = cache.get(key(spec()), spec(), 48, 48)
     assertSame(first, second)
     assertEquals(1, factory.created)
-    assertNotSame(first, cache.get(key(spec(), false), spec(), 64, 48))
-    assertNotSame(first, cache.get(key(spec(seed = 2), false), spec(seed = 2), 48, 48))
-    assertNotSame(first, cache.get(key(spec(), true), spec(), 48, 48))
-    assertEquals(4, factory.created)
+    assertNotSame(first, cache.get(key(spec()), spec(), 64, 48))
+    assertNotSame(first, cache.get(key(spec(seed = 2)), spec(seed = 2), 48, 48))
+    assertEquals(3, factory.created)
   }
 
   @Test
   fun aWoodWhoseColoursChangedIsRenderedAgain() {
     val factory = CountingFactory()
     val cache = TextureCache(factory)
-    val first = cache.get(key(spec(), false), spec(), 8, 8)
+    val first = cache.get(key(spec()), spec(), 8, 8)
     val recoloured = spec().copy(tones = walnut.oiled)
-    assertNotSame(first, cache.get(key(spec(), false), recoloured, 8, 8))
+    assertNotSame(first, cache.get(key(spec()), recoloured, 8, 8))
     assertEquals(2, factory.created)
   }
 
   @Test
   fun theBitmapHoldsTheTexturePixels() {
     val cache = TextureCache(SkiaArgbImageFactory)
-    val image = cache.get(key(spec(), false), spec(), 20, 10)
+    val image = cache.get(key(spec()), spec(), 20, 10)
     val expected = GrainTexture.render(spec(), 20, 10)
     val pixels = image.toPixelMap()
     assertEquals(20, image.width)
@@ -79,35 +77,18 @@ class TextureCacheTest {
   }
 
   @Test
-  fun aMirroredBitmapIsTheTextureFlippedLeftToRight() {
-    for (fibre in Fibre.entries) {
-      val spec = spec().copy(fibre = fibre)
-      val pixels =
-        TextureCache(SkiaArgbImageFactory).get(key(spec, true), spec, 20, 10).toPixelMap()
-      val expected = GrainTexture.render(spec, 20, 10)
-      for (y in 0 until 10) {
-        for (x in 0 until 20) assertEquals(
-          expected[y * 20 + 19 - x],
-          pixels[x, y].toArgb(),
-          "$x,$y",
-        )
-      }
-    }
-  }
-
-  @Test
   fun evictsTheLeastRecentlyUsedPastMaxEntries() {
     val factory = CountingFactory()
     val cache = TextureCache(factory, maxEntries = 2)
-    val a = cache.get(key(spec(seed = 1), false), spec(seed = 1), 8, 8)
-    cache.get(key(spec(seed = 2), false), spec(seed = 2), 8, 8)
+    val a = cache.get(key(spec(seed = 1)), spec(seed = 1), 8, 8)
+    cache.get(key(spec(seed = 2)), spec(seed = 2), 8, 8)
     // Using `a` again makes seed 2 the least recently used, so seed 3 pushes it out.
-    assertSame(a, cache.get(key(spec(seed = 1), false), spec(seed = 1), 8, 8))
-    cache.get(key(spec(seed = 3), false), spec(seed = 3), 8, 8)
+    assertSame(a, cache.get(key(spec(seed = 1)), spec(seed = 1), 8, 8))
+    cache.get(key(spec(seed = 3)), spec(seed = 3), 8, 8)
     assertEquals(3, factory.created)
-    assertSame(a, cache.get(key(spec(seed = 1), false), spec(seed = 1), 8, 8))
+    assertSame(a, cache.get(key(spec(seed = 1)), spec(seed = 1), 8, 8))
     assertEquals(3, factory.created)
-    cache.get(key(spec(seed = 2), false), spec(seed = 2), 8, 8)
+    cache.get(key(spec(seed = 2)), spec(seed = 2), 8, 8)
     assertEquals(4, factory.created)
   }
 

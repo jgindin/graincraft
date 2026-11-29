@@ -45,14 +45,20 @@ private const val SHADOW_ALPHA = 0.035f
 private const val SHADOW_DROP = 1.2f
 private const val OUTLINE_WIDTH = 1f
 
-/** Swaps x and y; it is its own inverse, so row-major and column-major readings agree. */
-private val TRANSPOSE =
-  Matrix().apply {
-    this[0, 0] = 0f
-    this[1, 1] = 0f
-    this[0, 1] = 1f
-    this[1, 0] = 1f
-  }
+/**
+ * Lays an axis-aligned piece's texture image, [ppi] pixels to the inch, on its frame in board
+ * inches. The image's axes are its strip's, so it goes on under the piece's own quarter turn or
+ * mirror: each board axis the turn runs backwards along starts from the frame's far side, and a
+ * strip whose x runs across the board is transposed. A turned cell shows its rings exactly as the
+ * wood lies.
+ */
+internal fun PreparedPiece.imageToBoard(ppi: Float): Affine2 {
+  val t = piece.transform
+  val s = 1.0 / ppi
+  val left = frame.left + if (t.a + t.b < 0.0) frame.width else 0f
+  val top = frame.top + if (t.c + t.d < 0.0) frame.height else 0f
+  return Affine2(t.a * s, t.b * s, t.c * s, t.d * s, left.toDouble(), top.toDouble())
+}
 
 /** The same mapping as a Compose [Matrix], whose `[i, j]` is the input axis i's share of j. */
 internal fun Affine2.toMatrix(): Matrix =
@@ -218,18 +224,15 @@ private fun DrawScope.drawPiece(
       p.piece.fibre,
       p.finish,
       ppi,
-      p.mirrored,
     )
   val image = cache.get(key, spec.copy(pixelsPerInch = ppi), w, h)
   clipPath(path) {
     withTransform(
       {
         if (placement == null) {
-          val origin = transform.toScreen(p.frame.topLeft)
-          translate(origin.x, origin.y)
-          if (p.transposed) transform(TRANSPOSE)
-          val k = transform.scale / ppi
-          scale(k, k, pivot = Offset.Zero)
+          translate(transform.offset.x, transform.offset.y)
+          scale(transform.scale, transform.scale, pivot = Offset.Zero)
+          transform(p.imageToBoard(ppi).toMatrix())
         } else {
           translate(transform.offset.x, transform.offset.y)
           scale(transform.scale, transform.scale, pivot = Offset.Zero)
