@@ -74,6 +74,17 @@ object PreviewExamples {
       PatternSpec.Brick("american-cherry", "hard-maple", inch(3), inch(1, 1, 2), inch(0, 1, 4)),
     )
 
+  /**
+   * End-grain basketweave, cells of walnut, maple and walnut, 15 × 12 × 1-1/2 with 1-1/2" cells:
+   * the core's example F.
+   */
+  val f =
+    design(
+      GrainMode.END_GRAIN,
+      Dimensions(inch(15), inch(12), inch(1, 1, 2)),
+      PatternSpec.Basketweave(listOf("black-walnut", "hard-maple", "black-walnut"), inch(1, 1, 2)),
+    )
+
   fun compile(design: BoardDesign): CompiledDesign {
     val result = DesignCompiler.compile(design, woods, ShopProfile(), fmt)
     return (result as? CompileResult.Ok)?.compiled ?: error("Example does not compile: $result")

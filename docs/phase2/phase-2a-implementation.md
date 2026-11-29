@@ -827,6 +827,15 @@ was flattened. The cure Info's title ends with a period like every other issue t
 dropdowns, 2–5, and the target cell field), the picker card, goldens.
 **Tags:** `bw-strip-<i>`, `bw-add-strip`, `bw-remove-<i>`, `bw-cell`.
 
+**Status:** done. `BasketweaveParams` in `PatternParams.kt` lists the cell's strips as species
+dropdowns (`bw-strip-<i>`) with Remove buttons (`bw-remove-<i>`), then `bw-add-strip` (a copy of
+the strip before the last, so the alternation continues), Suggest woods and the cell size
+(`bw-cell`). The buttons hold the count to core's `BASKETWEAVE_STRIPS` (2 to 5, now public). The
+picker card and new-design chip came with Task 13. `BasketweaveParamsTest` has
+`editingCellUpdatesPreviewAndLumber`, `stripCountLimited2to5` and a strip's wood changing only that
+strip; the goldens `editor_f_light` and `editor_f_dark` are new, in `PatternParamsScreenshotTest`
+(`EditorScreenshotTest` was at detekt's function limit, so both share `editorShot`).
+
 - [ ] **Step 1: Write the failing tests:** `editingCellUpdatesPreviewAndLumber`,
   `stripCountLimited2to5`.
 - [ ] **Step 2: Implement;** run `./gradlew :app:desktopTest`; record the new goldens only,

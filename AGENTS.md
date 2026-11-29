@@ -112,7 +112,7 @@ Always use the Gradle wrapper from the repository root (`./gradlew`). Versions l
   the library on `Dispatchers.Unconfined`, so it is ready when the UI is idle.
   `EditorScreenHost.kt` has `withEditor` (a live editor alone) and `openInApp` (the whole app with
   key presses routed to the shortcuts as the window routes them). `PreviewExamples.kt` rebuilds
-  examples A, B and C.
+  examples A, B, C and F.
 - **Screenshot tests: Roborazzi** on Compose Desktop, with goldens in `app/screenshots/`, taken at
   1280 × 800 (`testutil/Screenshots.kt`, with a fixed version and a small change threshold) in light
   and dark. `verifyRoborazziDesktop` runs in CI; run `recordRoborazziDesktop` only when a visual

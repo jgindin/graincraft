@@ -24,7 +24,9 @@ internal val BLOCK_RANGE = Length.inches(0, 1, 4)..MAX_ELEMENT
  * still over 1/8" wide.
  */
 internal val BASKETWEAVE_CELL = Length.inches(0, 3, 4)..Length.inches(3)
-private val CELL_STRIPS = 2..5
+
+/** How many strips a basketweave cell may hold; the editor offers only these counts. */
+val BASKETWEAVE_STRIPS = 2..5
 
 /**
  * A pixel grid's columns and rows are each capped so its cells stay few enough to compile quickly;
@@ -92,8 +94,8 @@ private fun pixelCellError(target: Dimensions, pattern: PatternSpec.PixelGrid): 
 }
 
 private fun basketweaveError(pattern: PatternSpec.Basketweave): CompileError? =
-  if (pattern.cellStrips.size !in CELL_STRIPS) {
-    CompileError.CellStripCount(CELL_STRIPS.first, CELL_STRIPS.last)
+  if (pattern.cellStrips.size !in BASKETWEAVE_STRIPS) {
+    CompileError.CellStripCount(BASKETWEAVE_STRIPS.first, BASKETWEAVE_STRIPS.last)
   } else {
     element("targetCell", pattern.targetCell, BASKETWEAVE_CELL)
   }

@@ -2,6 +2,14 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.54 (not yet released)
+
+- **Basketweave** has its own fields in the editor: the cell's strips from first to last, each a
+  wood dropdown with a Remove button, "Add strip" (which continues the alternation), Suggest woods
+  and the cell size. A cell holds 2 to 5 strips, and the buttons stop there. New goldens:
+  `editor_f_light` and `editor_f_dark` (example F, in their own `PatternParamsScreenshotTest`);
+  no other golden changed.
+
 ## 0.53 (not yet released)
 
 - The board preview draws every turned or mirrored cell exactly as the wood lies: a half-turned
