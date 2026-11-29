@@ -136,7 +136,7 @@ private fun glueSteps(g: GuideContext, subPanels: List<GuidePanel>): List<String
     val range = next until next + panel.strips.size
     next = range.last + 1
     val strips = panel.strips.joinToString(", ") { "${g.name(it.speciesId)} ${g.f(it.millWidth)}" }
-    val which = if (subPanels.size > 1) " from strips ${range.first}–${range.last}" else ""
+    val which = if (subPanels.size > 1) " from ${numbered("strip", range)}" else ""
     "Glue up ${g.label(panel)}$which, left to right: $strips. It is ${g.f(panel.width)} wide, " +
       "with strips ${g.f(panel.millHeight)} tall and ${g.f(panel.length)} long."
   }

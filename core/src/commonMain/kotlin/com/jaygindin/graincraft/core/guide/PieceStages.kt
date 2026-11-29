@@ -159,7 +159,7 @@ internal fun glueSticks(g: GuideContext, s: StickGlue): Stage {
     val which = subs.map { sub ->
       val range = next until next + sub.strips.size
       next = range.last + 1
-      "${sub.name} from sticks ${range.first}–${range.last}, ${g.f(sub.width)} wide"
+      "${sub.name} from ${numbered("stick", range)}, ${g.f(sub.width)} wide"
     }
     steps +=
       "Glue $label as ${subs.size} sub-panels, each narrow enough for the crosscut: " +

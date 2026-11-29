@@ -92,6 +92,10 @@ internal fun joinAnd(items: List<String>): String =
     else -> items.dropLast(1).joinToString(", ") + " and " + items.last()
   }
 
+/** A run of numbered things, `strips 1–4`, or `strip 3` when the run is one. */
+internal fun numbered(word: String, range: IntRange): String =
+  if (range.first == range.last) "$word ${range.first}" else "${word}s ${range.first}–${range.last}"
+
 internal fun plural(count: Int, word: String): String =
   if (count == 1) "$count $word" else "$count ${word}s"
 

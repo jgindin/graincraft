@@ -5,18 +5,29 @@ import com.jaygindin.graincraft.core.design.PatternSpec
 import com.jaygindin.graincraft.core.design.flood
 import com.jaygindin.graincraft.core.design.mirrorCells
 import com.jaygindin.graincraft.core.design.paint
+import com.jaygindin.graincraft.core.fabrication.pixelGridError
 import kotlinx.coroutines.flow.update
 
-internal val EditorViewModel.grid: PatternSpec.PixelGrid?
-  get() = state.value.design.pattern as? PatternSpec.PixelGrid
+/**
+ * The pattern as a grid to paint: a pixel grid that passes [pixelGridError]. A damaged file's grid,
+ * whose cells do not match its size or palette, is null, so no edit indexes a cell it lacks.
+ */
+internal val PatternSpec.paintableGrid: PatternSpec.PixelGrid?
+  get() = (this as? PatternSpec.PixelGrid)?.takeIf { pixelGridError(it) == null }
 
-/** Applies [change] to the pixel grid as one edit; a design with another pattern is left alone. */
+internal val EditorViewModel.grid: PatternSpec.PixelGrid?
+  get() = state.value.design.pattern.paintableGrid
+
+/**
+ * Applies [change] to the pixel grid as one edit; a design with another pattern, or a grid that is
+ * not [paintableGrid], is left alone.
+ */
 internal fun EditorViewModel.editGrid(
   key: String? = null,
   change: (PatternSpec.PixelGrid) -> PatternSpec.PixelGrid,
 ) =
   edit(key) { design ->
-    val pattern = design.pattern as? PatternSpec.PixelGrid ?: return@edit design
+    val pattern = design.pattern.paintableGrid ?: return@edit design
     design.copy(pattern = change(pattern))
   }
 

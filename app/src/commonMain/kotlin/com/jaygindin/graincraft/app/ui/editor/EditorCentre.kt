@@ -29,7 +29,6 @@ import com.jaygindin.graincraft.app.ui.preview.BoardPreview
 import com.jaygindin.graincraft.app.ui.theme.Spacing
 import com.jaygindin.graincraft.core.compile.CompiledDesign
 import com.jaygindin.graincraft.core.compile.message
-import com.jaygindin.graincraft.core.design.PatternSpec
 import com.jaygindin.graincraft.core.fabrication.CompileError
 import graincraft.app.generated.resources.Res
 import graincraft.app.generated.resources.ic_error
@@ -50,7 +49,8 @@ internal class CentreState(
 
 /**
  * The board preview, with any compile errors in a card above it. A pixel grid has a `Preview |
- * Paint` switch above, and in paint mode the grid to paint instead of the preview.
+ * Paint` switch above, and in paint mode the grid to paint instead of the preview; a grid that is
+ * not paintable, from a damaged file, shows only the preview's error.
  */
 @Composable
 internal fun Centre(
@@ -61,7 +61,7 @@ internal fun Centre(
   modifier: Modifier,
 ) {
   var showDimensions by rememberSaveable { mutableStateOf(true) }
-  val grid = state.design.pattern as? PatternSpec.PixelGrid
+  val grid = state.design.pattern.paintableGrid
   Column(modifier) {
     if (grid != null) CentreModeButtons(centre.mode.value) { centre.mode.value = it }
     if (errors.isNotEmpty()) {

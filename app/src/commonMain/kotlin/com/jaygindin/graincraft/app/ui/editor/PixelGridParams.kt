@@ -35,11 +35,14 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.jaygindin.graincraft.app.ui.LocalUnitFormatter
 import com.jaygindin.graincraft.app.ui.preview.ColorSwatch
 import com.jaygindin.graincraft.app.ui.theme.Spacing
+import com.jaygindin.graincraft.core.compile.message
 import com.jaygindin.graincraft.core.design.PatternSpec
 import com.jaygindin.graincraft.core.fabrication.GRID_SIZE
 import com.jaygindin.graincraft.core.fabrication.PALETTE_SIZE
+import com.jaygindin.graincraft.core.fabrication.pixelGridError
 import com.jaygindin.graincraft.core.wood.Woods
 import graincraft.app.generated.resources.Res
 import graincraft.app.generated.resources.ic_add
@@ -63,10 +66,32 @@ private class GridConfirmations {
  * A pixel grid's columns and rows, its palette (each wood a chip that chooses it for painting, with
  * a Remove button; Add wood takes another from the catalog, up to 8), Suggest woods and Edit
  * picture, which shows the grid to paint. Dropping painted cells by resizing, or removing a wood
- * that cells use, asks first.
+ * that cells use, asks first. A grid that is not paintable, from a damaged file, shows only why.
  */
 @Composable
 internal fun PixelGridParams(
+  pattern: PatternSpec.PixelGrid,
+  woods: Woods,
+  viewModel: EditorViewModel,
+  suggest: @Composable () -> Unit,
+  onEditPicture: () -> Unit,
+) {
+  val broken = pixelGridError(pattern)
+  if (broken != null) {
+    Text(
+      broken.message(LocalUnitFormatter.current),
+      color = MaterialTheme.colorScheme.error,
+      style = MaterialTheme.typography.bodyMedium,
+      modifier = Modifier.testTag("grid-error"),
+    )
+    return
+  }
+  GridFields(pattern, woods, viewModel, suggest, onEditPicture)
+}
+
+/** A paintable grid's fields; see [PixelGridParams]. */
+@Composable
+private fun GridFields(
   pattern: PatternSpec.PixelGrid,
   woods: Woods,
   viewModel: EditorViewModel,

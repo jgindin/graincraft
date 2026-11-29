@@ -67,7 +67,12 @@ private fun patternError(mode: GrainMode, pattern: PatternSpec): CompileError? =
     else -> null
   }
 
-private fun pixelGridError(pattern: PatternSpec.PixelGrid): CompileError? {
+/**
+ * Why a pixel grid's own fields can't be built, or null: its size and palette out of bounds, or
+ * cells that do not fill it or paint with a wood the palette lacks. The editor paints and resizes
+ * only a grid that passes, since those index its cells.
+ */
+fun pixelGridError(pattern: PatternSpec.PixelGrid): CompileError? {
   val expected = pattern.columns * pattern.rows
   val unpainted = pattern.cells.indexOfFirst { it !in pattern.palette.indices }
   return when {

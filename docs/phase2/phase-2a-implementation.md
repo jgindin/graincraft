@@ -1254,3 +1254,13 @@ fabrication model), `docs/CODE-TOUR.md`, `CHANGELOG.md`, `docs/roadmap.md` (phas
 - [x] **Step 1: Update the docs,** checking that every package and command they name exists.
 - [x] **Step 2: Run** `./scripts/ci.sh` and expect exit 0.
 - [x] **Step 3: Commit** on bookmark `phase-2a-docs`.
+
+### Final review fixes
+
+**Status:** done, on bookmark `phase-2a-review-fixes` (version 0.60). The whole-branch review's
+four Important findings and its folded minors: Suggest woods reads only a compile of the design
+as it is (`EditorState.suggestionBoard`); a piece the side trim cuts on a shifted board is an
+edge sliver, not a thin strip, and nothing a micron wide or less is reported; the texture cache
+holds 2^25 pixels and the hover highlight has its own layer; a damaged pixel grid offers no
+painting or resizing; and the 0.36 CHANGELOG line, the tilt in whole degrees, the exhaustive
+`LaterPatternParams` and one-strip sub-panel wording. No golden changed.

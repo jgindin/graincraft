@@ -2,6 +2,29 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.60 (not yet released)
+
+- **Suggest woods waits for the new pattern.** Right after a pattern or grain switch the last
+  compile still had the old pattern's roles, so the dialog could pair them with the new pattern's
+  woods and apply the wrong ones. The button is now disabled, and an open dialog closes, until the
+  design as it is has compiled.
+- **Trimmed side pieces are edge slivers, not thin strips.** On a board whose rows are shifted
+  against its sides (brick, basketweave, chaotic, tumbling cubes), a piece the side trim cuts under
+  1/8" is now an Info, "The trim leaves thin pieces at the board's sides.", with its width to the
+  64th, instead of the warning "The narrowest strip is 0"". A chaotic board reports such a sliver
+  once, by its rows, and a piece no wider than a micron is not reported at all. Examples A, B and
+  C report what they did (nothing); a stripes board's thin outer strip still warns.
+- **The preview keeps a painted grid's textures.** The texture cache holds up to 2^25 pixels
+  instead of 256 textures, and the hover highlight is drawn on its own layer, so a hover no longer
+  re-renders the thousands of textures a large grid has. On a 96 × 144 grid a redraw took
+  130–260 ms, re-rendering all 10,465 textures; now a redraw renders none and a hover draws only
+  the highlight.
+- **A damaged pixel grid file no longer crashes the editor.** A grid whose cells do not match its
+  size, or paint with a wood the palette lacks, shows why under Pattern and offers no Paint
+  switch, grid size fields or Edit picture.
+- Wording: a blade tilt reads "30°", not "30.0 degrees"; a sub-panel of one strip is glued "from
+  strip 2", not "from strips 2–2" (sticks likewise). No golden changed.
+
 ## 0.59 (not yet released)
 
 - **Phase 2a is complete.** Documentation only: the README, `AGENTS.md`, the code tour, the roadmap
@@ -231,7 +254,8 @@ Newest first. The version matches `version.properties`.
   builder are gone. Examples A, B and C give exactly the same shop packet as before. The thin-strip
   warning now measures every piece on the board's face across its whole shape (triangle tips do
   not count) and names strips by their source strip, and the shop packet's board drawing draws a
-  piece that is not a rectangle as its polygon. No visible change for phase 1's patterns.
+  piece that is not a rectangle as its polygon. Phase 1's patterns look the same; the one change
+  for them is that a brick board whose side trim leaves a piece under 1/8" now warns about it.
 
 ## 0.35 (not yet released)
 

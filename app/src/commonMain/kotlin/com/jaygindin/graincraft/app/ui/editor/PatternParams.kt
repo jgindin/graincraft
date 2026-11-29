@@ -165,7 +165,13 @@ private fun LaterPatternParams(
           if (p is PatternSpec.TumblingCubes) f(p) else p
         },
       )
-    else -> Unit
+    // PatternParams shows these itself; naming them keeps this `when` exhaustive, so a new
+    // pattern can't compile without fields.
+    is PatternSpec.Stripes,
+    is PatternSpec.Checkerboard,
+    is PatternSpec.Brick,
+    is PatternSpec.Basketweave,
+    is PatternSpec.PixelGrid -> Unit
   }
 }
 

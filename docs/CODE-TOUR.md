@@ -264,11 +264,16 @@ In [core/.../audit/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core
   tips do not count) is a thin strip, or a thin mortar line when it is mortar; a part turned at an
   angle (a chevron's stripe, cut on the bias) is measured across its strip's profile instead,
   since glue lines and the trim cut it into slivers far narrower than the stripe; `stripIndices` are
-  the parts' source strip ids. Unknown species ids are skipped. A recipe that rips a glued panel
+  the parts' source strip ids. A part no wider than the engine's 1 µm tolerance is not counted,
+  and on a board whose rows are shifted against its sides (brick, basketweave, chaotic, cubes) a
+  part the side trim cut is left to the edge-sliver check. Unknown species ids are skipped. A recipe that rips a glued panel
   (`RipAssembly`) is built in two generations and gets the `TWO_GENERATION_CURE` Info. Painted
   rows from more than 10 distinct panels get the `MANY_PANELS` Info.
-- `EdgeSliverAuditor.kt` gives a chaotic board the `EDGE_SLIVER` Info, naming the rows whose
-  shift leaves less than 1/4" of a strip at a trimmed side.
+- `EdgeSliverAuditor.kt` finds those trimmed side parts (`trimmedSideParts`: a part along a side
+  that its strip, placed whole, would reach past) and gives the `EDGE_SLIVER` Info once for each
+  kind: a chaotic board names the rows whose shift leaves less than 1/4" of a strip at a trimmed
+  side, and any other trimmed piece under 1/8" across is reported as the trim's, its narrowest
+  width to the 64th.
 - `EdgeAuditor.kt` holds `auditEdges(edges, finished, formatter)`: a juice groove that does not
   fit the board is a warning (the preview leaves it out).
 
@@ -529,7 +534,8 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/edi
   view model's painting API is extensions in `ui/editor/`: `Painting.kt` (`beginStroke`,
   `paintCells`, `endStroke`, `fill`, `pick`), `PaintControls.kt` (`selectTool`,
   `selectPaletteEntry`, `setMirror`) and `GridStructure.kt` (`resizeGrid`, `paintedCellsLost`,
-  `removePaletteEntry`, `addPaletteEntry`), with `PaintState` (tool, current entry, mirrors,
+  `removePaletteEntry`, `addPaletteEntry`), all acting only on `paintableGrid` (a grid that passes
+  `pixelGridError`, so no edit indexes a cell a damaged file lacks), with `PaintState` (tool, current entry, mirrors,
   painting) exposed as `viewModel.paintState`. A stroke's cells share the coalesce key
   `paint-<n>`, so it is one undo step, and the compile waits while `painting` is set, so a stroke
   compiles once after it ends; a stroke that changed nothing does not compile. Every design
@@ -557,7 +563,8 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/edi
   (`palette-<i>`, choosing the wood to paint with), `palette-remove-<i>` (a used wood asks for its
   replacement, `replace-with-<i>`/`replace-cancel`), `palette-add` (menu items
   `palette-add-<id>`), Suggest woods and `grid-edit-picture`. `PatternParams` takes it as the
-  `pixelGrid` slot from `DesignPane`.
+  `pixelGrid` slot from `DesignPane`. A grid that is not paintable shows only its error
+  (`grid-error`), and the centre pane then offers no `Preview | Paint` switch.
 - `ChaoticParams.kt` has a chaotic board's fields: the species as wood dropdowns
   (`chaos-species-<i>`, `chaos-remove-<i>`, `chaos-add-species`, 2 to 4), Suggest woods,
   `chaos-min`, `chaos-max`, `chaos-shift` and `chaos-row` (each shows the compiler's error under
@@ -583,8 +590,10 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/edi
 - A **Suggest woods** button (`SuggestWoods` in `SuggestWoodsDialog.kt`, passed into `PatternParams`
   as a slot and drawn under each pattern's wood fields) opens `SuggestWoodsDialog`.
   `viewModel.woodSuggester.suggest(pins, includeCaution, page)` runs `suggestWoods` on the compile
-  dispatcher with the roles of the compiled build and `touchWeights` of its layout (the button is
-  disabled while the design does not compile); `viewModel.woodSuggester.preview(woods)` compiles the
+  dispatcher with the roles of the compiled build and `touchWeights` of its layout, read from
+  `EditorState.suggestionBoard` (in `WoodSuggester.kt`): the compiled design only while its pattern
+  and grain mode are the design's, so the button is disabled, and the dialog closes, while the
+  design does not compile and right after an edit until the new compile lands; `viewModel.woodSuggester.preview(woods)` compiles the
   design in a suggestion's woods on the same dispatcher for the card's flat preview, with a spinner
   until it returns. `SuggestWoodsState` holds the pins (role index to wood), the Caution switch, the
   pages loaded so far and the chosen card. An empty result shows `suggest-empty` instead of cards;
@@ -617,11 +626,13 @@ In [ui/preview/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/pr
   The tooltip label (`Piece.label`) says "mortar" for a mortar piece and "strip N" (its panel-1
   position) otherwise.
 - `BoardDrawing.kt` draws the prepared pieces, clipped to their polygons, with the glue lines, the
-  hover highlight, the juice groove and the outline. A juice groove that does not fit the board
+  juice groove and the outline (`drawBoard`), and the hover highlight (`drawHover`) on a canvas of
+  its own above the board's layer, so hovering never draws the pieces again. A juice groove that does not fit the board
   is not drawn, and corner radii are clamped to the board, so no live edit can make drawing throw.
 - `TextureCache` renders `GrainTexture` pixels into bitmaps, keyed by `TextureKey` (species,
   seed index, lamination, fibre, finish and bucketed density) and size, one per strip however its
-  pieces are turned, least recently used out past 256. A wood whose colours changed is rendered
+  pieces are turned, least recently used out past `TEXTURE_CACHE_PIXELS` (2^25 pixels), so a
+  painted grid's thousands of textures stay cached at the fitted density. A wood whose colours changed is rendered
   again. `bucketPixelsPerInch` rounds the view density up to a power of two from 16 to 256 so
   zooming re-renders only when it doubles or halves.
 - Common Compose has no fast pixels-to-bitmap call, so `ArgbImageFactory` is a platform service:

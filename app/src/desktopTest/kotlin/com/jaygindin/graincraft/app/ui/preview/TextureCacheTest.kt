@@ -77,9 +77,10 @@ class TextureCacheTest {
   }
 
   @Test
-  fun evictsTheLeastRecentlyUsedPastMaxEntries() {
+  fun evictsTheLeastRecentlyUsedPastMaxPixels() {
     val factory = CountingFactory()
-    val cache = TextureCache(factory, maxEntries = 2)
+    // Room for two 8 × 8 textures.
+    val cache = TextureCache(factory, maxPixels = 2 * 64)
     val a = cache.get(key(spec(seed = 1)), spec(seed = 1), 8, 8)
     cache.get(key(spec(seed = 2)), spec(seed = 2), 8, 8)
     // Using `a` again makes seed 2 the least recently used, so seed 3 pushes it out.
@@ -90,6 +91,19 @@ class TextureCacheTest {
     assertEquals(3, factory.created)
     cache.get(key(spec(seed = 2)), spec(seed = 2), 8, 8)
     assertEquals(4, factory.created)
+  }
+
+  @Test
+  fun aTextureRenderedAgainTakesOnlyItsOwnRoom() {
+    val factory = CountingFactory()
+    val cache = TextureCache(factory, maxPixels = 2 * 64)
+    cache.get(key(spec()), spec(), 8, 8)
+    val recoloured = spec().copy(tones = walnut.oiled)
+    val again = cache.get(key(spec()), recoloured, 8, 8)
+    // The recoloured texture replaced the first, so a second one still fits beside it.
+    cache.get(key(spec(seed = 2)), spec(seed = 2), 8, 8)
+    assertSame(again, cache.get(key(spec()), recoloured, 8, 8))
+    assertEquals(3, factory.created)
   }
 
   @Test

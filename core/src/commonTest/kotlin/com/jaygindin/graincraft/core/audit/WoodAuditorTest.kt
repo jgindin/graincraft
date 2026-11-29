@@ -13,6 +13,7 @@ import com.jaygindin.graincraft.core.patterns.run
 import com.jaygindin.graincraft.core.recipe.Assembly
 import com.jaygindin.graincraft.core.recipe.Part
 import com.jaygindin.graincraft.core.recipe.Recipe
+import com.jaygindin.graincraft.core.recipe.RecipeEngine
 import com.jaygindin.graincraft.core.recipe.RecipeRun
 import com.jaygindin.graincraft.core.recipe.SourceStrip
 import com.jaygindin.graincraft.core.recipe.StripRole
@@ -189,6 +190,27 @@ class WoodAuditorTest {
     assertTrue(IssueCode.STRIP_TOO_THIN !in face(wide).codes())
     val thin = Polygon(listOf(Vec2(0.0, 0.0), Vec2(inch(1).nm, 0.0), Vec2(0.0, inch(0, 1, 16).nm)))
     assertEquals(listOf(7), face(thin).single { it.code == IssueCode.STRIP_TOO_THIN }.stripIndices)
+  }
+
+  @Test
+  fun aPartNoWiderThanTheEngineToleranceIsNotThere() {
+    // A clip can keep a sliver a micron across; it is no strip at all, so it is not reported.
+    fun rect(across: Double) =
+      Polygon(
+        listOf(Vec2(0.0, 0.0), Vec2(inch(1).nm, 0.0), Vec2(inch(1).nm, across), Vec2(0.0, across)),
+      )
+    assertTrue(IssueCode.STRIP_TOO_THIN !in face(rect(RecipeEngine.TOLERANCE_NM)).codes())
+    assertTrue(IssueCode.STRIP_TOO_THIN in face(rect(2 * RecipeEngine.TOLERANCE_NM)).codes())
+  }
+
+  @Test
+  fun aThinOuterStripStaysAThinStrip() {
+    // A stripes board's side trim leaves its outer strip exactly as designed, so a thin one is a
+    // thin strip even though the trim cuts it.
+    val issues =
+      audit(GrainMode.END_GRAIN, "black-walnut" to inch(0, 1, 16), "hard-maple" to inch(4))
+    assertEquals(listOf(0), issues.single { it.code == IssueCode.STRIP_TOO_THIN }.stripIndices)
+    assertTrue(IssueCode.EDGE_SLIVER !in issues.codes())
   }
 
   /** An end-grain face of one part of strip 7, cut to `shape`. */

@@ -49,29 +49,50 @@ data class TextureKey(
 )
 
 /**
- * Rendered grain textures, keyed by strip and size, keeping the [maxEntries] most recently used.
- * The spec a texture was rendered from is kept with it, so a wood whose colours were edited since
- * is rendered again rather than shown stale.
+ * The pixels the texture cache keeps, about 128 MB: a whole board at the density it is fitted at,
+ * however many textures it has. A painted grid gives every strip of every panel its own texture,
+ * over ten thousand on a large grid, so a count of images would evict a board's textures while it
+ * draws them and render them all again on every redraw.
  */
-class TextureCache(private val images: ArgbImageFactory, private val maxEntries: Int = 256) {
-  private data class Key(val texture: TextureKey, val width: Int, val height: Int)
+const val TEXTURE_CACHE_PIXELS = 1L shl 25
+
+/**
+ * Rendered grain textures, keyed by strip and size, keeping the most recently used ones up to
+ * [maxPixels] pixels in all (and always the newest). The spec a texture was rendered from is kept
+ * with it, so a wood whose colours were edited since is rendered again rather than shown stale.
+ */
+class TextureCache(
+  private val images: ArgbImageFactory,
+  private val maxPixels: Long = TEXTURE_CACHE_PIXELS,
+) {
+  private data class Key(val texture: TextureKey, val width: Int, val height: Int) {
+    val pixels: Long
+      get() = width.toLong() * height
+  }
 
   private class Entry(val spec: TextureSpec, val image: ImageBitmap)
 
   // A LinkedHashMap keeps insertion order, so re-inserting on every hit keeps it in LRU order.
   private val entries = LinkedHashMap<Key, Entry>()
+  private var pixels = 0L
 
   fun get(texture: TextureKey, spec: TextureSpec, widthPx: Int, heightPx: Int): ImageBitmap {
     val key = Key(texture, widthPx, heightPx)
-    val hit = entries.remove(key)?.takeIf { it.spec == spec }
-    if (hit != null) {
-      entries[key] = hit
-      return hit.image
+    val held = entries.remove(key)
+    if (held != null && held.spec == spec) {
+      entries[key] = held
+      return held.image
     }
-    val pixels = GrainTexture.render(spec, widthPx, heightPx)
-    val image = images.create(pixels, widthPx, heightPx)
+    if (held != null) pixels -= key.pixels
+    val rendered = GrainTexture.render(spec, widthPx, heightPx)
+    val image = images.create(rendered, widthPx, heightPx)
     entries[key] = Entry(spec, image)
-    while (entries.size > maxEntries) entries.remove(entries.keys.first())
+    pixels += key.pixels
+    while (pixels > maxPixels && entries.size > 1) {
+      val oldest = entries.keys.first()
+      entries.remove(oldest)
+      pixels -= oldest.pixels
+    }
     return image
   }
 }
