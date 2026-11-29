@@ -2,6 +2,15 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.56 (not yet released)
+
+- **Chaotic** has its own fields in the editor: the species as wood dropdowns with Remove and
+  "Add species" (2 to 4), Suggest woods, the minimum and maximum strip width, the maximum row
+  shift, the row height and **Reshuffle**, which draws the strips again with a new seed as one undo
+  step (undo brings the old board back). A minimum above the maximum, or any value the compiler
+  refuses, shows why under its field. New goldens: `editor_h_light` and `editor_h_dark` (example H,
+  seed 42); no other golden changed.
+
 ## 0.55 (not yet released)
 
 - **Painting a pixel grid.** A pixel grid's editor has a `Preview | Paint` switch above the centre

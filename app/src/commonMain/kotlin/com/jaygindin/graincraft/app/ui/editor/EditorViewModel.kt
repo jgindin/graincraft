@@ -65,6 +65,10 @@ class EditorViewModel(
 ) : ViewModel() {
   private val scope: CoroutineScope = scope ?: viewModelScope
 
+  /** The platform clock's time in milliseconds, for edits that draw on it. */
+  internal val nowMillis: Long
+    get() = clock()
+
   private val mutable =
     MutableStateFlow(
       EditorState(

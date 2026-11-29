@@ -33,6 +33,7 @@ import com.jaygindin.graincraft.app.ui.theme.Spacing
 import com.jaygindin.graincraft.core.design.GrainMode
 import com.jaygindin.graincraft.core.design.PatternSpec
 import com.jaygindin.graincraft.core.fabrication.BASKETWEAVE_STRIPS
+import com.jaygindin.graincraft.core.fabrication.CompileError
 import com.jaygindin.graincraft.core.units.Length
 import com.jaygindin.graincraft.core.wood.Rating
 import com.jaygindin.graincraft.core.wood.WoodSpecies
@@ -48,7 +49,8 @@ private const val FALLBACK_CELL_STRIP = "black-walnut"
 
 /**
  * The fields of whichever pattern the design has. A pixel grid's ([pixelGrid]) resize and remove
- * woods through the editor, which asks before dropping paint, so they come in as a slot.
+ * woods through the editor, which asks before dropping paint, so they come in as a slot. A chaotic
+ * board's fields show the compiler's [errors], and [reshuffle] draws its strips again.
  */
 @Composable
 internal fun PatternParams(
@@ -56,8 +58,10 @@ internal fun PatternParams(
   grainMode: GrainMode,
   boardWidth: Length,
   woods: Woods,
+  errors: List<CompileError>,
   suggest: @Composable () -> Unit,
   pixelGrid: @Composable (PatternSpec.PixelGrid) -> Unit,
+  reshuffle: () -> Unit,
   update: PartUpdate<PatternSpec>,
 ) {
   when (pattern) {
@@ -103,8 +107,18 @@ internal fun PatternParams(
         },
       )
     is PatternSpec.PixelGrid -> pixelGrid(pattern)
-    // The species can be suggested; the widths, shift, row height and Reshuffle come later.
-    is PatternSpec.Chaotic -> suggest()
+    is PatternSpec.Chaotic ->
+      ChaoticParams(
+        pattern,
+        grainMode,
+        woods,
+        errors,
+        suggest,
+        reshuffle,
+        update.part<PatternSpec, PatternSpec.Chaotic> { p, f ->
+          if (p is PatternSpec.Chaotic) f(p) else p
+        },
+      )
     // The woods can be suggested; the stripes, column width and angle come later.
     is PatternSpec.Chevron -> suggest()
     // The woods can be suggested; the species fields and the cube edge come later.

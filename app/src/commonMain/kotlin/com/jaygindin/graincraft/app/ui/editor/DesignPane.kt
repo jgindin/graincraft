@@ -59,6 +59,7 @@ internal fun DesignPane(
         design.grainMode,
         design.finished.width,
         state.woods,
+        errors,
         suggest = { SuggestWoods(state, viewModel) },
         pixelGrid = { grid ->
           PixelGridParams(
@@ -69,6 +70,7 @@ internal fun DesignPane(
             onEditPicture = onEditPicture,
           )
         },
+        reshuffle = viewModel::reshuffle,
       ) { key, f ->
         viewModel.edit(key) { it.copy(pattern = f(it.pattern)) }
       }

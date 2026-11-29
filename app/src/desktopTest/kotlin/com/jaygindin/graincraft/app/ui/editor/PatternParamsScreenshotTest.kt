@@ -3,6 +3,7 @@ package com.jaygindin.graincraft.app.ui.editor
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.jaygindin.graincraft.app.ui.preview.PreviewExamples
 import kotlin.test.Test
 
@@ -16,6 +17,19 @@ class PatternParamsScreenshotTest {
   @Test fun pixelGridLight() = editorShot("editor_g_light", PreviewExamples.g)
 
   @Test fun pixelGridDark() = editorShot("editor_g_dark", PreviewExamples.g, dark = true)
+
+  /** Example H's seed, 42, so the strips are the same every run; scrolled to the widths. */
+  @Test
+  fun chaoticLight() =
+    editorShot("editor_h_light", PreviewExamples.h) {
+      onNodeWithTag("chaos-reshuffle").performScrollTo()
+    }
+
+  @Test
+  fun chaoticDark() =
+    editorShot("editor_h_dark", PreviewExamples.h, dark = true) {
+      onNodeWithTag("chaos-reshuffle").performScrollTo()
+    }
 
   /** Paint mode with example G's small picture. */
   @Test

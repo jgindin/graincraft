@@ -557,6 +557,13 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/edi
   replacement, `replace-with-<i>`/`replace-cancel`), `palette-add` (menu items
   `palette-add-<id>`), Suggest woods and `grid-edit-picture`. `PatternParams` takes it as the
   `pixelGrid` slot from `DesignPane`.
+- `ChaoticParams.kt` has a chaotic board's fields: the species as wood dropdowns
+  (`chaos-species-<i>`, `chaos-remove-<i>`, `chaos-add-species`, 2 to 4), Suggest woods,
+  `chaos-min`, `chaos-max`, `chaos-shift` and `chaos-row` (each shows the compiler's error under
+  it; an empty width range shows under `chaos-max`), and `chaos-reshuffle`, which calls
+  `EditorViewModel.reshuffle()`: a new seed from the clock mixed with the old one (so two
+  reshuffles in a millisecond differ), as one undo step. `PatternParams` takes the compile errors
+  for it.
 
 - `roleWoods()` (one wood per build role, repeats kept) and `withWoods(woods)` (in `core.design`, beside `woodIds`) sets a pattern's woods in role order and
   replaces a role's wood in every strip that has it. `viewModel.applyWoods(woods)` is one `edit`
