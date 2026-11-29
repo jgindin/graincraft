@@ -21,7 +21,7 @@ import com.jaygindin.graincraft.core.units.LengthUnit
 import com.jaygindin.graincraft.core.units.UnitFormatter
 import com.jaygindin.graincraft.core.wood.Woods
 
-/** The worked examples A, B, C, F and G, compiled with the default shop profile. */
+/** The worked examples A, B, C, F, G and H, compiled with the default shop profile. */
 object PreviewExamples {
   val woods = Woods(emptyList())
   private val fmt = UnitFormatter(LengthUnit.INCH, FractionPrecision.SIXTEENTH)
@@ -105,6 +105,24 @@ object PreviewExamples {
         rows = 10,
         palette = listOf("hard-maple", "black-walnut", "american-cherry"),
         cells = (gRows + gRows).flatten(),
+      ),
+    )
+
+  /**
+   * Example H: end-grain chaotic in walnut, maple and cherry, 12 × 12 × 1-1/2, strips 1/2" to
+   * 1-1/2", rows shifted up to 1", 1-1/2" rows, seed 42 (the core's example H).
+   */
+  val h =
+    design(
+      GrainMode.END_GRAIN,
+      Dimensions(inch(12), inch(12), inch(1, 1, 2)),
+      PatternSpec.Chaotic(
+        species = listOf("black-walnut", "hard-maple", "american-cherry"),
+        minWidth = inch(0, 1, 2),
+        maxWidth = inch(1, 1, 2),
+        maxShift = inch(1),
+        rowHeight = inch(1, 1, 2),
+        seed = 42,
       ),
     )
 

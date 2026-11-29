@@ -37,6 +37,7 @@ import graincraft.app.generated.resources.ic_more_vert
 import graincraft.app.generated.resources.ic_palette
 import graincraft.app.generated.resources.ic_print
 import graincraft.app.generated.resources.ic_redo
+import graincraft.app.generated.resources.ic_refresh
 import graincraft.app.generated.resources.ic_search
 import graincraft.app.generated.resources.ic_settings
 import graincraft.app.generated.resources.ic_undo
@@ -161,6 +162,7 @@ class ThemeTest {
         Res.drawable.ic_fill,
         Res.drawable.ic_colorize,
         Res.drawable.ic_flip,
+        Res.drawable.ic_refresh,
       )
     setContent { icons.forEach { Image(painterResource(it), contentDescription = null) } }
     waitForIdle()

@@ -1041,6 +1041,13 @@ and the picker goldens show its card.
 
 ### Task 19: Chaotic (app)
 
+**Status:** done. `ChaoticParams` (its own file, like `PixelGridParams`) shows the species as wood
+dropdowns with Remove and Add species rather than chips, so a wood is chosen from the whole menu;
+`EditorViewModel.reshuffle()` takes the new seed from the clock xor the old seed through
+`SplitMix64`, so two reshuffles within one clock tick still differ. `minAboveMaxShowsError` uses
+the core's `WidthRangeEmpty` message under `chaos-max`. The picker card and chip were done with the
+core. Goldens `editor_h_light` and `editor_h_dark` use example H's seed, 42.
+
 **Files:** `PatternParams.kt` (`ChaoticParams`: the species chips (2–4), min and max width, max
 shift, row height, Reshuffle), `EditorViewModel.reshuffle()` (a new seed from the platform
 `Clock`, one undo step), the picker card, goldens with a fixed seed.
