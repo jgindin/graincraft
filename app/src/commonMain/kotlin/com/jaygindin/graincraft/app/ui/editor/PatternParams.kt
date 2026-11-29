@@ -2,13 +2,19 @@ package com.jaygindin.graincraft.app.ui.editor
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -25,12 +32,19 @@ import com.jaygindin.graincraft.app.ui.theme.LocalRatingColors
 import com.jaygindin.graincraft.app.ui.theme.Spacing
 import com.jaygindin.graincraft.core.design.GrainMode
 import com.jaygindin.graincraft.core.design.PatternSpec
+import com.jaygindin.graincraft.core.fabrication.BASKETWEAVE_STRIPS
 import com.jaygindin.graincraft.core.units.Length
 import com.jaygindin.graincraft.core.wood.Rating
 import com.jaygindin.graincraft.core.wood.WoodSpecies
 import com.jaygindin.graincraft.core.wood.Woods
+import graincraft.app.generated.resources.Res
+import graincraft.app.generated.resources.ic_add
+import graincraft.app.generated.resources.ic_delete
+import org.jetbrains.compose.resources.painterResource
 
 private val SWATCH_SIZE = 20.dp
+private val ROW_ICON = 20.dp
+private const val FALLBACK_CELL_STRIP = "black-walnut"
 
 /** The fields of whichever pattern the design has. */
 @Composable
@@ -74,8 +88,16 @@ internal fun PatternParams(
           if (p is PatternSpec.Brick) f(p) else p
         },
       )
-    // The cell's woods can be suggested; its strip list and cell size have no fields here.
-    is PatternSpec.Basketweave -> suggest()
+    is PatternSpec.Basketweave ->
+      BasketweaveParams(
+        pattern,
+        grainMode,
+        woods,
+        suggest,
+        update.part<PatternSpec, PatternSpec.Basketweave> { p, f ->
+          if (p is PatternSpec.Basketweave) f(p) else p
+        },
+      )
     // The palette can be suggested; painting the cells comes with the grid editor.
     is PatternSpec.PixelGrid -> suggest()
     // The species can be suggested; the widths, shift, row height and Reshuffle come later.
@@ -114,6 +136,82 @@ private fun CheckerboardParams(
     )
   }
 }
+
+/**
+ * A basketweave cell's strips from first to last, each a wood with a Remove button, then "Add
+ * strip", Suggest woods and the cell size. The strips are equal widths, so a strip is only its
+ * wood; a cell holds 2 to 5 of them, and the buttons stop there. Strip tags count from 0.
+ */
+@Composable
+private fun BasketweaveParams(
+  pattern: PatternSpec.Basketweave,
+  grainMode: GrainMode,
+  woods: Woods,
+  suggest: @Composable () -> Unit,
+  update: PartUpdate<PatternSpec.Basketweave>,
+) {
+  val strips = pattern.cellStrips
+  Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+    strips.forEachIndexed { i, id ->
+      Row(verticalAlignment = Alignment.CenterVertically) {
+        SpeciesDropdown(
+          "Strip ${i + 1}",
+          woods,
+          id,
+          grainMode,
+          "bw-strip-$i",
+          Modifier.weight(1f),
+        ) { picked ->
+          update {
+            it.copy(cellStrips = it.cellStrips.mapIndexed { j, s -> if (j == i) picked else s })
+          }
+        }
+        IconButton(
+          onClick = {
+            update { it.copy(cellStrips = it.cellStrips.filterIndexed { j, _ -> j != i }) }
+          },
+          enabled = strips.size > BASKETWEAVE_STRIPS.first,
+          modifier = Modifier.testTag("bw-remove-$i"),
+        ) {
+          Icon(
+            painterResource(Res.drawable.ic_delete),
+            contentDescription = "Remove",
+            modifier = Modifier.size(ROW_ICON),
+          )
+        }
+      }
+    }
+    OutlinedButton(
+      onClick = { update { it.copy(cellStrips = it.cellStrips + nextCellStrip(it.cellStrips)) } },
+      enabled = strips.size < BASKETWEAVE_STRIPS.last,
+      modifier = Modifier.testTag("bw-add-strip"),
+    ) {
+      Icon(
+        painterResource(Res.drawable.ic_add),
+        contentDescription = null,
+        modifier = Modifier.size(ROW_ICON),
+      )
+      Text("Add strip", Modifier.padding(start = Spacing.sm))
+    }
+    suggest()
+    LengthField(
+      label = "Cell size",
+      value = pattern.targetCell,
+      onValueChange = { l -> update.update("bw-cell") { it.copy(targetCell = l) } },
+      testTag = "bw-cell",
+      supportingText = "Cells are adjusted slightly to fit the board",
+      allowZero = false,
+      modifier = Modifier.fillMaxWidth(),
+    )
+  }
+}
+
+/**
+ * A new cell strip continues the alternation: a copy of the one before the last. A file edited by
+ * hand can hold fewer than two, so it falls back to the last, or to walnut.
+ */
+private fun nextCellStrip(strips: List<String>): String =
+  strips.getOrNull(strips.size - 2) ?: strips.lastOrNull() ?: FALLBACK_CELL_STRIP
 
 @Composable
 private fun BrickParams(

@@ -218,7 +218,8 @@ In [core/.../fabrication/](../core/src/commonMain/kotlin/com/jaygindin/graincraf
 - `ChevronValidation.kt` holds a chevron's bounds: 2 to 8 stripes (`StripeCount`) each 1/8" to
   36", a column of 1/2" to 4" and an angle of 30° to 60° in whole degrees (`AngleOutOfRange`), and
   `chevronStripsFit`, which says when a stripes board's strips carry over to a chevron (a period
-  of at most 3"). `PatternFitValidation.kt` also holds the cube edge's bounds, `CUBE_EDGE`.
+  of at most 3"). `PatternFitValidation.kt` also holds the cube edge's bounds, `CUBE_EDGE`, and
+  basketweave's: `BASKETWEAVE_CELL` and `BASKETWEAVE_STRIPS` (public, for the editor's buttons).
 - `CompileError.kt` lists the reasons a design cannot be compiled. `RecipeFailed` wraps a
   `RecipeError` from a builder's recipe that did not run: a bug the tests catch, never a fault in
   the design.
@@ -579,8 +580,8 @@ In [ui/preview/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/pr
 - Common Compose has no fast pixels-to-bitmap call, so `ArgbImageFactory` is a platform service:
   `desktopMain/.../platform/SkiaArgbImageFactory.kt` copies the pixels into a Skia bitmap once.
   `AppShell` provides it as `LocalArgbImageFactory` from the `AppGraph`.
-- `BoardPreviewScreenshotTest` records examples A, B and C (rebuilt in `PreviewExamples.kt` from the
-  worked examples) in both finishes, stripes with a corner radius and groove, and A with dimensions.
+- `BoardPreviewScreenshotTest` records examples A, B and C (rebuilt with F in `PreviewExamples.kt`
+  from the worked examples) in both finishes, stripes with a corner radius and groove, and A with dimensions.
 
 ## 18. Design editor
 
@@ -601,8 +602,11 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/edi
   control applies a transform to the design as it is when the edit lands, through a `PartUpdate`,
   as one undo step; a text field passes its tag as a coalescing key, so typing into it is one step.
   `PatternParams` holds `SpeciesDropdown` (every wood with its swatch, unsuitable ones marked in the
-  rating colour), checkerboard and brick fields; `StripListEditor` has the strip rows (tags count
-  from 0), "Add strip", the presets menu over `StripePresets`, and the row height for end grain.
+  rating colour), checkerboard and brick fields, and `BasketweaveParams` (the cell's strips as
+  `bw-strip-<i>` dropdowns with `bw-remove-<i>`, `bw-add-strip`, which copies the strip before the
+  last, and `bw-cell`; the buttons keep the count within core's `BASKETWEAVE_STRIPS`, 2 to 5);
+  `StripListEditor` has the strip rows (tags count from 0), "Add strip", the presets menu over
+  `StripePresets`, and the row height for end grain.
 - `ResultsPane.kt` switches between `IssuesTab` (compile errors, then issues with severity icons in
   rating colours, then fit notes), `BuildTab` (a card per stage with steps, callouts and
   `DiagramCanvas`) and `LumberTab` (board feet per species, the total, and the cut list from
@@ -618,11 +622,14 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/edi
 - Export packet: see section 19.
 - Tests: `EditorScreenTest` drives a live editor (`EditorScreenHost.kt`): lumber following the
   width, an unsuitable wood raising an issue, the stage list, undo, the grain-switch dialog, metric
-  display, the compile-error card and presets. `EditorNavigationTest` runs it in the app: the
+  display, the compile-error card and presets; `BasketweaveParamsTest` drives basketweave's fields
+  on example F. `EditorNavigationTest` runs it in the app: the
   layout at window widths beside the rail, and leaving by back or the rail with typed edits saved.
   `DiagramCanvasTest` draws every stage
   diagram of A, B and C. `EditorScreenshotTest` records A, B and C in both themes at 1400 × 900,
-  the collapsed layout at 1100 × 800, A's Build and Lumber tabs and an Issues tab with issues;
+  the collapsed layout at 1100 × 800, A's Build and Lumber tabs and an Issues tab with issues
+  (each through `editorShot`); `PatternParamsScreenshotTest` records example F's editor in both
+  themes;
   `DiagramScreenshotTest` records A's stage diagrams alone.
 
 ## 19. Shop packet export, shortcuts and closing
