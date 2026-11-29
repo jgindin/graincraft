@@ -54,7 +54,8 @@ private const val MAX_ALTERNATING_SPECIES = 3
 
 /**
  * The strips across the board, each with a species, a width, and buttons to move or remove it; then
- * "Add strip", the presets, and for end grain the row height. Strip tags count from 0.
+ * "Add strip", the presets, Suggest woods, and for end grain the row height. Strip tags count
+ * from 0.
  */
 @Composable
 internal fun StripListEditor(
@@ -65,37 +66,14 @@ internal fun StripListEditor(
   suggest: @Composable () -> Unit,
   update: PartUpdate<PatternSpec.Stripes>,
 ) {
-  val strips = pattern.strips
-  fun change(key: String? = null, f: (List<Strip>) -> List<Strip>) =
-    update.update(key) { it.copy(strips = f(it.strips)) }
   Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-    strips.forEachIndexed { i, strip ->
-      StripRow(
-        index = i,
-        strip = strip,
-        count = strips.size,
-        grainMode = grainMode,
-        woods = woods,
-        onSpecies = { id -> change { it.replaced(i) { s -> s.copy(speciesId = id) } } },
-        onWidth = { w -> change("strip-$i-width") { it.replaced(i) { s -> s.copy(width = w) } } },
-        onMove = { by -> change { it.moved(i, by) } },
-        onRemove = { change { it.filterIndexed { j, _ -> j != i } } },
-      )
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-      OutlinedButton(
-        onClick = { change { it + nextStrip(it) } },
-        modifier = Modifier.testTag("strip-add"),
-      ) {
-        Icon(
-          painterResource(Res.drawable.ic_add),
-          contentDescription = null,
-          modifier = Modifier.size(ROW_ICON),
-        )
-        Text("Add strip", Modifier.padding(start = Spacing.sm))
-      }
-      PresetsMenu(boardWidth) { preset -> change { preset(it) } }
-    }
+    StripListBody(
+      pattern.strips,
+      grainMode,
+      boardWidth,
+      woods,
+      update.part<PatternSpec.Stripes, List<Strip>> { p, f -> p.copy(strips = f(p.strips)) },
+    )
     suggest()
     if (grainMode == GrainMode.END_GRAIN) {
       LengthField(
@@ -108,6 +86,50 @@ internal fun StripListEditor(
         modifier = Modifier.fillMaxWidth(),
       )
     }
+  }
+}
+
+/**
+ * The strip rows, "Add strip" and the presets, which size their strips to [span]. A preset whose
+ * result [presetsFit] refuses is disabled, with the reason shown. They are emitted into the
+ * caller's column, so each pattern that has a stripe list adds its own fields after them.
+ */
+@Composable
+internal fun StripListBody(
+  strips: List<Strip>,
+  grainMode: GrainMode,
+  span: Length,
+  woods: Woods,
+  update: PartUpdate<List<Strip>>,
+  presetsFit: (List<Strip>) -> Boolean = { true },
+) {
+  fun change(key: String? = null, f: (List<Strip>) -> List<Strip>) = update.update(key, f)
+  strips.forEachIndexed { i, strip ->
+    StripRow(
+      index = i,
+      strip = strip,
+      count = strips.size,
+      grainMode = grainMode,
+      woods = woods,
+      onSpecies = { id -> change { it.replaced(i) { s -> s.copy(speciesId = id) } } },
+      onWidth = { w -> change("strip-$i-width") { it.replaced(i) { s -> s.copy(width = w) } } },
+      onMove = { by -> change { it.moved(i, by) } },
+      onRemove = { change { it.filterIndexed { j, _ -> j != i } } },
+    )
+  }
+  Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+    OutlinedButton(
+      onClick = { change { it + nextStrip(it) } },
+      modifier = Modifier.testTag("strip-add"),
+    ) {
+      Icon(
+        painterResource(Res.drawable.ic_add),
+        contentDescription = null,
+        modifier = Modifier.size(ROW_ICON),
+      )
+      Text("Add strip", Modifier.padding(start = Spacing.sm))
+    }
+    PresetsMenu(span, strips, presetsFit) { preset -> change { preset(it) } }
   }
 }
 
@@ -183,7 +205,12 @@ private fun RowButton(
 private class Preset(val name: String, val tag: String, val build: (List<Strip>) -> List<Strip>)
 
 @Composable
-private fun PresetsMenu(boardWidth: Length, onPick: ((List<Strip>) -> List<Strip>) -> Unit) {
+private fun PresetsMenu(
+  boardWidth: Length,
+  strips: List<Strip>,
+  fits: (List<Strip>) -> Boolean,
+  onPick: ((List<Strip>) -> List<Strip>) -> Unit,
+) {
   var open by remember { mutableStateOf(false) }
   val presets = remember(boardWidth) { presets(boardWidth) }
   Box {
@@ -197,8 +224,21 @@ private fun PresetsMenu(boardWidth: Length, onPick: ((List<Strip>) -> List<Strip
     }
     DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
       presets.forEach { preset ->
+        val fit = fits(preset.build(strips))
         DropdownMenuItem(
-          text = { Text(preset.name) },
+          text = {
+            Column {
+              Text(preset.name)
+              if (!fit) {
+                Text(
+                  "Would not fit this board's strips",
+                  style = MaterialTheme.typography.bodySmall,
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+              }
+            }
+          },
+          enabled = fit,
           onClick = {
             onPick(preset.build)
             open = false

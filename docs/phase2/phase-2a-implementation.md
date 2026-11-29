@@ -1109,6 +1109,13 @@ goldens changed.
 
 ### Task 21: Chevron (app)
 
+**Status:** done. `ChevronParams` has its own file; `StripListEditor`'s rows, Add strip and presets
+moved into `StripListBody` so both patterns share them (the presets size strips to the board's
+width for stripes and to the column for a chevron). The angle field takes any whole number and the
+slider clamps to 30..60, so `AngleOutOfRange` shows under the field for 29 or 61. The picker card
+was done with the core. New goldens `editor_e_*` (45°) and `editor_e2_*` (30°); examples E and E2
+are in `PreviewExamples`.
+
 **Files:** `PatternParams.kt` (`ChevronParams`: the stripe list reusing `StripListEditor` with
 presets, target column, and an angle field plus slider from 30 to 60, step 1), the picker card,
 goldens at 45° and 30°.
