@@ -2,6 +2,14 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.58 (not yet released)
+
+- **Tumbling cubes** has its own fields in the editor: the top, left face and right face as wood
+  dropdowns with swatches (the lightest wood on top, the darkest on the right), Suggest woods, and
+  the cube edge, with the compiler's message under it when the edge is out of range. Applying a
+  suggestion keeps the three woods light to dark, top then left then right. New goldens:
+  `editor_d_light` and `editor_d_dark` (example D); no other golden changed.
+
 ## 0.57 (not yet released)
 
 - **Chevron** has its own fields in the editor: the stripe list as the stripes board has it (a wood

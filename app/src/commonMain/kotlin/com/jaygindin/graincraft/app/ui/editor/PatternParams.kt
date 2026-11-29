@@ -51,8 +51,8 @@ private const val FALLBACK_CELL_STRIP = "black-walnut"
 /**
  * The fields of whichever pattern the design has. A pixel grid's ([pixelGrid]) resize and remove
  * woods through the editor, which asks before dropping paint, so they come in as a slot. A chaotic
- * board's and a chevron's fields show the compiler's [errors], and [reshuffle] draws its strips
- * again.
+ * board's, a chevron's and a cubes board's fields show the compiler's [errors], and [reshuffle]
+ * draws its strips again.
  */
 @Composable
 internal fun PatternParams(
@@ -154,8 +154,17 @@ private fun LaterPatternParams(
           if (p is PatternSpec.Chevron) f(p) else p
         },
       )
-    // The woods can be suggested; the species fields and the cube edge come later.
-    is PatternSpec.TumblingCubes -> suggest()
+    is PatternSpec.TumblingCubes ->
+      CubesParams(
+        pattern,
+        grainMode,
+        woods,
+        errors,
+        suggest,
+        update.part<PatternSpec, PatternSpec.TumblingCubes> { p, f ->
+          if (p is PatternSpec.TumblingCubes) f(p) else p
+        },
+      )
     else -> Unit
   }
 }

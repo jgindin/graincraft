@@ -21,7 +21,7 @@ import com.jaygindin.graincraft.core.units.LengthUnit
 import com.jaygindin.graincraft.core.units.UnitFormatter
 import com.jaygindin.graincraft.core.wood.Woods
 
-/** The worked examples A, B, C, E, E2, F, G and H, compiled with the default shop profile. */
+/** The worked examples A, B, C, D, E, E2, F, G and H, compiled with the default shop profile. */
 object PreviewExamples {
   val woods = Woods(emptyList())
   private val fmt = UnitFormatter(LengthUnit.INCH, FractionPrecision.SIXTEENTH)
@@ -72,6 +72,22 @@ object PreviewExamples {
       GrainMode.END_GRAIN,
       Dimensions(inch(17, 1, 4), inch(12), inch(1, 1, 2)),
       PatternSpec.Brick("american-cherry", "hard-maple", inch(3), inch(1, 1, 2), inch(0, 1, 4)),
+    )
+
+  /**
+   * End-grain tumbling cubes, 15 × 12 × 1-1/2 with a 1" target edge: maple tops, walnut left faces
+   * and cherry right faces (the core's example D).
+   */
+  val d =
+    design(
+      GrainMode.END_GRAIN,
+      Dimensions(inch(15), inch(12), inch(1, 1, 2)),
+      PatternSpec.TumblingCubes(
+        top = "hard-maple",
+        left = "black-walnut",
+        right = "american-cherry",
+        targetEdge = inch(1),
+      ),
     )
 
   /** End-grain chevron at 45°, 16 × 12 × 1-1/2: walnut and maple 1/2" stripes in 1-1/2" columns. */
