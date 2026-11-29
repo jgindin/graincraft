@@ -6,6 +6,7 @@ import com.jaygindin.graincraft.core.geometry.Affine2
 import com.jaygindin.graincraft.core.geometry.Polygon
 import com.jaygindin.graincraft.core.geometry.Rect2
 import com.jaygindin.graincraft.core.recipe.ArrangeRule
+import com.jaygindin.graincraft.core.recipe.BevelRip
 import com.jaygindin.graincraft.core.recipe.MilledPart
 import com.jaygindin.graincraft.core.recipe.Placement
 import com.jaygindin.graincraft.core.recipe.Recipe
@@ -101,6 +102,12 @@ internal data class MillTarget(val panel: String, val height: Length, val length
 internal class Milled(val strip: SourceStrip, val width: Length)
 
 /**
+ * How a strip of `profile` is bevel-ripped from its blank, `perBlank` strips to a blank: the blank
+ * is the milled part, and its strips are the pieces it is ripped into.
+ */
+internal data class BevelCut(val profile: Polygon, val bevel: BevelRip, val perBlank: Int)
+
+/**
  * Collects a recipe's strips and steps. Identical strips share one [MilledPart], in order of first
  * appearance, as the cut list lists them; the `Mill` step comes first.
  */
@@ -111,6 +118,8 @@ internal class RecipeWriter {
     val height: Length,
     val length: Length,
     val laminated: Boolean,
+    val bevel: BevelRip? = null,
+    val perBlank: Int = 1,
   )
 
   private class Group {
@@ -122,24 +131,38 @@ internal class RecipeWriter {
   private val steps = mutableListOf<Step>()
   private var nextId = 0
 
-  fun mill(spec: StripSpec, width: Length, target: MillTarget, laminated: Boolean = false): Milled {
+  fun mill(spec: StripSpec, width: Length, target: MillTarget, laminated: Boolean = false): Milled =
+    milled(
+      spec,
+      Polygon.rect(0.0, 0.0, width.nm, target.height.nm),
+      Key(spec.speciesId, width, target.height, target.length, laminated),
+      target.panel,
+    )
+
+  /** A strip cut as [cut] says from a blank `width` wide and `target.height` thick. */
+  fun millBevelled(spec: StripSpec, width: Length, target: MillTarget, cut: BevelCut): Milled =
+    milled(
+      spec,
+      cut.profile,
+      Key(spec.speciesId, width, target.height, target.length, false, cut.bevel, cut.perBlank),
+      target.panel,
+    )
+
+  private fun milled(spec: StripSpec, profile: Polygon, key: Key, panel: String): Milled {
     val strip =
       SourceStrip(
         id = nextId++,
         speciesId = spec.speciesId,
-        profile = Polygon.rect(0.0, 0.0, width.nm, target.height.nm),
+        profile = profile,
         role = spec.role,
         woodRole = spec.woodRole,
         seedIndex = spec.seedIndex,
         laminationIndex = spec.laminationIndex,
       )
-    val group =
-      groups.getOrPut(Key(spec.speciesId, width, target.height, target.length, laminated)) {
-        Group()
-      }
+    val group = groups.getOrPut(key) { Group() }
     group.strips += strip
-    group.panels += target.panel
-    return Milled(strip, width)
+    group.panels += panel
+    return Milled(strip, key.width)
   }
 
   fun add(step: Step) {
@@ -177,13 +200,14 @@ internal class RecipeWriter {
     val parts = groups.map { (key, group) ->
       MilledPart(
         speciesId = key.speciesId,
-        count = group.strips.size,
+        count = (group.strips.size + key.perBlank - 1) / key.perBlank,
         width = key.width,
         height = key.height,
         length = key.length,
         strips = group.strips.toList(),
         panelNames = group.panels.toList(),
         laminated = key.laminated,
+        bevel = key.bevel,
       )
     }
     return Recipe(listOf(Step.Mill(parts)) + steps, board, view)

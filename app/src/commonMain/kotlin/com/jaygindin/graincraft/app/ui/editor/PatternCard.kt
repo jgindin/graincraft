@@ -41,6 +41,7 @@ internal val PatternKind.title: String
       PatternKind.PIXEL_GRID -> "Pixel grid"
       PatternKind.CHAOTIC -> "Chaotic"
       PatternKind.CHEVRON -> "Chevron"
+      PatternKind.TUMBLING_CUBES -> "Tumbling cubes"
     }
 
 /** One line on what the pattern looks like. */
@@ -54,6 +55,7 @@ internal val PatternKind.description: String
       PatternKind.PIXEL_GRID -> "Square cells painted one by one"
       PatternKind.CHAOTIC -> "Random strips, rows turned and shifted"
       PatternKind.CHEVRON -> "Diagonal stripes meeting in V's"
+      PatternKind.TUMBLING_CUBES -> "Three woods that read as stacked cubes"
     }
 
 /** The tag suffix of a kind, as in `pattern-option-checkerboard`. */

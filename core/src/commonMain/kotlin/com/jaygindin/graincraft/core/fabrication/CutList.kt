@@ -1,5 +1,6 @@
 package com.jaygindin.graincraft.core.fabrication
 
+import com.jaygindin.graincraft.core.recipe.BevelRip
 import com.jaygindin.graincraft.core.shop.ShopProfile
 import com.jaygindin.graincraft.core.units.Length
 import com.jaygindin.graincraft.core.units.Nominal
@@ -18,7 +19,8 @@ private const val ROUNDING_EPSILON = 1e-9
  * `fromThickness` and ripped to `ripWidth`. A null `stock` means both cross-section dimensions are
  * thicker than any stock in the profile: laminate the part or buy thicker stock. Such a part has
  * `fromThickness` as the smaller dimension and `ripWidth` as the other, and is priced as rough
- * stock `fromThickness` thick rounded up to the next quarter inch.
+ * stock `fromThickness` thick rounded up to the next quarter inch. A `bevel` part is a blank that
+ * is bevel-ripped once milled, so its sizes come from the angle.
  */
 data class CutPart(
   val speciesId: String,
@@ -31,6 +33,7 @@ data class CutPart(
   val ripWidth: Length,
   val laminated: Boolean,
   val panelNames: List<String>,
+  val bevel: BevelRip? = null,
 )
 
 /** Board feet to buy for one species, milling waste included. */

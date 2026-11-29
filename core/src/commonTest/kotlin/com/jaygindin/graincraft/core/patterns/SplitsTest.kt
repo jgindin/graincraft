@@ -60,6 +60,36 @@ class SplitsTest {
     assertEquals(listOf(83, 83, 83, 83, 84, 84), groups.map { it.count() })
   }
 
+  @Test
+  fun zigzagEdgesWidenEveryGroup() {
+    // Example D's band: 8 periods of P, the first holding an extra half period of up triangle, and
+    // each sub-panel P/2 wider at its zigzag edge. 4 + 4 periods make 5P and 4.5P; 3 + 5 would
+    // make 4P and 5.5P, so the split falls between periods 4 and 5.
+    val p = Length(43_994_091)
+    val widths = listOf(p + p / 2) + List(7) { p }
+    assertEquals(listOf(0..3, 4..7), splitPanel(widths, inch(12), edge = p / 2))
+    // 6P fits 12" but 6P + P does not, so six equal periods split in half under a P edge.
+    assertEquals(listOf(0..5), splitPanel(List(6) { p }, inch(12)))
+    assertEquals(listOf(0..2, 3..5), splitPanel(List(6) { p }, inch(12), edge = p))
+    // A single period wider than the limit once its edge is added cannot be split.
+    assertNull(splitPanel(listOf(inch(11, 3, 4)), inch(12), edge = inch(0, 1, 2)))
+  }
+
+  @Test
+  fun anEdgeMatchesTryingEverySplitUnderTheLimitLessTheEdge() {
+    val random = Random(11)
+    repeat(200) {
+      val widths = List(random.nextInt(1, 11)) { inch(0, random.nextInt(1, 17), 4) }
+      val limit = inch(0, random.nextInt(20, 49), 4)
+      val edge = inch(0, random.nextInt(0, 5), 4)
+      assertEquals(
+        everySplit(widths, limit - edge),
+        splitPanel(widths, limit, edge),
+        "$widths under $limit with $edge",
+      )
+    }
+  }
+
   /**
    * The rule as [splitPanel] states it, by trying every split in order of its boundaries: the
    * fewest groups, then the smallest widest, then the widest narrowest, then the first found.

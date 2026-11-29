@@ -59,6 +59,7 @@ fun builderFor(pattern: PatternSpec): PatternBuilder =
     is PatternSpec.PixelGrid -> PixelGridBuilder(pattern)
     is PatternSpec.Chaotic -> ChaoticBuilder(pattern)
     is PatternSpec.Chevron -> ChevronBuilder(pattern)
+    is PatternSpec.TumblingCubes -> TumblingCubesBuilder(pattern)
   }
 
 /** How many elements of `element` fit `length`, rounded half up, and at least one. */

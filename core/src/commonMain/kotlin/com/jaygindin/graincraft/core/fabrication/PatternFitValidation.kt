@@ -30,6 +30,12 @@ private val CELL_STRIPS = 2..5
  * A pixel grid's columns and rows are each capped so its cells stay few enough to compile quickly;
  * at the smallest cell the widest board takes 96 columns and the longest 144 rows.
  */
+/**
+ * A cube edge from 1/2" to 2", so the parallelogram stock (`a·sin 60°`) is never thicker than 8/4:
+ * a laminated bevel blank would put a glue line across every side face.
+ */
+internal val CUBE_EDGE = Length.inches(0, 1, 2)..Length.inches(2)
+
 internal val GRID_SIZE = 1..144
 internal val PALETTE_SIZE = 1..8
 internal val MIN_PIXEL_CELL = Length.inches(0, 1, 4)
@@ -52,6 +58,7 @@ private fun patternError(mode: GrainMode, pattern: PatternSpec): CompileError? =
     pattern is PatternSpec.PixelGrid -> pixelGridError(pattern)
     pattern is PatternSpec.Chaotic -> chaoticError(pattern)
     pattern is PatternSpec.Chevron -> chevronError(pattern)
+    pattern is PatternSpec.TumblingCubes -> element("targetEdge", pattern.targetEdge, CUBE_EDGE)
     else -> null
   }
 

@@ -19,10 +19,11 @@ fun cutListOf(recipe: Recipe, profile: ShopProfile): List<CutPart> =
     .flatMap { it.parts }
     .map { m ->
       cutPart(
-        PartSize(m.speciesId, m.width, m.height, m.length, m.laminated),
-        m.count,
-        m.panelNames,
-        edgeOn = recipe.view == View.EDGE_GRAIN_TOP,
-        profile,
-      )
+          PartSize(m.speciesId, m.width, m.height, m.length, m.laminated),
+          m.count,
+          m.panelNames,
+          edgeOn = recipe.view == View.EDGE_GRAIN_TOP,
+          profile,
+        )
+        .copy(bevel = m.bevel)
     }

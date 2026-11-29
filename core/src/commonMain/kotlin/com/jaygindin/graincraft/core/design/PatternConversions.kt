@@ -1,8 +1,11 @@
 package com.jaygindin.graincraft.core.design
 
 import com.jaygindin.graincraft.core.fabrication.BASKETWEAVE_CELL
+import com.jaygindin.graincraft.core.fabrication.CUBE_EDGE
 import com.jaygindin.graincraft.core.fabrication.chevronStripsFit
+import com.jaygindin.graincraft.core.palette.toLab
 import com.jaygindin.graincraft.core.units.Length
+import com.jaygindin.graincraft.core.wood.WoodCatalog
 import kotlin.math.abs
 
 val PatternSpec.kind: PatternKind
@@ -15,13 +18,14 @@ val PatternSpec.kind: PatternKind
       is PatternSpec.PixelGrid -> PatternKind.PIXEL_GRID
       is PatternSpec.Chaotic -> PatternKind.CHAOTIC
       is PatternSpec.Chevron -> PatternKind.CHEVRON
+      is PatternSpec.TumblingCubes -> PatternKind.TUMBLING_CUBES
     }
 
 /**
  * The woods the pattern uses, each once, in role order: strips from first to last, the two
  * checkerboard woods, the brick then the mortar, a basketweave cell's strips from first to last, a
  * pixel grid's palette in order (used or not), a chaotic board's species in order, a chevron's
- * strips from first to last.
+ * strips from first to last, and the cubes' top, left and right.
  */
 fun PatternSpec.woodIds(): List<String> =
   when (this) {
@@ -32,6 +36,7 @@ fun PatternSpec.woodIds(): List<String> =
     is PatternSpec.PixelGrid -> palette
     is PatternSpec.Chaotic -> species
     is PatternSpec.Chevron -> strips.map { it.speciesId }
+    is PatternSpec.TumblingCubes -> listOf(top, left, right)
   }.distinct()
 
 /**
@@ -61,6 +66,12 @@ fun PatternSpec.withWoods(woods: List<String>): PatternSpec =
       copy(palette = palette.mapIndexed { i, id -> woods.getOrElse(i) { id } })
     is PatternSpec.Chaotic ->
       copy(species = species.mapIndexed { i, id -> woods.getOrElse(i) { id } })
+    is PatternSpec.TumblingCubes ->
+      copy(
+        top = woods.getOrElse(0) { top },
+        left = woods.getOrElse(1) { left },
+        right = woods.getOrElse(2) { right },
+      )
   }
 
 /** Each of the pattern's distinct woods, mapped to the wood that takes its role in [woods]. */
@@ -73,8 +84,9 @@ private fun PatternSpec.replacementOf(woods: List<String>): (String) -> String {
 /**
  * One wood per wood role of the pattern's build, in role order, repeats kept: the two checkerboard
  * woods, the brick then the mortar (which may be the same wood), for stripes, basketweave and
- * chevron each species once in strip order, and a pixel grid's palette and a chaotic board's
- * species entry by entry, as their builders declare their roles.
+ * chevron each species once in strip order, a pixel grid's palette and a chaotic board's species
+ * entry by entry, and the cubes' top, left and right (repeats kept), as their builders declare
+ * their roles.
  */
 fun PatternSpec.roleWoods(): List<String> =
   when (this) {
@@ -85,6 +97,7 @@ fun PatternSpec.roleWoods(): List<String> =
     is PatternSpec.PixelGrid -> palette
     is PatternSpec.Chaotic -> species
     is PatternSpec.Chevron -> woodIds()
+    is PatternSpec.TumblingCubes -> listOf(top, left, right)
   }
 
 private const val DEFAULT_STRIPS = 7
@@ -102,7 +115,8 @@ private val FALLBACK_WOODS = listOf("black-walnut", "hard-maple")
  * takes the first two, a brick takes the brick then the mortar, a basketweave cell is the first
  * wood either side of the second, a pixel grid is a diamond of the second wood on the first, and a
  * chaotic board takes up to four of the distinct woods (the one wood twice when there is only one),
- * and a chevron alternates 1/2" stripes of the first two in 1-1/2" columns at 45°.
+ * a chevron alternates 1/2" stripes of the first two in 1-1/2" columns at 45°, and cubes with a 1"
+ * edge take the distinct woods from lightest to darkest (see [cubes]).
  */
 fun defaultPattern(kind: PatternKind, woods: List<String>): PatternSpec {
   require(woods.isNotEmpty()) { "a pattern needs at least one wood" }
@@ -128,7 +142,30 @@ fun defaultPattern(kind: PatternKind, woods: List<String>): PatternSpec {
         listOf(Strip(wood(0), DEFAULT_STRIPE), Strip(wood(1), DEFAULT_STRIPE)),
         DEFAULT_CELL,
       )
+    PatternKind.TUMBLING_CUBES -> cubes(woods.distinct())
   }
+}
+
+private val DEFAULT_EDGE = Length.inches(1)
+
+/** A wood not in the catalog, a custom one, is taken as a middle tone. */
+private const val UNKNOWN_LIGHTNESS = 50.0
+
+/**
+ * Cubes read as cubes when the tops are lightest and the sides step darker, so the woods go from
+ * lightest to darkest by their catalog colour: the lightest on top, the darkest on the right side,
+ * and the next lightest on the left (the darkest too when there are only two).
+ */
+private fun cubes(woods: List<String>): PatternSpec.TumblingCubes {
+  val shades = woods.sortedByDescending {
+    WoodCatalog.byId(it)?.raw?.base?.toLab()?.l ?: UNKNOWN_LIGHTNESS
+  }
+  return PatternSpec.TumblingCubes(
+    top = shades.first(),
+    left = shades.getOrElse(1) { shades.last() },
+    right = shades.last(),
+    targetEdge = DEFAULT_EDGE,
+  )
 }
 
 private const val MAX_CHAOS_SPECIES = 4
@@ -180,6 +217,8 @@ private fun diamond(palette: List<String>): PatternSpec.PixelGrid {
  * - A chevron's stripes are a stripe sequence like a stripes board's, so stripes carry their strips
  *   to a chevron when they make a stripe period it can build at its default angle; a chevron's
  *   column width means nothing to the other patterns.
+ * - A tumbling cubes band is a row one and a half cube edges tall, so the row size carries across
+ *   as that, the edge kept within its bounds.
  * - A pixel grid has no cell size of its own (its cells are the board's width over its columns), so
  *   it gives and takes none: converting to one gives the default grid in the source's woods.
  * - Converting to the pattern's own kind returns it unchanged.
@@ -199,8 +238,13 @@ fun convertPattern(from: PatternSpec, to: PatternKind): PatternSpec {
       if (from is PatternSpec.Stripes && chevronStripsFit(from.strips))
         made.copy(strips = from.strips)
       else made
+    is PatternSpec.TumblingCubes ->
+      made.copy(targetEdge = (row * 2 / BAND_EDGES).coerceIn(CUBE_EDGE))
   }
 }
+
+/** A cubes band is three half edges tall. */
+private const val BAND_EDGES = 3
 
 private fun rowSizeOf(pattern: PatternSpec): Length =
   when (pattern) {
@@ -211,4 +255,5 @@ private fun rowSizeOf(pattern: PatternSpec): Length =
     is PatternSpec.PixelGrid -> DEFAULT_CELL
     is PatternSpec.Chaotic -> pattern.rowHeight
     is PatternSpec.Chevron -> DEFAULT_CELL
+    is PatternSpec.TumblingCubes -> pattern.targetEdge * BAND_EDGES / 2
   }

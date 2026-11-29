@@ -82,6 +82,8 @@ internal fun PatternParams(
     is PatternSpec.Chaotic -> suggest()
     // The woods can be suggested; the stripes, column width and angle come later.
     is PatternSpec.Chevron -> suggest()
+    // The woods can be suggested; the species fields and the cube edge come later.
+    is PatternSpec.TumblingCubes -> suggest()
   }
 }
 

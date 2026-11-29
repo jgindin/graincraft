@@ -35,8 +35,9 @@ internal fun shopLimitError(recipe: Recipe, profile: ShopProfile): CompileError?
 private fun bevelError(part: MilledPart, profile: ShopProfile): CompileError? {
   val bevel = part.bevel ?: return null
   val step = "bevel-ripping the ${part.speciesId} blanks"
-  // The blade passes through the stock's thickness, which is its width when it stands on edge.
-  val depth = if (bevel.stockOnEdge) part.width else part.height
+  // The blade passes through the stock's thickness, which is its width when it stands on edge,
+  // unless the bevel stops part way up.
+  val depth = bevel.depth ?: if (bevel.stockOnEdge) part.width else part.height
   return if (bevel.tiltDegrees > profile.maxBladeTiltDegrees) {
     CompileError.BladeTiltTooSteep(step, bevel.tiltDegrees, profile.maxBladeTiltDegrees)
   } else {

@@ -64,6 +64,22 @@ object Examples {
     )
 
   /**
+   * End-grain tumbling cubes, 15 × 12 × 1-1/2 with a 1" target edge: hard maple tops, black walnut
+   * left faces and american cherry right faces.
+   */
+  val d: BoardDesign =
+    design(
+      GrainMode.END_GRAIN,
+      Dimensions(inch(15), inch(12), inch(1, 1, 2)),
+      PatternSpec.TumblingCubes(
+        top = "hard-maple",
+        left = "black-walnut",
+        right = "american-cherry",
+        targetEdge = inch(1),
+      ),
+    )
+
+  /**
    * End-grain chevron at 45°, 16 × 12 × 1-1/2: stripes of walnut and maple 1/2" each, in columns of
    * 1-1/2".
    */
