@@ -84,6 +84,10 @@ class EditorViewModel(
     )
   val state: StateFlow<EditorState> = mutable.asStateFlow()
 
+  /** The shop profile the design compiles against, for the fields that check a value fits it. */
+  val shopProfile: StateFlow<ShopProfile>
+    get() = profile
+
   /**
    * The design built in every pattern, for the picker's cards, compiled off the main thread with
    * the woods, shop profile and units as they are now.

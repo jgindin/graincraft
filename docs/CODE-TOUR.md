@@ -564,6 +564,12 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/edi
   `EditorViewModel.reshuffle()`: a new seed from the clock mixed with the old one (so two
   reshuffles in a millisecond differ), as one undo step. `PatternParams` takes the compile errors
   for it.
+- `ChevronParams.kt` has a chevron's fields: `StripListBody` (the strip rows, `strip-add` and the
+  presets, shared with `StripListEditor`, with the presets sized to the column), Suggest woods,
+  `chevron-column`, and the angle as the field `chevron-angle` and the slider
+  `chevron-angle-slider` (30 to 60, one degree a step). The field takes any whole number, so
+  `AngleOutOfRange` shows under it (`chevron-angle-message`) while the slider rests at the nearest
+  end; each follows the other. `chevron-strips-error` shows a refused strip count or width.
 
 - `roleWoods()` (one wood per build role, repeats kept) and `withWoods(woods)` (in `core.design`, beside `woodIds`) sets a pattern's woods in role order and
   replaces a role's wood in every strip that has it. `viewModel.applyWoods(woods)` is one `edit`

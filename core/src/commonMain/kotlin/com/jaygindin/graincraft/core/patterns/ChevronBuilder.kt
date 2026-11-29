@@ -4,6 +4,8 @@ import com.jaygindin.graincraft.core.design.Dimensions
 import com.jaygindin.graincraft.core.design.GrainMode
 import com.jaygindin.graincraft.core.design.PatternSpec
 import com.jaygindin.graincraft.core.design.Strip
+import com.jaygindin.graincraft.core.fabrication.chevronPeriodsPerRow
+import com.jaygindin.graincraft.core.fabrication.chevronRowHeight
 import com.jaygindin.graincraft.core.fabrication.validate
 import com.jaygindin.graincraft.core.geometry.Affine2
 import com.jaygindin.graincraft.core.geometry.Rect2
@@ -21,18 +23,9 @@ import com.jaygindin.graincraft.core.units.Length
 import com.jaygindin.graincraft.core.units.UnitFormatter
 import com.jaygindin.graincraft.core.units.max
 import com.jaygindin.graincraft.core.units.sum
-import kotlin.math.PI
 import kotlin.math.ceil
 import kotlin.math.hypot
 import kotlin.math.roundToLong
-import kotlin.math.tan
-
-/** At 45° tan α is 1, so the row height is a whole number of stripe periods, exactly. */
-private const val EXACT_DEGREES = 45
-private const val HALF_TURN_DEGREES = 180.0
-
-/** Rows at least this deep, so the slices are stiff enough to glue up as a staircase. */
-private val MIN_ROW = Length.inches(1)
 
 /**
  * Columns of diagonal stripes along the board, every other column turned over so the stripes meet
@@ -98,7 +91,7 @@ internal class ChevronFit(
     withSideTrim(splitEvenly(target.width, columns), profile.edgeTrimPerSide)
 
   /** m: the fewest periods a row shifts that make the row `r = m·p / tan α` at least 1" deep. */
-  val periodsPerRow: Int = generateSequence(1) { it + 1 }.first { rowHeightFor(it) >= MIN_ROW }
+  val periodsPerRow: Int = chevronPeriodsPerRow(period, angleDegrees)
 
   /** r: each row's depth, which panel 1 is flattened to. */
   val rowHeight: Length = rowHeightFor(periodsPerRow)
@@ -152,9 +145,7 @@ internal class ChevronFit(
    */
   val slides: List<Length> = slidesOf()
 
-  private fun rowHeightFor(m: Int): Length =
-    if (angleDegrees == EXACT_DEGREES) period * m
-    else Length((period.nm * m / tan(angleDegrees * PI / HALF_TURN_DEGREES)).roundToLong())
+  private fun rowHeightFor(m: Int): Length = chevronRowHeight(period, angleDegrees, m)
 
   private fun slidesOf(): List<Length> {
     val ends = columnStarts.zip(columnWidths) { start, width -> start + width }

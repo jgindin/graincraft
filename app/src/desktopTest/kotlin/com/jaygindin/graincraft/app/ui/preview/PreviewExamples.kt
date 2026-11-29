@@ -21,7 +21,7 @@ import com.jaygindin.graincraft.core.units.LengthUnit
 import com.jaygindin.graincraft.core.units.UnitFormatter
 import com.jaygindin.graincraft.core.wood.Woods
 
-/** The worked examples A, B, C, F, G and H, compiled with the default shop profile. */
+/** The worked examples A, B, C, E, E2, F, G and H, compiled with the default shop profile. */
 object PreviewExamples {
   val woods = Woods(emptyList())
   private val fmt = UnitFormatter(LengthUnit.INCH, FractionPrecision.SIXTEENTH)
@@ -73,6 +73,21 @@ object PreviewExamples {
       Dimensions(inch(17, 1, 4), inch(12), inch(1, 1, 2)),
       PatternSpec.Brick("american-cherry", "hard-maple", inch(3), inch(1, 1, 2), inch(0, 1, 4)),
     )
+
+  /** End-grain chevron at 45°, 16 × 12 × 1-1/2: walnut and maple 1/2" stripes in 1-1/2" columns. */
+  val e =
+    design(
+      GrainMode.END_GRAIN,
+      Dimensions(inch(16), inch(12), inch(1, 1, 2)),
+      PatternSpec.Chevron(
+        listOf(Strip("black-walnut", inch(0, 1, 2)), Strip("hard-maple", inch(0, 1, 2))),
+        targetColumn = inch(1, 1, 2),
+        angleDegrees = 45,
+      ),
+    )
+
+  /** Example E at 30°. */
+  val e2 = e.copy(pattern = (e.pattern as PatternSpec.Chevron).copy(angleDegrees = 30))
 
   /**
    * End-grain basketweave, cells of walnut, maple and walnut, 15 × 12 × 1-1/2 with 1-1/2" cells:

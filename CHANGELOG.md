@@ -2,6 +2,16 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.57 (not yet released)
+
+- **Chevron** has its own fields in the editor: the stripe list as the stripes board has it (a wood
+  and a width per strip, move, remove, Add strip and the presets, which size strips to the column),
+  Suggest woods, the column width and the stripe angle as a field and a slider from 30° to 60°,
+  one degree a step, that follow each other. An angle outside 30° to 60° shows why under the
+  field and the slider rests at its nearest end; a strip count or width the compiler refuses shows
+  under the strips. New goldens: `editor_e_light` and `editor_e_dark` (example E, 45°) and
+  `editor_e2_light` and `editor_e2_dark` (example E at 30°); no other golden changed.
+
 ## 0.56 (not yet released)
 
 - **Chaotic** has its own fields in the editor: the species as wood dropdowns with Remove and

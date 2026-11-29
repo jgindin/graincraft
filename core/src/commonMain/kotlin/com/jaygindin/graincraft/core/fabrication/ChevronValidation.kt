@@ -2,8 +2,12 @@ package com.jaygindin.graincraft.core.fabrication
 
 import com.jaygindin.graincraft.core.design.PatternSpec
 import com.jaygindin.graincraft.core.design.Strip
+import com.jaygindin.graincraft.core.shop.ShopProfile
 import com.jaygindin.graincraft.core.units.Length
 import com.jaygindin.graincraft.core.units.sum
+import kotlin.math.PI
+import kotlin.math.roundToLong
+import kotlin.math.tan
 
 /**
  * A chevron's stripes are cut on the angle, so they are kept from 1/8" up to stay gluable, and a
@@ -49,3 +53,35 @@ internal fun chevronStripsFit(strips: List<Strip>): Boolean =
   strips.size in CHEVRON_STRIPS &&
     strips.all { it.width in CHEVRON_STRIP } &&
     strips.map { it.width }.sum() <= MAX_CARRIED_PERIOD
+
+/** At 45° tan α is 1, so the row height is a whole number of stripe periods, exactly. */
+private const val EXACT_DEGREES = 45
+private const val HALF_TURN_DEGREES = 180.0
+
+/** Rows at least this deep, so the slices are stiff enough to glue up as a staircase. */
+private val MIN_ROW = Length.inches(1)
+
+/** r = m·p / tan α: the depth of a row that shifts `periods` stripe periods `period` across. */
+internal fun chevronRowHeight(period: Length, angleDegrees: Int, periods: Int): Length =
+  if (angleDegrees == EXACT_DEGREES) period * periods
+  else
+    Length(
+      (period.nanometres.toDouble() * periods / tan(angleDegrees * PI / HALF_TURN_DEGREES))
+        .roundToLong(),
+    )
+
+/** m: the fewest periods a row shifts that make the row at least 1" deep. */
+internal fun chevronPeriodsPerRow(period: Length, angleDegrees: Int): Int =
+  generateSequence(1) { it + 1 }.first { chevronRowHeight(period, angleDegrees, it) >= MIN_ROW }
+
+/**
+ * Whether `strips` make a stripe period a chevron at `angleDegrees` builds in `profile`'s shop: the
+ * strips are in bounds, and the rows the builder makes are no deeper than the saw cuts. The editor
+ * offers only the presets that do.
+ */
+fun chevronStripsBuild(strips: List<Strip>, angleDegrees: Int, profile: ShopProfile): Boolean {
+  if (strips.size !in CHEVRON_STRIPS || strips.any { it.width !in CHEVRON_STRIP }) return false
+  val period = strips.map { it.width }.sum()
+  val row = chevronRowHeight(period, angleDegrees, chevronPeriodsPerRow(period, angleDegrees))
+  return row <= profile.maxCutDepth
+}

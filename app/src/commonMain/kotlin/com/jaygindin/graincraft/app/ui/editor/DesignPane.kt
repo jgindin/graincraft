@@ -15,6 +15,8 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.jaygindin.graincraft.app.ui.LocalUnitFormatter
@@ -39,6 +41,7 @@ internal fun DesignPane(
   modifier: Modifier,
 ) {
   val design = state.design
+  val shop by viewModel.shopProfile.collectAsState()
   Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = modifier) {
     Column(
       Modifier.verticalScroll(rememberScrollState()).padding(Spacing.lg),
@@ -60,6 +63,7 @@ internal fun DesignPane(
         design.finished.width,
         state.woods,
         errors,
+        shop,
         suggest = { SuggestWoods(state, viewModel) },
         pixelGrid = { grid ->
           PixelGridParams(
