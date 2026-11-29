@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -125,35 +126,61 @@ fun BoardPreview(
       focusable = false,
       enableUserInput = false,
     ) {
-      Canvas(
-        Modifier.fillMaxSize()
-          .testTag("preview-canvas")
-          .pointerInput(view) {
-            awaitPointerEventScope {
-              while (true) {
-                val event = awaitPointerEvent()
-                val change = event.changes.first()
-                when (event.type) {
-                  PointerEventType.Scroll -> {
-                    view.zoomAt(WHEEL_ZOOM.pow(-change.scrollDelta.y), change.position)
-                    change.consume()
-                  }
-                  PointerEventType.Exit -> pointer = null
-                  else -> pointer = change.position
-                }
-              }
-            }
-          }
-          .pointerInput(view) { detectDragGestures { _, drag -> view.pan(drag) } },
-      ) {
-        drawBoard(pieces, board, edges, view.transform, cache, colors, hovered)
-      }
+      BoardCanvas(pieces, board, edges, view, cache, colors, hovered) { pointer = it }
     }
     ControlsBand(
       view,
       if (showDimensions) layout.size to target else null,
       Modifier.align(Alignment.BottomCenter),
     )
+  }
+}
+
+/**
+ * The board, on a layer of its own, and the [hovered] piece's highlight above it; pointer moves go
+ * to [onPointer], null when the pointer leaves.
+ */
+@Composable
+private fun BoardCanvas(
+  pieces: List<PreparedPiece>,
+  board: Size,
+  edges: EdgeTreatments,
+  view: PreviewView,
+  cache: TextureCache,
+  colors: BoardPreviewColors,
+  hovered: PreparedPiece?,
+  onPointer: (Offset?) -> Unit,
+) {
+  Box(Modifier.fillMaxSize()) {
+    // The board has a layer of its own, so a hover, which redraws only the highlight above
+    // it, never draws the board's pieces again.
+    Canvas(
+      Modifier.fillMaxSize()
+        .testTag("preview-canvas")
+        .graphicsLayer()
+        .pointerInput(view) {
+          awaitPointerEventScope {
+            while (true) {
+              val event = awaitPointerEvent()
+              val change = event.changes.first()
+              when (event.type) {
+                PointerEventType.Scroll -> {
+                  view.zoomAt(WHEEL_ZOOM.pow(-change.scrollDelta.y), change.position)
+                  change.consume()
+                }
+                PointerEventType.Exit -> onPointer(null)
+                else -> onPointer(change.position)
+              }
+            }
+          }
+        }
+        .pointerInput(view) { detectDragGestures { _, drag -> view.pan(drag) } },
+    ) {
+      drawBoard(pieces, board, edges, view.transform, cache, colors)
+    }
+    Canvas(Modifier.fillMaxSize()) {
+      hovered?.let { drawHover(it, board, edges, view.transform, colors) }
+    }
   }
 }
 

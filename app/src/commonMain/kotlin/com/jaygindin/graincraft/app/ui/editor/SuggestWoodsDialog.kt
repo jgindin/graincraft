@@ -47,7 +47,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.jaygindin.graincraft.app.ui.preview.ColorSwatch
 import com.jaygindin.graincraft.app.ui.theme.Spacing
-import com.jaygindin.graincraft.core.compile.CompileResult
 import com.jaygindin.graincraft.core.design.roleWoods
 import com.jaygindin.graincraft.core.palette.SUGGESTIONS_PER_PAGE
 import com.jaygindin.graincraft.core.palette.Suggestion
@@ -60,13 +59,15 @@ private val PREVIEW_HEIGHT = 96.dp
 private val SWATCH = 16.dp
 
 /**
- * The "Suggest woods" button and, while it is open, its dialog. The button is disabled while the
- * design does not compile, because suggestions read the compiled board.
+ * The "Suggest woods" button and, while it is open, its dialog. Suggestions read the compiled
+ * board's roles, so the button is disabled, and the dialog closes, while there is no
+ * [suggestionBoard]: when the design does not compile, and right after an edit until it has.
  */
 @Composable
 internal fun SuggestWoods(state: EditorState, viewModel: EditorViewModel) {
   var open by remember { mutableStateOf(false) }
-  val compiled = (state.compile as? CompileResult.Ok)?.compiled
+  val compiled = state.suggestionBoard
+  LaunchedEffect(compiled == null) { if (compiled == null) open = false }
   OutlinedButton(
     onClick = { open = true },
     enabled = compiled != null,

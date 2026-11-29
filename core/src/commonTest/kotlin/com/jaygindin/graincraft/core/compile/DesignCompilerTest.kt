@@ -123,6 +123,22 @@ class DesignCompilerTest {
   }
 
   @Test
+  fun phase1ExamplesHaveNoWarnings() {
+    for (design in listOf(Examples.a, Examples.b, Examples.c)) {
+      assertEquals(emptyList(), ok(design).issues, "${design.name}")
+    }
+  }
+
+  @Test
+  fun bladeTiltIsShownInDegrees() {
+    assertEquals(
+      "Step \"bevel-ripping the blanks\" needs the blade tilted 30°, but your saw tilts only " +
+        "22.5°; change the design or raise the blade tilt in Shop.",
+      CompileError.BladeTiltTooSteep("bevel-ripping the blanks", 30.0, 22.5).message(Examples.fmt),
+    )
+  }
+
+  @Test
   fun aRecipeThatFailsIsReportedAsABug() {
     val error = CompileError.RecipeFailed(RecipeError.Gap(1.0))
     assertEquals(

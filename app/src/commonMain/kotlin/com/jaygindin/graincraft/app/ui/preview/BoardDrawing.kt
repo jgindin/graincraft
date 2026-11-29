@@ -34,8 +34,6 @@ private const val MIN_TEXTURE_PPI = 16f
 private const val GLUE_ALPHA = 0.45f
 private const val GLUE_LINE_ALPHA = 0.18f
 private const val GLUE_LINE_WIDTH = 0.6f
-private const val HOVER_FILL_ALPHA = 0.16f
-private const val HOVER_STROKE_ALPHA = 0.8f
 private const val GROOVE_FILL_ALPHA = 0.4f
 private const val GROOVE_EDGE_ALPHA = 1f
 private const val GROOVE_LIGHT_ALPHA = 0.35f
@@ -71,7 +69,7 @@ internal fun Affine2.toMatrix(): Matrix =
     this[3, 1] = ty.toFloat()
   }
 
-private fun PreviewTransform.path(points: List<Offset>): Path =
+internal fun PreviewTransform.path(points: List<Offset>): Path =
   Path().apply {
     points.forEachIndexed { i, p ->
       val s = toScreen(p)
@@ -85,12 +83,15 @@ private fun Float.toLength(): Length = Length.inchesApprox(toDouble())
 /**
  * A corner radius larger than the rect allows, or a rect with no area, is clamped, never thrown.
  */
-private fun roundRect(rect: Rect, radius: Float): RoundRect {
+internal fun roundRect(rect: Rect, radius: Float): RoundRect {
   val r = radius.coerceIn(0f, max(0f, min(rect.width, rect.height) / 2f))
   return RoundRect(rect, CornerRadius(r))
 }
 
-/** Draws the board: a soft shadow, the textured pieces, the juice groove and the outline. */
+/**
+ * Draws the board: a soft shadow, the textured pieces, the juice groove and the outline. The
+ * hovered piece is drawn apart, by [drawHover].
+ */
 internal fun DrawScope.drawBoard(
   pieces: List<PreparedPiece>,
   board: Size,
@@ -98,13 +99,11 @@ internal fun DrawScope.drawBoard(
   transform: PreviewTransform,
   cache: TextureCache,
   colors: BoardPreviewColors,
-  hovered: PreparedPiece?,
 ) {
   if (board.width <= 0f || board.height <= 0f) return
   val scale = transform.scale
-  val rect =
-    Rect(transform.toScreen(Offset.Zero), transform.toScreen(Offset(board.width, board.height)))
-  val shape = roundRect(rect, edges.cornerRadius.inches.toFloat() * scale)
+  val shape = boardShape(board, edges, transform)
+  val rect = Rect(shape.left, shape.top, shape.right, shape.bottom)
   val outlinePx = OUTLINE_WIDTH * density
 
   for (i in 1..SHADOW_LAYERS) {
@@ -137,11 +136,6 @@ internal fun DrawScope.drawBoard(
         colors.shadow.copy(alpha = GLUE_LINE_ALPHA),
         style = Stroke(GLUE_LINE_WIDTH * density),
       )
-    }
-    hovered?.let {
-      val path = transform.path(it.polygon)
-      drawPath(path, colors.highlight.copy(alpha = HOVER_FILL_ALPHA))
-      drawPath(path, colors.highlight.copy(alpha = HOVER_STROKE_ALPHA), style = Stroke(2 * density))
     }
     // The live edges can be ahead of the last compiled board, so the fit is checked here too;
     // the compiler's warning tells the user why the groove is missing.

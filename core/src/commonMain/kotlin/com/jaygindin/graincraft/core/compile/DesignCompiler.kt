@@ -25,6 +25,7 @@ import com.jaygindin.graincraft.core.recipe.View
 import com.jaygindin.graincraft.core.shop.ShopProfile
 import com.jaygindin.graincraft.core.units.UnitFormatter
 import com.jaygindin.graincraft.core.wood.Woods
+import kotlin.math.roundToLong
 
 /**
  * Everything the app shows for a design: the pattern built to size, the run of its recipe, and the
@@ -148,14 +149,23 @@ fun CompileError.message(formatter: UnitFormatter): String =
       "Panel $panel can't be split into sub-panels ${formatter.format(limit)} wide or less, " +
         "because a single strip is wider than that; use narrower strips or a wider tool."
     is CompileError.BladeTiltTooSteep ->
-      "Step \"$step\" needs the blade tilted $needed degrees, but your saw tilts only $max " +
-        "degrees; change the design or raise the blade tilt in Shop."
+      "Step \"$step\" needs the blade tilted ${degrees(needed)}, but your saw tilts only " +
+        "${degrees(max)}; change the design or raise the blade tilt in Shop."
     is CompileError.CutTooDeep ->
       "Step \"$step\" is ${formatter.format(depth)} deep, but your saw cuts only " +
         "${formatter.format(max)}; change the design or raise the cut depth in Shop."
     is CompileError.RecipeFailed ->
       "GrainCraft could not work out how to build this design. This is a bug; please report it."
   }
+
+/** An angle to a tenth of a degree, a whole one without the decimal: `30°`, `22.5°`. */
+private fun degrees(angle: Double): String {
+  val tenths = (angle * TENTHS).roundToLong()
+  val whole = tenths / TENTHS
+  return if (tenths % TENTHS == 0L) "$whole°" else "$whole.${tenths % TENTHS}°"
+}
+
+private const val TENTHS = 10
 
 /** The errors of one pattern's own parameters. */
 private fun CompileError.patternMessage(formatter: UnitFormatter): String =

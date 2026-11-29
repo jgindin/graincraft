@@ -1,6 +1,9 @@
 package com.jaygindin.graincraft.core.patterns
 
 import com.jaygindin.graincraft.core.Examples
+import com.jaygindin.graincraft.core.audit.IssueCode
+import com.jaygindin.graincraft.core.audit.Severity
+import com.jaygindin.graincraft.core.audit.audit
 import com.jaygindin.graincraft.core.design.Dimensions
 import com.jaygindin.graincraft.core.design.FlatteningMethod
 import com.jaygindin.graincraft.core.design.GrainMode
@@ -22,6 +25,7 @@ import com.jaygindin.graincraft.core.shop.FlatteningTool
 import com.jaygindin.graincraft.core.shop.ShopProfile
 import com.jaygindin.graincraft.core.units.Length
 import com.jaygindin.graincraft.core.units.Nominal
+import com.jaygindin.graincraft.core.wood.Woods
 import kotlin.math.abs
 import kotlin.math.roundToLong
 import kotlin.math.sqrt
@@ -300,6 +304,26 @@ class TumblingCubesBuilderTest {
       }
       assertEquals(setOf(maple, walnut, cherry), layout.pieces.map { it.speciesId }.toSet())
     }
+  }
+
+  @Test
+  fun trimmedSidePiecesAreEdgeSliversNotThinStrips() {
+    // At 24 × 20 the side trim cuts some hexagons' pieces down to 0.020" and 0.041" across.
+    val r = build(end, dims(inch(24), inch(20)), d.pattern)
+    val issues = audit(end, r.actual, run(r), Woods(emptyList()), Examples.fmt)
+    assertTrue(issues.none { it.code == IssueCode.STRIP_TOO_THIN }, "$issues")
+    val sliver = issues.single { it.code == IssueCode.EDGE_SLIVER }
+    assertEquals(Severity.INFO, sliver.severity)
+    assertEquals("The trim leaves thin pieces at the board's sides.", sliver.title)
+    assertEquals(
+      "At a trimmed side, the pattern leaves pieces less than 1/8\" across (the narrowest is " +
+        "1/64\" (0.020\")). A sliver that thin can chip out or come loose; a slightly different " +
+        "board size or pattern size moves it.",
+      sliver.detail,
+    )
+    // Example D's own size lines the hexagons up with its sides.
+    val own = audit(end, result.actual, run(result), Woods(emptyList()), Examples.fmt)
+    assertTrue(own.none { it.code == IssueCode.EDGE_SLIVER }, "$own")
   }
 
   @Test

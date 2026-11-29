@@ -435,8 +435,9 @@ class StagePlannerTest {
       steps.any { it.startsWith("Glue up sub-panel 2B from strips 4–6, left to right:") },
       glue.text(),
     )
+    // A sub-panel of one strip names it alone.
     assertTrue(
-      steps.any { it.startsWith("Glue up sub-panel 3B from strips 2–2, left to right:") },
+      steps.any { it.startsWith("Glue up sub-panel 3B from strip 2, left to right:") },
       glue.text(),
     )
   }

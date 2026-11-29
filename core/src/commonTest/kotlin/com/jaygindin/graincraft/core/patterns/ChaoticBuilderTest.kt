@@ -5,7 +5,9 @@ import com.jaygindin.graincraft.core.audit.IssueCode
 import com.jaygindin.graincraft.core.audit.Severity
 import com.jaygindin.graincraft.core.audit.audit
 import com.jaygindin.graincraft.core.design.GrainMode
+import com.jaygindin.graincraft.core.design.PatternKind
 import com.jaygindin.graincraft.core.design.PatternSpec
+import com.jaygindin.graincraft.core.design.convertPattern
 import com.jaygindin.graincraft.core.fabrication.CompileError
 import com.jaygindin.graincraft.core.recipe.ArrangeRule
 import com.jaygindin.graincraft.core.recipe.Step
@@ -218,6 +220,18 @@ class ChaoticBuilderTest {
     val still = build(end, r.actual, h.copy(maxShift = Length.ZERO))
     val none = audit(end, still.actual, run(still), Woods(emptyList()), Examples.fmt)
     assertTrue(none.none { it.code == IssueCode.EDGE_SLIVER }, "$none")
+  }
+
+  @Test
+  fun aSliverAtATrimmedSideIsReportedOnceAsAnEdgeSliver() {
+    // Example A's checkerboard as a chaotic board at 24 × 20 leaves 1/16" of strips 21 and 22 at
+    // the sides; that is the trim's remnant of a shifted row, not a thin strip.
+    val chaotic = convertPattern(Examples.a.pattern, PatternKind.CHAOTIC)
+    val r = build(end, dims(inch(24), inch(20)), chaotic)
+    val issues = audit(end, r.actual, run(r), Woods(emptyList()), Examples.fmt)
+    assertTrue(issues.none { it.code == IssueCode.STRIP_TOO_THIN }, "$issues")
+    val sliver = issues.single { it.code == IssueCode.EDGE_SLIVER }
+    assertTrue(sliver.detail.startsWith("In rows 3, 15 and 16, "), sliver.detail)
   }
 
   @Test
