@@ -143,6 +143,11 @@ class CubesStagesTest {
         "widest." in glue.stepTexts,
       text,
     )
+    assertTrue(
+      "Dry-fit each sub-panel's pieces, period by period, with the clamps set, before you " +
+        "spread any glue." in glue.stepTexts,
+      text,
+    )
     assertTrue("a Black Walnut left parallelogram and an American Cherry right" in text, text)
     assertTrue("The band stands 1-9/16\" tall, and every piece is 19-1/2\" long." in text, text)
     val diagram = assertNotNull(glue.diagram)

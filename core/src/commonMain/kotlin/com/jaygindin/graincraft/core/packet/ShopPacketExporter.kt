@@ -226,11 +226,14 @@ private fun stageHtml(stage: Stage): String = buildString {
   stage.diagram?.let { append(StageDiagramSvgBuilder.svg(it, STAGE_PIXELS_PER_INCH) + "\n") }
   // A table cannot sit inside an <li> run, so the list is closed and reopened around it.
   var listOpen = false
+  var numbered = 0
   for (step in stage.steps) {
     when (step) {
       is StageStep.Text -> {
-        if (!listOpen) append("<ol>\n")
+        // A list reopened after a table carries on from the step before it.
+        if (!listOpen) append(if (numbered == 0) "<ol>\n" else "<ol start=\"${numbered + 1}\">\n")
         listOpen = true
+        numbered++
         append("<li>${escapeHtml(step.text)}</li>\n")
       }
       is StageStep.Table -> {

@@ -140,11 +140,23 @@ class StagePlannerTest {
   @Test
   fun edgeGrainGluesUpTheBoardLeftToRight() {
     val glue = stages(Examples.b).of(StageKind.GLUE_PANELS)
+    val table = glue.steps.filterIsInstance<StageStep.Table>().single()
     assertEquals(
-      "Glue up the board, left to right: Black Walnut 1-5/8\", Hard Maple 3/4\", " +
-        "American Cherry 1-1/2\", Hard Maple 3/4\", American Cherry 1-1/2\", Hard Maple 3/4\", " +
-        "Black Walnut 1-5/8\". It is 8-1/2\" wide, with strips 1-5/16\" tall and 18\" long.",
-      glue.stepTexts.first(),
+      "Glue up the board, left to right. It is 8-1/2\" wide, with strips 1-5/16\" tall and " +
+        "18\" long.",
+      table.intro,
+    )
+    assertEquals(
+      listOf(
+        "Black Walnut",
+        "Hard Maple",
+        "American Cherry",
+        "Hard Maple",
+        "American Cherry",
+        "Hard Maple",
+        "Black Walnut",
+      ),
+      table.rows.map { it[1] },
     )
   }
 
@@ -333,6 +345,11 @@ class StagePlannerTest {
       text,
     )
     assertTrue("Each is 1-1/2\" thick and 19-1/2\" long." in text, text)
+    assertTrue(
+      "Dry-fit the sticks in the order laid out, with the clamps and cauls set, before you " +
+        "spread any glue." in glue.stepTexts,
+      text,
+    )
     assertTrue("sand both faces flush" in text, text)
     assertTrue("Do not flatten the sub-panels" in text, text)
     // The diagram is panel 2's cross-section: 10 cells of 3 strips, the 5 turned ones hatched.
@@ -430,16 +447,16 @@ class StagePlannerTest {
     }
     // Each panel's strips are numbered from its own first strip.
     assertTrue(
-      steps.any { it.startsWith("Glue up sub-panel 2A from strips 1–3, left to right:") },
+      steps.any { it.startsWith("Glue up sub-panel 2A from strips 1–3, left to right.") },
       glue.text(),
     )
     assertTrue(
-      steps.any { it.startsWith("Glue up sub-panel 2B from strips 4–6, left to right:") },
+      steps.any { it.startsWith("Glue up sub-panel 2B from strips 4–6, left to right.") },
       glue.text(),
     )
     // A sub-panel of one strip names it alone.
     assertTrue(
-      steps.any { it.startsWith("Glue up sub-panel 3B from strip 2, left to right:") },
+      steps.any { it.startsWith("Glue up sub-panel 3B from strip 2: Black Walnut") },
       glue.text(),
     )
   }
@@ -490,7 +507,7 @@ class StagePlannerTest {
     val labels =
       assertNotNull(glue.diagram).elements.filterIsInstance<DiagramElement.Text>().map { it.text }
     assertEquals(listOf("Panel 1", "Panel 2", "Panel 3"), labels.take(3))
-    assertTrue(glue.stepTexts.any { it.startsWith("Glue up panel 2, left to right:") }, glue.text())
+    assertTrue(glue.stepTexts.any { it.startsWith("Glue up panel 2, left to right.") }, glue.text())
   }
 
   @Test

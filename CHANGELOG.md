@@ -2,6 +2,16 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.62 (not yet released)
+
+- **Glue-ups list their strips as tables and dry-fit them.** A panel of two or more strips is a
+  table (strip number, wood, width) under a sentence that gives its size, with strips numbered on
+  across its sub-panels; a panel of one strip stays a sentence. Each glue-up stage now has its own
+  dry-fit step pointing at its table (the tumbling cubes band and basketweave sticks have their
+  own wording), and Prepare for glue-up no longer names an order: it starts "Have clamps and cauls
+  ready before you open the glue." In the shop packet a numbered list that resumes after a table
+  continues its numbering instead of restarting at 1.
+
 ## 0.61 (not yet released)
 
 - **Guide steps can be tables.** A build stage's steps are now text or a table (an intro sentence,

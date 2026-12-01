@@ -148,6 +148,9 @@ internal fun glueSticks(g: GuideContext, s: StickGlue): Stage {
       "Turn every other stick (sticks 2, 4, 6, …) 90° about its length, so its strips run the " +
         "other way. This is the weave."
   }
+  steps +=
+    "Dry-fit the sticks in the order laid out, with the clamps and cauls set, before you spread " +
+      "any glue."
   val size = "${g.f(panel.millHeight)} thick and ${g.f(panel.length)} long"
   val subs = s.subPanels
   if (subs.isEmpty()) {

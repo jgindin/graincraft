@@ -24,6 +24,14 @@ class StageStepTest {
   }
 
   @Test
+  fun plainTextOfTableWithoutRowsHasNoTrailingSpace() {
+    assertEquals(
+      "Glue these.",
+      StageStep.Table("Glue these.", listOf("A"), emptyList()).plainText(),
+    )
+  }
+
+  @Test
   fun plainTextOfText() {
     assertEquals("Cut it.", StageStep.Text("Cut it.").plainText())
   }
