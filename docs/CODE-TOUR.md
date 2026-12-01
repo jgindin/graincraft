@@ -283,8 +283,18 @@ In [core/.../guide/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core
 [core/.../compile/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core/compile/).
 
 - `Diagram.kt` holds the guide's model: `Stage` (number, kind, title, steps, callouts, diagram),
-  `Callout` (a safety `WARNING` or a `TIP`), and `Diagram`, plain shapes in inches (boxes,
-  polygons, lines, text and dimensions).
+  `StageStep` (a `Text` sentence or a `Table` of header and rows; `plainText()` flattens a step
+  for tests), `Callout` (a safety `WARNING` or a `TIP`), and `Diagram`, plain shapes in inches
+  (boxes, polygons, lines, text and dimensions) with its species `legend` (`LegendEntry`) kept
+  outside the drawing. Glue-up strip lists, the mill list, chaotic rows, chevron column slides
+  and pixel grid panels are tables; a list of one item stays a sentence. Each glue-up carries its
+  own dry-fit step, and a build with panels made from panels (basketweave, chevron) names the
+  panel a stage cuts, flattens or glues and which panel it uses up.
+- `LabelPlacer.kt` has `place(diagram, measure, limit)`: given a `LabelMeasure` (text size, gap,
+  tick and ascent), it returns a `PlacedDiagram` of `PlacedLabel`s (an align, the owner it names
+  and, when it had to move, a polyline leader that avoids wood, measurements and other labels),
+  with bounds grown up and left as well as right and down. The shop packet SVG measures at a fixed
+  11 px; the app measures with Compose's `TextMeasurer`.
 - `StagePlanner.kt` has `planStages(design, run, ...)`: buying and milling, preparing, one stage
   per run of the recipe's shop steps, then edge details when chosen and the finish.
   `GuideContext` carries the design, the species and the shared wording (species names, panel
@@ -653,7 +663,7 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/edi
   clear focus first, so a field being typed in shows the restored value), the Raw / Oiled segmented
   button and Export packet. Below it the layout follows the window's width (`LocalWindowInfo`, so
   the rail does not count): from 1200 dp, the design pane (360 dp), the preview and the results pane
-  (380 dp); narrower, the design pane and a `PrimaryTabRow` of Preview, Issues, Build and Lumber
+  (380 dp); narrower, the design pane and a `PrimaryTabRow` of Preview, Build, Lumber and Issues
   (`EditorTab`).
 - The centre shows `BoardPreview` with a Dimensions toggle and, when the design does not compile,
   a card of `CompileError.message`s above it. The preview keeps the last board that compiled.
@@ -668,14 +678,22 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/edi
   last, and `bw-cell`; the buttons keep the count within core's `BASKETWEAVE_STRIPS`, 2 to 5);
   `StripListEditor` has the strip rows (tags count from 0), "Add strip", the presets menu over
   `StripePresets`, and the row height for end grain.
-- `ResultsPane.kt` switches between `IssuesTab` (compile errors, then issues with severity icons in
-  rating colours, then fit notes), `BuildTab` (a card per stage with steps, callouts and
-  `DiagramCanvas`) and `LumberTab` (board feet per species, the total, and the cut list from core's
-  `cutListTable`, the same rows the packet prints). Build and Lumber wait for a design that
-  compiles.
-- `DiagramCanvas` draws a core `Diagram` (inches) scaled to its width; below 20 dp an inch it
-  stays at that scale and scrolls sideways so its labels can be read. Box fills are wood colours,
-  hatched boxes get diagonal lines, and strokes use the theme's ink.
+- `ResultsPane.kt` switches between `BuildTab` (a card per stage with steps, tables, callouts and
+  `DiagramCanvas`), `LumberTab` (board feet per species, the total, and the cut list from core's
+  `cutListTable`, the same rows the packet prints) and `IssuesTab` (compile errors, then issues
+  with severity icons in rating colours, then fit notes). The editor opens on Build. The Issues
+  tab label carries a badge (`tab-issues-badge`) from `issueCount`: the compile errors, else the
+  warnings and avoid-rated issues, exactly what the tab lists. `shownCompile` is the compile
+  results are read from: the latest one, once the design compiles; while errors stand Build and
+  Lumber wait, and a pending compile leaves the previous result shown. Nothing is shown before the
+  first compile.
+- `DiagramCanvas` draws a core `Diagram` (inches) from `LabelPlacer`'s `PlacedDiagram`
+  (`placedFor`, `FittedDiagram`): labels are at the theme's small label size however the drawing
+  is scaled, and the drawing is fitted to the pane but never below 15 dp an inch, so a wider one
+  scrolls sideways under a `HorizontalScrollIndicator` (an expect/actual: a scrollbar on desktop,
+  in theme colours). Box fills are wood colours, hatched boxes get diagonal lines, and strokes
+  use the theme's ink. `DiagramLegend` draws the diagram's legend as swatches and wrapping text
+  under the drawing; the packet writes the same legend as HTML.
 - Opening a design: `EditorRoute` reads it through `LibraryViewModel.load` (behind the library's
   lock, so a just-created design is found), and creates its `EditorViewModel` in a
   `ViewModelStore` of its own, cleared when the editor goes. Back and the rail await `flush()`

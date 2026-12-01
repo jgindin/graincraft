@@ -2,6 +2,13 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.69 (not yet released)
+
+- **The docs describe the readable build guide.** The README, the code tour, the roadmap (finger
+  grips and rubber feet wait for the 3D viewer, since they need dimensions, a view and real routing
+  steps) and the readability plan's status notes cover the tables, panel names, placed labels and
+  the Build, Lumber, Issues tabs. No behaviour changes.
+
 ## 0.68 (not yet released)
 
 - **The editor's results tabs are Build, Lumber, Issues, and the editor opens on Build.** The

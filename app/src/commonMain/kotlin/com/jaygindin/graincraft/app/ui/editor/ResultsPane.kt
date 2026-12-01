@@ -58,8 +58,8 @@ private fun TabLabel(tab: EditorTab, issueCount: Int) {
 }
 
 /**
- * The compile to read results from: the latest good one, once the design compiles and its result
- * has arrived. While errors stand, or a compile is pending, the last good compile is stale.
+ * The compile to read results from: null while errors stand, and before the first compile has
+ * arrived. A pending compile leaves the previous result shown.
  */
 internal fun shownCompile(
   state: EditorState,

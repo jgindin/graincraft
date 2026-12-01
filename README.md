@@ -19,8 +19,11 @@ and [the phase 2 design](docs/phase2/phase-2-patterns-design.md)):
   cards with thumbnails; new, rename, duplicate, delete with undo, and import or export of
   `.graincraft.json` files. Everything saves itself.
 - **Editor:** size, pattern, woods and edge details on the left; a preview of the finished board
-  in the centre, with grain textures in raw or oiled tones; and the issues, the step-by-step build
-  guide with diagrams, and the lumber and cut list on the right. Undo and redo.
+  in the centre, with grain textures in raw or oiled tones; and the results on the right as three
+  tabs: Build (the step-by-step build guide, which opens first), Lumber (board feet and the cut
+  list) and Issues, whose badge counts the warnings and errors so one is seen while another tab is
+  open. The guide lists strips, parts and rows as tables, dry-fits each glue-up, names the panel
+  each step works on, and draws diagrams whose labels keep clear of each other. Undo and redo.
 - **Suggest woods:** under each pattern's woods, a dialog proposes combinations that keep touching
   pieces apart in lightness and in colour harmony. Pin the woods you want to keep, allow Caution
   woods if you like, and apply a suggestion as one undo step.
