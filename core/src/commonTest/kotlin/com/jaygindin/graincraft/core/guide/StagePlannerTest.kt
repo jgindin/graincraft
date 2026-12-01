@@ -323,7 +323,7 @@ class StagePlannerTest {
   @Test
   fun basketweaveRipStageRipsEachSubPanelIntoSticks() {
     val rip = basketweave.of(StageKind.RIP_ASSEMBLY)
-    assertEquals("Rip the sticks", rip.title)
+    assertEquals("Rip panel 1 into sticks", rip.title)
     val text = rip.text()
     assertTrue("cured" in text, text)
     assertTrue("Set the rip fence 1-1/2\" from the blade" in text, text)
@@ -592,8 +592,8 @@ class StagePlannerTest {
     val flatten = chevron.filter { it.kind == StageKind.FLATTEN_BOARD }
     assertEquals("Flatten the staircase", flatten[0].title)
     assertTrue(
-      "Flatten both faces of panel 2 to 1-5/8\" with the router sled, then sand out the router " +
-        "marks, taking about 1/16\" off each face." in flatten[0].stepTexts,
+      "Flatten both faces of panel 2 (the staircase) to 1-5/8\" with the router sled, then sand " +
+        "out the router marks, taking about 1/16\" off each face." in flatten[0].stepTexts,
       flatten[0].text(),
     )
     assertTrue(flatten[0].callouts.any { it.kind == CalloutKind.WARNING && "planer" in it.text })
@@ -603,7 +603,7 @@ class StagePlannerTest {
   @Test
   fun chevronRipStageJointsThenRipsColumnsAlongTheStaircase() {
     val rip = chevron.of(StageKind.RIP_ASSEMBLY)
-    assertEquals("Rip the columns", rip.title)
+    assertEquals("Rip panel 2 into columns", rip.title)
     val text = rip.text()
     assertTrue("Wait until the glue has cured fully" in text, text)
     assertTrue(

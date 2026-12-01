@@ -2,6 +2,17 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.64 (not yet released)
+
+- **The build guide says which panel each stage works on.** Where a panel is glued from pieces cut
+  from another (basketweave's sticks, the chevron's staircase and columns), the crosscut is titled
+  for the panel ("Crosscut panel 2 into slices") and squares its sub-panels by name, the flatten
+  stages name the panels they flatten, the stage that cuts a panel up says it is used up and where
+  its pieces go next ("This uses up sub-panels 1A and 1B: their sticks are glued into panel 2
+  next."), and the glue-up says what the new panel is made from ("Panel 2 is glued from the 10
+  sticks of panel 1."). The chevron's column rip is titled "Rip panel 2 into columns". Builds
+  without panels made from panels read as before.
+
 ## 0.63 (not yet released)
 
 - **The other long lists in the build guide are tables too.** Buy and mill lists the parts to mill
