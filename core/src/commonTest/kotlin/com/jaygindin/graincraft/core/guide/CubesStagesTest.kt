@@ -58,16 +58,20 @@ class CubesStagesTest {
   @Test
   fun cubesMillTheBlanksToTheSixtyFourth() {
     val mill = cubes.of(StageKind.BUY_AND_MILL)
-    assertTrue(
-      "Mill 1 Black Walnut part 10-51/64\" (10.799\") × 55/64\" (0.866\") × 19-1/2\" " +
-        "(panels 1A, 1B): plane 5/4 stock to 55/64\" (0.866\"), then rip to 10-51/64\" (10.799\")." in
-        mill.stepTexts,
-      mill.text(),
+    val rows = mill.steps.filterIsInstance<StageStep.Table>().single().rows
+    assertEquals(
+      listOf(
+        "1",
+        "Black Walnut",
+        "10-51/64\" (10.799\") × 55/64\" (0.866\") × 19-1/2\"",
+        "panels 1A, 1B",
+        "Plane 5/4 stock to 55/64\" (0.866\"), then rip to 10-51/64\" (10.799\").",
+      ),
+      rows.first(),
     )
-    assertTrue(
-      "Mill 17 Hard Maple parts 1-47/64\" (1.732\") × 17/32\" (0.531\") × 19-1/2\"" in mill.text(),
-      mill.text(),
-    )
+    val maple = rows.single { it[1] == "Hard Maple" }
+    assertEquals("17", maple[0])
+    assertEquals("1-47/64\" (1.732\") × 17/32\" (0.531\") × 19-1/2\"", maple[2])
   }
 
   @Test

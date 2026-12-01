@@ -2,6 +2,14 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.63 (not yet released)
+
+- **The other long lists in the build guide are tables too.** Buy and mill lists the parts to mill
+  as a table (count, wood, size, the panels it is for, and how to mill it, with "Face-glue in
+  pairs." for a laminated part); one part stays a sentence. A chaotic board's rows are a table of
+  row, turned and shift, a painted pixel grid's panels a table of panel, rows and turned rows, and
+  the chevron's column slides a table of column and slide, with every measurement as before.
+
 ## 0.62 (not yet released)
 
 - **Glue-ups list their strips as tables and dry-fit them.** A panel of two or more strips is a

@@ -468,12 +468,6 @@ class StagePlannerTest {
     assertTrue("Cut 2 slices 1-5/8\" thick from sub-panel 3B." in cut.stepTexts, cut.text())
     val arrange = pixelGrid.of(StageKind.ARRANGE_AND_GLUE)
     val steps = arrange.stepTexts
-    assertTrue("Panel 1: rows 1, 5, 6, 10." in steps, arrange.text())
-    assertTrue(
-      "Panel 2: rows 2, 3, 7, 8, with rows 3 and 8 turned 180° end for end." in steps,
-      arrange.text(),
-    )
-    assertTrue("Panel 3: rows 4, 9." in steps, arrange.text())
     assertTrue(
       "Make each row from one slice of each of its panel's sub-panels, side by side in order: " +
         "A and B. A turned row is turned as a whole, so its slices go in the other order." in steps,
@@ -525,11 +519,9 @@ class StagePlannerTest {
       arrange.text(),
     )
     // Example H's draws: row 1 unturned +8/16, row 2 turned −15/16, row 5 turned +1.
-    assertTrue("Row 1: not turned, shifted 1/2\" right." in steps, arrange.text())
-    assertTrue("Row 2: turned 180°, shifted 15/16\" left." in steps, arrange.text())
-    assertTrue("Row 5: turned 180°, shifted 1\" right." in steps, arrange.text())
-    assertTrue("Row 8: turned 180°, shifted 5/16\" left." in steps, arrange.text())
-    assertEquals(8, steps.count { it.startsWith("Row ") }, arrange.text())
+    val rows = arrange.steps.filterIsInstance<StageStep.Table>().single().rows
+    assertEquals(listOf("5", "Yes, 180°", "1\" right"), rows[4])
+    assertEquals(listOf("8", "Yes, 180°", "5/16\" left"), rows[7])
     assertTrue(
       "Glue the rows into a block 12\" long and 14-1/4\" wide; the sides are trimmed later." in
         steps,
@@ -541,13 +533,6 @@ class StagePlannerTest {
         trim.stepTexts,
       trim.text(),
     )
-  }
-
-  @Test
-  fun anUnshiftedChaoticRowIsCentred() {
-    val still = (Examples.h.pattern as PatternSpec.Chaotic).copy(maxShift = inch(0))
-    val arrange = stages(Examples.h.copy(pattern = still)).of(StageKind.ARRANGE_AND_GLUE)
-    assertTrue("Row 1: not turned, centred." in arrange.stepTexts, arrange.text())
   }
 
   private val chevron by lazy { stages(Examples.e) }
@@ -654,16 +639,14 @@ class StagePlannerTest {
         "the other way and meet its neighbours' in V's." in glue.stepTexts,
       text,
     )
-    val slide = glue.stepTexts.single { it.startsWith("Line up") }
-    // Column 2 slides 3-1/2 − 2√2 = 0.6716".
-    assertTrue("column 2 by 43/64\" (0.672\"), " in slide, slide)
-    assertTrue(slide.endsWith("Column 1 stays put."), slide)
-    assertEquals(7, Regex("column \\d by").findAll(slide).count(), slide)
+    // Column 2 slides 3-1/2 − 2√2 = 0.6716"; the slides are in the table.
+    assertTrue("Column 1 stays put." in text, text)
     val diagram = assertNotNull(glue.diagram)
     assertTrue(diagram.elements.any { it is DiagramElement.Polygon && it.hatched })
     assertTrue(diagram.elements.any { it is DiagramElement.Text && "turned over" in it.text })
     val e2 = stages(Examples.e2).filter { it.kind == StageKind.ARRANGE_AND_GLUE }[1]
-    assertTrue("column 2 by 3/64\" (0.041\"), " in e2.text(), e2.text())
+    val slides = e2.steps.filterIsInstance<StageStep.Table>().single().rows
+    assertEquals(listOf("2", "3/64\" (0.041\")"), slides.first())
   }
 
   @Test

@@ -256,18 +256,25 @@ internal fun crosscut(g: GuideContext, cuts: List<Cut>): Stage {
 }
 
 internal fun arrangeAndGlue(g: GuideContext, a: Arrangement): Stage {
-  val steps = mutableListOf("Turn every slice a quarter turn so its end grain faces up.")
+  val steps =
+    mutableListOf<StageStep>(
+      StageStep.Text("Turn every slice a quarter turn so its end grain faces up."),
+    )
   if (a.panels.size > 1 && a.rule != ArrangeRule.PAINTED_ROWS) {
     steps +=
-      "Make each row from one slice of each sub-panel, side by side in order: " +
-        "${joinAnd(a.panels.map { it.name })}."
+      StageStep.Text(
+        "Make each row from one slice of each sub-panel, side by side in order: " +
+          "${joinAnd(a.panels.map { it.name })}.",
+      )
   }
   steps += arrangeSteps(g, a)
   // Shifted bands are as wide as the angle makes them.
   val width = if (a.rule == ArrangeRule.BANDS_SHIFTED_HALF) g.fp(a.width) else g.f(a.width)
   steps +=
-    "Glue the rows into a block ${g.f(a.length)} long and $width wide; the sides are trimmed " +
-      "later."
+    StageStep.Text(
+      "Glue the rows into a block ${g.f(a.length)} long and $width wide; the sides are " +
+        "trimmed later.",
+    )
   val callouts =
     listOf(
       Callout(
@@ -294,18 +301,21 @@ internal fun arrangeAndGlue(g: GuideContext, a: Arrangement): Stage {
  * shift, so it is laid the same way round whatever the rule. Rules that never arrange slices, and
  * those of patterns not built yet, have no wording.
  */
-private fun arrangeSteps(g: GuideContext, a: Arrangement): List<String> {
-  val sameWay = listOf("Lay every row the same way round.")
+private fun arrangeSteps(g: GuideContext, a: Arrangement): List<StageStep> {
+  val sameWay = listOf(StageStep.Text("Lay every row the same way round."))
   return when (a.rule) {
     ArrangeRule.SAME_WAY -> sameWay
-    ArrangeRule.ALTERNATE_ROTATED -> if (a.rows > 1) listOf(rotatedRows(a)) else sameWay
+    ArrangeRule.ALTERNATE_ROTATED ->
+      if (a.rows > 1) listOf(StageStep.Text(rotatedRows(a))) else sameWay
     ArrangeRule.ALTERNATE_SHIFTED_WITH_MORTAR ->
-      if (a.rows > 1) shiftedRowsWithMortar(g, a) else sameWay
+      if (a.rows > 1) shiftedRowsWithMortar(g, a).map { StageStep.Text(it) } else sameWay
     ArrangeRule.ROWS_SHIFTED_BY_CELL ->
       if (a.rows > 1) {
         listOf(
-          "Shift every other row (rows 2, 4, 6, …) ${g.f(a.shift)} across the width, one cell, " +
-            "so every cell lies beside cells woven the other way.",
+          StageStep.Text(
+            "Shift every other row (rows 2, 4, 6, …) ${g.f(a.shift)} across the width, one " +
+              "cell, so every cell lies beside cells woven the other way.",
+          ),
         )
       } else sameWay
     ArrangeRule.PAINTED_ROWS -> paintedRowSteps(a)
@@ -313,9 +323,11 @@ private fun arrangeSteps(g: GuideContext, a: Arrangement): List<String> {
     ArrangeRule.BANDS_SHIFTED_HALF ->
       if (a.rows > 1) {
         listOf(
-          "Shift every other row (rows 2, 4, 6, …) ${g.fp(a.shift)} across the width, half a " +
-            "period, so each row's down triangles meet the next row's up triangles in the " +
-            "cubes' top faces.",
+          StageStep.Text(
+            "Shift every other row (rows 2, 4, 6, …) ${g.fp(a.shift)} across the width, half " +
+              "a period, so each row's down triangles meet the next row's up triangles in " +
+              "the cubes' top faces.",
+          ),
         )
       } else sameWay
     ArrangeRule.PANEL,
