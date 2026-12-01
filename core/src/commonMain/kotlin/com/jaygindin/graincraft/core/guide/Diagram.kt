@@ -75,12 +75,38 @@ enum class StageKind {
   FINISH,
 }
 
+/** One step of a stage: a sentence, or a table that lists parts the way a bench check wants. */
+sealed interface StageStep {
+  data class Text(val text: String) : StageStep
+
+  /** `intro` is the sentence above the table; every row has one cell per column. */
+  data class Table(val intro: String, val columns: List<String>, val rows: List<List<String>>) :
+    StageStep {
+    init {
+      require(rows.all { it.size == columns.size }) { "Every row needs one cell per column." }
+    }
+  }
+}
+
+/**
+ * The step as one line of text: a table as its intro then "col: cell, …" per row, joined by "; ".
+ */
+fun StageStep.plainText(): String =
+  when (this) {
+    is StageStep.Text -> text
+    is StageStep.Table ->
+      "$intro " +
+        rows.joinToString("; ") { row ->
+          columns.indices.joinToString(", ") { "${columns[it]}: ${row[it]}" }
+        }
+  }
+
 /** One stage of the build guide; `number` counts only the stages the board needs. */
 data class Stage(
   val number: Int,
   val kind: StageKind,
   val title: String,
-  val steps: List<String>,
+  val steps: List<StageStep>,
   val callouts: List<Callout>,
   val diagram: Diagram?,
 )

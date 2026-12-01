@@ -50,7 +50,7 @@ class StagePlannerTest {
 
   private fun List<Stage>.of(kind: StageKind): Stage = single { it.kind == kind }
 
-  private fun Stage.text(): String = (steps + callouts.map { it.text }).joinToString("\n")
+  private fun Stage.text(): String = (stepTexts + callouts.map { it.text }).joinToString("\n")
 
   @Test
   fun endGrainAlwaysWarnsAgainstThePlaner() {
@@ -144,7 +144,7 @@ class StagePlannerTest {
       "Glue up the board, left to right: Black Walnut 1-5/8\", Hard Maple 3/4\", " +
         "American Cherry 1-1/2\", Hard Maple 3/4\", American Cherry 1-1/2\", Hard Maple 3/4\", " +
         "Black Walnut 1-5/8\". It is 8-1/2\" wide, with strips 1-5/16\" tall and 18\" long.",
-      glue.steps.first(),
+      glue.stepTexts.first(),
     )
   }
 
@@ -160,7 +160,7 @@ class StagePlannerTest {
 
   @Test
   fun crosscutStepsNameCountAndThickness() {
-    val steps = stages(Examples.a).of(StageKind.CROSSCUT).steps
+    val steps = stages(Examples.a).of(StageKind.CROSSCUT).stepTexts
     for (panel in listOf("1A", "1B")) {
       assertTrue(
         steps.any { panel in it && "12 slices" in it && "1-5/8\"" in it },
@@ -171,7 +171,7 @@ class StagePlannerTest {
 
   @Test
   fun crosscutIncludesMortarPanels() {
-    val steps = stages(Examples.c).of(StageKind.CROSSCUT).steps
+    val steps = stages(Examples.c).of(StageKind.CROSSCUT).stepTexts
     for (panel in listOf("MA", "MB")) {
       assertTrue(steps.any { panel in it && "9 slices" in it }, "no step for $panel in $steps")
     }
@@ -219,13 +219,13 @@ class StagePlannerTest {
           ),
       )
     val stages = stages(design)
-    val details = stages.of(StageKind.EDGE_DETAILS).steps
+    val details = stages.of(StageKind.EDGE_DETAILS).stepTexts
     val order =
       listOf("juice groove", "corner", "roundover", "finger grips").map { word ->
         details.indexOfFirst { word in it.lowercase() }
       }
     assertTrue(order.all { it >= 0 } && order == order.sorted(), "steps were $details")
-    assertTrue("feet" in stages.of(StageKind.FINISH).steps.last())
+    assertTrue("feet" in stages.of(StageKind.FINISH).stepTexts.last())
     assertTrue(details.none { "feet" in it })
   }
 
@@ -270,7 +270,7 @@ class StagePlannerTest {
         "Glue the sub-panels together edge to edge, in order.",
         "Level the joint to 1-1/4\" with a hand plane or sander.",
       ),
-      flatten.steps,
+      flatten.stepTexts,
     )
   }
 
@@ -303,7 +303,7 @@ class StagePlannerTest {
     assertEquals("Glue up panel 1", glue.title)
     assertTrue(
       "Panel 1 is made as 2 sub-panels (1A and 1B), each narrow enough for the thickness " +
-        "planer." in glue.steps,
+        "planer." in glue.stepTexts,
       glue.text(),
     )
   }
@@ -315,8 +315,8 @@ class StagePlannerTest {
     val text = rip.text()
     assertTrue("cured" in text, text)
     assertTrue("Set the rip fence 1-1/2\" from the blade" in text, text)
-    assertTrue("Rip sub-panel 1A into 5 sticks, each 1-1/2\" × 1-1/2\"." in rip.steps, text)
-    assertTrue("Rip sub-panel 1B into 5 sticks, each 1-1/2\" × 1-1/2\"." in rip.steps, text)
+    assertTrue("Rip sub-panel 1A into 5 sticks, each 1-1/2\" × 1-1/2\"." in rip.stepTexts, text)
+    assertTrue("Rip sub-panel 1B into 5 sticks, each 1-1/2\" × 1-1/2\"." in rip.stepTexts, text)
     assertTrue(rip.callouts.any { it.kind == CalloutKind.WARNING }, text)
   }
 
@@ -329,7 +329,7 @@ class StagePlannerTest {
     assertTrue("on a flat surface, with cauls" in text, text)
     assertTrue(
       "Glue panel 2 as 2 sub-panels, each narrow enough for the crosscut: 2A from sticks 1–5, " +
-        "7-1/2\" wide and 2B from sticks 6–10, 7-1/2\" wide." in glue.steps,
+        "7-1/2\" wide and 2B from sticks 6–10, 7-1/2\" wide." in glue.stepTexts,
       text,
     )
     assertTrue("Each is 1-1/2\" thick and 19-1/2\" long." in text, text)
@@ -349,16 +349,18 @@ class StagePlannerTest {
   @Test
   fun basketweaveSlicesPanelTwoAndShiftsEveryOtherRow() {
     val cut = basketweave.of(StageKind.CROSSCUT)
-    assertTrue("Cut 10 slices 1-5/8\" thick from sub-panel 2A." in cut.steps, cut.text())
-    assertTrue("Cut 10 slices 1-5/8\" thick from sub-panel 2B." in cut.steps, cut.text())
+    assertTrue("Cut 10 slices 1-5/8\" thick from sub-panel 2A." in cut.stepTexts, cut.text())
+    assertTrue("Cut 10 slices 1-5/8\" thick from sub-panel 2B." in cut.stepTexts, cut.text())
     val arrange = basketweave.of(StageKind.ARRANGE_AND_GLUE)
     assertTrue(
       "Make each row from one slice of each sub-panel, side by side in order: 2A and 2B." in
-        arrange.steps,
+        arrange.stepTexts,
       arrange.text(),
     )
     assertTrue(
-      arrange.steps.any { it.startsWith("Shift every other row (rows 2, 4, 6, …) 1-1/2\" across") },
+      arrange.stepTexts.any {
+        it.startsWith("Shift every other row (rows 2, 4, 6, …) 1-1/2\" across")
+      },
       arrange.text(),
     )
   }
@@ -418,7 +420,7 @@ class StagePlannerTest {
     )
     val glue = pixelGrid.of(StageKind.GLUE_PANELS)
     assertEquals("Glue up the panels", glue.title)
-    val steps = glue.steps
+    val steps = glue.stepTexts
     for (panel in 1..3) {
       assertTrue(
         "Panel $panel is made as 2 sub-panels (${panel}A and ${panel}B), each narrow enough " +
@@ -445,10 +447,10 @@ class StagePlannerTest {
   @Test
   fun pixelGridListsTheRowsEachPanelMakes() {
     val cut = pixelGrid.of(StageKind.CROSSCUT)
-    assertTrue("Cut 4 slices 1-5/8\" thick from sub-panel 2A." in cut.steps, cut.text())
-    assertTrue("Cut 2 slices 1-5/8\" thick from sub-panel 3B." in cut.steps, cut.text())
+    assertTrue("Cut 4 slices 1-5/8\" thick from sub-panel 2A." in cut.stepTexts, cut.text())
+    assertTrue("Cut 2 slices 1-5/8\" thick from sub-panel 3B." in cut.stepTexts, cut.text())
     val arrange = pixelGrid.of(StageKind.ARRANGE_AND_GLUE)
-    val steps = arrange.steps
+    val steps = arrange.stepTexts
     assertTrue("Panel 1: rows 1, 5, 6, 10." in steps, arrange.text())
     assertTrue(
       "Panel 2: rows 2, 3, 7, 8, with rows 3 and 8 turned 180° end for end." in steps,
@@ -467,7 +469,7 @@ class StagePlannerTest {
     )
     val trim = pixelGrid.of(StageKind.TRIM)
     assertTrue(
-      "Trim both sides to make the board 12\" wide, taking 1/8\" from each side." in trim.steps,
+      "Trim both sides to make the board 12\" wide, taking 1/8\" from each side." in trim.stepTexts,
       trim.text(),
     )
     val labels =
@@ -488,13 +490,13 @@ class StagePlannerTest {
     val labels =
       assertNotNull(glue.diagram).elements.filterIsInstance<DiagramElement.Text>().map { it.text }
     assertEquals(listOf("Panel 1", "Panel 2", "Panel 3"), labels.take(3))
-    assertTrue(glue.steps.any { it.startsWith("Glue up panel 2, left to right:") }, glue.text())
+    assertTrue(glue.stepTexts.any { it.startsWith("Glue up panel 2, left to right:") }, glue.text())
   }
 
   @Test
   fun chaoticListsEachRowsTurnAndShift() {
     val arrange = stages(Examples.h).of(StageKind.ARRANGE_AND_GLUE)
-    val steps = arrange.steps
+    val steps = arrange.stepTexts
     assertTrue(
       "Make each row from one slice of each sub-panel, side by side in order: 1A and 1B." in steps,
       arrange.text(),
@@ -518,7 +520,8 @@ class StagePlannerTest {
     )
     val trim = stages(Examples.h).of(StageKind.TRIM)
     assertTrue(
-      "Trim both sides to make the board 12\" wide, taking 1-1/8\" from each side." in trim.steps,
+      "Trim both sides to make the board 12\" wide, taking 1-1/8\" from each side." in
+        trim.stepTexts,
       trim.text(),
     )
   }
@@ -527,7 +530,7 @@ class StagePlannerTest {
   fun anUnshiftedChaoticRowIsCentred() {
     val still = (Examples.h.pattern as PatternSpec.Chaotic).copy(maxShift = inch(0))
     val arrange = stages(Examples.h.copy(pattern = still)).of(StageKind.ARRANGE_AND_GLUE)
-    assertTrue("Row 1: not turned, centred." in arrange.steps, arrange.text())
+    assertTrue("Row 1: not turned, centred." in arrange.stepTexts, arrange.text())
   }
 
   private val chevron by lazy { stages(Examples.e) }
@@ -558,7 +561,7 @@ class StagePlannerTest {
   fun chevronStaircaseShiftsEachRowByWholeStripePeriods() {
     val stair = chevron.first { it.kind == StageKind.ARRANGE_AND_GLUE }
     assertEquals("Glue up the staircase", stair.title)
-    val steps = stair.steps
+    val steps = stair.stepTexts
     assertTrue(
       "Make each row from one slice of each sub-panel, side by side in order: 1A and 1B." in steps,
       stair.text(),
@@ -576,7 +579,7 @@ class StagePlannerTest {
     // At 30° the row height is √3", shown to the 64th.
     val e2 = stages(Examples.e2).first { it.kind == StageKind.ARRANGE_AND_GLUE }
     assertTrue(
-      "Each row is 1-47/64\" (1.732\") deep and 16-1/2\" (16.500\") wide." in e2.steps,
+      "Each row is 1-47/64\" (1.732\") deep and 16-1/2\" (16.500\") wide." in e2.stepTexts,
       e2.text(),
     )
     assertTrue("sets the stripes at 30° to the staircase" in e2.text(), e2.text())
@@ -588,7 +591,7 @@ class StagePlannerTest {
     assertEquals("Flatten the staircase", flatten[0].title)
     assertTrue(
       "Flatten both faces of panel 2 to 1-5/8\" with the router sled, then sand out the router " +
-        "marks, taking about 1/16\" off each face." in flatten[0].steps,
+        "marks, taking about 1/16\" off each face." in flatten[0].stepTexts,
       flatten[0].text(),
     )
     assertTrue(flatten[0].callouts.any { it.kind == CalloutKind.WARNING && "planer" in it.text })
@@ -603,21 +606,21 @@ class StagePlannerTest {
     assertTrue("Wait until the glue has cured fully" in text, text)
     assertTrue(
       "Joint one stepped edge of panel 2 straight along the staircase, with a sled or a " +
-        "straightedge jig, cutting just inside the corners of the steps." in rip.steps,
+        "straightedge jig, cutting just inside the corners of the steps." in rip.stepTexts,
       text,
     )
     assertTrue(
       "Set the rip fence 1-5/8\" (1.625\") from the blade, raise the blade just over 1-5/8\", " +
-        "and rip column 1 off the jointed edge." in rip.steps,
+        "and rip column 1 off the jointed edge." in rip.stepTexts,
       text,
     )
     assertTrue(
-      "Reset the fence to 1-1/2\" (1.500\") and rip columns 2 to 7." in rip.steps,
+      "Reset the fence to 1-1/2\" (1.500\") and rip columns 2 to 7." in rip.stepTexts,
       text,
     )
     assertTrue(
       "Set the fence to 1-5/8\" (1.625\") again and rip column 8, leaving the other stepped edge " +
-        "as waste." in rip.steps,
+        "as waste." in rip.stepTexts,
       text,
     )
     val lines = assertNotNull(rip.diagram).elements.filterIsInstance<DiagramElement.Line>()
@@ -631,10 +634,10 @@ class StagePlannerTest {
     val text = glue.text()
     assertTrue(
       "Turn every other column (columns 2, 4, 6, …) over, top face down, so its stripes slope " +
-        "the other way and meet its neighbours' in V's." in glue.steps,
+        "the other way and meet its neighbours' in V's." in glue.stepTexts,
       text,
     )
-    val slide = glue.steps.single { it.startsWith("Line up") }
+    val slide = glue.stepTexts.single { it.startsWith("Line up") }
     // Column 2 slides 3-1/2 − 2√2 = 0.6716".
     assertTrue("column 2 by 43/64\" (0.672\"), " in slide, slide)
     assertTrue(slide.endsWith("Column 1 stays put."), slide)
@@ -649,14 +652,14 @@ class StagePlannerTest {
   @Test
   fun chevronTrimCutsBothRaggedEndsSquare() {
     val trim = chevron.of(StageKind.TRIM)
-    val ends = trim.steps.first()
+    val ends = trim.stepTexts.first()
     assertTrue(
       ends.startsWith("Cut both ends square to make the board 16\" long: the first cut "),
       ends,
     )
     assertTrue("from the tip of column 1, and the second 16\" beyond it." in ends, ends)
     assertTrue(
-      "Trim both sides to make the board 12\" wide, taking 1/8\" from each side." in trim.steps,
+      "Trim both sides to make the board 12\" wide, taking 1/8\" from each side." in trim.stepTexts,
       trim.text(),
     )
   }

@@ -2,6 +2,13 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.61 (not yet released)
+
+- **Guide steps can be tables.** A build stage's steps are now text or a table (an intro sentence,
+  column headings and rows), shown in the Build tab as a ruled grid and in the shop packet as an
+  HTML table, with every cell escaped and shown as written. No stage uses a table yet; the
+  following changes turn the guide's lists into them.
+
 ## 0.60 (not yet released)
 
 - **Suggest woods waits for the new pattern.** Right after a pattern or grain switch the last

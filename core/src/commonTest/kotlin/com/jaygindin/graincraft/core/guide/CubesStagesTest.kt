@@ -33,7 +33,7 @@ class CubesStagesTest {
 
   private fun List<Stage>.of(kind: StageKind): Stage = single { it.kind == kind }
 
-  private fun Stage.text(): String = (steps + callouts.map { it.text }).joinToString("\n")
+  private fun Stage.text(): String = (stepTexts + callouts.map { it.text }).joinToString("\n")
 
   @Test
   fun cubesStagesBevelRipThenGlueOneBand() {
@@ -61,7 +61,7 @@ class CubesStagesTest {
     assertTrue(
       "Mill 1 Black Walnut part 10-51/64\" (10.799\") × 55/64\" (0.866\") × 19-1/2\" " +
         "(panels 1A, 1B): plane 5/4 stock to 55/64\" (0.866\"), then rip to 10-51/64\" (10.799\")." in
-        mill.steps,
+        mill.stepTexts,
       mill.text(),
     )
     assertTrue(
@@ -82,13 +82,13 @@ class CubesStagesTest {
         "offcut 1/2\" (0.500\") wide off the far end of the face on the table, then move the " +
         "fence 1-9/64\" (1.144\") closer to the blade for each strip. The last cut leaves 1\" " +
         "(1.000\") against the fence on the table face. Each strip is a rhombus 1\" (1.000\") on " +
-        "a side." in rip.steps,
+        "a side." in rip.stepTexts,
       text,
     )
     assertTrue("Rip the American Cherry blank into 8 strips" in text, text)
     assertTrue(
       "After 8 strips, the band should measure 13-55/64\" (13.856\"); set the fence from a test " +
-        "strip." in rip.steps,
+        "strip." in rip.stepTexts,
       text,
     )
     assertTrue("each of the 17 Hard Maple blanks" in text, text)
@@ -130,17 +130,17 @@ class CubesStagesTest {
     assertTrue(
       "The band, panel 1, is made as 2 sub-panels (1A and 1B), each narrow enough for the " +
         "thickness planer and the crosscut. They meet along a zigzag of piece edges: up the side " +
-        "of an up triangle, then between a right and a left parallelogram." in glue.steps,
+        "of an up triangle, then between a right and a left parallelogram." in glue.stepTexts,
       text,
     )
     assertTrue(
       "Glue up sub-panel 1A from periods 1 to 4, with the extra up triangle at its start: 17 " +
-        "pieces, 8-21/32\" (8.660\") across at its widest." in glue.steps,
+        "pieces, 8-21/32\" (8.660\") across at its widest." in glue.stepTexts,
       text,
     )
     assertTrue(
       "Glue up sub-panel 1B from periods 5 to 8: 16 pieces, 7-51/64\" (7.794\") across at its " +
-        "widest." in glue.steps,
+        "widest." in glue.stepTexts,
       text,
     )
     assertTrue("a Black Walnut left parallelogram and an American Cherry right" in text, text)
@@ -154,27 +154,27 @@ class CubesStagesTest {
     val flatten = cubes.of(StageKind.FLATTEN_PANELS)
     assertTrue(
       "Flatten 1A and 1B with the thickness planer, from 1-9/16\" to 1-1/2\", the row height." in
-        flatten.steps,
+        flatten.stepTexts,
       flatten.text(),
     )
     val cut = cubes.of(StageKind.CROSSCUT)
-    assertTrue("Cut 10 slices 1-5/8\" thick from sub-panel 1A." in cut.steps, cut.text())
+    assertTrue("Cut 10 slices 1-5/8\" thick from sub-panel 1A." in cut.stepTexts, cut.text())
     val arrange = cubes.of(StageKind.ARRANGE_AND_GLUE)
     assertTrue(
       "Shift every other row (rows 2, 4, 6, …) 55/64\" (0.866\") across the width, half a " +
         "period, so each row's down triangles meet the next row's up triangles in the cubes' top " +
-        "faces." in arrange.steps,
+        "faces." in arrange.stepTexts,
       arrange.text(),
     )
     assertTrue(
       "Glue the rows into a block 15\" long and 16-29/64\" (16.454\") wide; the sides are " +
-        "trimmed later." in arrange.steps,
+        "trimmed later." in arrange.stepTexts,
       arrange.text(),
     )
     val trim = cubes.of(StageKind.TRIM)
     assertTrue(
       "Trim both sides to make the board 12\" wide, taking 2-15/64\" (2.227\") from each side, " +
-        "measured from the outermost tips." in trim.steps,
+        "measured from the outermost tips." in trim.stepTexts,
       trim.text(),
     )
   }
