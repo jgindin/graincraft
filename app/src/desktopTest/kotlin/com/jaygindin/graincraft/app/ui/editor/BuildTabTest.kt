@@ -24,10 +24,8 @@ class BuildTabTest {
         listOf("Strip", "Wood"),
         listOf(listOf("1", "Black & <b>, Walnut | x"), listOf("2", "Maple")),
       )
-    val withTable =
-      compiled.copy(
-        stages = listOf(stage.copy(steps = stage.steps + table)) + compiled.stages.drop(1),
-      )
+    // Alone, so the guide's own tables do not share the test tags.
+    val withTable = compiled.copy(stages = listOf(stage.copy(steps = listOf(table))))
     runDesktopComposeUiTest(1280, 1600) {
       setContent { PreviewHost { BuildTab(withTable, Modifier.fillMaxSize()) } }
       onNodeWithTag("step-table").assertExists()

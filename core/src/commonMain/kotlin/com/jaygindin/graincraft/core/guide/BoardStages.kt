@@ -78,7 +78,7 @@ internal fun prepare(g: GuideContext): Stage {
   val bleeds = g.species.filter { g.woods.byId(it)?.bleedsColor == true }
   val steps =
     listOfNotNull(
-      "Dry-fit every panel in order, and have clamps and cauls ready before you open the glue.",
+      "Have clamps and cauls ready before you open the glue.",
       "Use ${g.profile.glue}.",
       oily
         .takeIf { it.isNotEmpty() }

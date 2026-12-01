@@ -95,10 +95,14 @@ fun StageStep.plainText(): String =
   when (this) {
     is StageStep.Text -> text
     is StageStep.Table ->
-      "$intro " +
-        rows.joinToString("; ") { row ->
-          columns.indices.joinToString(", ") { "${columns[it]}: ${row[it]}" }
-        }
+      listOf(intro)
+        .plus(
+          rows
+            .map { row -> columns.indices.joinToString(", ") { "${columns[it]}: ${row[it]}" } }
+            .joinToString("; "),
+        )
+        .filter { it.isNotEmpty() }
+        .joinToString(" ")
   }
 
 /** One stage of the build guide; `number` counts only the stages the board needs. */

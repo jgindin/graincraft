@@ -100,7 +100,7 @@ internal fun gluePanels(
       mortar.isEmpty() -> "Glue up panel 1"
       else -> "Glue up panel 1 and the mortar panel"
     }
-  val steps = mutableListOf<String>()
+  val steps = mutableListOf<StageStep>()
   for ((parent, subPanels) in parents) {
     if (subPanels.size > 1) {
       val splitFor = g.tool(checkNotNull(tool) { "a panel is split for its flattening tool" })
@@ -112,15 +112,30 @@ internal fun gluePanels(
           else -> "for the $splitFor"
         }
       steps +=
-        "$what is made as ${subPanels.size} sub-panels " +
-          "(${joinAnd(subPanels.map { it.name })}), each narrow enough $why."
+        StageStep.Text(
+          "$what is made as ${subPanels.size} sub-panels " +
+            "(${joinAnd(subPanels.map { it.name })}), each narrow enough $why.",
+        )
     }
     steps += glueSteps(g, subPanels)
   }
-  if (mortar.isNotEmpty()) steps += mortarStep(g, mortar)
+  if (mortar.isNotEmpty()) steps += StageStep.Text(mortarStep(g, mortar))
+  // The strip order is the table's, so the dry-fit points at it; a stage with no table has no
+  // order.
+  if (steps.any { it is StageStep.Table }) {
+    steps.add(
+      0,
+      StageStep.Text(
+        "Dry-fit each panel's strips in the order of its table, with the clamps set, before " +
+          "you spread any glue.",
+      ),
+    )
+  }
   steps +=
-    "Clamp with even pressure until glue beads along every joint, and let it cure as the " +
-      "glue's label says."
+    StageStep.Text(
+      "Clamp with even pressure until glue beads along every joint, and let it cure as the " +
+        "glue's label says.",
+    )
   val tip =
     Callout(
       CalloutKind.TIP,
@@ -129,16 +144,33 @@ internal fun gluePanels(
   return stage(StageKind.GLUE_PANELS, title, steps, listOf(tip), glueDiagram(g, panels))
 }
 
-/** One step per sub-panel of one panel, its strips numbered across the whole panel. */
-private fun glueSteps(g: GuideContext, subPanels: List<GuidePanel>): List<String> {
+/**
+ * One step per sub-panel of one panel, its strips numbered across the whole panel: a table of the
+ * strips, or a sentence when the sub-panel is one strip.
+ */
+private fun glueSteps(g: GuideContext, subPanels: List<GuidePanel>): List<StageStep> {
   var next = 1
   return subPanels.map { panel ->
     val range = next until next + panel.strips.size
     next = range.last + 1
-    val strips = panel.strips.joinToString(", ") { "${g.name(it.speciesId)} ${g.f(it.millWidth)}" }
     val which = if (subPanels.size > 1) " from ${numbered("strip", range)}" else ""
-    "Glue up ${g.label(panel)}$which, left to right: $strips. It is ${g.f(panel.width)} wide, " +
-      "with strips ${g.f(panel.millHeight)} tall and ${g.f(panel.length)} long."
+    val size =
+      "It is ${g.f(panel.width)} wide, with strips ${g.f(panel.millHeight)} tall and " +
+        "${g.f(panel.length)} long."
+    if (panel.strips.size == 1) {
+      val strip = panel.strips.single()
+      StageStep.Text(
+        "Glue up ${g.label(panel)}$which: ${g.name(strip.speciesId)} ${g.f(strip.millWidth)}. $size",
+      )
+    } else {
+      StageStep.Table(
+        "Glue up ${g.label(panel)}$which, left to right. $size",
+        listOf("Strip", "Wood", "Width"),
+        panel.strips.mapIndexed { i, strip ->
+          listOf("${range.first + i}", g.name(strip.speciesId), g.f(strip.millWidth))
+        },
+      )
+    }
   }
 }
 

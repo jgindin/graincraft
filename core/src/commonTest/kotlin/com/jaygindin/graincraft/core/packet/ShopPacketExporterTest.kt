@@ -211,6 +211,28 @@ class ShopPacketExporterTest {
     assertTrue("<p>Glue these &amp; check.</p>" in out, out)
     assertTrue("<th>Strip</th><th>Wood</th>" in out, out)
     assertTrue("<td>Black &amp; &lt;b&gt;, Walnut | x</td>" in out, out)
-    assertEquals(out.split("<ol>").size, out.split("</ol>").size, "every list that opens closes")
+    assertEquals(out.split("<ol").size, out.split("</ol>").size, "every list that opens closes")
+  }
+
+  @Test
+  fun numberingContinuesAfterATable() {
+    val compiled = compile(Examples.a)
+    val table = StageStep.Table("Glue these.", listOf("Strip"), listOf(listOf("1")))
+    val stage =
+      compiled.stages
+        .first()
+        .copy(
+          steps =
+            listOf(StageStep.Text("One."), StageStep.Text("Two."), table, StageStep.Text("Four.")),
+        )
+    val out =
+      ShopPacketExporter.html(
+        compiled.copy(stages = listOf(stage)),
+        woods,
+        profile,
+        fmt,
+      )
+    assertTrue("</table>\n<ol start=\"3\">\n<li>Four.</li>" in out, out)
+    assertFalse("<ol start=\"1\">" in out, out)
   }
 }
