@@ -1,7 +1,9 @@
 package com.jaygindin.graincraft.app.ui.editor
 
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
@@ -25,7 +27,8 @@ class EditorNavigationTest {
       openInApp(FakePlatform())
       onNodeWithTag("tab-preview").assertDoesNotExist()
       onNodeWithTag("preview-canvas").assertExists()
-      onNodeWithTag("tab-issues").assertIsSelected()
+      onNodeWithTag("tab-build").assertIsSelected()
+      awaitTag("stage-1")
     }
     runDesktopComposeUiTest(1100, 800) {
       openInApp(FakePlatform())
@@ -36,6 +39,23 @@ class EditorNavigationTest {
       onNodeWithTag("preview-canvas").assertDoesNotExist()
     }
   }
+
+  @Test
+  fun resultsTabsAreBuildLumberIssuesLeftToRight() =
+    runDesktopComposeUiTest(WIDE, TALL) {
+      openInApp(FakePlatform())
+      assertEquals(listOf("tab-build", "tab-lumber", "tab-issues"), tabTagsLeftToRight())
+    }
+
+  @Test
+  fun narrowTabsArePreviewBuildLumberIssues() =
+    runDesktopComposeUiTest(1100, 800) {
+      openInApp(FakePlatform())
+      assertEquals(
+        listOf("tab-preview", "tab-build", "tab-lumber", "tab-issues"),
+        tabTagsLeftToRight(),
+      )
+    }
 
   @Test
   fun openingADesignShowsTheEditorAndBackSavesFirst() =
@@ -79,3 +99,9 @@ class EditorNavigationTest {
       assertEquals(inch(20), saved.finished.length)
     }
 }
+
+@OptIn(ExperimentalTestApi::class)
+private fun ComposeUiTest.tabTagsLeftToRight(): List<String> =
+  listOf("tab-preview", "tab-build", "tab-lumber", "tab-issues")
+    .filter { onAllNodesWithTag(it).fetchSemanticsNodes().isNotEmpty() }
+    .sortedBy { onNodeWithTag(it).fetchSemanticsNode().boundsInRoot.left }

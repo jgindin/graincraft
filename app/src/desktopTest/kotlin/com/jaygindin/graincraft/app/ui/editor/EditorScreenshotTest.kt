@@ -82,5 +82,7 @@ class EditorScreenshotTest {
             },
           ),
       ),
-    )
+    ) {
+      onNodeWithTag("tab-issues").performClick()
+    }
 }

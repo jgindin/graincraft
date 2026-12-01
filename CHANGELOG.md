@@ -2,6 +2,14 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.68 (not yet released)
+
+- **The editor's results tabs are Build, Lumber, Issues, and the editor opens on Build.** The
+  build guide is what most people come for, so it comes first, and a window too narrow for three
+  panes lists Preview, Build, Lumber, Issues. The Issues tab shows a badge with the number of
+  warnings and errors, so a warning is still seen while Build is open; notes about how the pattern
+  was fitted are not counted.
+
 ## 0.67 (not yet released)
 
 - **Build diagrams in the app are readable at the Build tab's width.** Their labels are drawn at
