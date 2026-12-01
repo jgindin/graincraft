@@ -66,7 +66,7 @@ import org.jetbrains.compose.resources.painterResource
 
 private val THREE_PANES_FROM = 1200.dp
 private val DESIGN_PANE_WIDTH = 360.dp
-private val RESULTS_PANE_WIDTH = 380.dp
+internal val RESULTS_PANE_WIDTH = 380.dp
 private val NAME_FIELD_WIDTH = 320.dp
 
 /**

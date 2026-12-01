@@ -36,6 +36,25 @@ class CubesStagesTest {
   private fun Stage.text(): String = (stepTexts + callouts.map { it.text }).joinToString("\n")
 
   @Test
+  fun bevelRipStacksTheTriangleBlankUnderTheLongOne() {
+    val diagram = assertNotNull(cubes.of(StageKind.RIP_BEVELS).diagram)
+    val filled =
+      diagram.elements.filterIsInstance<DiagramElement.Polygon>().filter { it.fill != null }
+    val triangle = filled.single { it.points.size == 5 }
+    // Under the walnut blank and its measurements, at the same left edge, so the drawing is only
+    // as wide as the walnut blank, its fence and the margins: 0.5 + 10.799 + 0.25 + 0.5.
+    // The walnut blank's lowest measurement is its full width, longer than the triangle blank.
+    val walnutFoot =
+      diagram.elements
+        .filterIsInstance<DiagramElement.Dimension>()
+        .filter { d -> maxOf(d.x1, d.x2) > triangle.points.maxOf { it.first } }
+        .maxOf { it.y1 }
+    assertTrue(triangle.points.minOf { it.second } > walnutFoot, "${triangle.points}")
+    assertEquals(0.5, triangle.points.minOf { it.first }, 1e-6)
+    assertEquals(0.5 + 10.799 + 0.25 + 0.5, diagram.width, 1e-3)
+  }
+
+  @Test
   fun cubesStagesBevelRipThenGlueOneBand() {
     assertEquals(
       listOf(

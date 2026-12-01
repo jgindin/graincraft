@@ -10,6 +10,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class StageDiagramSvgBuilderTest {
@@ -95,16 +96,30 @@ class StageDiagramSvgBuilderTest {
   }
 
   @Test
-  fun movedLabelsAreDrawnWithALeaderAndTheDrawingGrows() {
+  fun aLabelPastTheTopGrowsTheDrawingUpAndLeft() {
     val out = StageDiagramSvgBuilder.svg(diagram)
-    // The box's long label does not fit inside, above or below it, so it drops to a tier under
-    // the drawing, drawn on the page's ink, with a thin line back to the box's middle.
-    assertTrue("<line x1=\"36\" y1=\"88.32\" x2=\"36\" y2=\"24\"" in out, out)
-    assertTrue("stroke-width=\"0.5\"" in out, out)
+    // The box's long label fits neither inside it nor on the page above it, so the drawing grows
+    // up and left to hold it above the box, and everything moves to match.
+    assertTrue("<rect x=\"19.92\" y=\"21.84\" width=\"48\" height=\"24\"" in out, out)
+    assertTrue("<text x=\"43.92\" y=\"14.88\" text-anchor=\"middle\"" in out, out)
     assertTrue(">R&amp;D &lt;1A&gt; &quot;x&quot;</text>" in out, out)
-    assertTrue("height=\"105.84\"" in out, out)
+    assertTrue("width=\"288.24\" height=\"115.68\"" in out, out)
     // Each label is drawn once.
     assertEquals(4, Regex("<text").findAll(out).count(), out)
+  }
+
+  @Test
+  fun aLeaderIsAThinPolyline() {
+    // Three labels for one square: one goes above, one below, and the third to a tier with a
+    // leader that goes round the side rather than through the other two squares.
+    val fill = Rgb.hex("#5C4033")
+    val square = { name: String -> DiagramElement.Box(0.0, 0.0, 1.0, 1.0, fill, name) }
+    val out =
+      StageDiagramSvgBuilder.svg(Diagram(1.0, 1.0, listOf(square("a"), square("b"), square("c"))))
+    val leader =
+      Regex("<polyline points=\"([^\"]*)\" fill=\"none\" stroke=\"#333333\" stroke-width=\"0.5\"/>")
+    val points = assertNotNull(leader.find(out), out).groupValues[1].split(" ")
+    assertEquals(3, points.size, out)
   }
 
   @Test
