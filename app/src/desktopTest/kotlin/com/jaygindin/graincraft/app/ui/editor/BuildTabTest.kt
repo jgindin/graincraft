@@ -1,7 +1,9 @@
 package com.jaygindin.graincraft.app.ui.editor
 
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.onNodeWithTag
@@ -13,6 +15,7 @@ import com.jaygindin.graincraft.core.guide.StageKind
 import com.jaygindin.graincraft.core.guide.StageStep
 import kotlin.test.Test
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class BuildTabTest {
@@ -47,6 +50,50 @@ class BuildTabTest {
     runDesktopComposeUiTest(1280, 1600) {
       setContent { PreviewHost { BuildTab(compiled, Modifier.fillMaxSize()) } }
       names.forEachIndexed { i, name -> onNodeWithTag("legend-$i").assertTextContains(name) }
+    }
+  }
+
+  /** Every cell's left edge, by column: the header's first, then each row's. */
+  private fun ComposeUiTest.columnStarts(table: StageStep.Table): List<List<Float>> =
+    table.columns.indices.map { c ->
+      (listOf("step-table-header-$c") + table.rows.indices.map { "step-table-cell-$it-$c" }).map {
+        onNodeWithTag(it, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.left
+      }
+    }
+
+  private fun ComposeUiTest.assertColumnsLineUp(table: StageStep.Table) {
+    for ((c, starts) in columnStarts(table).withIndex()) {
+      assertTrue(starts.all { it == starts.first() }, "column ${table.columns[c]}: $starts")
+    }
+  }
+
+  @Test
+  fun everyColumnStartsAtOneEdgeInTheHeaderAndEveryRow() {
+    val compiled = PreviewExamples.compile(PreviewExamples.a)
+    val table =
+      StageStep.Table(
+        "Glue these.",
+        listOf("Strip", "Wood", "Width"),
+        listOf(listOf("1", "Black Walnut", "1\""), listOf("17", "Hard Maple", "1-1/2\"")),
+      )
+    val withTable =
+      compiled.copy(stages = listOf(compiled.stages.first().copy(steps = listOf(table))))
+    runDesktopComposeUiTest(800, 1600) {
+      setContent { PreviewHost { BuildTab(withTable, Modifier.width(RESULTS_PANE_WIDTH)) } }
+      assertColumnsLineUp(table)
+    }
+  }
+
+  @Test
+  fun theMillTableOfDLinesUp() {
+    val compiled = PreviewExamples.compile(PreviewExamples.d)
+    val stage = compiled.stages.first { s -> s.steps.any { it is StageStep.Table } }
+    val table = stage.steps.filterIsInstance<StageStep.Table>().first()
+    assertTrue(table.columns.first() == "Parts" && table.rows.size > 2, table.toString())
+    val one = compiled.copy(stages = listOf(stage.copy(steps = listOf(table))))
+    runDesktopComposeUiTest(800, 1600) {
+      setContent { PreviewHost { BuildTab(one, Modifier.width(RESULTS_PANE_WIDTH)) } }
+      assertColumnsLineUp(table)
     }
   }
 }

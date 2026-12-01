@@ -4,6 +4,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import com.jaygindin.graincraft.app.platform.SkiaArgbImageFactory
+import com.jaygindin.graincraft.app.ui.diagram.LocalDiagramDispatcher
 import com.jaygindin.graincraft.app.ui.theme.GrainCraftTheme
 import com.jaygindin.graincraft.core.compile.CompileResult
 import com.jaygindin.graincraft.core.compile.CompiledDesign
@@ -20,6 +21,7 @@ import com.jaygindin.graincraft.core.units.Length
 import com.jaygindin.graincraft.core.units.LengthUnit
 import com.jaygindin.graincraft.core.units.UnitFormatter
 import com.jaygindin.graincraft.core.wood.Woods
+import kotlinx.coroutines.Dispatchers
 
 /** The worked examples A, B, C, D, E, E2, F, G and H, compiled with the default shop profile. */
 object PreviewExamples {
@@ -163,11 +165,17 @@ object PreviewExamples {
   }
 }
 
-/** [content] in the light theme with the desktop bitmap factory, as the app provides them. */
+/**
+ * [content] in the light theme with the desktop bitmap factory, as the app provides them, with
+ * diagrams placed at once so they are drawn when the UI is idle.
+ */
 @Composable
 fun PreviewHost(content: @Composable () -> Unit) {
   GrainCraftTheme(dark = false) {
-    CompositionLocalProvider(LocalArgbImageFactory provides SkiaArgbImageFactory) {
+    CompositionLocalProvider(
+      LocalArgbImageFactory provides SkiaArgbImageFactory,
+      LocalDiagramDispatcher provides Dispatchers.Unconfined,
+    ) {
       Surface { content() }
     }
   }

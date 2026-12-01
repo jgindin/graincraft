@@ -9,6 +9,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.dp
+import com.jaygindin.graincraft.app.testutil.InstantDiagrams
 import com.jaygindin.graincraft.app.testutil.screenshotOptions
 import com.jaygindin.graincraft.app.ui.editor.BuildTab
 import com.jaygindin.graincraft.app.ui.editor.RESULTS_PANE_WIDTH
@@ -35,7 +36,9 @@ class DiagramScreenshotTest {
       runDesktopComposeUiTest(900, 700) {
         setContent {
           GrainCraftTheme(dark = false) {
-            Surface { DiagramCanvas(diagram, Modifier.padding(Spacing.lg).width(860.dp)) }
+            Surface {
+              InstantDiagrams { DiagramCanvas(diagram, Modifier.padding(Spacing.lg).width(860.dp)) }
+            }
           }
         }
         waitForIdle()
@@ -94,7 +97,9 @@ class DiagramScreenshotTest {
     runDesktopComposeUiTest(420, 600) {
       setContent {
         GrainCraftTheme(dark = dark) {
-          Surface { BuildTab(one, Modifier.width(RESULTS_PANE_WIDTH).fillMaxHeight()) }
+          Surface {
+            InstantDiagrams { BuildTab(one, Modifier.width(RESULTS_PANE_WIDTH).fillMaxHeight()) }
+          }
         }
       }
       waitForIdle()

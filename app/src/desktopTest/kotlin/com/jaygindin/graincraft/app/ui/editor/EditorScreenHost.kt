@@ -20,6 +20,7 @@ import com.jaygindin.graincraft.app.platform.SkiaArgbImageFactory
 import com.jaygindin.graincraft.app.testutil.FakePlatform
 import com.jaygindin.graincraft.app.testutil.FakeWorkspaceStore
 import com.jaygindin.graincraft.app.ui.LocalUnitFormatter
+import com.jaygindin.graincraft.app.ui.diagram.LocalDiagramDispatcher
 import com.jaygindin.graincraft.app.ui.preview.LocalArgbImageFactory
 import com.jaygindin.graincraft.app.ui.preview.PreviewExamples
 import com.jaygindin.graincraft.app.ui.theme.GrainCraftTheme
@@ -61,7 +62,10 @@ class LiveEditor(
   fun close() = scope.cancel()
 }
 
-/** The editor screen in the app's theme, units and bitmap factory. */
+/**
+ * The editor screen in the app's theme, units and bitmap factory, with diagrams placed at once so
+ * they are drawn when the UI is idle.
+ */
 @Composable
 fun EditorHost(
   viewModel: EditorViewModel,
@@ -72,6 +76,7 @@ fun EditorHost(
     CompositionLocalProvider(
       LocalUnitFormatter provides formatter,
       LocalArgbImageFactory provides SkiaArgbImageFactory,
+      LocalDiagramDispatcher provides Dispatchers.Unconfined,
     ) {
       EditorScreen(viewModel, onBack = {}, onExport = {})
     }

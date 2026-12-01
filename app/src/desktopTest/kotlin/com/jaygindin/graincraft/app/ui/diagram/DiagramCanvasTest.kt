@@ -21,6 +21,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.jaygindin.graincraft.app.testutil.InstantDiagrams
 import com.jaygindin.graincraft.app.ui.editor.BuildTab
 import com.jaygindin.graincraft.app.ui.editor.RESULTS_PANE_WIDTH
 import com.jaygindin.graincraft.app.ui.preview.PreviewExamples
@@ -71,7 +72,7 @@ class DiagramCanvasTest {
       4.0 / (fit(diagram, width).dpPerInch * density.density)
 
     fun fit(diagram: Diagram, width: Dp): FittedDiagram =
-      placedFor(diagram, width, measurer, style, density)
+      placedFor(diagram, width, measureLabels(diagram, measurer, style, density), density)
   }
 
   @Composable
@@ -122,7 +123,7 @@ class DiagramCanvasTest {
         setContent {
           GrainCraftTheme(dark = false) {
             tools = tools()
-            DiagramCanvas(diagram, Modifier.width(600.dp))
+            InstantDiagrams { DiagramCanvas(diagram, Modifier.width(600.dp)) }
           }
         }
         waitForIdle()
@@ -144,10 +145,13 @@ class DiagramCanvasTest {
       for (width in listOf(buildTabWidth, 600.dp)) {
         val fitted = tools.fit(diagram, width)
         val drawn = fitted.dpPerInch * fitted.placed.width
-        // Fitted to the width, unless that is under 15 dp an inch: then wider, and it scrolls.
-        assertTrue(fitted.dpPerInch >= 15f, "$name at ${fitted.dpPerInch} dp an inch")
-        if (fitted.dpPerInch > 15f) {
-          assertTrue(drawn <= width.value + 1e-3, "$name is $drawn dp wide in $width")
+        // Fitted to the width, unless that is under 15 dp an inch: then wider, and it scrolls,
+        // except that a drawing at most 8 dp too wide there is fitted a little under it.
+        if (drawn <= width.value + 1e-2) {
+          assertTrue(fitted.dpPerInch >= 14f, "$name at ${fitted.dpPerInch} dp an inch")
+        } else {
+          assertEquals(15f, fitted.dpPerInch, "$name is $drawn dp wide in $width")
+          assertTrue(drawn > width.value + 8f, "$name is $drawn dp wide in $width")
         }
       }
     }
@@ -156,10 +160,14 @@ class DiagramCanvasTest {
   @Test
   fun theCrowdedDiagramsFitTheBuildTab() {
     val tools = themeTools()
-    // A's arrangement is a few dp too wide at the floor; its labels keep within the room or the
-    // drawing, so the "12-1/4\"" beside its right edge is never cut off past the area.
+    // A's arrangement is a few dp too wide at the floor, so it is fitted a little under it rather
+    // than scroll for a sliver; its labels keep within the room, so the "12-1/4\"" beside its
+    // right edge is never cut off past the area.
     val (_, arrangement) = allDiagrams.single { it.first == "A stage 6" }
     val placed = tools.fit(arrangement, buildTabWidth)
+    val arranged = placed.dpPerInch * placed.placed.width
+    assertTrue(arranged <= buildTabWidth.value + 1e-2, "A stage 6 is $arranged dp")
+    assertTrue(placed.dpPerInch in 14f..15f, "A stage 6 at ${placed.dpPerInch} dp an inch")
     val room = maxOf(buildTabWidth.value.toDouble(), arrangement.width * placed.dpPerInch)
     for (label in placed.placed.labels) {
       val right = (label.x + label.width) * placed.dpPerInch
@@ -188,7 +196,9 @@ class DiagramCanvasTest {
     runDesktopComposeUiTest(800, 900) {
       var diagram by mutableStateOf(wide)
       setContent {
-        GrainCraftTheme(dark = false) { DiagramCanvas(diagram, Modifier.width(300.dp)) }
+        GrainCraftTheme(dark = false) {
+          InstantDiagrams { DiagramCanvas(diagram, Modifier.width(300.dp)) }
+        }
       }
       // At the 15 dp an inch floor, 40" is 600 dp, so it scrolls.
       onNodeWithTag("diagram-scrollbar").assertExists()
@@ -249,7 +259,9 @@ class DiagramCanvasTest {
     val diagram = Diagram(4.0, 2.0, listOf(triangle))
     runDesktopComposeUiTest(800, 900) {
       setContent {
-        GrainCraftTheme(dark = false) { DiagramCanvas(diagram, Modifier.width(400.dp)) }
+        GrainCraftTheme(dark = false) {
+          InstantDiagrams { DiagramCanvas(diagram, Modifier.width(400.dp)) }
+        }
       }
       waitForIdle()
       val image = onNodeWithTag("diagram-canvas").captureToImage()

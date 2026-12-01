@@ -1,7 +1,9 @@
 package com.jaygindin.graincraft.core.guide
 
 import com.jaygindin.graincraft.core.Examples
+import com.jaygindin.graincraft.core.Examples.inch
 import com.jaygindin.graincraft.core.design.BoardDesign
+import com.jaygindin.graincraft.core.design.Dimensions
 import com.jaygindin.graincraft.core.fabrication.cutListOf
 import com.jaygindin.graincraft.core.fabrication.lumber
 import com.jaygindin.graincraft.core.patterns.build
@@ -124,5 +126,39 @@ class PanelLineageTest {
         cut.stepTexts.first(),
       )
     }
+  }
+
+  /** Small enough that no panel is split into sub-panels. */
+  private fun small(design: BoardDesign, length: Int, width: Int) =
+    design.copy(finished = Dimensions(inch(length), inch(width), design.finished.thickness))
+
+  @Test
+  fun anUnsplitBasketweaveKeepsOnePanelsPiecesWithoutNamingOthers() {
+    val stages = stages(small(Examples.f, 9, 9))
+    assertTrue(
+      "Keep the sticks of panel 1 in the order they come off the saw, and mark their top " +
+        "faces." in stages.of(StageKind.RIP_ASSEMBLY).stepTexts,
+      stages.of(StageKind.RIP_ASSEMBLY).text(),
+    )
+    assertEquals(
+      "Keep the slices of panel 2 stacked in cutting order.",
+      stages.of(StageKind.CROSSCUT).stepTexts.last(),
+    )
+  }
+
+  @Test
+  fun anUnsplitChevronKeepsOnePanelsSlicesInOneStack() {
+    val cut = stages(small(Examples.e, 10, 6)).of(StageKind.CROSSCUT)
+    assertEquals("Keep the slices of panel 1 stacked in cutting order.", cut.stepTexts.last())
+  }
+
+  @Test
+  fun flattenTitlesNameThePanelInBuildsWithGenerations() {
+    assertEquals("Flatten panel 1", stages(Examples.f).of(StageKind.FLATTEN_PANELS).title)
+    assertEquals(
+      "Flatten panel 1",
+      stages(Examples.e).first { it.kind == StageKind.FLATTEN_PANELS }.title,
+    )
+    assertEquals("Flatten the panels", stages(Examples.a).of(StageKind.FLATTEN_PANELS).title)
   }
 }

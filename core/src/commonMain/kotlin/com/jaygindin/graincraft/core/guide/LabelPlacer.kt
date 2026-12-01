@@ -2,6 +2,7 @@ package com.jaygindin.graincraft.core.guide
 
 import com.jaygindin.graincraft.core.wood.Rgb
 import kotlin.math.abs
+import kotlin.math.floor
 import kotlin.math.max
 
 /** Edges that touch are not an overlap; this absorbs the rounding in the diagrams' sums. */
@@ -114,10 +115,19 @@ private class Placer(
     var next = 0
     elements.map { if (it is DiagramElement.Text) null else next++ }
   }
-  private val filled = elements.mapIndexedNotNull { i, e -> filledBounds(e)?.let { i to it } }
-  private val strokes = elements.mapIndexedNotNull { i, e ->
-    strokeBounds(e, measure.tick(), gap)?.let { i to it }
+  /**
+   * The filled shapes and strokes, built once and bucketed by area, with the labels and leaders
+   * added as they are placed, so a label checks only what is near it.
+   */
+  private val obstacles = Obstacles()
+
+  init {
+    elements.forEachIndexed { i, e ->
+      filledBounds(e)?.let { obstacles.add(it, i) }
+      strokeBounds(e, measure.tick(), gap)?.let { obstacles.add(it, i) }
+    }
   }
+
   private val drawing = elements.mapNotNull(::bounds)
   private val left = drawing.minOfOrNull { it.x } ?: 0.0
   private val right = drawing.maxOfOrNull { it.right } ?: diagram.width
@@ -130,26 +140,22 @@ private class Placer(
   fun run(): PlacedDiagram {
     for ((index, element) in elements.withIndex()) {
       val request = request(element, measure, gap) ?: continue
-      labels += clearSpot(index, request) ?: tier(index, request)
+      val label = clearSpot(index, request) ?: tier(index, request)
+      labels += label
+      // A placed label and its leader are in the way of every later label, whoever owns them.
+      obstacles.add(Rect(label.x, label.y, label.width, label.height).grown(gap * LABEL_CLEARANCE))
+      label.leader.orEmpty().zipWithNext().forEach { (a, b) ->
+        pointsBounds(listOf(a, b))?.let { obstacles.add(it.grown(gap * LINE_CLEARANCE)) }
+      }
     }
     return moved()
   }
 
-  /** Every filled shape, line, dimension and label in the way of element [index]'s label. */
-  private fun obstacles(index: Int): List<Rect> =
-    (filled + strokes).filter { it.first != index }.map { it.second } +
-      labels.map { Rect(it.x, it.y, it.width, it.height).grown(gap * LABEL_CLEARANCE) } +
-      labels.flatMap { l ->
-        l.leader.orEmpty().zipWithNext().mapNotNull { (a, b) ->
-          pointsBounds(listOf(a, b))?.grown(gap * LINE_CLEARANCE)
-        }
-      }
-
   private fun clearSpot(index: Int, r: Request): PlacedLabel? {
-    val obstacles = obstacles(index)
     val clear =
-      r.candidates.firstOrNull { c -> withinLimit(c) && obstacles.none { it.overlaps(c) } }
-        ?: return null
+      r.candidates.firstOrNull { c ->
+        withinLimit(c) && obstacles.none(c, index) { it.overlaps(c) }
+      } ?: return null
     val onShape = r.inside && clear === r.candidates.first()
     val fill = r.fill(onShape)
     return PlacedLabel(
@@ -183,13 +189,14 @@ private class Placer(
     val y = if (above) top - gap - first.h else bottom + gap
     if (above) top = y else bottom = y + first.h
     val edge = if (above) y + first.h else y
-    val obstacles = obstacles(index)
     val straight =
       listOf(first.x, left, right - first.w)
         .map { limited(it, first.w) }
         .firstNotNullOfOrNull { x ->
           val from = ax.coerceIn(x, x + first.w) to edge
-          if (obstacles.none { it.crosses(from, r.anchor) }) x to listOf(from, r.anchor) else null
+          val path = checkNotNull(pointsBounds(listOf(from, r.anchor)))
+          val clear = obstacles.none(path, index) { it.crosses(from, r.anchor) }
+          if (clear) x to listOf(from, r.anchor) else null
         }
     val (x, leader) =
       straight
@@ -234,6 +241,60 @@ private class Placer(
       )
     }
     return PlacedDiagram(width, height, shapes, placed)
+  }
+}
+
+/** Edge of the square buckets [Obstacles] sorts rects into, in inches. */
+private const val BUCKET = 2.0
+
+/** A rect too big for this many buckets is checked against every query instead. */
+private const val MAX_BUCKETS = 256
+
+/**
+ * The rects a label keeps clear of, each with the element it belongs to, or none, sorted into
+ * square buckets so a query looks only at rects whose buckets its own box touches. A rect that can
+ * overlap or be crossed inside a box shares a bucket with it, so a query sees every rect that can
+ * matter.
+ */
+private class Obstacles {
+  private val buckets = HashMap<Long, MutableList<Owned>>()
+  private val large = mutableListOf<Owned>()
+
+  private class Owned(val rect: Rect, val owner: Int)
+
+  fun add(rect: Rect, owner: Int = -1) {
+    val owned = Owned(rect, owner)
+    val xs = cell(rect.x)..cell(rect.right)
+    val ys = cell(rect.y)..cell(rect.bottom)
+    if ((xs.last - xs.first + 1L) * (ys.last - ys.first + 1L) > MAX_BUCKETS) {
+      large += owned
+      return
+    }
+    for (cx in xs) for (cy in ys) buckets.getOrPut(key(cx, cy)) { mutableListOf() } += owned
+  }
+
+  /** Whether no rect near [box] but [owner]'s own passes [hit]. */
+  fun none(box: Rect, owner: Int, hit: (Rect) -> Boolean): Boolean {
+    fun clear(near: List<Owned>) = near.none { it.owner != owner && hit(it.rect) }
+    val xs = cell(box.x)..cell(box.right)
+    val ys = cell(box.y)..cell(box.bottom)
+    // A box over more buckets than are filled, such as a long leader's, reads them all instead.
+    val near =
+      if ((xs.last - xs.first + 1L) * (ys.last - ys.first + 1L) > buckets.size) {
+        buckets.values.asSequence()
+      } else {
+        xs.asSequence().flatMap { cx -> ys.asSequence().mapNotNull { buckets[key(cx, it)] } }
+      }
+    return clear(large) && near.all(::clear)
+  }
+
+  private fun cell(v: Double): Int = floor(v / BUCKET).toInt()
+
+  private fun key(cx: Int, cy: Int): Long =
+    (cx.toLong() shl Int.SIZE_BITS) or (cy.toLong() and MASK)
+
+  private companion object {
+    const val MASK = 0xFFFFFFFFL
   }
 }
 

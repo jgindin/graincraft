@@ -84,6 +84,28 @@ class GlueTablesTest {
   }
 
   @Test
+  fun oneTableDryFitsAgainstThatTable() {
+    assertEquals(
+      StageStep.Text(
+        "Dry-fit the strips in the order of the table, with the clamps set, before you spread " +
+          "any glue.",
+      ),
+      stages(Examples.b).of(StageKind.GLUE_PANELS).steps.first(),
+    )
+  }
+
+  @Test
+  fun tablesMixedWithOneStripSentencesDryFitAgainstTheTables() {
+    assertEquals(
+      StageStep.Text(
+        "Dry-fit the strips in the order of the tables, with the clamps set, before you spread " +
+          "any glue.",
+      ),
+      stages(Examples.g).of(StageKind.GLUE_PANELS).steps.first(),
+    )
+  }
+
+  @Test
   fun singleStripPanelStaysASentence() {
     val glue = stages(Examples.g).of(StageKind.GLUE_PANELS)
     assertTrue(

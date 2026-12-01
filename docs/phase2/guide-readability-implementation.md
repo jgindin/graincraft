@@ -5,7 +5,9 @@
 > checkbox (`- [ ]`) syntax for tracking. When a task is finished, add a **Status:** line under its
 > heading saying what was done and where it differs from the steps.
 
-**Status:** all nine tasks are built (versions 0.61 to 0.69); each task notes where it differs from its steps.
+**Status:** all nine tasks are built (versions 0.61 to 0.69), and the final review's fixes
+(aligned table columns, one-panel wording, flatten titles, label placement off the main thread)
+are in 0.70; each task notes where it differs from its steps.
 
 **Goal:** Make the build guide something you can work from at the bench, for every pattern:
 tables for lists, a dry-fit step in each glue-up, panels named where they are made and used,
