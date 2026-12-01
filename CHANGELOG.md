@@ -2,6 +2,25 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.67 (not yet released)
+
+- **Build diagrams in the app are readable at the Build tab's width.** Their labels are drawn at
+  the app's small label size however much the drawing is scaled down, instead of shrinking with
+  it, and placed apart as the shop packet places them. The drawing is fitted to the pane, but
+  never below 15 dp an inch, where the labels would dwarf the pieces; a wider drawing shows a
+  scrollbar under it rather than being cut off.
+- **The tumbling cubes bevel-rip drawing stacks its blanks.** The Hard Maple blank is drawn under
+  the Black Walnut blank instead of beside it, with more room between the measurements, and
+  "Cut 1" is written under the first cut's foot, so the drawing fits a narrow pane and every
+  measurement sits right by its line, in the app and the shop packet.
+- **Labels keep clear of more, in the app and the shop packet.** A label no longer sits on a
+  measuring line, its end ticks or a cut line, keeps half a gap from the next label, and may sit
+  above or left of the drawing, which grows to hold it. A label with no room beside what it names
+  goes on a line above the drawing when that is in its top half, else below, and its thin leader
+  keeps off the wood, other measurements and labels, sliding along that line or running round the
+  drawing's side, so no leader reads as a cut. A caption under the drawing that moves takes no
+  leader.
+
 ## 0.66 (not yet released)
 
 - **Labels in the shop packet's drawings no longer land on top of each other.** Each label is

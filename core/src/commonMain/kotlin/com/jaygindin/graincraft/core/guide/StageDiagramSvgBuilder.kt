@@ -41,6 +41,8 @@ object StageDiagramSvgBuilder {
           LINE_HEIGHT * LABEL_PX / pixelsPerInch
 
       override fun gap() = LABEL_GAP_PX / pixelsPerInch
+
+      override fun tick() = TICK_PX / pixelsPerInch
     }
 
   fun svg(diagram: Diagram, pixelsPerInch: Double = 24.0): String {
@@ -73,9 +75,10 @@ object StageDiagramSvgBuilder {
    * when it had to move.
    */
   private fun label(l: PlacedLabel, m: LabelMeasure, px: (Double) -> String, out: StringBuilder) {
-    l.leader?.let {
-      out.append("<line x1=\"${px(it.x1)}\" y1=\"${px(it.y1)}\" x2=\"${px(it.x2)}\"")
-      out.append(" y2=\"${px(it.y2)}\" stroke=\"$STROKE\" stroke-width=\"0.5\"/>")
+    l.leader?.let { points ->
+      val path = points.joinToString(" ") { (x, y) -> "${px(x)},${px(y)}" }
+      out.append("<polyline points=\"$path\" fill=\"none\" stroke=\"$STROKE\"")
+      out.append(" stroke-width=\"0.5\"/>")
     }
     val ink = l.fill?.let { if (it.luminance > LIGHT_FILL_LUMINANCE) INK_ON_LIGHT else INK_ON_DARK }
     val (x, anchor) =

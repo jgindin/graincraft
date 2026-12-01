@@ -86,27 +86,77 @@ class LabelPlacerTest {
     return sqrt(dx * dx + dy * dy)
   }
 
+  /** Whether the segment from [a] to [b] passes through the inside of the box `x, y, w, h`. */
+  private fun crosses(
+    a: Pair<Double, Double>,
+    b: Pair<Double, Double>,
+    box: List<Double>,
+  ): Boolean {
+    val (x, y, w) = box
+    val h = box[3]
+    var enter = 0.0
+    var leave = 1.0
+    val dx = b.first - a.first
+    val dy = b.second - a.second
+    val sides =
+      listOf(
+        -dx to a.first - x - TOLERANCE,
+        dx to x + w - TOLERANCE - a.first,
+        -dy to a.second - y - TOLERANCE,
+        dy to y + h - TOLERANCE - a.second,
+      )
+    for ((p, q) in sides) {
+      when {
+        p == 0.0 -> if (q < 0) return false
+        p < 0 -> enter = maxOf(enter, q / p)
+        else -> leave = minOf(leave, q / p)
+      }
+    }
+    return enter < leave
+  }
+
+  private fun grown(box: List<Double>, by: Double) =
+    listOf(box[0] - by, box[1] - by, box[2] + 2 * by, box[3] + 2 * by)
+
+  /** [a] keeps off [e], which is not its own, and its leader crosses [e] if [e] is no piece. */
+  private fun assertClearOf(e: DiagramElement, a: PlacedLabel, what: String, m: LabelMeasure) {
+    val box =
+      when {
+        isFilled(e) -> extent(e)
+        e is DiagramElement.Dimension -> grown(extent(e), m.tick())
+        e is DiagramElement.Line -> extent(e)
+        else -> return
+      }
+    assertFalse(a.overlaps(box[0], box[1], box[2], box[3]), "$what: '${a.text}' on $e")
+    val crossed =
+      isFilled(e) && a.leader.orEmpty().zipWithNext().any { (p, q) -> crosses(p, q, box) }
+    assertFalse(crossed, "$what: the leader of '${a.text}' crosses $e")
+  }
+
   /**
-   * Labels are placed in element order, one per labelled element, so each is matched to its own
-   * element by position, not by text, which several shapes may share.
+   * Every label is one of the diagram's, in element order, and keeps half a gap from every other
+   * label; it overlaps no filled shape, line or dimension (with its ticks) but the one it names;
+   * its leader crosses no filled shape but its own; and it is on the page, with a leader when it is
+   * far from what it names. Shapes are read from the placed diagram, which may have moved them.
    */
-  private fun assertApart(diagram: Diagram, placed: PlacedDiagram, what: String, gap: Double) {
-    val owners = diagram.elements.indices.filter { labelOf(diagram.elements[it]) != null }
-    assertEquals(owners.map { labelOf(diagram.elements[it]) }, placed.labels.map { it.text }, what)
+  private fun assertApart(diagram: Diagram, placed: PlacedDiagram, what: String, m: LabelMeasure) {
+    val gap = m.gap()
+    assertEquals(diagram.elements.mapNotNull(::labelOf), placed.labels.map { it.text }, what)
     for ((i, a) in placed.labels.withIndex()) {
       for (b in placed.labels.drop(i + 1)) {
-        assertFalse(a.overlaps(b), "$what: '${a.text}' overlaps '${b.text}'")
-      }
-      for ((j, e) in diagram.elements.withIndex()) {
-        if (j == owners[i] || !isFilled(e)) continue
-        val box = extent(e)
+        val room = grown(listOf(b.x, b.y, b.width, b.height), gap / 2 - 1e-6)
         assertFalse(
-          a.overlaps(box[0], box[1], box[2], box[3]),
-          "$what: '${a.text}' overlaps a filled shape at $box",
+          a.overlaps(room[0], room[1], room[2], room[3]),
+          "$what: '${a.text}' by '${b.text}'",
         )
       }
-      val far = a.distanceTo(extent(diagram.elements[owners[i]])) > a.height + gap + TOLERANCE
-      assertTrue(!far || a.leader != null, "$what: '${a.text}' is far from its element unled")
+      for ((j, e) in placed.shapes.withIndex()) {
+        if (j != a.owner) assertClearOf(e, a, what, m)
+      }
+      a.owner?.let { owner ->
+        val far = a.distanceTo(extent(placed.shapes[owner])) > a.height + gap + TOLERANCE
+        assertTrue(!far || a.leader != null, "$what: '${a.text}' is far from its element unled")
+      }
       assertTrue(a.x >= -TOLERANCE && a.y >= -TOLERANCE, "$what: '${a.text}' is off the page")
       assertTrue(a.x + a.width <= placed.width + TOLERANCE, "$what: '${a.text}' is past the right")
       assertTrue(a.y + a.height <= placed.height + TOLERANCE, "$what: '${a.text}' is past the foot")
@@ -122,38 +172,210 @@ class LabelPlacerTest {
         diagrams++
         val placed = place(diagram, svgMeasure)
         val what = "${design.name} stage ${stage.number} ${stage.title}"
-        assertApart(diagram, placed, what, svgMeasure.gap())
+        assertApart(diagram, placed, what, svgMeasure)
       }
     }
     assertTrue(diagrams > examples.size, "only $diagrams diagrams")
   }
 
   @Test
-  fun crowdedDimensionsMoveToTiers() {
-    // Two measurements 0.2" apart near the left edge, with a filled board just past them: neither
-    // label fits above, below or beside its line.
+  fun crowdedDimensionsMoveLeftThenToATier() {
+    // Two measurements 0.2" apart near the left edge, with a filled board just past them: the
+    // first label fits only past the line's near end, left of the drawing; the second fits nowhere
+    // and goes on a tier under the board, which is below the middle of the drawing.
     val diagram =
       Diagram(
         width = 5.0,
         height = 3.0,
         elements =
           listOf(
-            DiagramElement.Dimension(0.0, 1.0, 0.2, 1.0, "first"),
-            DiagramElement.Dimension(0.2, 1.0, 0.4, 1.0, "second"),
+            DiagramElement.Dimension(0.0, 1.1, 0.2, 1.1, "first"),
+            DiagramElement.Dimension(0.2, 1.1, 0.4, 1.1, "second"),
             DiagramElement.Box(0.5, 0.0, 4.0, 2.0, walnut, null),
           ),
       )
     val placed = place(diagram, fixed(1.0, 0.2))
     val (first, second) = placed.labels
-    assertTrue(first.y >= 2.0, "the first label sits under the board: $first")
-    assertTrue(second.y >= first.y + first.height, "the second is a tier lower: $second")
-    assertEquals(0.0, second.x, TOLERANCE)
+    // The drawing grew left by the first label and a gap, and everything moved right to match.
+    val dx = 1.0 + 0.08 + 0.08
+    assertEquals(0.08, first.x, TOLERANCE)
+    assertEquals(LabelAlign.END, first.align)
+    assertEquals(dx - 0.08, first.x + first.width, TOLERANCE)
+    assertEquals(DiagramElement.Box(0.5 + dx, 0.0, 4.0, 2.0, walnut, null), placed.shapes[2])
+    assertEquals(5.0 + dx, placed.width, TOLERANCE)
+    assertEquals(2.08, second.y, TOLERANCE)
     val leader = assertNotNull(second.leader)
-    // The leader runs from the label's top edge to the middle of its measurement.
-    assertEquals(0.3, leader.x2, TOLERANCE)
-    assertEquals(1.0, leader.y2, TOLERANCE)
-    assertEquals(second.y, leader.y1, TOLERANCE)
+    // A straight leader from the label's top edge up to the middle of its measurement.
+    assertEquals(listOf(0.3 + dx to 2.08, 0.3 + dx to 1.1), leader)
     assertNull(second.fill)
+    assertEquals(1, second.owner)
+  }
+
+  @Test
+  fun aTierForTheTopHalfGoesAboveWithItsLeaderOffTheWood() {
+    // A measurement across the top of a board, boxed in by a second board above it: its label
+    // fits nowhere beside it, so it goes on a tier above everything, not through the board below.
+    val diagram =
+      Diagram(
+        width = 6.0,
+        height = 4.0,
+        elements =
+          listOf(
+            DiagramElement.Box(0.0, 1.5, 6.0, 2.5, walnut, null),
+            DiagramElement.Box(0.0, 0.5, 2.0, 0.9, walnut, null),
+            DiagramElement.Box(2.6, 0.5, 3.4, 0.9, walnut, null),
+            DiagramElement.Dimension(2.1, 1.45, 2.5, 1.45, "gap"),
+          ),
+      )
+    val placed = place(diagram, fixed(1.0, 0.2))
+    val label = placed.labels.single()
+    assertTrue(
+      label.y + label.height <= placed.shapes[1].let { (it as DiagramElement.Box).y },
+      "$label",
+    )
+    val leader = assertNotNull(label.leader)
+    // Through the slot between the upper boards: up from the measurement's middle.
+    val board = placed.shapes[0] as DiagramElement.Box
+    assertTrue(leader.all { (_, y) -> y <= board.y + TOLERANCE }, "$leader")
+  }
+
+  /**
+   * A measurement in a pocket in the lower half: wood above it, at both ends and in a [block] under
+   * its middle, so its label fits nowhere beside it and goes on the tier under everything.
+   */
+  private fun pocket(block: DiagramElement.Box) =
+    Diagram(
+      width = 6.0,
+      height = 4.0,
+      elements =
+        listOf(
+          DiagramElement.Box(0.0, 0.0, 6.0, 2.3, walnut, null),
+          DiagramElement.Box(0.0, 2.3, 1.7, 0.5, walnut, null),
+          DiagramElement.Box(4.3, 2.3, 1.7, 0.5, walnut, null),
+          block,
+          DiagramElement.Dimension(2.0, 2.5, 4.0, 2.5, "pocket"),
+        ),
+    )
+
+  private fun assertLeaderOffTheWood(placed: PlacedDiagram) {
+    val leader = assertNotNull(placed.labels.single().leader)
+    for ((p, q) in leader.zipWithNext()) {
+      for (b in placed.shapes.filterIsInstance<DiagramElement.Box>()) {
+        assertFalse(crosses(p, q, listOf(b.x, b.y, b.w, b.h)), "$p-$q crosses $b")
+      }
+    }
+  }
+
+  @Test
+  fun aLeaderThatWouldCrossWoodSlidesAlongItsTier() {
+    // A thin block under the middle: a straight leader down would split it, so the label slides
+    // to the drawing's left edge and its leader runs at a slant past the block.
+    val placed =
+      place(pocket(DiagramElement.Box(2.95, 2.6, 0.1, 1.4, walnut, null)), fixed(0.5, 0.2))
+    val label = placed.labels.single()
+    assertEquals(0.0, label.x, TOLERANCE)
+    assertEquals(4.08, label.y, TOLERANCE)
+    assertEquals(2, assertNotNull(label.leader).size)
+    assertLeaderOffTheWood(placed)
+  }
+
+  @Test
+  fun aLeaderWithNoStraightWayOutGoesRoundTheMargin() {
+    // A wide block: no straight leader from the tier misses it, so the leader goes out to the left
+    // margin, down it, and in to the label.
+    val placed =
+      place(pocket(DiagramElement.Box(2.5, 2.6, 1.0, 1.4, walnut, null)), fixed(0.5, 0.2))
+    val label = placed.labels.single()
+    val leader = assertNotNull(label.leader)
+    assertEquals(3, leader.size, "$leader")
+    // The margin is a gap left of the drawing, which moved right by two gaps to hold it.
+    assertEquals(0.08, leader[0].first, TOLERANCE)
+    assertEquals(leader[0].first, leader[1].first, TOLERANCE)
+    assertEquals(label.x, leader[0].first, TOLERANCE)
+    assertEquals(3.0 + 0.16, leader[2].first, TOLERANCE)
+  }
+
+  @Test
+  fun aLabelKeepsClearOfAnotherMeasurementAndItsTicks() {
+    // Above the lower line are the upper line and its ticks: the lower label goes under its own.
+    val diagram =
+      Diagram(
+        4.0,
+        4.0,
+        listOf(
+          DiagramElement.Dimension(1.0, 1.85, 3.0, 1.85, "upper"),
+          DiagramElement.Dimension(1.0, 2.0, 3.0, 2.0, "lower"),
+        ),
+      )
+    val labels = place(diagram, fixed(0.5, 0.1)).labels
+    val lower = labels.single { it.text == "lower" }
+    assertTrue(lower.y > 2.0, "$lower")
+  }
+
+  @Test
+  fun aCaptionOnATierHasNoLeaderButANoteBesideAPieceDoes() {
+    // Just under a board, three captions at one spot: the third, with its spot, the line above (the
+    // board) and the line below taken, goes to a tier alone. A note written on the board goes to a
+    // tier with a leader to its spot.
+    val diagram =
+      Diagram(
+        4.0,
+        3.0,
+        listOf(
+          DiagramElement.Box(0.0, 0.0, 4.0, 2.0, walnut, null),
+          DiagramElement.Text(0.0, 2.3, "first"),
+          DiagramElement.Text(0.0, 2.3, "second"),
+          DiagramElement.Text(0.0, 2.3, "caption"),
+          DiagramElement.Text(1.0, 1.0, "note"),
+        ),
+      )
+    val labels = place(diagram, fixed(1.0, 0.2)).labels.associateBy { it.text }
+    val caption = labels.getValue("caption")
+    assertTrue(caption.y > labels.getValue("second").y, "$caption")
+    assertNull(caption.leader)
+    assertNotNull(labels.getValue("note").leader)
+  }
+
+  @Test
+  fun aLaterLabelKeepsOffAnEarlierLeader() {
+    // The pocket's leader runs down the left margin at x = -0.08 from y = 2.5; a note written on
+    // that margin afterwards moves off it.
+    val pocket = pocket(DiagramElement.Box(2.5, 2.6, 1.0, 1.4, walnut, null))
+    val withNote = pocket.copy(elements = pocket.elements + DiagramElement.Text(-0.3, 3.3, "d"))
+    val placed = place(withNote, fixed(0.5, 0.2))
+    val (measure, note) = placed.labels
+    val leader = assertNotNull(measure.leader)
+    for ((p, q) in leader.zipWithNext()) {
+      assertFalse(
+        crosses(p, q, listOf(note.x, note.y, note.width, note.height)),
+        "$note on $leader",
+      )
+    }
+  }
+
+  @Test
+  fun aLimitKeepsALabelWithinTheRoom() {
+    // An upright measurement near the right edge: its label goes right of it, past the 4" room,
+    // unless the limit sends it to the left of the line.
+    val diagram = Diagram(4.0, 4.0, listOf(DiagramElement.Dimension(3.9, 1.0, 3.9, 3.0, "2\"")))
+    assertEquals(LabelAlign.START, place(diagram, fixed(0.5, 0.2)).labels.single().align)
+    val label = place(diagram, fixed(0.5, 0.2), limit = 4.0).labels.single()
+    assertEquals(LabelAlign.END, label.align)
+    assertEquals(3.82, label.x + label.width, TOLERANCE)
+  }
+
+  @Test
+  fun labelsOnOneRowKeepHalfAGapApart() {
+    val diagram =
+      Diagram(
+        6.0,
+        3.0,
+        listOf(DiagramElement.Text(1.0, 2.0, "first"), DiagramElement.Text(2.02, 2.0, "second")),
+      )
+    val (first, second) = place(diagram, fixed(1.0, 0.25)).labels
+    // Flush beside the first would leave 0.02 between them, less than half of the 0.1 gap.
+    assertEquals(first.y, 1.8, TOLERANCE)
+    assertTrue(second.y != first.y, "$second")
   }
 
   @Test
@@ -192,20 +414,26 @@ class LabelPlacerTest {
     // The top is the baseline less four fifths of the height.
     assertEquals(1.8, first.y, TOLERANCE)
     assertEquals(1.5, second.x, TOLERANCE)
-    assertEquals(1.55, second.y, TOLERANCE)
+    // A line above, and half a gap more so the two keep apart.
+    assertEquals(1.5, second.y, TOLERANCE)
   }
 
   @Test
-  fun aLabelAtTheTopMovesBelowRatherThanOffThePage() {
+  fun aLabelAtTheTopGrowsTheDrawingUpward() {
     val diagram =
       Diagram(
         6.0,
         3.0,
         listOf(DiagramElement.Text(1.0, 0.2, "first"), DiagramElement.Text(1.5, 0.2, "second")),
       )
-    val (first, second) = place(diagram, fixed(1.0, 0.25)).labels
-    assertEquals(0.0, first.y, TOLERANCE)
-    assertEquals(0.25, second.y, TOLERANCE)
+    val placed = place(diagram, fixed(1.0, 0.25))
+    val (first, second) = placed.labels
+    // The second goes a line and half a gap above the first, 0.3 past the top; the drawing grows
+    // by that and a gap, and everything moves down to match.
+    assertEquals(0.1, second.y, TOLERANCE)
+    assertEquals(0.4, first.y, TOLERANCE)
+    assertEquals(3.4, placed.height, TOLERANCE)
+    assertEquals(6.0, placed.width, TOLERANCE)
   }
 
   @Test
@@ -221,8 +449,8 @@ class LabelPlacerTest {
           ),
       )
     val placed = place(diagram, fixed(2.0, 0.4))
-    assertTrue(placed.labels.any { it.leader != null }, "${placed.labels}")
-    assertTrue(placed.height > diagram.height, "height ${placed.height}")
+    // "a" goes above the boxes and "b" below them, both wider than the drawing.
+    assertTrue(placed.height > diagram.height + 2 * 0.4, "height ${placed.height}")
     assertTrue(placed.width >= 2.0, "width ${placed.width}")
   }
 
@@ -271,25 +499,27 @@ class LabelPlacerTest {
     val dimensions = diagram.elements.filterIsInstance<DiagramElement.Dimension>()
     assertTrue(dimensions.size >= 4, "$dimensions")
     for (d in dimensions) assertTrue(d.label in texts, "'${d.label}' missing from $texts")
-    assertApart(diagram, placed, "example D bevel rip", svgMeasure.gap())
+    assertApart(diagram, placed, "example D bevel rip", svgMeasure)
     // The labels are not stacked in one place: no two share a top-left corner.
     val corners = placed.labels.map { it.x to it.y }
     assertEquals(corners.size, corners.distinctBy { (x, y) -> round(x) to round(y) }.size)
   }
 
   @Test
-  fun exampleDFenceAdvanceHugsTheEndOfItsLine() {
+  fun exampleDFenceAdvanceSitsAboveItsLine() {
     val stage = stages(Examples.d).single { it.kind == StageKind.RIP_BEVELS }
     val diagram = assertNotNull(stage.diagram)
     // The fence advance is the measurement drawn above the blank, between the first two cuts.
-    val advance = diagram.elements.filterIsInstance<DiagramElement.Dimension>().minBy { it.y1 }
-    val label = place(diagram, svgMeasure).labels.single { it.text == advance.label }
-    // "Cut 1" takes the spot above it, so it sits past the line's near end, drawn from its right
-    // edge, which is one gap from the end tick.
-    assertEquals(LabelAlign.END, label.align)
-    val end = minOf(advance.x1, advance.x2)
-    assertEquals(end - svgMeasure.gap(), label.x + label.width, TOLERANCE)
-    assertTrue(label.y < advance.y1 && advance.y1 < label.y + label.height, "$label")
+    // Shapes are the elements less the notes, so the measurement is found among those.
+    val shapes = diagram.elements.filter { it !is DiagramElement.Text }
+    val index = shapes.indexOf(shapes.filterIsInstance<DiagramElement.Dimension>().minBy { it.y1 })
+    val placed = place(diagram, svgMeasure)
+    val advance = placed.shapes[index] as DiagramElement.Dimension
+    val label = placed.labels.single { it.owner == index }
+    // "Cut 1" is written under the table, so the advance has the spot right above its line.
+    assertNull(label.leader)
+    assertEquals(LabelAlign.CENTRE, label.align)
+    assertEquals(advance.y1 - svgMeasure.gap(), label.y + label.height, TOLERANCE)
   }
 
   @Test

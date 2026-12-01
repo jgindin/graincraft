@@ -13,6 +13,18 @@ private const val DEFAULT_ASCENT = 0.8
 /** Two fifths of a line clears a dimension's end ticks at the sizes labels are drawn. */
 private const val DEFAULT_GAP = 0.4
 
+/** Half a gap between two labels, so two on one row never read as one. */
+private const val LABEL_CLEARANCE = 0.5
+
+/**
+ * A plain line keeps an eighth of a gap clear: no text sits on a cut line, while a label centred on
+ * a measurement can still sit beside the edge of a piece a line runs along.
+ */
+private const val LINE_CLEARANCE = 0.125
+
+/** A dimension's ticks are half a gap each side of its line unless the renderer says otherwise. */
+private const val DEFAULT_TICK = 0.5
+
 /**
  * A label's width and height, in the diagram's inches at the scale it is drawn. Each renderer
  * measures with the font it really draws, so the placer never guesses a text's size.
@@ -29,6 +41,12 @@ fun interface LabelMeasure {
    * follows the text rather than the drawing's inches.
    */
   fun gap(): Double = size("0").second * DEFAULT_GAP
+
+  /**
+   * How far a dimension's end ticks reach either side of its line, in inches at the scale drawn.
+   * Each renderer draws its ticks at a fixed size, so it says how long they are.
+   */
+  fun tick(): Double = gap() * DEFAULT_TICK
 }
 
 /**
@@ -43,8 +61,9 @@ enum class LabelAlign {
 
 /**
  * A label at its place: `x`, `y` is its top-left in inches, and `align` the edge of that box its
- * text is drawn from. `fill` is the shape it sits on, for the ink, or null on the page; `leader`
- * runs from the label to what it names when it had to move away.
+ * text is drawn from. `fill` is the shape it sits on, for the ink, or null on the page; `leader` is
+ * the path from the label to what it names when it had to move away, or null. `owner` is the index
+ * in [PlacedDiagram.shapes] of the element it names, or null for a note.
  */
 data class PlacedLabel(
   val text: String,
@@ -53,14 +72,16 @@ data class PlacedLabel(
   val width: Double,
   val height: Double,
   val fill: Rgb?,
-  val leader: DiagramElement.Line?,
+  val leader: List<Pair<Double, Double>>?,
   val align: LabelAlign = LabelAlign.CENTRE,
+  val owner: Int? = null,
 )
 
 /**
- * The diagram's shapes and lines as given, its labels placed apart, and the grown bounds. `shapes`
- * has every element but the [DiagramElement.Text]s, with their labels removed (a dimension keeps
- * its line with an empty label), so a renderer draws each label once, from `labels`.
+ * The diagram's shapes and lines, its labels placed apart, and the grown bounds. `shapes` has every
+ * element but the [DiagramElement.Text]s, with their labels removed (a dimension keeps its line
+ * with an empty label), so a renderer draws each label once, from `labels`. Labels may grow the
+ * drawing on any side; everything is moved so that the bounds start at 0, 0.
  */
 data class PlacedDiagram(
   val width: Double,
@@ -70,55 +91,164 @@ data class PlacedDiagram(
 )
 
 /**
- * Places [diagram]'s labels in element order so that none overlaps another label or a filled shape
- * other than its own. Each label takes the first of its candidates that is clear and on the page; a
- * label with none clear goes on a tier under everything so far, with a leader back to what it
- * names, so a label always has a place and the bounds grow to hold it.
+ * Places [diagram]'s labels in element order so that none comes near another label or overlaps a
+ * filled shape, a line or a dimension other than its own. Each label takes the first of its
+ * candidates that is clear, above or left of the drawing if need be; a label with none clear goes
+ * on a tier above everything (when what it names is in the top half) or under it, with a leader
+ * back to what it names that keeps off the other pieces and measurements, so a label always has a
+ * place and the bounds grow to hold it. With a [limit], the width in inches a renderer has room
+ * for, a label keeps between 0 and the limit wherever one of its places allows, so a drawing that
+ * fits is not widened past its room by a label.
  */
-fun place(diagram: Diagram, measure: LabelMeasure): PlacedDiagram {
-  val gap = measure.gap()
-  val filled = diagram.elements.mapIndexedNotNull { i, e -> filledBounds(e)?.let { i to it } }
-  var lowest = diagram.elements.mapNotNull(::bounds).maxOfOrNull { it.bottom } ?: 0.0
-  val labels = mutableListOf<PlacedLabel>()
-  val taken = mutableListOf<Rect>()
-  for ((index, element) in diagram.elements.withIndex()) {
-    val request = request(element, measure, gap) ?: continue
-    val obstacles = filled.filter { it.first != index }.map { it.second } + taken
-    val clear =
-      request.candidates.firstOrNull { c ->
-        c.x >= -TOLERANCE && c.y >= -TOLERANCE && obstacles.none { it.overlaps(c) }
-      }
-    val label =
-      if (clear != null) {
-        val onShape = request.inside && clear === request.candidates.first()
-        val fill = request.fill(onShape)
-        PlacedLabel(request.text, clear.x, clear.y, clear.w, clear.h, fill, null, clear.align)
-      } else {
-        tier(request, lowest, gap)
-      }
-    labels += label
-    taken += Rect(label.x, label.y, label.width, label.height)
-    lowest = max(lowest, label.y + label.height)
+fun place(diagram: Diagram, measure: LabelMeasure, limit: Double? = null): PlacedDiagram =
+  Placer(diagram, measure, limit).run()
+
+private class Placer(
+  private val diagram: Diagram,
+  private val measure: LabelMeasure,
+  private val limit: Double?,
+) {
+  private val gap = measure.gap()
+  private val elements = diagram.elements
+  private val shapeIndex: List<Int?> = run {
+    var next = 0
+    elements.map { if (it is DiagramElement.Text) null else next++ }
   }
-  val width = labels.maxOfOrNull { it.x + it.width + gap } ?: 0.0
-  val height = labels.maxOfOrNull { it.y + it.height + gap } ?: 0.0
-  return PlacedDiagram(
-    max(diagram.width, width),
-    max(diagram.height, height),
-    diagram.elements.mapNotNull(::withoutLabel),
-    labels,
-  )
+  private val filled = elements.mapIndexedNotNull { i, e -> filledBounds(e)?.let { i to it } }
+  private val strokes = elements.mapIndexedNotNull { i, e ->
+    strokeBounds(e, measure.tick(), gap)?.let { i to it }
+  }
+  private val drawing = elements.mapNotNull(::bounds)
+  private val left = drawing.minOfOrNull { it.x } ?: 0.0
+  private val right = drawing.maxOfOrNull { it.right } ?: diagram.width
+  private var top = drawing.minOfOrNull { it.y } ?: 0.0
+  private var bottom = drawing.maxOfOrNull { it.bottom } ?: 0.0
+  private val middle = (top + bottom) / 2
+  private val foot = bottom
+  private val labels = mutableListOf<PlacedLabel>()
+
+  fun run(): PlacedDiagram {
+    for ((index, element) in elements.withIndex()) {
+      val request = request(element, measure, gap) ?: continue
+      labels += clearSpot(index, request) ?: tier(index, request)
+    }
+    return moved()
+  }
+
+  /** Every filled shape, line, dimension and label in the way of element [index]'s label. */
+  private fun obstacles(index: Int): List<Rect> =
+    (filled + strokes).filter { it.first != index }.map { it.second } +
+      labels.map { Rect(it.x, it.y, it.width, it.height).grown(gap * LABEL_CLEARANCE) } +
+      labels.flatMap { l ->
+        l.leader.orEmpty().zipWithNext().mapNotNull { (a, b) ->
+          pointsBounds(listOf(a, b))?.grown(gap * LINE_CLEARANCE)
+        }
+      }
+
+  private fun clearSpot(index: Int, r: Request): PlacedLabel? {
+    val obstacles = obstacles(index)
+    val clear =
+      r.candidates.firstOrNull { c -> withinLimit(c) && obstacles.none { it.overlaps(c) } }
+        ?: return null
+    val onShape = r.inside && clear === r.candidates.first()
+    val fill = r.fill(onShape)
+    return PlacedLabel(
+      r.text,
+      clear.x,
+      clear.y,
+      clear.w,
+      clear.h,
+      fill,
+      null,
+      clear.align,
+      owner(index),
+    )
+  }
+
+  /**
+   * On a new row above everything when what it names is in the top half, else under everything, at
+   * the label's first choice of x, else at the drawing's left or right edge, whichever lets a
+   * straight leader reach it without crossing a piece, a measurement or a label. When none does,
+   * the leader goes out to the nearer side of the drawing and along its margin.
+   */
+  private fun tier(index: Int, r: Request): PlacedLabel {
+    val first = r.candidates.first()
+    val (ax, ay) = r.anchor
+    val above = ay < middle
+    // Labels placed beside the drawing count too, so a tier is clear of them.
+    labels.forEach {
+      top = minOf(top, it.y)
+      bottom = max(bottom, it.y + it.height)
+    }
+    val y = if (above) top - gap - first.h else bottom + gap
+    if (above) top = y else bottom = y + first.h
+    val edge = if (above) y + first.h else y
+    val obstacles = obstacles(index)
+    val straight =
+      listOf(first.x, left, right - first.w)
+        .map { limited(it, first.w) }
+        .firstNotNullOfOrNull { x ->
+          val from = ax.coerceIn(x, x + first.w) to edge
+          if (obstacles.none { it.crosses(from, r.anchor) }) x to listOf(from, r.anchor) else null
+        }
+    val (x, leader) =
+      straight
+        ?: run {
+          val toLeft = ax - left <= right - ax
+          val margin = limited(if (toLeft) left - gap else right + gap, 0.0)
+          val x = limited(if (toLeft) margin else margin - first.w, first.w)
+          x to listOf(margin to edge, margin to ay, r.anchor)
+        }
+    // A caption written under the drawing names no one piece, so on a tier it stands alone rather
+    // than pointing at a blank spot; a note written beside a piece keeps a leader to its spot.
+    val caption = !r.named && ay > foot
+    val drawn = if (caption) null else leader
+    return PlacedLabel(r.text, x, y, first.w, first.h, null, drawn, first.align, owner(index))
+  }
+
+  private fun owner(index: Int) = shapeIndex[index]
+
+  private fun withinLimit(c: Rect) =
+    limit == null || (c.x >= -TOLERANCE && c.right <= limit + TOLERANCE)
+
+  /** [x] moved so that a label [w] wide starting there keeps within the limit, if it can. */
+  private fun limited(x: Double, w: Double): Double =
+    limit?.let { x.coerceIn(0.0, max(0.0, it - w)) } ?: x
+
+  /** Everything moved so that labels and leaders past the top or left keep a gap from the edge. */
+  private fun moved(): PlacedDiagram {
+    val xs = labels.flatMap { l -> listOf(l.x) + l.leader.orEmpty().map { it.first } }
+    val ys = labels.flatMap { l -> listOf(l.y) + l.leader.orEmpty().map { it.second } }
+    val dx = xs.minOrNull()?.takeIf { it < -TOLERANCE }?.let { gap - it } ?: 0.0
+    val dy = ys.minOrNull()?.takeIf { it < -TOLERANCE }?.let { gap - it } ?: 0.0
+    val farX = labels.flatMap { l -> listOf(l.x + l.width) + l.leader.orEmpty().map { it.first } }
+    val farY = labels.flatMap { l -> listOf(l.y + l.height) + l.leader.orEmpty().map { it.second } }
+    val width = max(diagram.width, (farX.maxOrNull() ?: 0.0) + gap) + dx
+    val height = max(diagram.height, (farY.maxOrNull() ?: 0.0) + gap) + dy
+    val shapes = elements.mapNotNull(::withoutLabel).map { it.moved(dx, dy) }
+    val placed = labels.map { l ->
+      l.copy(
+        x = l.x + dx,
+        y = l.y + dy,
+        leader = l.leader?.map { (px, py) -> px + dx to py + dy },
+      )
+    }
+    return PlacedDiagram(width, height, shapes, placed)
+  }
 }
 
-/** Under everything so far, at the label's first choice of x kept on the page. */
-private fun tier(r: Request, lowest: Double, gap: Double): PlacedLabel {
-  val first = r.candidates.first()
-  val x = max(0.0, first.x)
-  val y = lowest + gap
-  val (ax, ay) = r.anchor
-  val leader = DiagramElement.Line(ax.coerceIn(x, x + first.w), ay.coerceIn(y, y + first.h), ax, ay)
-  return PlacedLabel(r.text, x, y, first.w, first.h, null, leader, first.align)
-}
+private fun DiagramElement.moved(dx: Double, dy: Double): DiagramElement =
+  if (dx == 0.0 && dy == 0.0) {
+    this
+  } else {
+    when (this) {
+      is DiagramElement.Box -> copy(x = x + dx, y = y + dy)
+      is DiagramElement.Polygon -> copy(points = points.map { (x, y) -> x + dx to y + dy })
+      is DiagramElement.Line -> copy(x1 = x1 + dx, y1 = y1 + dy, x2 = x2 + dx, y2 = y2 + dy)
+      is DiagramElement.Dimension -> copy(x1 = x1 + dx, y1 = y1 + dy, x2 = x2 + dx, y2 = y2 + dy)
+      is DiagramElement.Text -> copy(x = x + dx, y = y + dy)
+    }
+  }
 
 /** A box on the page; for a label's candidate, `align` is the edge its text is drawn from. */
 private class Rect(
@@ -139,11 +269,41 @@ private class Rect(
       o.x < right - TOLERANCE &&
       y < o.bottom - TOLERANCE &&
       o.y < bottom - TOLERANCE
+
+  fun grown(by: Double) = Rect(x - by, y - by, w + 2 * by, h + 2 * by, align)
+
+  /** Whether the segment from [a] to [b] passes through the inside of this box (Liang-Barsky). */
+  fun crosses(a: Pair<Double, Double>, b: Pair<Double, Double>): Boolean {
+    val (x1, y1) = a
+    val dx = b.first - x1
+    val dy = b.second - y1
+    val ps = listOf(-dx, dx, -dy, dy)
+    val qs =
+      listOf(
+        x1 - x - TOLERANCE,
+        right - TOLERANCE - x1,
+        y1 - y - TOLERANCE,
+        bottom - TOLERANCE - y1,
+      )
+    var enter = 0.0
+    var leave = 1.0
+    for ((p, q) in ps.zip(qs)) {
+      if (p == 0.0) {
+        if (q < 0) return false
+      } else if (p < 0) {
+        enter = max(enter, q / p)
+      } else {
+        leave = minOf(leave, q / p)
+      }
+    }
+    return enter < leave
+  }
 }
 
 /**
- * One label to place: its candidates in order of preference, the point it names, and whether the
- * first candidate is inside its own shape, whose fill then sets the ink.
+ * One label to place: its candidates in order of preference, the point it names, whether the first
+ * candidate is inside its own shape, whose fill then sets the ink, and whether it names something a
+ * leader can point to (a note does not, though its spot may be beside a piece).
  */
 private class Request(
   val text: String,
@@ -151,6 +311,7 @@ private class Request(
   val anchor: Pair<Double, Double>,
   val inside: Boolean = false,
   private val ownFill: Rgb? = null,
+  val named: Boolean = true,
 ) {
   fun fill(onShape: Boolean) = if (onShape) ownFill else null
 }
@@ -164,7 +325,7 @@ private fun request(e: DiagramElement, measure: LabelMeasure, gap: Double): Requ
         pointsBounds(e.points)?.let { shapeRequest(text, it, e.fill, measure, gap) }
       }
     is DiagramElement.Dimension -> dimensionRequest(e, measure, gap)
-    is DiagramElement.Text -> textRequest(e, measure)
+    is DiagramElement.Text -> textRequest(e, measure, gap)
     is DiagramElement.Line -> null
   }
 
@@ -225,18 +386,31 @@ private fun dimensionRequest(
  * At its anchor, its baseline on `y` as written, then a line above, then a line below, always drawn
  * from its left edge as the text was written.
  */
-private fun textRequest(t: DiagramElement.Text, measure: LabelMeasure): Request {
+private fun textRequest(t: DiagramElement.Text, measure: LabelMeasure, gap: Double): Request {
   val (w, h) = measure.size(t.text)
   val top = t.y - measure.ascent(t.text)
   val start = LabelAlign.START
+  val line = h + gap * LABEL_CLEARANCE
   val candidates =
     listOf(
       Rect(t.x, top, w, h, start),
-      Rect(t.x, top - h, w, h, start),
-      Rect(t.x, top + h, w, h, start),
+      Rect(t.x, top - line, w, h, start),
+      Rect(t.x, top + line, w, h, start),
     )
-  return Request(t.text, candidates, t.x to t.y)
+  return Request(t.text, candidates, t.x to t.y, named = false)
 }
+
+/**
+ * The room a stroke keeps clear: a dimension's line and the ticks across its ends, or a plain line
+ * with a little room either side.
+ */
+private fun strokeBounds(e: DiagramElement, tick: Double, gap: Double): Rect? =
+  when (e) {
+    is DiagramElement.Dimension -> pointsBounds(listOf(e.x1 to e.y1, e.x2 to e.y2))?.grown(tick)
+    is DiagramElement.Line ->
+      pointsBounds(listOf(e.x1 to e.y1, e.x2 to e.y2))?.grown(gap * LINE_CLEARANCE)
+    else -> null
+  }
 
 private fun filledBounds(e: DiagramElement): Rect? =
   when (e) {

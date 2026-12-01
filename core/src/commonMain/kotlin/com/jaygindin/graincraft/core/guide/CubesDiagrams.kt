@@ -2,11 +2,21 @@ package com.jaygindin.graincraft.core.guide
 
 import com.jaygindin.graincraft.core.units.Length
 
-/** The room between drawings side by side, in inches. */
-private const val GAP = 1.0
-
 /** How thick the fence is drawn beside a blank, in inches. */
 private const val FENCE = 0.25
+
+/**
+ * The rows under a bevel blank's table and above its name, in inches: room for a label at the size
+ * the app draws it (about 2/3" tall where it fits a narrow pane) between lines, so each label sits
+ * beside what it names instead of being pushed away.
+ */
+private const val ROW = 1.0
+
+/** How far above the fence's top its name's baseline sits, in inches. */
+private const val FENCE_NAME_LIFT = 0.1
+
+/** How far above a bevel blank its name is written, so the fence's own label fits under it. */
+private const val NAME_ABOVE = 1.5
 
 /** How far apart sub-panels are drawn, so the zigzag between them shows. */
 private const val SUB_PANEL_GAP = 0.5
@@ -14,22 +24,25 @@ private const val SUB_PANEL_GAP = 0.5
 /**
  * The blanks' cross-sections, as they lie on the saw table: a parallelogram blank with its strips
  * filled, its end offcuts outlined and every cut dashed, the cuts' spacing along the face measured;
- * and a triangle blank with its two bevels dashed. Either may be missing.
+ * and under it a triangle blank with its two bevels dashed. Either may be missing. The blanks are
+ * stacked rather than side by side, so the drawing is no wider than the long blank and stays at a
+ * readable scale in a narrow pane.
  */
 internal fun bevelRipDiagram(g: GuideContext, flat: BevelBlank?, onEdge: BevelBlank?): Diagram {
   val elements = mutableListOf<DiagramElement>()
-  val top = MARGIN + LABEL_HEIGHT * 2
-  var x = MARGIN
+  var top = MARGIN + NAME_ABOVE + LABEL_HEIGHT
+  var right = MARGIN
   var bottom = top
   if (flat != null) {
-    bottom = maxOf(bottom, parallelogramBlank(g, flat, x, top, elements))
-    x += flat.part.width.inches + GAP
+    bottom = parallelogramBlank(g, flat, MARGIN, top, elements)
+    right = maxOf(right, MARGIN + flat.part.width.inches + FENCE)
+    top = bottom + LABEL_HEIGHT * 2
   }
   if (onEdge != null) {
-    bottom = maxOf(bottom, triangleBlank(g, onEdge, x, top, elements))
-    x += onEdge.part.width.inches + GAP
+    bottom = triangleBlank(g, onEdge, MARGIN, top, elements)
+    right = maxOf(right, MARGIN + onEdge.part.width.inches)
   }
-  return Diagram(x - GAP + MARGIN, bottom + MARGIN, elements)
+  return Diagram(right + MARGIN, bottom + MARGIN, elements)
 }
 
 /**
@@ -54,7 +67,7 @@ private fun parallelogramBlank(
   val strip = pitch - kerf
   val fill = colour(g, b.part.speciesId)
   val table = y0 + t
-  out += DiagramElement.Text(x0, y0 - LABEL_HEIGHT * 3 / 2, "${g.name(b.part.speciesId)} blank")
+  out += DiagramElement.Text(x0, y0 - NAME_ABOVE, "${g.name(b.part.speciesId)} blank")
   fenceAndTable(x0, y0, width, t, out)
   // Cut i's centre meets the table at `centre(i)` and leans away from the fence by the offcut at
   // the top face; cut 0 is the first, at the far end.
@@ -91,7 +104,10 @@ private fun parallelogramBlank(
     val c = x0 + centre(i)
     out += DiagramElement.Line(c, table, c + offcut, y0, dashed = true)
   }
-  out += DiagramElement.Text(x0 + centre(0), y0 - LABEL_HEIGHT, "Cut 1")
+  // Just under the table at the first cut's foot, so the fence advance keeps the room above its
+  // own short measurement and the name sits by its cut, well above the measurements below.
+  out += DiagramElement.Text(x0 + centre(0) - LABEL_HEIGHT, table + LABEL_HEIGHT, "Cut 1")
+  val row = table + ROW
   val above = y0 - LABEL_HEIGHT / 2
   out +=
     DiagramElement.Dimension(
@@ -101,9 +117,8 @@ private fun parallelogramBlank(
       above,
       g.fp(b.bevel.fenceAdvance),
     )
-  val below = table + DIMENSION_GAP
-  out += DiagramElement.Dimension(x0, below, x0 + remnant, below, g.fp(b.remnant(g.profile.kerf)))
-  val under = below + DIMENSION_GAP
+  out += DiagramElement.Dimension(x0, row, x0 + remnant, row, g.fp(b.remnant(g.profile.kerf)))
+  val under = row + ROW
   out += DiagramElement.Dimension(x0, under, x0 + width, under, g.fp(b.part.width))
   return under + DIMENSION_GAP
 }
@@ -117,7 +132,7 @@ private fun fenceAndTable(
   out: MutableList<DiagramElement>,
 ) {
   out += DiagramElement.Box(x0 - FENCE, y0 - FENCE, FENCE, t + FENCE, null, null)
-  out += DiagramElement.Text(x0 - FENCE, y0 - LABEL_HEIGHT / 2, "Fence")
+  out += DiagramElement.Text(x0 - FENCE, y0 - FENCE - FENCE_NAME_LIFT, "Fence")
   out += DiagramElement.Line(x0 - FENCE, y0 + t, x0 + width + FENCE, y0 + t)
   out += DiagramElement.Box(x0, y0, width, t, null, null)
 }
@@ -137,7 +152,7 @@ private fun triangleBlank(
   val width = b.part.width.inches
   val t = b.part.height.inches
   val flat = b.bevel.fenceAdvance.inches
-  out += DiagramElement.Text(x0, y0 - LABEL_HEIGHT * 3 / 2, "${g.name(b.part.speciesId)} blank")
+  out += DiagramElement.Text(x0, y0 - LABEL_HEIGHT, "${g.name(b.part.speciesId)} blank")
   out += DiagramElement.Box(x0, y0, width, t, null, null)
   val ridge = x0 + width / 2 to y0
   val leftFoot = x0 to y0 + t - flat
