@@ -2,6 +2,16 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.66 (not yet released)
+
+- **Labels in the shop packet's drawings no longer land on top of each other.** Each label is
+  measured at the size the packet draws it (a fixed 11 px) and placed apart from the other labels
+  and from filled wood: a piece's name inside the piece when it fits, a measurement beside its
+  line, and a note at its spot, moving above, below or past the end when that spot is taken, or
+  onto a line under the drawing with a thin leader back to what it names. The drawing grows to hold
+  them. A label on a dark wood is drawn in light ink. Long wood names in a drawing's legend now
+  wrap.
+
 ## 0.65 (not yet released)
 
 - **A diagram's species legend sits under the drawing in real text.** The glue-up and cubes band

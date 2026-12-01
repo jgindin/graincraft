@@ -59,8 +59,88 @@ class StageDiagramSvgBuilderTest {
 
   @Test
   fun scalesByPixelsPerInch() {
-    assertTrue("width=\"240\"" in svg && "height=\"96\"" in svg, svg)
-    assertTrue("width=\"120\"" in StageDiagramSvgBuilder.svg(diagram, pixelsPerInch = 12.0))
+    val unlabelled = diagram.copy(elements = diagram.elements.take(1).map { it.unlabelled() })
+    val out = StageDiagramSvgBuilder.svg(unlabelled)
+    assertTrue("width=\"240\"" in out && "height=\"96\"" in out, out)
+    assertTrue("width=\"120\"" in StageDiagramSvgBuilder.svg(unlabelled, pixelsPerInch = 12.0))
+  }
+
+  private fun DiagramElement.unlabelled() =
+    if (this is DiagramElement.Box) copy(label = null) else this
+
+  @Test
+  fun labelsAreAFixedSizeWhateverTheScale() {
+    for (ppi in listOf(12.0, 24.0, 48.0)) {
+      assertTrue("font-size=\"11\"" in StageDiagramSvgBuilder.svg(diagram, ppi))
+    }
+    val (w, h) = StageDiagramSvgBuilder.labelMeasure(24.0).size("12345")
+    assertEquals(5 * 0.6 * 11 / 24, w, 1e-9)
+    assertEquals(1.2 * 11 / 24, h, 1e-9)
+  }
+
+  @Test
+  fun labelInkFollowsTheFillItSitsOn() {
+    val two =
+      Diagram(
+        6.0,
+        2.0,
+        listOf(
+          DiagramElement.Box(0.5, 0.5, 2.0, 1.0, Rgb.hex("#3B2A20"), "dark"),
+          DiagramElement.Box(3.0, 0.5, 2.0, 1.0, Rgb.hex("#F2E3C6"), "light"),
+        ),
+      )
+    val out = StageDiagramSvgBuilder.svg(two)
+    assertTrue("fill=\"#F7F1E8\">dark</text>" in out, out)
+    assertTrue("fill=\"#2A211A\">light</text>" in out, out)
+  }
+
+  @Test
+  fun movedLabelsAreDrawnWithALeaderAndTheDrawingGrows() {
+    val out = StageDiagramSvgBuilder.svg(diagram)
+    // The box's long label does not fit inside, above or below it, so it drops to a tier under
+    // the drawing, drawn on the page's ink, with a thin line back to the box's middle.
+    assertTrue("<line x1=\"36\" y1=\"88.32\" x2=\"36\" y2=\"24\"" in out, out)
+    assertTrue("stroke-width=\"0.5\"" in out, out)
+    assertTrue(">R&amp;D &lt;1A&gt; &quot;x&quot;</text>" in out, out)
+    assertTrue("height=\"105.84\"" in out, out)
+    // Each label is drawn once.
+    assertEquals(4, Regex("<text").findAll(out).count(), out)
+  }
+
+  @Test
+  fun aLabelIsDrawnFromTheEdgeItIsAlignedTo() {
+    val beside =
+      Diagram(
+        6.0,
+        3.0,
+        listOf(
+          DiagramElement.Dimension(1.0, 1.0, 1.0, 2.0, "12"),
+          DiagramElement.Dimension(5.0, 1.0, 5.0, 2.0, "34"),
+          DiagramElement.Box(5.1, 0.5, 1.0, 2.0, Rgb.hex("#5C4033"), null),
+        ),
+      )
+    val out = StageDiagramSvgBuilder.svg(beside)
+    // Right of the first line: drawn from the box's left edge, 4.32 px past the line at x = 24.
+    assertTrue(
+      "<text x=\"28.32\" y=\"" in out && "text-anchor=\"start\" fill=\"#333333\">12<" in out,
+      out,
+    )
+    // The second's right side is wood, so it sits to the left, drawn from its right edge.
+    assertTrue(
+      "<text x=\"115.68\" y=\"" in out && "text-anchor=\"end\" fill=\"#333333\">34<" in out,
+      out,
+    )
+  }
+
+  @Test
+  fun exampleDBevelRipIsWellFormedWithEveryLabelOnce() {
+    val result = DesignCompiler.compile(Examples.d, Woods(emptyList()), ShopProfile(), Examples.fmt)
+    assertTrue(result is CompileResult.Ok, "expected Ok but was $result")
+    val diagram = result.compiled.stages.single { it.kind == StageKind.RIP_BEVELS }.diagram!!
+    val out = StageDiagramSvgBuilder.svg(diagram, 24.0)
+    XmlChecker(out).check()
+    val labels = place(diagram, StageDiagramSvgBuilder.labelMeasure(24.0)).labels
+    assertEquals(labels.size, Regex("<text").findAll(out).count(), out)
   }
 
   @Test
@@ -103,8 +183,9 @@ class StageDiagramSvgBuilderTest {
     assertTrue("<path d=\"M12 12L60 12L48 36L24 36Z\" fill=\"#5C4033\"" in out, out)
     assertTrue("<path d=\"M72 12L84 36L60 36Z\" fill=\"url(#hatch-none)\"" in out, out)
     assertTrue("<pattern id=\"hatch-none\"" in out, out)
-    // The label sits at the middle of the polygon's corners.
-    assertTrue("<text x=\"36\" y=\"24\"" in out && "A&amp;B" in out, out)
+    // The label is centred in the polygon's bounds: its top is half its 13.2 px height above the
+    // middle, and the baseline four fifths of the height below the top.
+    assertTrue("<text x=\"36\" y=\"27.96\"" in out && "A&amp;B" in out, out)
     assertFalse("<rect" in out, out)
   }
 
