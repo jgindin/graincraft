@@ -17,7 +17,7 @@ import com.jaygindin.graincraft.core.units.UnitFormatter
 import com.jaygindin.graincraft.core.wood.Woods
 import kotlin.math.roundToInt
 
-private const val STAGE_PIXELS_PER_INCH = 24.0
+internal const val STAGE_PIXELS_PER_INCH = 24.0
 private const val PERCENT = 100
 private const val UNKNOWN_SPECIES_FILL = "#BBBBBB"
 
@@ -35,6 +35,7 @@ private val STYLE =
     vertical-align: -0.1em; margin-right: 0.3em; }
   .species { margin-right: 1em; white-space: nowrap; }
   .legend { margin: 0.2em 0 0.6em; }
+  .legend .species { white-space: normal; }
   table.steps th, table.steps td { border: 1px solid #999; padding: 0.2em 0.5em; }
   .callout { border: 1px solid #000; padding: 0.3em 0.6em; margin: 0.4em 0; }
   .warning { border-width: 2px; }

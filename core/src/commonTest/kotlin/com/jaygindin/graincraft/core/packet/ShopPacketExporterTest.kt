@@ -167,6 +167,13 @@ class ShopPacketExporterTest {
   }
 
   @Test
+  fun legendNamesWrapWhileTheWoodsLineKeepsEachNameWhole() {
+    val page = html()
+    assertTrue(".species { margin-right: 1em; white-space: nowrap; }" in page)
+    assertTrue(".legend .species { white-space: normal; }" in page)
+  }
+
+  @Test
   fun escapesNames() {
     val page = html(Examples.a.copy(name = "<Board & \"Co\">"))
     assertTrue(page.contains("&lt;Board &amp; &quot;Co&quot;&gt;"))
