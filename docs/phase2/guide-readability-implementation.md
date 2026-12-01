@@ -5,6 +5,8 @@
 > checkbox (`- [ ]`) syntax for tracking. When a task is finished, add a **Status:** line under its
 > heading saying what was done and where it differs from the steps.
 
+**Status:** all nine tasks are built (versions 0.61 to 0.69); each task notes where it differs from its steps.
+
 **Goal:** Make the build guide something you can work from at the bench, for every pattern:
 tables for lists, a dry-fit step in each glue-up, panels named where they are made and used,
 diagrams whose text never overlaps, and the results tabs in the order Build, Lumber, Issues.
@@ -59,6 +61,8 @@ measured size and returns non-overlapping positions; the app measures with Compo
 ---
 
 ### Task 1: Guide steps can be tables (bookmark `guide-steps`)
+
+**Status:** `StageStep` (`Text` | `Table`) and `plainText()` in `core.guide`; the app and the packet render tables; as planned.
 
 **Files:**
 - Modify: `core/src/commonMain/kotlin/com/jaygindin/graincraft/core/guide/Diagram.kt` (the
@@ -117,6 +121,8 @@ measured size and returns non-overlapping positions; the app measures with Compo
 
 ### Task 2: Glue-ups list their strips as tables and dry-fit them (bookmark `glue-tables`)
 
+**Status:** Glue-up strip lists are tables (a one-strip panel stays a sentence), strips number on across sub-panels, and each glue-up has its own dry-fit step; as planned.
+
 **Files:**
 - Modify: `core/.../guide/StepStages.kt` (`glueSteps`, `mortarStep`, `gluePanels`),
   `BoardStages.kt` (`prepare`), `CubesStages.kt` (`glueBand`), `PieceStages.kt` (`glueSticks`),
@@ -153,6 +159,8 @@ measured size and returns non-overlapping positions; the app measures with Compo
 
 ### Task 3: The other lists become tables (bookmark `list-tables`)
 
+**Status:** The mill list, chaotic rows, chevron slides and pixel-grid panels are tables. It also emits a sentence for a one-row list, which the steps did not say.
+
 **Files:**
 - Modify: `core/.../guide/BoardStages.kt` (`buyAndMill`, `millStep`), `PanelRows.kt`
   (`paintedRowSteps`, `drawnRowSteps`), `ChevronStages.kt` (column slides)
@@ -181,6 +189,8 @@ measured size and returns non-overlapping positions; the app measures with Compo
 - [ ] **Step 5:** Format, detekt, 0.63 with CHANGELOG, commit, bookmark `list-tables`.
 
 ### Task 4: Panels are named where they are made and used (bookmark `panel-lineage`)
+
+**Status:** Panels are named where they are made and used in basketweave and chevron. It also renamed basketweave's rip stage "Rip panel 1 into sticks".
 
 **Files:**
 - Modify: `core/.../guide/PieceStages.kt` (`ripSticks`, `glueSticks`), `StepStages.kt`
@@ -214,6 +224,8 @@ without generations keep today's wording.
 
 ### Task 5: The legend leaves the drawing (bookmark `diagram-legend`)
 
+**Status:** `Diagram.legend` / `LegendEntry` carry the species legend; the app draws `DiagramLegend` and the packet writes a swatch line; as planned.
+
 **Files:**
 - Modify: `core/.../guide/Diagram.kt`, `StageDiagrams.kt` (`glueDiagram` and every diagram that
   draws a legend), `CubesDiagrams.kt` (`bandDiagram`), `StageDiagramSvgBuilder.kt`,
@@ -246,6 +258,8 @@ without generations keep today's wording.
 - [ ] **Step 5:** Format, detekt, 0.65 with CHANGELOG, commit, bookmark `diagram-legend`.
 
 ### Task 6: A label placer in the core, used by the SVG (bookmark `label-placer`)
+
+**Status:** `LabelPlacer.kt` (`place`, `LabelMeasure`, `PlacedLabel`, `PlacedDiagram`) and the SVG use it. It also added align, gap and tick to the measure and grows the bounds up and left, which the steps did not say.
 
 **Files:**
 - Create: `core/src/commonMain/kotlin/com/jaygindin/graincraft/core/guide/LabelPlacer.kt`
@@ -312,6 +326,8 @@ without generations keep today's wording.
 
 ### Task 7: The app draws placed labels at a readable size (bookmark `canvas-labels`)
 
+**Status:** `DiagramCanvas` draws placed labels at the small label size, fitted to the pane with a 15 dp/in floor and a desktop scrollbar (`HorizontalScrollIndicator`). It took four review rounds: stacked the cubes bevel-rip blanks, added the floor, the scrollbar and the label limit.
+
 **Files:**
 - Modify: `app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/diagram/DiagramCanvas.kt`
 - Test: `app/src/desktopTest/.../ui/diagram/DiagramCanvasTest.kt` (create if absent), the diagram
@@ -337,6 +353,8 @@ without generations keep today's wording.
 
 ### Task 8: Results tabs are Build, Lumber, Issues (bookmark `tab-order`)
 
+**Status:** Tabs are Build, Lumber, Issues and the editor opens on Build. It also added the Issues badge (`tab-issues-badge`) that the design assumed already existed.
+
 **Files:**
 - Modify: `app/.../ui/editor/EditorTab.kt` (`RESULTS = listOf(BUILD, LUMBER, ISSUES)`),
   `EditorScreen.kt` (the tab shown when Preview was selected and the window widens: `BUILD`), the
@@ -355,6 +373,8 @@ without generations keep today's wording.
 - [ ] **Step 5:** Format, detekt, 0.68 with CHANGELOG, commit, bookmark `tab-order`.
 
 ### Task 9: Docs (bookmark `guide-readability-docs`)
+
+**Status:** README, CODE-TOUR, roadmap, AGENTS.md and these notes updated; `shownCompile`'s KDoc corrected.
 
 **Files:** `README.md` (the Build tab and guide description), `docs/CODE-TOUR.md` (`StageStep`,
 `LabelPlacer`, `DiagramLegend`), `docs/roadmap.md` (finger grips and feet wait for phase 3, with a

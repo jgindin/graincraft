@@ -34,7 +34,7 @@ Each phase ends with a usable app.
 | **2a. More end-grain patterns** | Built: the shop-step recipe engine (phase 1 moved onto it), design schema 2, the pattern picker, wood suggestions, and basketweave, pixel grid (with a paint canvas and identical-row sharing), chaotic, chevron (30° to 60°) and tumbling cubes. See [phase2/phase-2a-implementation.md](phase2/phase-2a-implementation.md). |
 | 2b. Face grain | Face-grain boards and their patterns. |
 | 2c. Scrap bin | Scrap-bin inventory and nesting strips onto offcuts. |
-| 3. 3D viewer | Orbitable 3D board in shared Compose code: pre-generated grain textures per face, edge profiles, juice groove, finger grips, feet, exploded glue-up view, raw / oiled / aged finishes. |
+| 3. 3D viewer | Orbitable 3D board in shared Compose code: pre-generated grain textures per face, edge profiles, juice groove, finger grips, feet, exploded glue-up view, raw / oiled / aged finishes. Finger grips and rubber feet wait for it: they need dimensions, a way to see them, and real routing steps. |
 | 4. Photo and sketch import | Load a photo or sketch, crop and 4-corner deskew, ink thresholding, CIELAB colour matching to species, a ghost overlay under the editor. |
 | 5. Android | Phone and tablet layouts, the system file picker for import and export, camera capture for phase 4, printing through Android's print system. |
 | 6. Dropbox sync | Sync designs, shop profile, custom woods and scrap bin through an app folder (`/Apps/GrainCraft Studio/`) on desktop and Android. Conflicts keep both copies. |
