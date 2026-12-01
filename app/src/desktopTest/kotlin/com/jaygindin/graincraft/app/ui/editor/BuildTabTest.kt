@@ -9,8 +9,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import com.jaygindin.graincraft.app.ui.preview.PreviewExamples
 import com.jaygindin.graincraft.app.ui.preview.PreviewHost
+import com.jaygindin.graincraft.core.guide.StageKind
 import com.jaygindin.graincraft.core.guide.StageStep
 import kotlin.test.Test
+import kotlin.test.assertNotNull
 
 @OptIn(ExperimentalTestApi::class)
 class BuildTabTest {
@@ -34,6 +36,17 @@ class BuildTabTest {
       onNodeWithTag("step-table-row-1").assertTextContains("Maple", substring = true)
       onNodeWithTag("step-table-row-2").assertDoesNotExist()
       onNodeWithText("Glue these.").assertExists()
+    }
+  }
+
+  @Test
+  fun glueUpLegendIsDrawnUnderItsDiagram() {
+    val compiled = PreviewExamples.compile(PreviewExamples.a)
+    val glue = compiled.stages.first { it.kind == StageKind.GLUE_PANELS }
+    val names = assertNotNull(glue.diagram).legend.map { it.name }
+    runDesktopComposeUiTest(1280, 1600) {
+      setContent { PreviewHost { BuildTab(compiled, Modifier.fillMaxSize()) } }
+      names.forEachIndexed { i, name -> onNodeWithTag("legend-$i").assertTextContains(name) }
     }
   }
 }

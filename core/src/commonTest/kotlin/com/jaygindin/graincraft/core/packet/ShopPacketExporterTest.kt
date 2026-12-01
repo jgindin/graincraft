@@ -14,6 +14,8 @@ import com.jaygindin.graincraft.core.design.JuiceGroove
 import com.jaygindin.graincraft.core.design.PatternSpec
 import com.jaygindin.graincraft.core.design.Strip
 import com.jaygindin.graincraft.core.fabrication.cutListTable
+import com.jaygindin.graincraft.core.guide.LegendEntry
+import com.jaygindin.graincraft.core.guide.StageKind
 import com.jaygindin.graincraft.core.guide.StageStep
 import com.jaygindin.graincraft.core.readTestResource
 import com.jaygindin.graincraft.core.shop.ShopProfile
@@ -24,6 +26,7 @@ import com.jaygindin.graincraft.core.wood.Woods
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class ShopPacketExporterTest {
@@ -114,6 +117,33 @@ class ShopPacketExporterTest {
     assertTrue(firstSvg < firstStage)
     val drawing = page.substring(firstSvg, page.indexOf("</svg>", firstSvg))
     assertEquals(compiled.layout.pieces.size, drawing.split("<rect").size - 1)
+  }
+
+  @Test
+  fun eachStageLegendFollowsItsDrawing() {
+    val compiled = compile(Examples.a)
+    val page = ShopPacketExporter.html(compiled, woods, profile, fmt)
+    val glue = compiled.stages.single { it.kind == StageKind.GLUE_PANELS }
+    val legend = assertNotNull(glue.diagram).legend
+    assertEquals(2, legend.size)
+    val expected =
+      "</svg>\n<div class=\"legend\">" +
+        legend.joinToString("") {
+          "<span class=\"species\"><span class=\"swatch\" style=\"background:" +
+            hex(assertNotNull(it.fill)) +
+            "\"></span>${escapeHtml(it.name)}</span>"
+        } +
+        "</div>"
+    assertTrue(expected in page, expected)
+    val legends = page.split("<div class=\"legend\">").size - 1
+    assertEquals(compiled.stages.count { it.diagram?.legend?.isNotEmpty() == true }, legends)
+  }
+
+  @Test
+  fun legendNamesAreEscapedAndOutlineOnlyWithoutAFill() {
+    val html = legendHtml(listOf(LegendEntry(null, "R&D <x>")))
+    assertTrue("background:none" in html, html)
+    assertTrue("R&amp;D &lt;x&gt;" in html, html)
   }
 
   @Test

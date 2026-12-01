@@ -2,6 +2,14 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.65 (not yet released)
+
+- **A diagram's species legend sits under the drawing in real text.** The glue-up and cubes band
+  diagrams used to draw their legend inside the drawing at a guessed width per letter, so names
+  could run into each other. The legend now travels with the diagram as data: the Build tab draws it
+  as wrapping text under the drawing, and the shop packet writes it as a line of swatches after the
+  drawing.
+
 ## 0.64 (not yet released)
 
 - **The build guide says which panel each stage works on.** Where a panel is glued from pieces cut

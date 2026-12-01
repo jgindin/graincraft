@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.jaygindin.graincraft.app.ui.diagram.DiagramCanvas
+import com.jaygindin.graincraft.app.ui.diagram.DiagramLegend
 import com.jaygindin.graincraft.app.ui.theme.LocalRatingColors
 import com.jaygindin.graincraft.app.ui.theme.Spacing
 import com.jaygindin.graincraft.core.compile.CompiledDesign
@@ -61,7 +62,13 @@ private fun StageCard(stage: Stage) {
           shape = MaterialTheme.shapes.small,
           modifier = Modifier.fillMaxWidth(),
         ) {
-          DiagramCanvas(diagram, Modifier.padding(Spacing.sm))
+          Column(
+            Modifier.padding(Spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+          ) {
+            DiagramCanvas(diagram)
+            DiagramLegend(diagram.legend)
+          }
         }
       }
     }
