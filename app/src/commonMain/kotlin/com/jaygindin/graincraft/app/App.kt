@@ -14,6 +14,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.focus.FocusRequester
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jaygindin.graincraft.app.ui.LocalUnitFormatter
+import com.jaygindin.graincraft.app.ui.diagram.LocalDiagramDispatcher
 import com.jaygindin.graincraft.app.ui.editor.EditorViewModel
 import com.jaygindin.graincraft.app.ui.library.LibraryScreen
 import com.jaygindin.graincraft.app.ui.library.LibraryViewModel
@@ -177,9 +178,16 @@ private fun <T> rememberFlowOf(value: T): StateFlow<T> {
   return flow
 }
 
-/** What every screen reads from the composition: the units and the platform's bitmap factory. */
+/**
+ * What every screen reads from the composition: the units, the platform's bitmap factory and where
+ * build diagrams place their labels.
+ */
 private fun appLocals(formatter: UnitFormatter, graph: AppGraph) =
-  arrayOf(LocalUnitFormatter provides formatter, LocalArgbImageFactory provides graph.images)
+  arrayOf(
+    LocalUnitFormatter provides formatter,
+    LocalArgbImageFactory provides graph.images,
+    LocalDiagramDispatcher provides graph.compute,
+  )
 
 @Composable
 private fun RailScreen(

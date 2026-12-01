@@ -2,6 +2,22 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.70 (not yet released)
+
+- **Guide tables line up.** Each number column of a table (strip, row, panel, parts) is as wide
+  as its widest cell in every row and the header, so every column starts at the same place all
+  the way down, also past strip 9.
+- **The guide speaks of one panel as one.** A narrow chevron or a small basketweave keeps "the
+  slices of panel 1" in one stack without "each panel's" of a single panel; a small cubes band
+  dry-fits "the band's pieces"; and a glue-up dry-fits against "the table" when it has one, or
+  "the tables" beside panels of a single strip.
+- **Flatten stages of basketweave and chevron name their panel**, as "Flatten panel 1".
+- **Large diagrams no longer hold up the app.** Labels are placed off the main thread, and the
+  placer checks each label only against what is near it, so a 96 × 144 pixel grid's glue-up is
+  placed in about 20 ms instead of about 300 ms, each time the window is resized.
+- **No scrollbar for a sliver.** A drawing only a few dp too wide at the smallest scale, such as
+  A's arrangement in the Build tab, is fitted to the pane a little under that scale.
+
 ## 0.69 (not yet released)
 
 - **The docs describe the readable build guide.** The README, the code tour, the roadmap (finger

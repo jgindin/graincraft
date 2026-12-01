@@ -294,7 +294,8 @@ In [core/.../guide/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core
   tick and ascent), it returns a `PlacedDiagram` of `PlacedLabel`s (an align, the owner it names
   and, when it had to move, a polyline leader that avoids wood, measurements and other labels),
   with bounds grown up and left as well as right and down. The shop packet SVG measures at a fixed
-  11 px; the app measures with Compose's `TextMeasurer`.
+  11 px; the app measures each label once with Compose's `TextMeasurer`. The placer buckets the
+  shapes and placed labels by area, so a label is checked only against what is near it.
 - `StagePlanner.kt` has `planStages(design, run, ...)`: buying and milling, preparing, one stage
   per run of the recipe's shop steps, then edge details when chosen and the finish.
   `GuideContext` carries the design, the species and the shared wording (species names, panel
@@ -310,7 +311,8 @@ In [core/.../guide/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core
   (`GuidePanel`, `Flattened`, `Cut`, `Arrangement`, `TrimCut`): glue-up, flatten, crosscut,
   arrange and glue (worded by its `ArrangeRule`), the final flatten (always with the
   never-a-planer warning) and trim. A glue-up of several split panels describes each panel's
-  sub-panels in turn, numbering strips within the panel.
+  sub-panels in turn, numbering strips within the panel; `GlueSteps.kt` words those strips (a
+  table, or a sentence for one strip), the dry-fit against the table or tables, and the mortar.
 - `PanelRows.kt` reads painted rows from the slice glue-up (a row's slices share one transform; a
   row is turned when it is a half turn from its panel's first row) and words them as
   "Panel 2: rows 2, 3, 7, 8, with rows 3 and 8 turned 180° end for end." It also reads a chaotic
@@ -689,9 +691,11 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/edi
   first compile.
 - `DiagramCanvas` draws a core `Diagram` (inches) from `LabelPlacer`'s `PlacedDiagram`
   (`placedFor`, `FittedDiagram`): labels are at the theme's small label size however the drawing
-  is scaled, and the drawing is fitted to the pane but never below 15 dp an inch, so a wider one
-  scrolls sideways under a `HorizontalScrollIndicator` (an expect/actual: a scrollbar on desktop,
-  in theme colours). Box fills are wood colours, hatched boxes get diagonal lines, and strokes
+  is scaled, and the drawing is fitted to the pane but never below 15 dp an inch (unless it is at
+  most 8 dp too wide there), so a wider one scrolls sideways under a `HorizontalScrollIndicator`
+  (an expect/actual: a scrollbar on desktop, in theme colours). Labels are measured on the main
+  thread and placed on `LocalDiagramDispatcher` (the graph's `compute`; tests pass an immediate
+  one), so a large pixel grid's diagram never stalls the UI. Box fills are wood colours, hatched boxes get diagonal lines, and strokes
   use the theme's ink. `DiagramLegend` draws the diagram's legend as swatches and wrapping text
   under the drawing; the packet writes the same legend as HTML.
 - Opening a design: `EditorRoute` reads it through `LibraryViewModel.load` (behind the library's

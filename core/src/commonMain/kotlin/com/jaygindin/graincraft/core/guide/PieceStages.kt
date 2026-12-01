@@ -149,8 +149,9 @@ internal fun ripSticks(g: GuideContext, rips: List<Rip>): Stage {
       listOf(
         "The panels were glued with a kerf's width to spare between sticks, so every cut falls " +
           "there and no stick comes out short.",
-        "Keep the sticks of ${g.labels(panels)} in the order they come off the saw, each " +
-          "panel's apart from the others, and mark their top faces.",
+        "Keep the sticks of ${g.labels(panels)} in the order they come off the saw" +
+          "${if (panels.size > 1) ", each panel's apart from the others" else ""}, and mark " +
+          "their top faces.",
       ) +
       listOfNotNull(
         first.into?.let {

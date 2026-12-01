@@ -11,7 +11,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -41,6 +47,9 @@ import com.jaygindin.graincraft.core.guide.place
 import com.jaygindin.graincraft.core.wood.Rgb
 import kotlin.math.abs
 import kotlin.math.max
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Labels keep their size whatever the scale, so below this a drawing shrinks under its own labels
@@ -51,6 +60,12 @@ private const val MIN_DP_PER_INCH = 15f
 
 /** Allows for the rounding between a fitted scale and the width it was fitted to. */
 private const val FIT_SLACK_DP = 0.01f
+
+/**
+ * A drawing at most this much too wide at [MIN_DP_PER_INCH] is fitted a little under it: a
+ * scrollbar for a sliver the eye cannot miss reads as a drawing that hides something.
+ */
+private const val NEAR_FIT_DP = 8f
 
 /** Room kept on a refit for the part of the labels' overhang that shrinks with the drawing. */
 private const val REFIT_MARGIN_DP = 1f
@@ -71,26 +86,88 @@ private val INK_ON_DARK = Color(0xFFF7F1E8)
 /** A diagram with its labels placed for the scale it is drawn at, [dpPerInch]. */
 internal data class FittedDiagram(val placed: PlacedDiagram, val dpPerInch: Float)
 
+/** A label's text as the canvas draws it: its size and first baseline, in px. */
+internal data class TextSize(val width: Int, val height: Int, val baseline: Float)
+
 /**
- * [diagram] fitted to [width], with its labels measured in [style] and placed. Labels keep their
- * size in dp whatever the scale, so their size in inches, and where they fit, follows the scale;
- * and placing them can widen the drawing past [width]. The scale is fitted to the bare drawing, and
- * while the placed one is wider, at most twice more, fitted to leave room for what the labels add,
- * and the labels placed again. It never goes under [MIN_DP_PER_INCH]; a drawing still too wide then
- * scrolls sideways.
+ * Where a diagram's labels are placed, off the main thread: a large pixel grid's glue-up has
+ * hundreds of labels among thousands of shapes, and every width it is drawn at places them again.
+ * Tests provide an immediate dispatcher so a diagram is drawn when the UI is idle.
+ */
+val LocalDiagramDispatcher: ProvidableCompositionLocal<CoroutineDispatcher> =
+  staticCompositionLocalOf {
+    Dispatchers.Default
+  }
+
+/**
+ * Every text the placer measures in [diagram], measured once in [style]: each label, and "0" for
+ * the gap. Text is measured on the main thread, where the measurer belongs, so the placing can run
+ * anywhere; a label's size in px does not change with the scale.
+ */
+internal fun measureLabels(
+  diagram: Diagram,
+  measurer: TextMeasurer,
+  style: TextStyle,
+  density: Density,
+): Map<String, TextSize> =
+  (diagram.elements.mapNotNull(::labelText) + "0").distinct().associateWith { text ->
+    val layout = measurer.measure(text, style, density = density)
+    TextSize(layout.size.width, layout.size.height, layout.firstBaseline)
+  }
+
+private fun labelText(e: DiagramElement): String? =
+  when (e) {
+    is DiagramElement.Box -> e.label
+    is DiagramElement.Polygon -> e.label
+    is DiagramElement.Dimension -> e.label
+    is DiagramElement.Text -> e.text
+    is DiagramElement.Line -> null
+  }
+
+/**
+ * [diagram] fitted to [width], with its labels at the [sizes] measured for them and placed. Labels
+ * keep their size in dp whatever the scale, so their size in inches, and where they fit, follows
+ * the scale; and placing them can widen the drawing past [width]. The scale is fitted to the bare
+ * drawing, and while the placed one is wider, at most twice more, fitted to leave room for what the
+ * labels add, and the labels placed again. It never goes under [MIN_DP_PER_INCH] unless the bare
+ * drawing is at most [NEAR_FIT_DP] too wide there, when it is fitted to the width a little under it
+ * rather than scroll for a sliver; a drawing still too wide then scrolls sideways.
  */
 internal fun placedFor(
   diagram: Diagram,
   width: Dp,
-  measurer: TextMeasurer,
-  style: TextStyle,
+  sizes: Map<String, TextSize>,
   density: Density,
 ): FittedDiagram {
   val bare = diagram.width.toFloat()
-  val floor = MIN_DP_PER_INCH
+  // A drawing only a sliver too wide at the floor is fitted to the width under it instead.
+  val floor =
+    if (bare * MIN_DP_PER_INCH <= width.value + NEAR_FIT_DP) {
+      minOf(MIN_DP_PER_INCH, width.value / bare)
+    } else MIN_DP_PER_INCH
   fun placeAt(dpPerInch: Float) =
-    FittedDiagram(place(diagram, labelMeasure(measurer, style, density, dpPerInch)), dpPerInch)
-  var fitted = placeAt(max(width.value / bare, floor))
+    FittedDiagram(place(diagram, labelMeasure(sizes, density, dpPerInch)), dpPerInch)
+  val fitted = refit(placeAt(max(width.value / bare, floor)), width, bare, floor, ::placeAt)
+  if (drawnWidth(fitted) <= width.value + FIT_SLACK_DP) return fitted
+  // Still too wide at the floor: the labels are placed again within the room, or within the
+  // drawing itself where that is wider, so at most the drawing scrolls and no label runs past it
+  // to be cut off at the edge.
+  val measure = labelMeasure(sizes, density, fitted.dpPerInch)
+  val room = max(width.value / fitted.dpPerInch, bare) - measure.gap()
+  return FittedDiagram(place(diagram, measure, room), fitted.dpPerInch)
+}
+
+/**
+ * [first] refitted, at most [REFITS] times, while it is wider than [width], never under [floor].
+ */
+private fun refit(
+  first: FittedDiagram,
+  width: Dp,
+  bare: Float,
+  floor: Float,
+  placeAt: (Float) -> FittedDiagram,
+): FittedDiagram {
+  var fitted = first
   var previous: FittedDiagram? = null
   var refits = 0
   while (refits < REFITS && drawnWidth(fitted) > width.value + FIT_SLACK_DP) {
@@ -109,36 +186,25 @@ internal fun placedFor(
     fitted = placeAt(refitted)
     refits++
   }
-  return if (drawnWidth(fitted) > width.value + FIT_SLACK_DP) {
-    // Still too wide at the floor: the labels are placed again within the room, or within the
-    // drawing itself where that is wider, so only the drawing scrolls and no label runs past it
-    // to be cut off at the edge.
-    val measure = labelMeasure(measurer, style, density, fitted.dpPerInch)
-    val room = max(width.value / fitted.dpPerInch, bare) - measure.gap()
-    FittedDiagram(place(diagram, measure, room), fitted.dpPerInch)
-  } else {
-    fitted
-  }
+  return fitted
 }
 
 private fun drawnWidth(f: FittedDiagram): Float = (f.placed.width * f.dpPerInch).toFloat()
 
 /** Each label's size as the canvas draws it, in the diagram's inches at [dpPerInch]. */
 private fun labelMeasure(
-  measurer: TextMeasurer,
-  style: TextStyle,
+  sizes: Map<String, TextSize>,
   density: Density,
   dpPerInch: Float,
 ): LabelMeasure {
   val pxPerInch = dpPerInch * density.density.toDouble()
   return object : LabelMeasure {
     override fun size(text: String): Pair<Double, Double> {
-      val layout = measurer.measure(text, style, density = density)
-      return layout.size.width / pxPerInch to layout.size.height / pxPerInch
+      val size = sizes.getValue(text)
+      return size.width / pxPerInch to size.height / pxPerInch
     }
 
-    override fun ascent(text: String): Double =
-      measurer.measure(text, style, density = density).firstBaseline / pxPerInch
+    override fun ascent(text: String): Double = sizes.getValue(text).baseline / pxPerInch
 
     override fun tick(): Double = TICK_PX / pxPerInch
   }
@@ -162,13 +228,18 @@ fun DiagramCanvas(diagram: Diagram, modifier: Modifier = Modifier) {
   val ink = MaterialTheme.colorScheme.onSurface
   val labelStyle = MaterialTheme.typography.labelSmall
   val density = LocalDensity.current
+  val dispatcher = LocalDiagramDispatcher.current
   if (diagram.width <= 0.0 || diagram.height <= 0.0) return
+  val sizes =
+    remember(diagram, labelStyle, density) { measureLabels(diagram, measurer, labelStyle, density) }
   BoxWithConstraints(modifier.fillMaxWidth().testTag("diagram-area")) {
     val available = maxWidth
-    val fitted =
-      remember(diagram, available, labelStyle, density) {
-        placedFor(diagram, available, measurer, labelStyle, density)
-      }
+    // Kept across a change of width, so a resize shows the last placing until the next is ready.
+    var placing by remember(diagram, sizes) { mutableStateOf<FittedDiagram?>(null) }
+    LaunchedEffect(diagram, available, sizes) {
+      placing = withContext(dispatcher) { placedFor(diagram, available, sizes, density) }
+    }
+    val fitted = placing ?: return@BoxWithConstraints
     val perInch = fitted.dpPerInch.dp
     val width = perInch * fitted.placed.width.toFloat()
     val height = perInch * fitted.placed.height.toFloat()
@@ -183,7 +254,7 @@ fun DiagramCanvas(diagram: Diagram, modifier: Modifier = Modifier) {
         }
       }
       // Only a drawing wider than its room scrolls, and then it says so.
-      if (width > available) {
+      if (width.value > available.value + FIT_SLACK_DP) {
         HorizontalScrollIndicator(scroll, Modifier.testTag("diagram-scrollbar"))
       }
     }

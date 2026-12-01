@@ -242,9 +242,8 @@ internal fun glueBand(g: GuideContext, band: Band): Stage {
       "parallelogram and ${withArticle(g.name(band.right))} right parallelogram, glued along " +
       "their upright faces, with ${withArticle(g.name(band.top))} down triangle in the V between " +
       "their tops."
-  steps +=
-    "Dry-fit each sub-panel's pieces, period by period, with the clamps set, before you spread " +
-      "any glue."
+  val pieces = if (band.subs.size > 1) "each sub-panel's pieces" else "the band's pieces"
+  steps += "Dry-fit $pieces, period by period, with the clamps set, before you spread any glue."
   for (sub in band.subs) {
     val extra = if (sub.extra) ", with the extra up triangle at its start" else ""
     steps +=

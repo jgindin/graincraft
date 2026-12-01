@@ -1,6 +1,9 @@
 package com.jaygindin.graincraft.core.guide
 
 import com.jaygindin.graincraft.core.Examples
+import com.jaygindin.graincraft.core.Examples.inch
+import com.jaygindin.graincraft.core.design.BoardDesign
+import com.jaygindin.graincraft.core.design.Dimensions
 import com.jaygindin.graincraft.core.fabrication.cutListOf
 import com.jaygindin.graincraft.core.fabrication.lumber
 import com.jaygindin.graincraft.core.patterns.build
@@ -15,12 +18,13 @@ import kotlin.test.assertTrue
 
 /** Worked example D's build guide: the bevel rips, the band glue-up and the shifted rows. */
 class CubesStagesTest {
-  private val cubes by lazy {
-    val d = Examples.d
+  private val cubes by lazy { stagesOf(Examples.d) }
+
+  private fun stagesOf(d: BoardDesign): List<Stage> {
     val profile = ShopProfile()
     val result = build(d.grainMode, d.finished, d.pattern, profile)
     val parts = cutListOf(result.recipe, profile)
-    planStages(
+    return planStages(
       d,
       run(result),
       parts,
@@ -204,6 +208,17 @@ class CubesStagesTest {
       "Trim both sides to make the board 12\" wide, taking 2-15/64\" (2.227\") from each side, " +
         "measured from the outermost tips." in trim.stepTexts,
       trim.text(),
+    )
+  }
+
+  @Test
+  fun anUnsplitBandDryFitsTheBandsPieces() {
+    val small = Examples.d.copy(finished = Dimensions(inch(10), inch(6), inch(1, 1, 2)))
+    val glue = stagesOf(small).of(StageKind.GLUE_PANELS)
+    assertTrue(
+      "Dry-fit the band's pieces, period by period, with the clamps set, before you spread any " +
+        "glue." in glue.stepTexts,
+      glue.text(),
     )
   }
 }

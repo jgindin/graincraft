@@ -14,8 +14,8 @@ import kotlinx.coroutines.Dispatchers
  *
  * @param newId a fresh design id, safe to use as a file name.
  * @param images turns grain texture pixels into bitmaps for the board preview.
- * @param compute where the library compiles its designs, off the main thread; tests pass an
- *   immediate dispatcher so the library is ready when the UI is idle.
+ * @param compute where the library compiles its designs and build diagrams place their labels, off
+ *   the main thread; tests pass an immediate dispatcher so both are ready when the UI is idle.
  */
 class AppGraph(
   val store: WorkspaceStore,
