@@ -25,6 +25,7 @@ import com.jaygindin.graincraft.core.compile.CompiledDesign
 import com.jaygindin.graincraft.core.guide.Callout
 import com.jaygindin.graincraft.core.guide.CalloutKind
 import com.jaygindin.graincraft.core.guide.Stage
+import com.jaygindin.graincraft.core.guide.StageStep
 import graincraft.app.generated.resources.Res
 import graincraft.app.generated.resources.ic_info
 import graincraft.app.generated.resources.ic_warning
@@ -51,12 +52,7 @@ private fun StageCard(stage: Stage) {
   ) {
     Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
       Text("${stage.number}. ${stage.title}", style = MaterialTheme.typography.titleSmall)
-      stage.steps.forEach { step ->
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-          Text("•", style = MaterialTheme.typography.bodySmall)
-          Text(step, style = MaterialTheme.typography.bodySmall)
-        }
-      }
+      stage.steps.forEach { StepRow(it) }
       stage.callouts.forEach { CalloutRow(it) }
       stage.diagram?.let { diagram ->
         // A plain surface of its own, so the diagram stands apart from the card's text.
@@ -69,6 +65,22 @@ private fun StageCard(stage: Stage) {
         }
       }
     }
+  }
+}
+
+@Composable
+private fun StepRow(step: StageStep) {
+  when (step) {
+    is StageStep.Text ->
+      Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        Text("•", style = MaterialTheme.typography.bodySmall)
+        Text(step.text, style = MaterialTheme.typography.bodySmall)
+      }
+    is StageStep.Table ->
+      Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        Text(step.intro, style = MaterialTheme.typography.bodySmall)
+        StepTable(step, Modifier.fillMaxWidth())
+      }
   }
 }
 

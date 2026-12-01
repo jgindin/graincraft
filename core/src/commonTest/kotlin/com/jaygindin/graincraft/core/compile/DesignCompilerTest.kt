@@ -14,6 +14,7 @@ import com.jaygindin.graincraft.core.fabrication.CompileError
 import com.jaygindin.graincraft.core.fabrication.cutListOf
 import com.jaygindin.graincraft.core.fabrication.formatBoardFeet
 import com.jaygindin.graincraft.core.guide.StageKind
+import com.jaygindin.graincraft.core.guide.plainText
 import com.jaygindin.graincraft.core.layout.layoutOf
 import com.jaygindin.graincraft.core.patterns.build
 import com.jaygindin.graincraft.core.patterns.run
@@ -353,7 +354,10 @@ class DesignCompilerTest {
       )
     val compiled = ok(design)
     val buy = compiled.stages.single { it.kind == StageKind.BUY_AND_MILL }
-    assertTrue(buy.steps.any { "Olive" in it }, "steps were ${buy.steps}")
+    assertTrue(
+      buy.steps.map { it.plainText() }.any { "Olive" in it },
+      "steps were ${buy.steps.map { it.plainText() }}",
+    )
   }
 
   @Test

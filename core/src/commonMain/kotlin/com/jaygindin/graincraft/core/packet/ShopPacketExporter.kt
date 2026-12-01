@@ -9,6 +9,7 @@ import com.jaygindin.graincraft.core.fabrication.formatBoardFeet
 import com.jaygindin.graincraft.core.guide.CalloutKind
 import com.jaygindin.graincraft.core.guide.Stage
 import com.jaygindin.graincraft.core.guide.StageDiagramSvgBuilder
+import com.jaygindin.graincraft.core.guide.StageStep
 import com.jaygindin.graincraft.core.shop.ShopProfile
 import com.jaygindin.graincraft.core.units.Length
 import com.jaygindin.graincraft.core.units.UnitFormatter
@@ -32,6 +33,7 @@ private val STYLE =
   .swatch { display: inline-block; width: 0.9em; height: 0.9em; border: 1px solid #333;
     vertical-align: -0.1em; margin-right: 0.3em; }
   .species { margin-right: 1em; white-space: nowrap; }
+  table.steps th, table.steps td { border: 1px solid #999; padding: 0.2em 0.5em; }
   .callout { border: 1px solid #000; padding: 0.3em 0.6em; margin: 0.4em 0; }
   .warning { border-width: 2px; }
   .stage { margin-bottom: 1.2em; }
@@ -222,9 +224,23 @@ private fun stageHtml(stage: Stage): String = buildString {
     "<section class=\"stage\">\n<h2>Stage ${stage.number}. ${escapeHtml(stage.title)}</h2>\n",
   )
   stage.diagram?.let { append(StageDiagramSvgBuilder.svg(it, STAGE_PIXELS_PER_INCH) + "\n") }
-  append("<ol>\n")
-  for (step in stage.steps) append("<li>${escapeHtml(step)}</li>\n")
-  append("</ol>\n")
+  // A table cannot sit inside an <li> run, so the list is closed and reopened around it.
+  var listOpen = false
+  for (step in stage.steps) {
+    when (step) {
+      is StageStep.Text -> {
+        if (!listOpen) append("<ol>\n")
+        listOpen = true
+        append("<li>${escapeHtml(step.text)}</li>\n")
+      }
+      is StageStep.Table -> {
+        if (listOpen) append("</ol>\n")
+        listOpen = false
+        append(stepTableHtml(step))
+      }
+    }
+  }
+  if (listOpen) append("</ol>\n")
   for (c in stage.callouts) {
     val kind = if (c.kind == CalloutKind.WARNING) "Warning" else "Tip"
     val css = if (c.kind == CalloutKind.WARNING) "callout warning" else "callout"
@@ -232,4 +248,16 @@ private fun stageHtml(stage: Stage): String = buildString {
     append("${escapeHtml(c.text)}</div>\n")
   }
   append("</section>\n")
+}
+
+private fun stepTableHtml(table: StageStep.Table): String = buildString {
+  append("<p>${escapeHtml(table.intro)}</p>\n<table class=\"steps\">\n<thead><tr>")
+  for (c in table.columns) append("<th>${escapeHtml(c)}</th>")
+  append("</tr></thead>\n<tbody>\n")
+  for (row in table.rows) {
+    append("<tr>")
+    for (cell in row) append("<td>${escapeHtml(cell)}</td>")
+    append("</tr>\n")
+  }
+  append("</tbody>\n</table>\n")
 }

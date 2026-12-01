@@ -10,6 +10,7 @@ import com.jaygindin.graincraft.core.shop.ShopProfile
 import com.jaygindin.graincraft.core.units.Length
 import com.jaygindin.graincraft.core.units.UnitFormatter
 import com.jaygindin.graincraft.core.wood.Woods
+import kotlin.jvm.JvmName
 
 /**
  * The step-by-step build guide for a recipe run, in shop order: buying and milling, preparing, one
@@ -103,6 +104,15 @@ internal fun stage(
   kind: StageKind,
   title: String,
   steps: List<String>,
+  callouts: List<Callout> = emptyList(),
+  diagram: Diagram? = null,
+): Stage = stage(kind, title, steps.map { StageStep.Text(it) }, callouts, diagram)
+
+@JvmName("stageOfSteps")
+internal fun stage(
+  kind: StageKind,
+  title: String,
+  steps: List<StageStep>,
   callouts: List<Callout> = emptyList(),
   diagram: Diagram? = null,
 ): Stage = Stage(0, kind, title, steps, callouts, diagram)

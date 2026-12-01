@@ -14,6 +14,7 @@ import com.jaygindin.graincraft.core.design.JuiceGroove
 import com.jaygindin.graincraft.core.design.PatternSpec
 import com.jaygindin.graincraft.core.design.Strip
 import com.jaygindin.graincraft.core.fabrication.cutListTable
+import com.jaygindin.graincraft.core.guide.StageStep
 import com.jaygindin.graincraft.core.readTestResource
 import com.jaygindin.graincraft.core.shop.ShopProfile
 import com.jaygindin.graincraft.core.units.FractionPrecision
@@ -190,5 +191,26 @@ class ShopPacketExporterTest {
     }
     assertTrue(page.contains("glued from two boards"))
     assertTrue(page.contains("laminate or buy thicker stock"))
+  }
+
+  @Test
+  fun tableStepIsAnHtmlTable() {
+    val compiled = compile(Examples.a)
+    val table =
+      StageStep.Table(
+        "Glue these & check.",
+        listOf("Strip", "Wood"),
+        listOf(listOf("1", "Black & <b>, Walnut | x")),
+      )
+    val stage = compiled.stages.first()
+    val withTable =
+      compiled.copy(
+        stages = listOf(stage.copy(steps = stage.steps + table)) + compiled.stages.drop(1),
+      )
+    val out = ShopPacketExporter.html(withTable, woods, profile, fmt)
+    assertTrue("<p>Glue these &amp; check.</p>" in out, out)
+    assertTrue("<th>Strip</th><th>Wood</th>" in out, out)
+    assertTrue("<td>Black &amp; &lt;b&gt;, Walnut | x</td>" in out, out)
+    assertEquals(out.split("<ol>").size, out.split("</ol>").size, "every list that opens closes")
   }
 }
