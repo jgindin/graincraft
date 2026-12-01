@@ -262,26 +262,30 @@ internal fun ripColumns(g: GuideContext, rip: ColumnRip): Stage {
 }
 
 internal fun glueColumns(g: GuideContext, c: ColumnGlue): Stage {
-  val slides =
-    c.slides.withIndex().drop(1).map { (i, slide) -> "column ${i + 1} by ${g.fp(slide)}" }
   val steps =
-    mutableListOf(
-      "Turn each column to run along the board, and lay them side by side in the order they " +
-        "were ripped.",
+    mutableListOf<StageStep>(
+      StageStep.Text(
+        "Turn each column to run along the board, and lay them side by side in the order they " +
+          "were ripped.",
+      ),
     )
   if (c.turned.any { it }) {
     steps +=
-      "Turn every other column (columns 2, 4, 6, …) over, top face down, so its stripes slope " +
-        "the other way and meet its neighbours' in V's."
+      StageStep.Text(
+        "Turn every other column (columns 2, 4, 6, …) over, top face down, so its stripes " +
+          "slope the other way and meet its neighbours' in V's.",
+      )
   }
+  steps += slideStep(g, c.slides)
   steps +=
-    "Line up the tips of the columns' first ends, then slide each along its length, away from " +
-      "those ends, so its first stripe meets the column before's at the seam: " +
-      "${joinAnd(slides)}. Column 1 stays put."
-  steps += "Check every seam before the glue grabs: the stripes either side should meet in a point."
+    StageStep.Text(
+      "Check every seam before the glue grabs: the stripes either side should meet in a point.",
+    )
   steps +=
-    "Glue the columns into a block ${g.f(c.length)} long and ${g.f(c.width)} wide; the ends and " +
-      "sides are trimmed later."
+    StageStep.Text(
+      "Glue the columns into a block ${g.f(c.length)} long and ${g.f(c.width)} wide; the ends " +
+        "and sides are trimmed later.",
+    )
   val callouts =
     listOf(
       Callout(
@@ -301,4 +305,24 @@ internal fun glueColumns(g: GuideContext, c: ColumnGlue): Stage {
     callouts,
     columnsDiagram(g, c),
   )
+}
+
+/** The slide of each column after the first: a table, or a sentence when there is one slide. */
+private fun slideStep(g: GuideContext, columnSlides: List<Length>): StageStep {
+  val slides = columnSlides.withIndex().drop(1)
+  return if (slides.size == 1) {
+    StageStep.Text(
+      "Column 1 stays put. Line up the tips of the columns' first ends, then slide column 2 " +
+        "along its length, away from those ends, by ${g.fp(slides.single().value)}, so its " +
+        "first stripe meets column 1's at the seam.",
+    )
+  } else {
+    StageStep.Table(
+      "Column 1 stays put. Line up the tips of the columns' first ends, then slide each " +
+        "along its length, away from those ends, so its first stripe meets the column " +
+        "before's at the seam:",
+      listOf("Column", "Slide"),
+      slides.map { (i, slide) -> listOf("${i + 1}", g.fp(slide)) },
+    )
+  }
 }

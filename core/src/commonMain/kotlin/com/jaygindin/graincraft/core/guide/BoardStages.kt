@@ -28,7 +28,6 @@ internal fun buyAndMill(g: GuideContext, parts: List<CutPart>, lumber: Lumber): 
   val waste = (g.profile.millingWaste * PERCENT).roundToInt()
   val total =
     "That is ${formatBoardFeet(lumber.total)} in all, with $waste% extra for defects and milling."
-  val mill = parts.map { millStep(g, it) }
   val irritants = g.species.filter { g.woods.byId(it)?.irritant == true }
   val callouts =
     listOfNotNull(
@@ -47,17 +46,59 @@ internal fun buyAndMill(g: GuideContext, parts: List<CutPart>, lumber: Lumber): 
           "of one size at one machine setting so they match.",
       ),
     )
-  return stage(StageKind.BUY_AND_MILL, "Buy and mill stock", buy + total + mill, callouts)
+  val steps = (buy + total).map { StageStep.Text(it) } + millSteps(g, parts)
+  return stage(StageKind.BUY_AND_MILL, "Buy and mill stock", steps, callouts)
 }
 
-private fun millStep(g: GuideContext, part: CutPart): String {
-  // A bevelled blank's cross-section comes from the angle, so it is shown to the 64th.
-  fun f(length: Length) = if (part.bevel != null) g.fp(length) else g.f(length)
-  val size = "${f(part.width)} × ${f(part.height)} × ${g.f(part.length)}"
-  val panels = part.panelNames.joinToString(", ")
+/** One part's sentence when it is the only one, else a table of every part to mill. */
+private fun millSteps(g: GuideContext, parts: List<CutPart>): List<StageStep> =
+  if (parts.size == 1) {
+    listOf(StageStep.Text(millSentence(g, parts.single())))
+  } else {
+    listOf(
+      StageStep.Table(
+        "Mill these parts:",
+        listOf("Parts", "Wood", "Size", "For", "How"),
+        parts.map { part ->
+          listOf(
+            "${part.count}",
+            g.name(part.speciesId),
+            millSize(g, part),
+            panelsOf(part),
+            millHow(g, part),
+          )
+        },
+      ),
+    )
+  }
+
+// A bevelled blank's cross-section comes from the angle, so it is shown to the 64th.
+private fun millLength(g: GuideContext, part: CutPart, length: Length): String =
+  if (part.bevel != null) g.fp(length) else g.f(length)
+
+private fun millSize(g: GuideContext, part: CutPart): String =
+  "${millLength(g, part, part.width)} × ${millLength(g, part, part.height)} × " + g.f(part.length)
+
+private fun panelsOf(part: CutPart): String =
+  "${if (part.panelNames.size == 1) "panel" else "panels"} ${part.panelNames.joinToString(", ")}"
+
+private fun millHow(g: GuideContext, part: CutPart): String {
+  fun f(length: Length) = millLength(g, part, length)
+  val stock = part.stock
+  val how =
+    if (stock == null) {
+      "No stock is that thick: laminate it from thinner boards or buy thicker stock."
+    } else {
+      "Plane ${stock.label} stock to ${f(part.fromThickness)}, then rip to ${f(part.ripWidth)}."
+    }
+  return if (part.laminated) "$how Face-glue in pairs." else how
+}
+
+private fun millSentence(g: GuideContext, part: CutPart): String {
+  fun f(length: Length) = millLength(g, part, length)
   val head =
-    "Mill ${plural(part.count, "${g.name(part.speciesId)} part")} $size " +
-      "(${if (part.panelNames.size == 1) "panel" else "panels"} $panels)"
+    "Mill ${plural(part.count, "${g.name(part.speciesId)} part")} ${millSize(g, part)} " +
+      "(${panelsOf(part)})"
   val stock = part.stock
   val how =
     if (stock == null) {
