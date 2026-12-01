@@ -158,13 +158,23 @@ private fun EditorPanes(
         Centre(state, compiled, errors, centre, Modifier.weight(1f).fillMaxHeight())
         VerticalDivider()
         Column(Modifier.width(RESULTS_PANE_WIDTH).fillMaxHeight()) {
-          val shown = if (tab.value == EditorTab.PREVIEW) EditorTab.ISSUES else tab.value
-          ResultTabs(EditorTab.RESULTS, shown, onSelect = { tab.value = it })
+          val shown = if (tab.value == EditorTab.PREVIEW) EditorTab.BUILD else tab.value
+          ResultTabs(
+            EditorTab.RESULTS,
+            shown,
+            issueCount(state, compiled, errors),
+            onSelect = { tab.value = it },
+          )
           ResultContent(shown, state, compiled, errors, Modifier.weight(1f))
         }
       } else {
         Column(Modifier.weight(1f).fillMaxHeight()) {
-          ResultTabs(EditorTab.entries, tab.value, onSelect = { tab.value = it })
+          ResultTabs(
+            EditorTab.entries,
+            tab.value,
+            issueCount(state, compiled, errors),
+            onSelect = { tab.value = it },
+          )
           if (tab.value == EditorTab.PREVIEW) {
             Centre(state, compiled, errors, centre, Modifier.weight(1f).fillMaxWidth())
           } else {
