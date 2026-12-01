@@ -7,6 +7,7 @@ import com.jaygindin.graincraft.core.design.GrainMode
 import com.jaygindin.graincraft.core.fabrication.cutListTable
 import com.jaygindin.graincraft.core.fabrication.formatBoardFeet
 import com.jaygindin.graincraft.core.guide.CalloutKind
+import com.jaygindin.graincraft.core.guide.LegendEntry
 import com.jaygindin.graincraft.core.guide.Stage
 import com.jaygindin.graincraft.core.guide.StageDiagramSvgBuilder
 import com.jaygindin.graincraft.core.guide.StageStep
@@ -33,6 +34,7 @@ private val STYLE =
   .swatch { display: inline-block; width: 0.9em; height: 0.9em; border: 1px solid #333;
     vertical-align: -0.1em; margin-right: 0.3em; }
   .species { margin-right: 1em; white-space: nowrap; }
+  .legend { margin: 0.2em 0 0.6em; }
   table.steps th, table.steps td { border: 1px solid #999; padding: 0.2em 0.5em; }
   .callout { border: 1px solid #000; padding: 0.3em 0.6em; margin: 0.4em 0; }
   .warning { border-width: 2px; }
@@ -223,7 +225,10 @@ private fun stageHtml(stage: Stage): String = buildString {
   append(
     "<section class=\"stage\">\n<h2>Stage ${stage.number}. ${escapeHtml(stage.title)}</h2>\n",
   )
-  stage.diagram?.let { append(StageDiagramSvgBuilder.svg(it, STAGE_PIXELS_PER_INCH) + "\n") }
+  stage.diagram?.let {
+    append(StageDiagramSvgBuilder.svg(it, STAGE_PIXELS_PER_INCH) + "\n")
+    append(legendHtml(it.legend))
+  }
   // A table cannot sit inside an <li> run, so the list is closed and reopened around it.
   var listOpen = false
   var numbered = 0
@@ -251,6 +256,16 @@ private fun stageHtml(stage: Stage): String = buildString {
     append("${escapeHtml(c.text)}</div>\n")
   }
   append("</section>\n")
+}
+
+/** The species legend under a drawing, in the page's own text so a name never overlaps another. */
+internal fun legendHtml(legend: List<LegendEntry>): String {
+  if (legend.isEmpty()) return ""
+  return legend.joinToString("", "<div class=\"legend\">", "</div>\n") {
+    val fill = it.fill?.let(::hex) ?: "none"
+    "<span class=\"species\"><span class=\"swatch\" style=\"background:$fill\"></span>" +
+      "${escapeHtml(it.name)}</span>"
+  }
 }
 
 private fun stepTableHtml(table: StageStep.Table): String = buildString {

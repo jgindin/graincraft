@@ -8,17 +8,12 @@ internal const val MARGIN = 0.5
 private const val PANEL_GAP = 1.0
 internal const val LABEL_HEIGHT = 0.6
 internal const val DIMENSION_GAP = 0.5
-private const val SWATCH = 0.4
-private const val LEGEND_GAP = 0.3
 
 private const val RECTANGLE_CORNERS = 4
 
-/** An average label character's width in inches, for spacing the legend. */
-private const val CHAR_WIDTH = 0.1
-
 /**
  * Every panel's strip cross-section side by side, in glue-up order, coloured by species, with each
- * panel named and measured and a species legend underneath.
+ * panel named and measured, and a species legend that the renderer draws apart from the drawing.
  */
 internal fun glueDiagram(g: GuideContext, panels: List<GuidePanel>): Diagram {
   val elements = mutableListOf<DiagramElement>()
@@ -45,17 +40,12 @@ internal fun glueDiagram(g: GuideContext, panels: List<GuidePanel>): Diagram {
     x = right + PANEL_GAP
   }
   val panelsRight = x - PANEL_GAP
-  var legendX = MARGIN
-  val legendY = dimensionY + DIMENSION_GAP
-  val species = panels.flatMap { p -> p.strips.map { it.speciesId } }.distinct()
-  for (id in species) {
-    elements += DiagramElement.Box(legendX, legendY, SWATCH, SWATCH, colour(g, id), null)
-    val name = g.name(id)
-    elements += DiagramElement.Text(legendX + SWATCH + LEGEND_GAP / 2, legendY + SWATCH, name)
-    legendX += SWATCH + LEGEND_GAP + name.length * CHAR_WIDTH + LEGEND_GAP
-  }
-  val width = maxOf(panelsRight, legendX) + MARGIN
-  return Diagram(width, legendY + SWATCH + MARGIN, elements)
+  val legend =
+    panels
+      .flatMap { p -> p.strips.map { it.speciesId } }
+      .distinct()
+      .map { LegendEntry(colour(g, it), g.name(it)) }
+  return Diagram(panelsRight + MARGIN, dimensionY + MARGIN, elements, legend)
 }
 
 /**

@@ -253,8 +253,8 @@ class StagePlannerTest {
   fun glueDiagramHasOneBoxPerStrip() {
     val diagram = assertNotNull(stages(Examples.c).of(StageKind.GLUE_PANELS).diagram)
     val strips = diagram.elements.filterIsInstance<DiagramElement.Box>().filter { it.fill != null }
-    // Panel 1 has 9 strips, the mortar panel 2 boards, and the legend one swatch per species.
-    assertEquals(9 + 2 + 2, strips.size)
+    // Panel 1 has 9 strips and the mortar panel 2 boards; the legend is not drawn in the diagram.
+    assertEquals(9 + 2, strips.size)
   }
 
   @Test

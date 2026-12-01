@@ -11,11 +11,6 @@ private const val FENCE = 0.25
 /** How far apart sub-panels are drawn, so the zigzag between them shows. */
 private const val SUB_PANEL_GAP = 0.5
 
-/** An average label character's width in inches, for spacing the legend. */
-private const val CHAR_WIDTH = 0.1
-private const val SWATCH = 0.4
-private const val LEGEND_GAP = 0.3
-
 /**
  * The blanks' cross-sections, as they lie on the saw table: a parallelogram blank with its strips
  * filled, its end offcuts outlined and every cut dashed, the cuts' spacing along the face measured;
@@ -162,8 +157,8 @@ private fun triangleBlank(
 
 /**
  * The band's cross-section, its sub-panels drawn a little apart so the zigzag between them shows,
- * each named and measured at its widest, coloured by wood, with a legend underneath. The band's
- * bottom is at the bottom of the drawing.
+ * each named and measured at its widest, coloured by wood. The legend is data that the renderer
+ * draws apart from the drawing. The drawing ends at its lowest dimension line.
  */
 internal fun bandDiagram(g: GuideContext, band: Band): Diagram {
   val elements = mutableListOf<DiagramElement>()
@@ -172,6 +167,7 @@ internal fun bandDiagram(g: GuideContext, band: Band): Diagram {
   val xs = band.subs.flatMap { s -> s.pieces.flatMap { p -> p.points.map { it.first } } }
   val x0 = xs.min()
   var right = MARGIN
+  var bottom = top + height
   band.subs.forEachIndexed { k, sub ->
     val dx = MARGIN - x0 + k * SUB_PANEL_GAP
     for (piece in sub.pieces) {
@@ -184,14 +180,11 @@ internal fun bandDiagram(g: GuideContext, band: Band): Diagram {
     elements += DiagramElement.Text(left, MARGIN + LABEL_HEIGHT / 2, sub.panel.name)
     val y = top + height + DIMENSION_GAP * (1 + k % 2)
     elements += DiagramElement.Dimension(left, y, right, y, g.fp(sub.panel.width))
+    bottom = maxOf(bottom, y)
   }
-  var legendX = MARGIN
-  val legendY = top + height + DIMENSION_GAP * 3
-  for (id in listOf(band.top, band.left, band.right).distinct()) {
-    elements += DiagramElement.Box(legendX, legendY, SWATCH, SWATCH, colour(g, id), null)
-    val name = g.name(id)
-    elements += DiagramElement.Text(legendX + SWATCH + LEGEND_GAP / 2, legendY + SWATCH, name)
-    legendX += SWATCH + LEGEND_GAP + name.length * CHAR_WIDTH + LEGEND_GAP
-  }
-  return Diagram(maxOf(right, legendX) + MARGIN, legendY + SWATCH + MARGIN, elements)
+  val legend =
+    listOf(band.top, band.left, band.right).distinct().map {
+      LegendEntry(colour(g, it), g.name(it))
+    }
+  return Diagram(right + MARGIN, bottom + MARGIN, elements, legend)
 }

@@ -49,8 +49,19 @@ sealed interface DiagramElement {
   ) : DiagramElement
 }
 
-/** A build diagram `width × height` inches. */
-data class Diagram(val width: Double, val height: Double, val elements: List<DiagramElement>)
+/** One species in a diagram's legend; a null `fill` is drawn as an outline only. */
+data class LegendEntry(val fill: Rgb?, val name: String)
+
+/**
+ * A build diagram `width × height` inches. The `legend` is kept apart from the drawing, so each
+ * renderer lays its names out in the text it really draws rather than in guessed inches.
+ */
+data class Diagram(
+  val width: Double,
+  val height: Double,
+  val elements: List<DiagramElement>,
+  val legend: List<LegendEntry> = emptyList(),
+)
 
 enum class CalloutKind {
   WARNING,
