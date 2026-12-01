@@ -4,6 +4,7 @@ import com.jaygindin.graincraft.core.design.BoardDesign
 import com.jaygindin.graincraft.core.fabrication.CutPart
 import com.jaygindin.graincraft.core.fabrication.Lumber
 import com.jaygindin.graincraft.core.recipe.RecipeRun
+import com.jaygindin.graincraft.core.recipe.Step
 import com.jaygindin.graincraft.core.recipe.View
 import com.jaygindin.graincraft.core.shop.FlatteningTool
 import com.jaygindin.graincraft.core.shop.ShopProfile
@@ -34,6 +35,7 @@ fun planStages(
     GuideContext(
       design,
       run.recipe.view == View.EDGE_GRAIN_TOP,
+      run.recipe.steps.any { it is Step.RipAssembly },
       reader.species,
       woods,
       profile,
@@ -50,6 +52,11 @@ fun planStages(
 internal class GuideContext(
   val design: BoardDesign,
   val edgeGrain: Boolean,
+  /**
+   * Whether a panel is glued from pieces cut from another, so every stage names the panel it works
+   * on and says which one it uses up.
+   */
+  val generations: Boolean,
   /** Every species in the build, in order of first appearance. */
   val species: List<String>,
   val woods: Woods,
@@ -76,6 +83,17 @@ internal class GuideContext(
       panel.name.all { it.isDigit() } -> "panel ${panel.name}"
       else -> "sub-panel ${panel.name}"
     }
+
+  /**
+   * Panels named together: `"sub-panels 2A and 2B"`, `"panel 2"`. Sub-panels share one noun so the
+   * list reads as a phrase rather than a repeat.
+   */
+  fun labels(panels: List<GuidePanel>): String {
+    val named = panels.map(::label)
+    return if (named.size > 1 && named.all { it.startsWith("sub-panel ") }) {
+      "sub-panels " + joinAnd(panels.map { it.name })
+    } else joinAnd(named)
+  }
 
   fun tool(tool: FlatteningTool): String =
     when (tool) {

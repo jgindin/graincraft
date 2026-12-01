@@ -9,8 +9,17 @@ import kotlin.math.roundToLong
 // The second generation of a two-generation build: a panel ripped into sticks, and the sticks glued
 // up again, turned or not, into a panel that is crosscut like any other.
 
-/** `count` pieces `width × depth`, ripped from a panel flattened to `depth`. */
-internal data class Rip(val panel: GuidePanel, val count: Int, val width: Length, val depth: Length)
+/**
+ * `count` pieces `width × depth`, ripped from a panel flattened to `depth` and glued into the panel
+ * `into`, when the pieces are glued at all.
+ */
+internal data class Rip(
+  val panel: GuidePanel,
+  val count: Int,
+  val width: Length,
+  val depth: Length,
+  val into: String?,
+)
 
 /** One part of a glue-up of sticks as it lies, in inches across and through the glue-up. */
 internal data class StickFace(
@@ -26,7 +35,8 @@ internal data class StickFace(
  * Pieces ripped from the panels `from`, glued side by side into `panel`, one strip of `panel` per
  * piece; `turned` says which pieces are turned about their length, and `faces` draw the result.
  * `subPanels` are what `panel` is glued as when it is split for the crosscut, in order, and are
- * empty when it is not.
+ * empty when it is not. `fromPanels` are the panels the pieces were ripped from, as they were made
+ * before any split.
  */
 internal class StickGlue(
   val panel: GuidePanel,
@@ -34,6 +44,7 @@ internal class StickGlue(
   val turned: List<Boolean>,
   val faces: List<StickFace>,
   val subPanels: List<GuidePanel>,
+  val fromPanels: List<String>,
 )
 
 /** Between a quarter turn's 0 and an upright strip's 1 in a transform's first entry. */
@@ -47,12 +58,22 @@ internal class RippedPieces(private val run: RecipeRun) {
   /** The panel each ripped piece was ripped from. */
   private val rippedFrom = HashMap<String, String>()
 
+  /** The panel, before any split, that each ripped piece was ripped from. */
+  private val rippedFromPanel = HashMap<String, String>()
+
   /** `panel` is the one [step] rips; every piece is as wide as the first. */
   fun rip(step: Step.RipAssembly, panel: GuidePanel): Rip {
-    for (name in step.names) rippedFrom[name] = step.from
+    for (name in step.names) {
+      rippedFrom[name] = step.from
+      rippedFromPanel[name] = panel.parent
+    }
     val first = run.assemblies.getValue(step.names.first()).parts.map { it.shape.bounds() }
     val width = Length((first.maxOf { it.x1 } - first.minOf { it.x0 }).roundToLong())
-    return Rip(panel, step.names.size, width, step.depth)
+    val glue =
+      run.recipe.steps.filterIsInstance<Step.Glue>().firstOrNull { g ->
+        g.placements.any { it.assembly in step.names }
+      }
+    return Rip(panel, step.names.size, width, step.depth, glue?.into)
   }
 
   /**
@@ -88,13 +109,21 @@ internal class RippedPieces(private val run: RecipeRun) {
         .flatMap { split ->
           split.names.zip(split.groups).map { (name, group) ->
             val pieces = group.map { owners[it] }.distinct()
-            GuidePanel(name, mortar = false, pieces.map { strips[it] }, height, glued.length)
+            GuidePanel(
+              name,
+              mortar = false,
+              pieces.map { strips[it] },
+              height,
+              glued.length,
+              parent = glue.into,
+            )
           }
         }
     return StickGlue(
       panel = GuidePanel(glue.into, mortar = false, strips, height, glued.length),
       subPanels = subPanels,
       from = glue.placements.map { rippedFrom[it.assembly] ?: it.assembly }.distinct(),
+      fromPanels = glue.placements.map { rippedFromPanel[it.assembly] ?: it.assembly }.distinct(),
       turned = glue.placements.map { abs(it.transform.a) < HALF },
       faces = faces,
     )
@@ -104,6 +133,8 @@ internal class RippedPieces(private val run: RecipeRun) {
 /** The rip fence is set from the first rip, as the pieces of these rips are all one width. */
 internal fun ripSticks(g: GuideContext, rips: List<Rip>): Stage {
   val first = rips.first()
+  val panels = rips.map { it.panel }
+  val title = "Rip ${joinAnd(panels.map { "panel ${it.parent}" }.distinct())} into sticks"
   val steps =
     listOf(
       "Wait until the glue has cured fully, as the glue's label says, before ripping: a joint " +
@@ -118,7 +149,14 @@ internal fun ripSticks(g: GuideContext, rips: List<Rip>): Stage {
       listOf(
         "The panels were glued with a kerf's width to spare between sticks, so every cut falls " +
           "there and no stick comes out short.",
-        "Keep each panel's sticks in the order they come off the saw, and mark their top faces.",
+        "Keep the sticks of ${g.labels(panels)} in the order they come off the saw, each " +
+          "panel's apart from the others, and mark their top faces.",
+      ) +
+      listOfNotNull(
+        first.into?.let {
+          "This uses up ${g.labels(panels)}: ${if (rips.size > 1) "their" else "its"} sticks " +
+            "are glued into panel $it next."
+        },
       )
   val callouts =
     listOf(
@@ -128,7 +166,7 @@ internal fun ripSticks(g: GuideContext, rips: List<Rip>): Stage {
           "with your hand: a narrow piece kicks back hard.",
       ),
     )
-  return stage(StageKind.RIP_ASSEMBLY, "Rip the sticks", steps, callouts)
+  return stage(StageKind.RIP_ASSEMBLY, title, steps, callouts)
 }
 
 /**
@@ -142,7 +180,12 @@ internal fun glueSticks(g: GuideContext, s: StickGlue): Stage {
   val order =
     if (s.from.size > 1) "the sticks of ${joinAnd(s.from)} in turn, each in the order it was ripped"
     else "in the order they were ripped"
-  val steps = mutableListOf("Lay the ${plural(s.turned.size, "stick")} side by side, $order.")
+  val steps =
+    mutableListOf(
+      "${label.replaceFirstChar { it.uppercase() }} is glued from the " +
+        "${plural(s.turned.size, "stick")} of ${panelsOf(s.fromPanels)}.",
+      "Lay the ${plural(s.turned.size, "stick")} side by side, $order.",
+    )
   if (s.turned.any { it }) {
     steps +=
       "Turn every other stick (sticks 2, 4, 6, …) 90° about its length, so its strips run the " +
@@ -184,3 +227,7 @@ internal fun glueSticks(g: GuideContext, s: StickGlue): Stage {
   val title = "Glue up $label"
   return stage(StageKind.GLUE_PANELS, title, steps, listOf(tip), stickTurnDiagram(g, s))
 }
+
+/** `panel 1`, or `panels 1 and 2`, from the names of whole panels. */
+internal fun panelsOf(names: List<String>): String =
+  (if (names.size == 1) "panel " else "panels ") + joinAnd(names)

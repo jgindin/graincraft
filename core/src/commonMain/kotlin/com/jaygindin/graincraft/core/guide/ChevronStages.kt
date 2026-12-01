@@ -98,7 +98,10 @@ internal class ChevronPieces(private val run: RecipeRun) {
       }
       step is Step.FlattenEndGrain && step.bothFaces -> {
         val board =
-          FirstBoard("panel ${step.assembly}", run.assemblies.getValue(step.assembly).length)
+          FirstBoard(
+            "panel ${step.assembly} (the staircase)",
+            run.assemblies.getValue(step.assembly).length,
+          )
         flattenBoard(g, step.method, step.allowance, board)
       }
       step is Step.RipAssembly && step.from in staircases -> ripColumns(g, rip(step))
@@ -183,7 +186,12 @@ internal class ChevronPieces(private val run: RecipeRun) {
 }
 
 internal fun glueStaircase(g: GuideContext, s: Staircase): Stage {
-  val steps = mutableListOf("Turn every slice a quarter turn so its end grain faces up.")
+  val from = s.panels.map { it.parent }.distinct()
+  val steps =
+    mutableListOf(
+      "Panel ${s.name} is glued from the slices of ${panelsOf(from)}.",
+      "Turn every slice a quarter turn so its end grain faces up.",
+    )
   if (s.panels.size > 1) {
     steps +=
       "Make each row from one slice of each sub-panel, side by side in order: " +
@@ -198,6 +206,7 @@ internal fun glueStaircase(g: GuideContext, s: Staircase): Stage {
   steps +=
     "Glue the rows into panel ${s.name}, the staircase. Its stepped edges come off when it is " +
       "ripped into columns."
+  steps += "This uses up ${panelsOf(from)}'s slices."
   val callouts =
     listOf(
       Callout(
@@ -243,6 +252,7 @@ internal fun ripColumns(g: GuideContext, rip: ColumnRip): Stage {
         "Every cut runs along the staircase, parallel to the jointed edge, so each is an " +
           "ordinary rip against the fence.",
         "Number the columns in the order they come off the saw, and mark their top faces.",
+        "This uses up $label, the staircase: its columns are glued along the board next.",
       )
   val callouts =
     listOf(
@@ -254,7 +264,7 @@ internal fun ripColumns(g: GuideContext, rip: ColumnRip): Stage {
     )
   return stage(
     StageKind.RIP_ASSEMBLY,
-    "Rip the columns",
+    "Rip $label into columns",
     steps,
     callouts,
     staircaseDiagram(g, rip.staircase, rip.lines),

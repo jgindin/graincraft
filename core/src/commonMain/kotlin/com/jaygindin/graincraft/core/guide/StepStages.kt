@@ -193,7 +193,9 @@ internal fun flattenPanels(g: GuideContext, flattened: List<Flattened>, joined: 
   val first = panel1.first()
   val tool = g.tool(first.tool)
   val t = g.design.finished.thickness
-  val names = joinAnd(panel1.map { it.panel.name })
+  // A build with generations says which panels it flattens, as the stages after it use them up.
+  val names =
+    if (g.generations) g.labels(panel1.map { it.panel }) else joinAnd(panel1.map { it.panel.name })
   val steps =
     if (g.edgeGrain) {
       if (panel1.size == 1) {
@@ -232,13 +234,22 @@ internal fun flattenPanels(g: GuideContext, flattened: List<Flattened>, joined: 
 
 internal fun crosscut(g: GuideContext, cuts: List<Cut>): Stage {
   val t = cuts.first().thickness
+  val panels = cuts.map { it.panel }.distinct()
+  // The title names the panel the sub-panels were split from, as the next stage uses its slices.
+  val title =
+    if (g.generations) {
+      "Crosscut ${joinAnd(panels.map { "panel ${it.parent}" }.distinct())} into slices"
+    } else "Crosscut the slices"
+  val squared = if (g.generations) g.labels(panels) else "each panel"
   val steps =
     listOf(
-      "Square one end of each panel first, taking off as little as you can.",
+      "Square one end of $squared first, taking off as little as you can.",
       "Set a stop block ${g.f(t)} from the blade, so every slice is the same thickness.",
     ) +
       cuts.map { "Cut ${plural(it.count, "slice")} ${g.f(t)} thick from ${g.label(it.panel)}." } +
-      "Keep each panel's slices stacked in cutting order."
+      if (g.generations) {
+        "Keep the slices of $squared stacked in cutting order, each panel's in its own stack."
+      } else "Keep each panel's slices stacked in cutting order."
   val callouts =
     listOf(
       Callout(
@@ -252,7 +263,7 @@ internal fun crosscut(g: GuideContext, cuts: List<Cut>): Stage {
       ),
     )
   val diagram = crosscutDiagram(g, cuts.first { !it.panel.mortar })
-  return stage(StageKind.CROSSCUT, "Crosscut the slices", steps, callouts, diagram)
+  return stage(StageKind.CROSSCUT, title, steps, callouts, diagram)
 }
 
 internal fun arrangeAndGlue(g: GuideContext, a: Arrangement): Stage {
