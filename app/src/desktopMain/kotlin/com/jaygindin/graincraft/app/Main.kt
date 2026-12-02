@@ -19,6 +19,8 @@ import com.jaygindin.graincraft.app.data.xdgDataRoot
 import com.jaygindin.graincraft.app.platform.DesktopExternalBrowser
 import com.jaygindin.graincraft.app.platform.DesktopFileDialogs
 import com.jaygindin.graincraft.app.platform.SkiaArgbImageFactory
+import graincraft.app.generated.resources.Res
+import graincraft.app.generated.resources.graincraft_studio
 import java.awt.Dimension
 import java.awt.GraphicsEnvironment
 import java.awt.Rectangle
@@ -27,6 +29,7 @@ import java.util.UUID
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import org.jetbrains.compose.resources.painterResource
 
 private const val DEFAULT_WIDTH = 1280
 private const val DEFAULT_HEIGHT = 800
@@ -74,6 +77,7 @@ fun main() {
       },
       state = state,
       title = "GrainCraft Studio",
+      icon = painterResource(Res.drawable.graincraft_studio),
       onPreviewKeyEvent = { controller.onKeyEvent(it) },
     ) {
       LaunchedEffect(Unit) { window.minimumSize = Dimension(MIN_WIDTH, MIN_HEIGHT) }

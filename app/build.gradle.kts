@@ -102,8 +102,11 @@ compose.desktop {
         menuGroup = "Graphics"
         appCategory = "Graphics"
         shortcut = true
-        // An end-grain checker block, rendered once from a small Skia drawing.
-        iconFile.set(project.file("icons/graincraft-studio.png"))
+        // An end-grain checker block, rendered once from a small Skia drawing. The window
+        // icon is this same file, as a compose resource.
+        iconFile.set(
+          project.file("src/commonMain/composeResources/drawable/graincraft_studio.png"),
+        )
       }
     }
   }

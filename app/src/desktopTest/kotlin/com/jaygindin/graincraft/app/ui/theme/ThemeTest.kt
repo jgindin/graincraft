@@ -167,7 +167,10 @@ class ThemeTest {
     setContent { icons.forEach { Image(painterResource(it), contentDescription = null) } }
     waitForIdle()
     // painterResource decodes asynchronously and hides a malformed file, so decode each one here.
-    val files = File("src/commonMain/composeResources/drawable").listFiles().orEmpty()
+    val files =
+      File("src/commonMain/composeResources/drawable").listFiles().orEmpty().filter {
+        it.extension == "xml"
+      }
     assertEquals(icons.size, files.count { it.name.startsWith("ic_") }, "icon files vs list")
     files.forEach { file ->
       val vector = file.readBytes().decodeToImageVector(Density(1f))

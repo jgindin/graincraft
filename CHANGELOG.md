@@ -2,7 +2,12 @@
 
 Newest first. The version matches `version.properties`.
 
-## 0.72 (not yet released)
+## 0.73 (not yet released)
+
+- **The window shows the GrainCraft icon.** The window and the taskbar no longer show the Java
+  icon: the window uses the same end-grain board image as the .deb, kept as one compose resource.
+
+## 0.72
 
 - **The Issues tab has a badge whenever it lists anything to review.** It counts every card on the
   tab: errors, warnings, avoid issues, notes and the notes on how the pattern was fitted. The

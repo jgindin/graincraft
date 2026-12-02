@@ -748,8 +748,8 @@ and [desktopMain/.../Shortcuts.kt](../app/src/desktopMain/kotlin/com/jaygindin/g
   cannot block it.
 - Packaging: `app/build.gradle.kts` names the launcher "GrainCraft Studio" and the Debian package
   `graincraft-studio`, puts it in the Graphics menu, and uses
-  [app/icons/graincraft-studio.png](../app/icons/graincraft-studio.png), a 256 px end-grain checker
-  block.
+  [graincraft_studio.png](../app/src/commonMain/composeResources/drawable/graincraft_studio.png),
+  a 256 px end-grain checker block that is also the window icon (`WindowIconTest`).
 - Tests: `ExportPacketTest` (default name and contents, cancel, Open in browser, disabled while
   the design fails), `ShortcutsTest` (the key map, and each shortcut pressed in the app through
   `openInApp`'s key routing) and `AppControllerTest` (close writes the design and placement, keeps
