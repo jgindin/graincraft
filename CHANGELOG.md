@@ -2,7 +2,14 @@
 
 Newest first. The version matches `version.properties`.
 
-## 0.71 (not yet released)
+## 0.72 (not yet released)
+
+- **The Issues tab has a badge whenever it lists anything to review.** It counts every card on the
+  tab: errors, warnings, avoid issues, notes and the notes on how the pattern was fitted. The
+  badge is red when an error, warning or avoid issue is among them and quiet when they are all
+  notes.
+
+## 0.71
 
 - **A zoomed preview stays in its pane.** Zooming into the board no longer draws it, or its
   shadow, over the design pane beside it or past the window's edge.

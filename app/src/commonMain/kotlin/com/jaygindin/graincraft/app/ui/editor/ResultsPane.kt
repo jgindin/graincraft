@@ -14,6 +14,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import com.jaygindin.graincraft.app.ui.theme.Spacing
 import com.jaygindin.graincraft.core.audit.Severity
@@ -24,7 +26,7 @@ import com.jaygindin.graincraft.core.fabrication.CompileError
 internal fun ResultTabs(
   tabs: List<EditorTab>,
   selected: EditorTab,
-  issueCount: Int,
+  issues: IssueSummary,
   onSelect: (EditorTab) -> Unit,
 ) {
   PrimaryTabRow(
@@ -35,19 +37,37 @@ internal fun ResultTabs(
       Tab(
         selected = tab == selected,
         onClick = { onSelect(tab) },
-        text = { TabLabel(tab, issueCount) },
+        text = { TabLabel(tab, issues) },
         modifier = Modifier.testTag(tab.tag),
       )
     }
   }
 }
 
-/** The Issues label carries a count badge, so a warning is seen while another tab is open. */
+/**
+ * The Issues label carries a count badge, so an issue is seen while another tab is open. A badge
+ * for a warning or an error uses the error colours; one for notes alone is quiet, so a note does
+ * not look like a danger.
+ */
 @Composable
-private fun TabLabel(tab: EditorTab, issueCount: Int) {
-  if (tab == EditorTab.ISSUES && issueCount > 0) {
+private fun TabLabel(tab: EditorTab, issues: IssueSummary) {
+  if (tab == EditorTab.ISSUES && issues.count > 0) {
+    val colors = MaterialTheme.colorScheme
+    val (container, content) =
+      if (issues.urgent) colors.error to colors.onError
+      else colors.secondaryContainer to colors.onSecondaryContainer
     BadgedBox(
-      badge = { Badge(Modifier.testTag("tab-issues-badge")) { Text(issueCount.toString()) } },
+      badge = {
+        Badge(
+          Modifier.testTag("tab-issues-badge").semantics {
+            stateDescription = if (issues.urgent) "warning" else "note"
+          },
+          containerColor = container,
+          contentColor = content,
+        ) {
+          Text(issues.count.toString())
+        }
+      },
     ) {
       // The badge hangs off the label's end corner; the padding keeps it off the last letter.
       Text(tab.label, Modifier.padding(end = Spacing.md))
@@ -56,6 +76,9 @@ private fun TabLabel(tab: EditorTab, issueCount: Int) {
     Text(tab.label)
   }
 }
+
+/** What the Issues tab flags: how many cards it lists, and whether any is more than a note. */
+internal data class IssueSummary(val count: Int, val urgent: Boolean)
 
 /**
  * The compile to read results from: null while errors stand, and before the first compile has
@@ -68,16 +91,23 @@ internal fun shownCompile(
 ): CompiledDesign? = compiled.takeIf { errors.isEmpty() && state.compile != null }
 
 /**
- * The warnings and errors to flag on the Issues tab, exactly those it lists: the errors while any
- * stand, else the current compile's issues; notes about the fitting are not flagged.
+ * The cards the Issues tab lists, exactly those: the errors while any stand, else the current
+ * compile's issues of every severity and the notes on how the pattern was fitted, which are things
+ * to review too. An error, warning or avoid issue makes the summary urgent.
  */
-internal fun issueCount(
+internal fun issueSummary(
   state: EditorState,
   compiled: CompiledDesign?,
   errors: List<CompileError>,
-): Int =
-  errors.size +
-    shownCompile(state, compiled, errors)?.issues.orEmpty().count { it.severity != Severity.INFO }
+): IssueSummary {
+  val current = shownCompile(state, compiled, errors)
+  val issues = current?.issues.orEmpty()
+  val notes = current?.build?.notes.orEmpty()
+  return IssueSummary(
+    count = errors.size + issues.size + notes.size,
+    urgent = errors.isNotEmpty() || issues.any { it.severity != Severity.INFO },
+  )
+}
 
 /**
  * The Build, Lumber or Issues tab. Issues always shows, listing the compile errors when there are
