@@ -162,7 +162,7 @@ private fun EditorPanes(
           ResultTabs(
             EditorTab.RESULTS,
             shown,
-            issueCount(state, compiled, errors),
+            issueSummary(state, compiled, errors),
             onSelect = { tab.value = it },
           )
           ResultContent(shown, state, compiled, errors, Modifier.weight(1f))
@@ -172,7 +172,7 @@ private fun EditorPanes(
           ResultTabs(
             EditorTab.entries,
             tab.value,
-            issueCount(state, compiled, errors),
+            issueSummary(state, compiled, errors),
             onSelect = { tab.value = it },
           )
           if (tab.value == EditorTab.PREVIEW) {

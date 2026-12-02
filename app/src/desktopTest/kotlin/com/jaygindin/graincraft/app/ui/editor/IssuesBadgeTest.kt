@@ -1,7 +1,10 @@
 package com.jaygindin.graincraft.app.ui.editor
 
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
@@ -21,7 +24,7 @@ import kotlin.test.Test
 private const val WIDE = 1400
 private const val TALL = 900
 
-/** The Issues tab's badge counts warnings and errors, so one is seen with Build open first. */
+/** The Issues tab's badge counts every card it lists, so one is seen with Build open first. */
 @OptIn(ExperimentalTestApi::class)
 class IssuesBadgeTest {
   private fun stripes(vararg species: String) =
@@ -77,12 +80,33 @@ class IssuesBadgeTest {
     }
 
   @Test
-  fun anInfoOnlyDesignShowsNoBadge() =
+  fun anInfoOnlyDesignShowsAQuietBadgeWithItsCount() =
     runDesktopComposeUiTest(WIDE, TALL) {
       withEditor(stripes("african-padauk", "hard-maple", "african-padauk")) {
+        awaitUntil { badge().fetchSemanticsNodes().isNotEmpty() }
         onNodeWithTag("tab-issues").performClick()
         awaitTag("issue-COLOR_BLEED")
-        onNodeWithTag("tab-issues-badge", useUnmergedTree = true).assertDoesNotExist()
+        // Every card the tab lists counts, the notes as much as the warnings.
+        val listed =
+          onAllNodes(hasTestTag("issue-COLOR_BLEED") or hasTestTag("fit-note-0"))
+            .fetchSemanticsNodes()
+            .size
+        onNodeWithTag("tab-issues").assertTextEquals("Issues", listed.toString())
+        badge().assertCountEquals(1)
+        onNodeWithTag("tab-issues-badge", useUnmergedTree = true)
+          .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "note"))
+      }
+    }
+
+  @Test
+  fun aWarningBadgeSaysWarning() =
+    runDesktopComposeUiTest(WIDE, TALL) {
+      val endGrainRedOak =
+        stripes("black-walnut", "red-oak", "hard-maple").copy(grainMode = GrainMode.END_GRAIN)
+      withEditor(endGrainRedOak) {
+        awaitUntil { badge().fetchSemanticsNodes().isNotEmpty() }
+        onNodeWithTag("tab-issues-badge", useUnmergedTree = true)
+          .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "warning"))
       }
     }
 }
