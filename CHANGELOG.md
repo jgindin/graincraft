@@ -2,7 +2,12 @@
 
 Newest first. The version matches `version.properties`.
 
-## 0.70 (not yet released)
+## 0.71 (not yet released)
+
+- **A zoomed preview stays in its pane.** Zooming into the board no longer draws it, or its
+  shadow, over the design pane beside it or past the window's edge.
+
+## 0.70
 
 - **Guide tables line up.** Each number column of a table (strip, row, panel, parts) is as wide
   as its widest cell in every row and the header, so every column starts at the same place all

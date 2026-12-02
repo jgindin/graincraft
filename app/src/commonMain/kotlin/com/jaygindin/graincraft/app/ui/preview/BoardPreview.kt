@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -151,7 +152,8 @@ private fun BoardCanvas(
   hovered: PreparedPiece?,
   onPointer: (Offset?) -> Unit,
 ) {
-  Box(Modifier.fillMaxSize()) {
+  // Clipped to the pane, so a zoomed board and its drop shadow never draw over a neighbouring pane.
+  Box(Modifier.fillMaxSize().clipToBounds()) {
     // The board has a layer of its own, so a hover, which redraws only the highlight above
     // it, never draws the board's pieces again.
     Canvas(
