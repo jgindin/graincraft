@@ -9,7 +9,7 @@ filekit = "0.17.0"
 roborazzi = "1.79.0"
 kover = "0.9.11"
 # 0.28.0 bundles the ktfmt 0.64 engine.
-ktfmtGradle = "0.28.0"
+ktfmtGradle = "0.29.0"
 # The 2.0 alpha series is the one that supports Kotlin 2.4.
 detekt = "2.0.0-alpha.6"
 
