@@ -11,7 +11,7 @@ kover = "0.9.11"
 # 0.28.0 bundles the ktfmt 0.64 engine.
 ktfmtGradle = "0.28.0"
 # The 2.0 alpha series is the one that supports Kotlin 2.4.
-detekt = "2.0.0-alpha.6"
+detekt = "2.0.0-alpha.7"
 
 [libraries]
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
