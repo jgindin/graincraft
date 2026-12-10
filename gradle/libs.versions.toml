@@ -6,7 +6,7 @@ androidx-lifecycle = "2.11.0"
 kotlinx-coroutines = "1.11.0"
 kotlinx-serialization = "1.13.0"
 filekit = "0.17.0"
-roborazzi = "1.79.0"
+roborazzi = "1.81.0"
 kover = "0.9.11"
 # 0.28.0 bundles the ktfmt 0.64 engine.
 ktfmtGradle = "0.28.0"
