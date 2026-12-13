@@ -156,7 +156,7 @@ Always use the Gradle wrapper from the repository root (`./gradlew`). Versions l
   compromised; deleting it in a follow-up commit is not enough because the repository is public.
 - Dependabot opens PRs weekly (Gradle and the workflow actions). Check CI before merging.
 
-## CI (`.github/workflows/ci.yml`)
+## CI and releases (`.github/workflows/ci.yml`, `release.yml`)
 
 | Job | Runs | Required? |
 |---|---|---|
@@ -164,6 +164,16 @@ Always use the Gradle wrapper from the repository root (`./gradlew`). Versions l
 
 It runs `./scripts/ci.sh`, the single definition of the checks. The Roborazzi tasks for the
 `desktop` target are `recordRoborazziDesktop` and `verifyRoborazziDesktop`.
+
+`.github/workflows/release.yml` (workflow `Release`) is separate from `verify`:
+
+| Job | Runs | Required? |
+|---|---|---|
+| `version` | reads `version.properties`; releases only on the push to `main` that changes `versionName` (or the first release) when its `v<versionName>` tag is new | No |
+| `package-linux` | `:app:packageDeb`, on every PR and push | No |
+| `publish` | creates the tag and the GitHub release with the packages, for a new version only | No |
+
+If `publish` fails, delete any draft release `v<version>` on GitHub and re-run the failed jobs.
 
 ## Planning documents
 

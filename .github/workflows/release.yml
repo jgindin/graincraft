@@ -1,0 +1,129 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# Each push runs in its own group, so pushes never wait on or cancel each other: a queue keeps
+# only one pending run and would drop a release. Only the push that changes the version publishes
+# (see the version job). A newer push to a PR replaces that PR's older run.
+concurrency:
+  group: release-${{ github.event_name == 'push' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # Reads the version from version.properties, the only place it is written, and decides whether
+  # this run publishes: only a push whose v<version> tag does not exist yet and which changes the
+  # version (or makes the first release). Checking the change, not only the tag, keeps a docs-only
+  # push that lands while the bump's run is still building from publishing the same version on
+  # the wrong commit. A missing or unknown "before" commit (a new branch or a force push) counts
+  # as a change.
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.read.outputs.version }}
+      release: ${{ steps.read.outputs.release }}
+      latest: ${{ steps.read.outputs.latest }}
+    steps:
+      # Full history and tags, so the checks below see every existing release and the commit
+      # before this push.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+      - id: read
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          VERSION="$(sed -n 's/^versionName=//p' version.properties)"
+          if [ -z "$VERSION" ]; then
+            echo "versionName is missing from version.properties" >&2
+            exit 1
+          fi
+          RELEASE=false
+          if [ "$EVENT_NAME" = "push" ] \
+              && ! git rev-parse -q --verify "refs/tags/v$VERSION" > /dev/null; then
+            if [ -z "$(git tag -l 'v*')" ]; then
+              RELEASE=true
+            elif [ -z "$BEFORE" ] || ! git cat-file -e "$BEFORE^{commit}" 2> /dev/null; then
+              RELEASE=true
+            else
+              PREVIOUS="$(git show "$BEFORE:version.properties" 2> /dev/null \
+                | sed -n 's/^versionName=//p')"
+              if [ "$PREVIOUS" != "$VERSION" ]; then
+                RELEASE=true
+              fi
+            fi
+          fi
+          # A release of an older version than an existing tag is not marked latest.
+          LATEST=true
+          HIGHEST="$({ git tag -l 'v*'; echo "v$VERSION"; } | sort -V | tail -n 1)"
+          if [ "$HIGHEST" != "v$VERSION" ]; then
+            LATEST=false
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "release=$RELEASE" >> "$GITHUB_OUTPUT"
+          echo "latest=$LATEST" >> "$GITHUB_OUTPUT"
+
+  # Packaged on every PR too, so a packaging break shows before the merge, not after it.
+  package-linux:
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v6
+      - run: ./gradlew :app:packageDeb
+      - uses: actions/upload-artifact@v7
+        with:
+          name: deb
+          path: app/build/compose/binaries/main/deb/*.deb
+          if-no-files-found: error
+
+  # The only job that can write to the repository, and it runs only for a new version.
+  publish:
+    needs: [version, package-linux]
+    if: needs.version.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      # gh needs a checkout for the repository context.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+      # Only the artifacts that are released, each in its own folder: a re-run after a failed
+      # job also has that job's report artifact, which must not be attached.
+      - uses: actions/download-artifact@v8
+        with:
+          name: deb
+          path: dist/deb
+      # The notes are the merged commit's full message; a PR is one commit (AGENTS.md), so that
+      # message is the whole change. The version job lets only the version-changing push get here,
+      # and GitHub refuses a second release for a tag, so a release is never moved or replaced. A
+      # re-run of a run that already published finds the release and stops, green.
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+          LATEST: ${{ needs.version.outputs.latest }}
+        run: |
+          if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "Release v$VERSION already exists; nothing to publish."
+            exit 0
+          fi
+          git log -1 --format=%B > notes.md
+          gh release create "v$VERSION" dist/deb/*.deb \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "GrainCraft Studio $VERSION" \
+            --notes-file notes.md \
+            --latest="$LATEST"
