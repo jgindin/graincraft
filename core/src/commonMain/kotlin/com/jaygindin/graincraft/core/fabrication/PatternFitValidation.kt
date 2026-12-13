@@ -5,7 +5,7 @@ import com.jaygindin.graincraft.core.design.GrainMode
 import com.jaygindin.graincraft.core.design.PatternSpec
 import com.jaygindin.graincraft.core.units.Length
 
-private val LENGTH_RANGE = Length.inches(6)..Length.inches(36)
+internal val LENGTH_RANGE = Length.inches(6)..Length.inches(36)
 private val WIDTH_RANGE = Length.inches(4)..Length.inches(24)
 private val THICKNESS_RANGE = Length.inches(0, 3, 4)..Length.inches(3)
 
