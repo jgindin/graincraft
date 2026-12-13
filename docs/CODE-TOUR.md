@@ -573,9 +573,13 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/edi
   `Preview | Paint` switch (`CentreModeButtons` in `PaintToolbar.kt`; tags `centre-preview`,
   `centre-paint`). `PaintPane` in
   `PaintCanvas.kt` holds the toolbar (`PaintToolbar`: `paint-brush`, `paint-fill`, `paint-pick`,
-  `paint-mirror-lr`, `paint-mirror-tb`, `paint-pictures`), the canvas (`paint-canvas`) and a
+  `paint-mirror-lr`, `paint-mirror-tb`, and `paint-pictures` at the far end; each wrapped in a
+  `Hint` from `ui/components/Hint.kt`, a tooltip tagged `<tag>-tooltip` saying what the control
+  does and its key), the canvas (`paint-canvas`) and a
   bottom band (`paint-band`) with the status (`paint-status`, "24 × 32 cells · 1/2" · 9 panels"),
-  the hovered cell (`paint-hover`) and the preview's `ZoomButtons`. The canvas uses the preview's
+  the hovered cell (`paint-hover`) and the preview's `ZoomButtons` (each with a `Hint` above it;
+  the board's own hover tooltip has its own `MutatorMutex`, so a focused zoom button's tooltip
+  does not hold it off). The canvas uses the preview's
   `PreviewView` for zoom and pan and draws each row's same-wood run as one rectangle, with grid
   lines from `PaintCanvasColors` (theme colours, like `BoardPreviewColors`); the hover ring is a
   layer of its own, so hovering does not redraw the cells. `PaintGestures.kt` has the pointer

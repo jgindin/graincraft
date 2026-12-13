@@ -2,6 +2,12 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.79 (not yet released)
+
+- **Paint mode explains its controls.** Hovering Brush, Fill, Pick, the two mirrors, Pictures… or
+  the zoom buttons shows a tooltip saying what it does, with the key for Brush (B), Fill (F) and
+  Pick (I).
+
 ## 0.78 (not yet released)
 
 - **A pixel grid can start from initials.** "Start from a picture" has two more cards: Initials,
