@@ -90,9 +90,11 @@ compose.desktop {
         .asFile
         .absolutePath
     nativeDistributions {
-      targetFormats(TargetFormat.Deb)
+      targetFormats(TargetFormat.Deb, TargetFormat.Msi)
       // The launcher and menu entry name; the Debian package keeps a lower-case name below.
       packageName = "GrainCraft Studio"
+      // Compose's Windows rule caps MINOR at 255, so the version moves to 1.0 before it would
+      // reach 0.256.
       packageVersion = "$versionName.0"
       description = "Design end-grain and edge-grain cutting boards and print a shop packet."
       vendor = "Jay R. Gindin"
@@ -107,6 +109,20 @@ compose.desktop {
         iconFile.set(
           project.file("src/commonMain/composeResources/drawable/graincraft_studio.png"),
         )
+      }
+      windows {
+        // Per user: no administrator prompt, and the app lives under the user's profile.
+        perUserInstall = true
+        // The fixed id is what lets a newer MSI replace the older install in place instead of
+        // sitting beside it. It must never change.
+        upgradeUuid = "4ca8c394-91d2-4154-985a-612182b201ef"
+        menu = true
+        menuGroup = "GrainCraft Studio"
+        shortcut = true
+        // A per-user install has one place to go, so the installer does not ask.
+        dirChooser = false
+        // The same checker block as the .deb and the window icon, as a multi-size .ico.
+        iconFile.set(project.file("src/desktopMain/packaging/graincraft_studio.ico"))
       }
     }
   }

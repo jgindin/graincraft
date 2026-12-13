@@ -191,7 +191,7 @@ class ThemeTest {
       root
         .walkTopDown()
         .filter { it.isFile && it.extension == "kt" }
-        .filterNot { file -> exempt.any { file.path.contains(it) } }
+        .filterNot { file -> exempt.any { file.invariantSeparatorsPath.contains(it) } }
         .flatMap { file ->
           file.readLines().mapIndexedNotNull { i, line ->
             val literal =

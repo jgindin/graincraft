@@ -4,6 +4,18 @@
 > superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`)
 > syntax for tracking.
 
+**Status:** Done (0.74). As planned, except:
+
+- pushes run in parallel, one concurrency group per commit, and a superseded PR run is cancelled,
+  instead of one queue;
+- only the push that changes the version releases (or the first release), not every push whose tag
+  is missing;
+- packaging runs on every PR and push;
+- `.gitattributes` checks text files out with LF and `ThemeTest` matches paths with `/` separators,
+  so the tests pass on the Windows runner;
+- `publish` downloads the `deb` and `msi` artifacts by name, so a failed run's report artifact is
+  never attached.
+
 **Goal:** Publish a GitHub Release with the `.deb` and an unsigned per-user `.msi` on every merge to
 `main` that carries a new version, and make the desktop app behave on Windows.
 

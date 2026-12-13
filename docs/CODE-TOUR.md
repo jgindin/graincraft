@@ -413,13 +413,14 @@ In [app/.../ui/theme/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app
 ## 12. Workspace storage
 
 In [app/.../data/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/data/) (interface,
-`AppSettings`) and the same folder under `desktopMain` (`FileWorkspaceStore`, `XdgPaths.kt`).
+`AppSettings`) and the same folder under `desktopMain` (`FileWorkspaceStore`, `AppDataRoot.kt`).
 
 - `WorkspaceStore` is everything the app keeps on disk: designs, a 30-day trash, shop profile,
   custom woods and settings. `FileWorkspaceStore` keeps `designs/<id>.graincraft.json`,
   `trash/<id>.graincraft.json` (trash time is the file's modified time), `shop-profile.json`,
-  `custom-woods.json` and `settings.json` under `xdgDataRoot(...)`. Each `SettingsFile` has its
-  own schema version (the shop profile is at 2); an older file reads with defaults for new fields.
+  `custom-woods.json` and `settings.json` under `appDataRoot(...)` (`%APPDATA%\GrainCraft Studio`
+  on Windows, the XDG folder elsewhere). Each `SettingsFile` has its own schema version (the shop
+  profile is at 2); an older file reads with defaults for new fields.
 - Every write goes to `<name>.tmp` and is renamed over the target. A design file that does not
   parse, or was made by a newer version, is listed as `Unreadable` and never overwritten; trash
   and restore refuse to replace an existing file. A design is identified by its file name: a file
@@ -441,7 +442,7 @@ In [app/.../app/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/) an
   save text to a chosen path, returning a `SaveResult`: `Saved(path)`, `Cancelled` or
   `Failed(reason)`, never throwing), `ExternalBrowser` (open a file or folder with the desktop's
   apps) and `Clock`. `desktopMain/.../platform/DesktopPlatform.kt` implements them with FileKit and
-  `xdg-open`.
+  opens files with `xdg-open` on Linux and AWT's `Desktop.open` on Windows and macOS.
 - `AppGraph` carries the store, dialogs, browser, clock, id source, the `ArgbImageFactory` for
   grain textures and `compute`, the dispatcher the library compiles on (tests pass an immediate
   one); `Main.kt` builds the real one, tests build one from `testutil/FakePlatform.kt`
@@ -749,7 +750,10 @@ and [desktopMain/.../Shortcuts.kt](../app/src/desktopMain/kotlin/com/jaygindin/g
 - Packaging: `app/build.gradle.kts` names the launcher "GrainCraft Studio" and the Debian package
   `graincraft-studio`, puts it in the Graphics menu, and uses
   [graincraft_studio.png](../app/src/commonMain/composeResources/drawable/graincraft_studio.png),
-  a 256 px end-grain checker block that is also the window icon (`WindowIconTest`).
+  a 256 px end-grain checker block that is also the window icon (`WindowIconTest`). The Windows
+  MSI (`windows { }` there: per user, a fixed `upgradeUuid` so a newer MSI replaces the older one,
+  a Start menu group and shortcut) uses `app/src/desktopMain/packaging/graincraft_studio.ico`, the
+  same image at seven sizes. `:app:packageMsi` only runs on Windows; `release.yml` builds it there.
 - Tests: `ExportPacketTest` (default name and contents, cancel, Open in browser, disabled while
   the design fails), `ShortcutsTest` (the key map, and each shortcut pressed in the app through
   `openInApp`'s key routing) and `AppControllerTest` (close writes the design and placement, keeps

@@ -40,7 +40,7 @@ Each phase ends with a usable app.
 | 6. Dropbox sync | Sync designs, shop profile, custom woods and scrap bin through an app folder (`/Apps/GrainCraft Studio/`) on desktop and Android. Conflicts keep both copies. |
 | 7. Web | Kotlin/Wasm build of the same app; IndexedDB storage; Dropbox sync in the browser. |
 | 8. Plain-English prompts | Offline rule-based prompt parser, plus optional LLM and vision AI (Gemini, Ollama, OpenAI-compatible) that return a structured design. |
-| 9. Windows | Windows installer built on a Windows CI runner. Can slot in any time after phase 1. |
+| 9. Windows | Done: an unsigned per-user `.msi` built on a Windows CI runner and attached to each GitHub release, with the data folder in `%APPDATA%`. |
 
 Phase order after phase 1 is a proposal; the owner can reorder.
 
