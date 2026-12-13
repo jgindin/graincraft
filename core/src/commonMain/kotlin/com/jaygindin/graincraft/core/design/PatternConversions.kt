@@ -107,7 +107,7 @@ private val DEFAULT_MORTAR = Length.inches(0, 1, 4)
 private val DEFAULT_STRIPE = Length.inches(0, 1, 2)
 
 // Used only when a pattern with no woods at all (empty stripes) is converted.
-private val FALLBACK_WOODS = listOf("black-walnut", "hard-maple")
+internal val FALLBACK_WOODS = listOf("black-walnut", "hard-maple")
 
 /**
  * A sensible starting pattern for [kind] in common sizes. The roles take [woods] in order and

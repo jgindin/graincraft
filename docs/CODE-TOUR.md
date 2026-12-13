@@ -541,6 +541,14 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/edi
   design, woods, profile and units are unchanged. A kind that does not compile shows its first
   error's message instead of a board. Adding a pattern means adding its title, description and
   group in `PatternCard.kt`.
+- Pictures for the pixel grid: `core.design.PixelPictures.kt` has `Motif` (a hand-drawn `X` and `.`
+  picture, tiled or single), the `PixelPicture` entries (heart, hearts, star, stars, anchor) and the
+  pure `fitMotif`, which turns a motif, the board's `Dimensions` and the grid's woods into a
+  `PatternSpec.PixelGrid`: for a single motif the fewest columns (cell at least 1/4") whose
+  `Layout` fill, at most four fifths in its tighter direction, is within a twentieth of the best
+  (`Fill`, exact, with `nearly`), among those whose board is within one cell of the length; for
+  tiles cells near half an inch, shrunk until a tile fits; then a row count that centres the
+  picture and keeps the length in range, and a second wood if the palette has only one.
 - Painting the pixel grid: `core.design.PixelGridEditing.kt` has the pure operations (`paint`,
   `flood`, `mirrorCells`, `resized`, `paintedCellsLostBy`, `withoutPaletteEntry`, `panelCount`);
   `panelCount` reads `panelPlan()` in `PixelGridBuilder.kt`, the same row keys the builder uses. The

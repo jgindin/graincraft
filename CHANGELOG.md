@@ -2,7 +2,18 @@
 
 Newest first. The version matches `version.properties`.
 
-## 0.73 (not yet released)
+## 0.75 (not yet released)
+
+- **Pixel grid pictures, in core: the motifs and their fitting.** A heart, hearts, a star, stars
+  and an anchor are kept as hand-drawn motifs, and `fitMotif` fits one to a board's size and the
+  grid's woods. A single picture gets the largest cell (never under a quarter inch) at which it
+  fills within a twentieth of the most it can, up to four fifths of the board in its tighter
+  direction, so it is large without needlessly small pieces; tiles keep cells near half an inch.
+  The picture is centred with an even margin along the board, and the board's length stays inside
+  its range. A grid with one wood gains a second so the picture shows. Nothing in the app uses it
+  yet.
+
+## 0.73
 
 - **The window shows the GrainCraft icon.** The window and the taskbar no longer show the Java
   icon: the window uses the same end-grain board image as the .deb, kept as one compose resource.
