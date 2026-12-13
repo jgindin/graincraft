@@ -550,6 +550,10 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/edi
   tiles cells near half an inch, shrunk until a tile fits; then a row count that centres the
   picture and keeps the length in range, and a second wood if the palette has only one.
   `fitMotif` requires `picturesFit(finished)`: a length and width inside the board size range.
+- Initials for the pixel grid: `core.design.PixelInitials.kt` has the 5 x 7 letter font,
+  `initialsLetters` (upper-cases, keeps `A` to `Z`, truncates), `initialsMotif` (up to three
+  letters, one background column between) and `initialsAndHeartMotif` (letter, heart, letter,
+  19 x 7). Both return a single `Motif` for `fitMotif`, or null when a letter is missing.
 - Painting the pixel grid: `core.design.PixelGridEditing.kt` has the pure operations (`paint`,
   `flood`, `mirrorCells`, `resized`, `paintedCellsLostBy`, `withoutPaletteEntry`, `panelCount`);
   `panelCount` reads `panelPlan()` in `PixelGridBuilder.kt`, the same row keys the builder uses. The
