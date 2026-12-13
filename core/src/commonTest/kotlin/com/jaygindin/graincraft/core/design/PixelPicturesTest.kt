@@ -1,13 +1,9 @@
 package com.jaygindin.graincraft.core.design
 
-import com.jaygindin.graincraft.core.Examples
 import com.jaygindin.graincraft.core.Examples.inch
 import com.jaygindin.graincraft.core.compile.CompileResult
-import com.jaygindin.graincraft.core.compile.DesignCompiler
 import com.jaygindin.graincraft.core.fabrication.pixelGridError
-import com.jaygindin.graincraft.core.shop.ShopProfile
 import com.jaygindin.graincraft.core.units.Length
-import com.jaygindin.graincraft.core.wood.Woods
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -17,44 +13,21 @@ import kotlin.test.assertTrue
 
 class PixelPicturesTest {
   private val woods = listOf("black-walnut", "hard-maple")
-  private val thickness = inch(1, 1, 2)
-
-  // Length by width, the edges of the size range and the sizes that round awkwardly.
-  private val sizes =
-    listOf(
-      inch(6) to inch(4),
-      inch(36) to inch(4),
-      inch(6) to inch(24),
-      inch(36) to inch(24),
-      inch(16) to inch(12),
-      inch(13, 1, 16) to inch(7, 3, 8),
-      inch(36) to inch(7, 1, 8),
-      inch(16, 1, 2) to inch(12),
-    )
-
-  private fun board(size: Pair<Length, Length>) = Dimensions(size.first, size.second, thickness)
 
   private fun fit(picture: PixelPicture, size: Pair<Length, Length>) =
-    fitMotif(picture.motif, board(size), woods)
+    fitMotif(picture.motif, pictureBoard(size), woods)
 
   private fun PatternSpec.PixelGrid.row(r: Int) = cells.subList(r * columns, (r + 1) * columns)
 
-  private fun count(motif: Motif) = motif.rows.sumOf { row -> row.count { it == 'X' } }
-
-  /** How much of the board the scaled motif spans in its tighter direction. */
-  private fun fill(motif: Motif, grid: PatternSpec.PixelGrid): Double {
-    val scale = kotlin.math.sqrt(grid.cells.count { it == 1 }.toDouble() / count(motif))
-    return maxOf(scale * motif.width / grid.rows, scale * motif.height / grid.columns)
-  }
+  private fun count(motif: Motif) = motifCellCount(motif)
 
   @Test
   fun everyPictureFitsAndCompilesAcrossTheSizeRange() {
     for (picture in PixelPicture.entries) {
-      for (size in sizes) {
+      for (size in pictureSizes) {
         val grid = fit(picture, size)
         assertNull(pixelGridError(grid), "$picture on $size")
-        val design = Examples.design(GrainMode.END_GRAIN, board(size), grid)
-        val result = DesignCompiler.compile(design, Woods(emptyList()), ShopProfile(), Examples.fmt)
+        val result = compileGrid(grid, size)
         assertTrue(result is CompileResult.Ok, "$picture on $size: $result")
       }
     }
@@ -79,7 +52,7 @@ class PixelPicturesTest {
   @Test
   fun everySinglePictureFillsAtMostFourFifthsAndAtLeastThreeFifths() {
     for (picture in PixelPicture.entries.filter { !it.motif.tiled }) {
-      for (size in sizes) {
+      for (size in pictureSizes) {
         // A board whose quarter-inch columns can't hold the motif at four fifths fits it as
         // large as margins allow instead; every board here is long enough along it. The floor:
         // columns step by one, so across alone some count fills h / ceil(5h/4), 0.75 or more for
@@ -87,7 +60,7 @@ class PixelPicturesTest {
         // for centring, so the fill stays above w / (ceil(5w/4) + 3), 0.6 for the 9-wide heart.
         val quarterInchColumns = (size.second.nanometres / inch(0, 1, 4).nanometres).toInt()
         if (5 * picture.motif.height > 4 * quarterInchColumns) continue
-        val fill = fill(picture.motif, fit(picture, size))
+        val fill = pictureFill(picture.motif, fit(picture, size))
         assertTrue(fill in 0.6..0.8, "$picture on $size fills $fill")
       }
     }
@@ -126,7 +99,7 @@ class PixelPicturesTest {
   @Test
   fun everySinglePictureKeepsTheLengthWithinOneCell() {
     for (picture in PixelPicture.entries.filter { !it.motif.tiled }) {
-      for (size in sizes) {
+      for (size in pictureSizes) {
         val grid = fit(picture, size)
         val cell = size.second / grid.columns
         val drift = (cell * grid.rows - size.first).nanometres
@@ -172,7 +145,7 @@ class PixelPicturesTest {
   @Test
   fun everyFittedBoardIsSymmetricEndToEnd() {
     for (picture in PixelPicture.entries) {
-      for (size in sizes) {
+      for (size in pictureSizes) {
         val grid = fit(picture, size)
         for (r in 0 until grid.rows) {
           assertEquals(grid.row(grid.rows - 1 - r), grid.row(r), "$picture on $size row $r")
@@ -184,11 +157,11 @@ class PixelPicturesTest {
   @Test
   fun aOneWoodPaletteGainsTheFirstDefaultWoodItLacks() {
     val size = inch(16) to inch(12)
-    val maple = fitMotif(PixelPicture.HEART.motif, board(size), listOf("hard-maple"))
+    val maple = fitMotif(PixelPicture.HEART.motif, pictureBoard(size), listOf("hard-maple"))
     assertEquals(listOf("hard-maple", "black-walnut"), maple.palette)
-    val walnut = fitMotif(PixelPicture.HEART.motif, board(size), listOf("black-walnut"))
+    val walnut = fitMotif(PixelPicture.HEART.motif, pictureBoard(size), listOf("black-walnut"))
     assertEquals(listOf("black-walnut", "hard-maple"), walnut.palette)
-    val three = fitMotif(PixelPicture.HEART.motif, board(size), listOf("a", "b", "c"))
+    val three = fitMotif(PixelPicture.HEART.motif, pictureBoard(size), listOf("a", "b", "c"))
     assertEquals(listOf("a", "b", "c"), three.palette)
   }
 
@@ -218,7 +191,7 @@ class PixelPicturesTest {
 
   @Test
   fun picturesFitOnlyBoardsInsideTheSizeRange() {
-    for (size in sizes.take(4)) assertTrue(picturesFit(board(size)), "$size")
+    for (size in pictureSizes.take(4)) assertTrue(picturesFit(pictureBoard(size)), "$size")
     for (size in
       listOf(
         inch(16) to inch(3),
@@ -226,7 +199,7 @@ class PixelPicturesTest {
         inch(5) to inch(12),
         inch(37) to inch(12),
       )) {
-      assertTrue(!picturesFit(board(size)), "$size")
+      assertTrue(!picturesFit(pictureBoard(size)), "$size")
     }
   }
 }

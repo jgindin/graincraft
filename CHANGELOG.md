@@ -2,7 +2,14 @@
 
 Newest first. The version matches `version.properties`.
 
-## 0.76 (not yet released)
+## 0.77 (not yet released)
+
+- **Initials pictures, in core: a letter font and two motifs.** `initialsMotif` draws up to three
+  typed letters in a 5 x 7 blocky face, and `initialsAndHeartMotif` draws one letter, a heart and
+  one letter, both as single motifs that `fitMotif` fits to the board. Anything that is not
+  `A` to `Z` is dropped and extra letters are cut. Nothing in the app uses them yet.
+
+## 0.76
 
 - **A pixel grid can start from a picture.** A Pictures… button in the grid's settings, and a
   Pictures button in the paint toolbar, open "Start from a picture": a heart, hearts, a star, stars
