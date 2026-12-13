@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconToggleButton
@@ -21,6 +22,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import com.jaygindin.graincraft.app.ui.components.Hint
 import com.jaygindin.graincraft.app.ui.theme.Spacing
 import graincraft.app.generated.resources.Res
 import graincraft.app.generated.resources.ic_brush
@@ -54,20 +57,40 @@ internal fun CentreModeButtons(mode: CentreMode, onSelect: (CentreMode) -> Unit)
   }
 }
 
-private data class ToolButton(val tool: PaintTool, val label: String, val icon: DrawableResource)
+private data class ToolButton(
+  val tool: PaintTool,
+  val label: String,
+  val hint: String,
+  val icon: DrawableResource,
+)
 
 private val TOOLS =
   listOf(
-    ToolButton(PaintTool.BRUSH, "Brush", Res.drawable.ic_brush),
-    ToolButton(PaintTool.FILL, "Fill", Res.drawable.ic_fill),
-    ToolButton(PaintTool.PICK, "Pick", Res.drawable.ic_colorize),
+    ToolButton(
+      PaintTool.BRUSH,
+      "Brush",
+      "Paint cells one at a time or by dragging (B)",
+      Res.drawable.ic_brush,
+    ),
+    ToolButton(
+      PaintTool.FILL,
+      "Fill",
+      "Fill the connected cells of one wood (F)",
+      Res.drawable.ic_fill,
+    ),
+    ToolButton(
+      PaintTool.PICK,
+      "Pick",
+      "Pick the wood of a cell to paint with (I)",
+      Res.drawable.ic_colorize,
+    ),
   )
 
 /**
  * Brush, Fill and Pick (keys B, F and I), the left-right and top-bottom mirrors, and, at the far
- * end, Pictures…, which offers a ready-made picture to start from.
+ * end, Pictures…, which offers a ready-made picture to start from. Hovering any of them says what
+ * it does.
  */
-@OptIn(ExperimentalMaterial3Api::class) // SegmentedButton is still experimental in Material 3
 @Composable
 internal fun PaintToolbar(
   paint: PaintState,
@@ -81,10 +104,45 @@ internal fun PaintToolbar(
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
   ) {
-    SingleChoiceSegmentedButtonRow {
-      TOOLS.forEachIndexed { i, t ->
+    ToolButtons(paint.tool, onTool)
+    Text(
+      "Mirror",
+      style = MaterialTheme.typography.labelLarge,
+      modifier = Modifier.padding(start = Spacing.lg),
+    )
+    MirrorButton(
+      "paint-mirror-lr",
+      "Mirror left and right",
+      paint.mirrorLeftRight,
+      turned = false,
+    ) {
+      onMirror(it, paint.mirrorTopBottom)
+    }
+    MirrorButton(
+      "paint-mirror-tb",
+      "Mirror top and bottom",
+      paint.mirrorTopBottom,
+      turned = true,
+    ) {
+      onMirror(paint.mirrorLeftRight, it)
+    }
+    // Pictures replaces the painting rather than painting, so it stands apart at the end, labelled.
+    Spacer(Modifier.weight(1f))
+    PicturesButton(picturesEnabled, onPictures)
+  }
+}
+
+@OptIn(ExperimentalMaterial3Api::class) // SegmentedButton is still experimental in Material 3
+@Composable
+private fun ToolButtons(selected: PaintTool, onTool: (PaintTool) -> Unit) {
+  SingleChoiceSegmentedButtonRow {
+    TOOLS.forEachIndexed { i, t ->
+      val tag = "paint-${t.tool.name.lowercase()}"
+      // The row shares its width out by weight among its direct children, and the tooltip box
+      // around each button nests it too deep for that, so each gets the same width instead.
+      Hint(t.hint, tag, modifier = Modifier.width(91.dp)) {
         SegmentedButton(
-          selected = paint.tool == t.tool,
+          selected = selected == t.tool,
           onClick = { onTool(t.tool) },
           shape = SegmentedButtonDefaults.itemShape(i, TOOLS.size),
           icon = {
@@ -94,53 +152,53 @@ internal fun PaintToolbar(
               modifier = Modifier.size(SegmentedButtonDefaults.IconSize),
             )
           },
-          modifier = Modifier.testTag("paint-${t.tool.name.lowercase()}"),
+          modifier = Modifier.fillMaxWidth().testTag(tag),
         ) {
           Text(t.label)
         }
       }
     }
-    Text(
-      "Mirror",
-      style = MaterialTheme.typography.labelLarge,
-      modifier = Modifier.padding(start = Spacing.lg),
-    )
+  }
+}
+
+/** A mirror toggle; [turned] turns the flip icon a quarter for the top-bottom mirror. */
+@Composable
+private fun MirrorButton(
+  tag: String,
+  name: String,
+  checked: Boolean,
+  turned: Boolean,
+  onChecked: (Boolean) -> Unit,
+) {
+  Hint("$name: paint the matching cell too", tag) {
     FilledIconToggleButton(
-      checked = paint.mirrorLeftRight,
-      onCheckedChange = { onMirror(it, paint.mirrorTopBottom) },
-      modifier = Modifier.testTag("paint-mirror-lr"),
-    ) {
-      Icon(painterResource(Res.drawable.ic_flip), contentDescription = "Mirror left and right")
-    }
-    FilledIconToggleButton(
-      checked = paint.mirrorTopBottom,
-      onCheckedChange = { onMirror(paint.mirrorLeftRight, it) },
-      modifier = Modifier.testTag("paint-mirror-tb"),
+      checked = checked,
+      onCheckedChange = onChecked,
+      modifier = Modifier.testTag(tag),
     ) {
       Icon(
         painterResource(Res.drawable.ic_flip),
-        contentDescription = "Mirror top and bottom",
-        modifier = Modifier.rotate(90f),
+        contentDescription = name,
+        modifier = if (turned) Modifier.rotate(90f) else Modifier,
       )
     }
-    // Pictures replaces the painting rather than painting, so it stands apart at the end, labelled.
-    Spacer(Modifier.weight(1f))
-    PicturesButton(picturesEnabled, onPictures)
   }
 }
 
 @Composable
 private fun PicturesButton(enabled: Boolean, onClick: () -> Unit) {
-  OutlinedButton(
-    onClick = onClick,
-    enabled = enabled,
-    modifier = Modifier.testTag("paint-pictures"),
-  ) {
-    Icon(
-      painterResource(Res.drawable.ic_image),
-      contentDescription = null,
-      modifier = Modifier.size(ButtonDefaults.IconSize),
-    )
-    Text("Pictures…", Modifier.padding(start = Spacing.sm))
+  Hint("Start from a ready-made picture", "paint-pictures") {
+    OutlinedButton(
+      onClick = onClick,
+      enabled = enabled,
+      modifier = Modifier.testTag("paint-pictures"),
+    ) {
+      Icon(
+        painterResource(Res.drawable.ic_image),
+        contentDescription = null,
+        modifier = Modifier.size(ButtonDefaults.IconSize),
+      )
+      Text("Pictures…", Modifier.padding(start = Spacing.sm))
+    }
   }
 }

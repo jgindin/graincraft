@@ -1,6 +1,7 @@
 package com.jaygindin.graincraft.app.ui.preview
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.MutatorMutex
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -43,6 +44,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupPositionProvider
 import com.jaygindin.graincraft.app.ui.LocalUnitFormatter
+import com.jaygindin.graincraft.app.ui.components.Hint
 import com.jaygindin.graincraft.app.ui.editor.Finish
 import com.jaygindin.graincraft.app.ui.theme.Spacing
 import com.jaygindin.graincraft.core.design.Dimensions
@@ -55,6 +57,7 @@ import graincraft.app.generated.resources.ic_fit_screen
 import graincraft.app.generated.resources.ic_zoom_in
 import graincraft.app.generated.resources.ic_zoom_out
 import kotlin.math.pow
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
 /** The theme colours the preview's chrome uses; the board itself is coloured by its woods. */
@@ -106,7 +109,10 @@ fun BoardPreview(
   val view = remember(board) { PreviewView(board) }
   var pointer by remember { mutableStateOf<Offset?>(null) }
   val hovered = pointer?.let { p -> pieces.firstOrNull { it.contains(view.transform.toBoard(p)) } }
-  val tooltip = rememberTooltipState(isPersistent = true)
+  // Its own lock, not the one all tooltips share: a zoom button keeps focus after a click, and
+  // a focused control's tooltip would otherwise refuse the board's until the focus moves.
+  val tooltip =
+    rememberTooltipState(isPersistent = true, mutatorMutex = remember { MutatorMutex() })
   LaunchedEffect(hovered) { if (hovered != null) tooltip.show() else tooltip.dismiss() }
 
   Box(modifier.background(colors.background).onSizeChanged { view.viewport = it }) {
@@ -220,21 +226,21 @@ internal fun ZoomButtons(view: PreviewView, modifier: Modifier) {
       Modifier.padding(Spacing.xs),
       horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
     ) {
-      IconButton(
-        onClick = { view.zoomAt(1f / BUTTON_ZOOM) },
-        modifier = Modifier.testTag("preview-zoom-out"),
-      ) {
-        Icon(painterResource(Res.drawable.ic_zoom_out), contentDescription = "Zoom out")
+      ZoomButton("preview-zoom-out", "Zoom out", Res.drawable.ic_zoom_out) {
+        view.zoomAt(1f / BUTTON_ZOOM)
       }
-      IconButton(
-        onClick = { view.zoomAt(BUTTON_ZOOM) },
-        modifier = Modifier.testTag("preview-zoom-in"),
-      ) {
-        Icon(painterResource(Res.drawable.ic_zoom_in), contentDescription = "Zoom in")
-      }
-      IconButton(onClick = view::fit, modifier = Modifier.testTag("preview-fit")) {
-        Icon(painterResource(Res.drawable.ic_fit_screen), contentDescription = "Fit to view")
-      }
+      ZoomButton("preview-zoom-in", "Zoom in", Res.drawable.ic_zoom_in) { view.zoomAt(BUTTON_ZOOM) }
+      ZoomButton("preview-fit", "Fit the board to the view", Res.drawable.ic_fit_screen, view::fit)
+    }
+  }
+}
+
+/** One zoom control, which says what it does when hovered; the tooltip shows above the pill. */
+@Composable
+private fun ZoomButton(tag: String, hint: String, icon: DrawableResource, onClick: () -> Unit) {
+  Hint(hint, tag, above = true) {
+    IconButton(onClick = onClick, modifier = Modifier.testTag(tag)) {
+      Icon(painterResource(icon), contentDescription = hint)
     }
   }
 }
