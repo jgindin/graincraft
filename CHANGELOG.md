@@ -2,7 +2,16 @@
 
 Newest first. The version matches `version.properties`.
 
-## 0.75 (not yet released)
+## 0.76 (not yet released)
+
+- **A pixel grid can start from a picture.** A Pictures… button in the grid's settings, and a
+  Pictures button in the paint toolbar, open "Start from a picture": a heart, hearts, a star, stars
+  and an anchor, each shown in the grid's woods at the board's size. Applying one replaces the
+  painting as one undo step, keeps every wood in the palette, and adds a second wood to a
+  one-wood grid so the picture shows. While the board's size is outside the size range, the
+  Pictures buttons are disabled; the size field says why.
+
+## 0.75
 
 - **Pixel grid pictures, in core: the motifs and their fitting.** A heart, hearts, a star, stars
   and an anchor are kept as hand-drawn motifs, and `fitMotif` fits one to a board's size and the

@@ -42,7 +42,9 @@ and [the phase 2 design](docs/phase2/phase-2-patterns-design.md)):
   woods if you like, and apply a suggestion as one undo step.
 - **Painting a pixel grid:** the editor's `Preview | Paint` switch shows the grid as flat cells.
   Brush, Fill and Pick, left-right and top-bottom mirrors, zoom, and a live count of the panels the
-  grid needs. Chaotic has a Reshuffle button that draws the strips again.
+  grid needs. Pictures… (in the grid's settings and the paint toolbar) starts the grid from a
+  ready-made picture (a heart, hearts, a star, stars or an anchor) fitted to the board in its
+  woods. Chaotic has a Reshuffle button that draws the strips again.
 - **Woods:** 26 built-in species rated for edge- and end-grain boards, plus your own custom woods.
 - **Shop:** your saws, planer, sander and allowances, which the build math follows.
 - **Shop packet:** Export packet saves one HTML page (cover, issues, shopping and cut lists, every

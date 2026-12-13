@@ -215,4 +215,18 @@ class PixelPicturesTest {
     assertFailsWith<IllegalArgumentException> { Motif(emptyList(), tiled = false) }
     assertFailsWith<IllegalArgumentException> { Motif(listOf(""), tiled = false) }
   }
+
+  @Test
+  fun picturesFitOnlyBoardsInsideTheSizeRange() {
+    for (size in sizes.take(4)) assertTrue(picturesFit(board(size)), "$size")
+    for (size in
+      listOf(
+        inch(16) to inch(3),
+        inch(16) to inch(25),
+        inch(5) to inch(12),
+        inch(37) to inch(12),
+      )) {
+      assertTrue(!picturesFit(board(size)), "$size")
+    }
+  }
 }

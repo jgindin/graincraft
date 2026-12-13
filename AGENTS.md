@@ -17,10 +17,11 @@ step-by-step build guide based on the user's shop tools.
 - **Current state:** phases 1, 2a and 9 are built: the domain in `:core` and the desktop app in
   `:app` (designs library, editor with preview, build guide and lumber, Woods, Shop, Settings, shop
   packet export, keyboard shortcuts and a `.deb`, plus the pattern picker, wood suggestions and the
-  basketweave, pixel grid, chaotic, chevron and tumbling cubes patterns, and a build guide with
-  tables, placed diagram labels and results tabs Build, Lumber, Issues), and from phase 9 the
-  Windows MSI and a GitHub release with both packages on every version bump. See `README.md` for
-  what it does and [docs/CODE-TOUR.md](docs/CODE-TOUR.md) for where each part lives.
+  basketweave, pixel grid, chaotic, chevron and tumbling cubes patterns, a build guide with
+  tables, placed diagram labels and results tabs Build, Lumber, Issues, and pixel grid pictures),
+  and from phase 9 the Windows MSI and a GitHub release with both packages on every version bump.
+  See `README.md` for what it does and [docs/CODE-TOUR.md](docs/CODE-TOUR.md) for where each part
+  lives.
 
 ## Modules (phase 1)
 

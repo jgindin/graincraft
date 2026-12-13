@@ -32,6 +32,7 @@ import graincraft.app.generated.resources.ic_flip
 import graincraft.app.generated.resources.ic_folder_open
 import graincraft.app.generated.resources.ic_forest
 import graincraft.app.generated.resources.ic_grid_view
+import graincraft.app.generated.resources.ic_image
 import graincraft.app.generated.resources.ic_info
 import graincraft.app.generated.resources.ic_more_vert
 import graincraft.app.generated.resources.ic_palette
@@ -143,6 +144,7 @@ class ThemeTest {
         Res.drawable.ic_carpenter,
         Res.drawable.ic_forest,
         Res.drawable.ic_grid_view,
+        Res.drawable.ic_image,
         Res.drawable.ic_warning,
         Res.drawable.ic_info,
         Res.drawable.ic_error,

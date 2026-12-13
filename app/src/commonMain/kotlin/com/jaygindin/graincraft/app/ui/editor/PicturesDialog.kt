@@ -1,0 +1,271 @@
+package com.jaygindin.graincraft.app.ui.editor
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
+import com.jaygindin.graincraft.app.ui.theme.Spacing
+import com.jaygindin.graincraft.core.design.Dimensions
+import com.jaygindin.graincraft.core.design.Motif
+import com.jaygindin.graincraft.core.design.PatternSpec
+import com.jaygindin.graincraft.core.design.PixelPicture
+import com.jaygindin.graincraft.core.design.fitMotif
+import com.jaygindin.graincraft.core.design.picturesFit
+import com.jaygindin.graincraft.core.wood.Woods
+import kotlin.math.min
+
+private val DIALOG_WIDTH = 720.dp
+private val CARD_WIDTH = 160.dp
+private val THUMBNAIL_HEIGHT = 96.dp
+
+/** The tag, and the selection key, of [picture]'s card. */
+internal val PixelPicture.key: String
+  get() = "picture-${name.lowercase()}"
+
+/**
+ * Whether the editor's board can take a picture. Outside the size range no picture fits, so the
+ * Pictures buttons are disabled; the size field shows why.
+ */
+@Composable
+internal fun picturesFitBoard(viewModel: EditorViewModel): Boolean {
+  val state by viewModel.state.collectAsState()
+  return picturesFit(state.design.finished)
+}
+
+/**
+ * [PicturesDialog] for the editor's grid, applying the chosen picture as one undo step. A board
+ * that leaves the size range closes it, since no picture can be fitted to it.
+ */
+@Composable
+internal fun EditorPicturesDialog(
+  viewModel: EditorViewModel,
+  grid: PatternSpec.PixelGrid,
+  onDismiss: () -> Unit,
+) {
+  val state by viewModel.state.collectAsState()
+  if (!picturesFit(state.design.finished)) {
+    LaunchedEffect(Unit) { onDismiss() }
+    return
+  }
+  PicturesDialog(
+    grid,
+    state.design.finished,
+    state.woods,
+    state.finish,
+    onApply = viewModel::applyMotif,
+    onDismiss = onDismiss,
+  )
+}
+
+/**
+ * Offers the ready-made pictures, each fitted to a board of [finished] size and shown in [grid]'s
+ * woods, and applies the chosen one. The selection is a card's key and its motif: an [extraCards]
+ * card can be selected while it has no motif yet, and Apply waits until it has one.
+ */
+@Composable
+internal fun PicturesDialog(
+  grid: PatternSpec.PixelGrid,
+  finished: Dimensions,
+  woods: Woods,
+  finish: Finish,
+  extraCards:
+    @Composable
+    (selectedKey: String?, onSelect: (key: String, motif: Motif?) -> Unit) -> Unit =
+    { _, _ ->
+    },
+  onApply: (Motif) -> Unit,
+  onDismiss: () -> Unit,
+) {
+  var selectedKey by remember { mutableStateOf<String?>(null) }
+  var selectedMotif by remember { mutableStateOf<Motif?>(null) }
+  val select: (String, Motif?) -> Unit = { key, motif ->
+    selectedKey = key
+    selectedMotif = motif
+  }
+  AlertDialog(
+    onDismissRequest = onDismiss,
+    properties = DialogProperties(usePlatformDefaultWidth = false),
+    modifier = Modifier.width(DIALOG_WIDTH).testTag("pictures-dialog"),
+    title = { Text("Start from a picture") },
+    text = {
+      Column(
+        Modifier.verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+      ) {
+        Text(
+          "Shown in your woods at this board's size. Applying replaces the current painting; " +
+            "you can paint over it, and Undo brings the painting back.",
+          style = MaterialTheme.typography.bodyMedium,
+        )
+        PictureCards(grid, finished, woods, finish, selectedKey, select) {
+          extraCards(selectedKey, select)
+        }
+      }
+    },
+    confirmButton = {
+      TextButton(
+        onClick = {
+          selectedMotif?.let(onApply)
+          onDismiss()
+        },
+        enabled = selectedMotif != null,
+        modifier = Modifier.testTag("pictures-apply"),
+      ) {
+        Text("Apply")
+      }
+    },
+    dismissButton = {
+      TextButton(onClick = onDismiss, modifier = Modifier.testTag("pictures-cancel")) {
+        Text("Cancel")
+      }
+    },
+  )
+}
+
+/** A card for each [PixelPicture], then [extra]'s cards, in rows that wrap. */
+@OptIn(ExperimentalLayoutApi::class) // FlowRow is still experimental in Compose foundation
+@Composable
+private fun PictureCards(
+  grid: PatternSpec.PixelGrid,
+  finished: Dimensions,
+  woods: Woods,
+  finish: Finish,
+  selectedKey: String?,
+  onSelect: (String, Motif?) -> Unit,
+  extra: @Composable () -> Unit,
+) {
+  // Fitting is pure and quick, so the cards are fitted here rather than off the main thread.
+  val fitted =
+    remember(grid, finished) {
+      PixelPicture.entries.associateWith { fitMotif(it.motif, finished, grid.palette) }
+    }
+  FlowRow(
+    horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+    verticalArrangement = Arrangement.spacedBy(Spacing.md),
+  ) {
+    PixelPicture.entries.forEach { picture ->
+      PictureCard(
+        key = picture.key,
+        title = picture.title,
+        isSelected = selectedKey == picture.key,
+        fitted = fitted.getValue(picture),
+        woods = woods,
+        finish = finish,
+        onClick = { onSelect(picture.key, picture.motif) },
+      )
+    }
+    extra()
+  }
+}
+
+/**
+ * One picture's card: a thumbnail of [fitted] (an empty slot while it is null), the title, and
+ * [content] below it. A selected card has a primary-coloured border.
+ */
+@Composable
+internal fun PictureCard(
+  key: String,
+  title: String,
+  isSelected: Boolean,
+  fitted: PatternSpec.PixelGrid?,
+  woods: Woods,
+  finish: Finish,
+  onClick: () -> Unit,
+  content: @Composable ColumnScope.() -> Unit = {},
+) {
+  OutlinedCard(
+    onClick = onClick,
+    border =
+      if (isSelected) BorderStroke(Spacing.xs / 2, MaterialTheme.colorScheme.primary)
+      else CardDefaults.outlinedCardBorder(),
+    modifier =
+      Modifier.width(CARD_WIDTH)
+        .semantics {
+          role = Role.RadioButton
+          this.selected = isSelected
+        }
+        .testTag(key),
+  ) {
+    Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+      val thumbnail = Modifier.fillMaxWidth().height(THUMBNAIL_HEIGHT)
+      if (fitted != null) MotifThumbnail(fitted, woods, finish, thumbnail) else Box(thumbnail)
+      Text(title, style = MaterialTheme.typography.titleSmall)
+      content()
+    }
+  }
+}
+
+/**
+ * [grid] as flat cells of each wood's colour, fitted and centred in the space it is given, laid out
+ * as the paint canvas shows the board: its rows left to right along the length. Each row's run of
+ * one wood is one rectangle, as on the canvas.
+ */
+@Composable
+internal fun MotifThumbnail(
+  grid: PatternSpec.PixelGrid,
+  woods: Woods,
+  finish: Finish,
+  modifier: Modifier,
+) {
+  val canvasColours = PaintCanvasDefaults.colors()
+  val colours = cellColours(grid, woods, finish, canvasColours)
+  Canvas(modifier) {
+    val side = min(size.width / grid.rows, size.height / grid.columns)
+    val origin =
+      Offset((size.width - side * grid.rows) / 2, (size.height - side * grid.columns) / 2)
+    for (row in 0 until grid.rows) {
+      var start = 0
+      while (start < grid.columns) {
+        val index = grid.cells[row * grid.columns + start]
+        var end = start + 1
+        while (end < grid.columns && grid.cells[row * grid.columns + end] == index) end++
+        drawRect(
+          colours[index],
+          origin + Offset(row * side, start * side),
+          Size(side, side * (end - start)),
+        )
+        start = end
+      }
+    }
+    drawRect(
+      canvasColours.outline,
+      origin,
+      Size(side * grid.rows, side * grid.columns),
+      style = Stroke(1.dp.toPx()),
+    )
+  }
+}

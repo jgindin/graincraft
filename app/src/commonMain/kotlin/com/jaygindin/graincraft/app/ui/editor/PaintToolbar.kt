@@ -2,13 +2,16 @@ package com.jaygindin.graincraft.app.ui.editor
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -24,6 +27,7 @@ import graincraft.app.generated.resources.ic_brush
 import graincraft.app.generated.resources.ic_colorize
 import graincraft.app.generated.resources.ic_fill
 import graincraft.app.generated.resources.ic_flip
+import graincraft.app.generated.resources.ic_image
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
@@ -59,13 +63,18 @@ private val TOOLS =
     ToolButton(PaintTool.PICK, "Pick", Res.drawable.ic_colorize),
   )
 
-/** Brush, Fill and Pick (keys B, F and I), and the left-right and top-bottom mirrors. */
+/**
+ * Brush, Fill and Pick (keys B, F and I), the left-right and top-bottom mirrors, and, at the far
+ * end, Pictures…, which offers a ready-made picture to start from.
+ */
 @OptIn(ExperimentalMaterial3Api::class) // SegmentedButton is still experimental in Material 3
 @Composable
 internal fun PaintToolbar(
   paint: PaintState,
   onTool: (PaintTool) -> Unit,
   onMirror: (leftRight: Boolean, topBottom: Boolean) -> Unit,
+  picturesEnabled: Boolean,
+  onPictures: () -> Unit,
 ) {
   Row(
     Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.sm),
@@ -114,5 +123,24 @@ internal fun PaintToolbar(
         modifier = Modifier.rotate(90f),
       )
     }
+    // Pictures replaces the painting rather than painting, so it stands apart at the end, labelled.
+    Spacer(Modifier.weight(1f))
+    PicturesButton(picturesEnabled, onPictures)
+  }
+}
+
+@Composable
+private fun PicturesButton(enabled: Boolean, onClick: () -> Unit) {
+  OutlinedButton(
+    onClick = onClick,
+    enabled = enabled,
+    modifier = Modifier.testTag("paint-pictures"),
+  ) {
+    Icon(
+      painterResource(Res.drawable.ic_image),
+      contentDescription = null,
+      modifier = Modifier.size(ButtonDefaults.IconSize),
+    )
+    Text("Pictures…", Modifier.padding(start = Spacing.sm))
   }
 }

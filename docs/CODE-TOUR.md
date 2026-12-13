@@ -549,6 +549,7 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/edi
   (`Fill`, exact, with `nearly`), among those whose board is within one cell of the length; for
   tiles cells near half an inch, shrunk until a tile fits; then a row count that centres the
   picture and keeps the length in range, and a second wood if the palette has only one.
+  `fitMotif` requires `picturesFit(finished)`: a length and width inside the board size range.
 - Painting the pixel grid: `core.design.PixelGridEditing.kt` has the pure operations (`paint`,
   `flood`, `mirrorCells`, `resized`, `paintedCellsLostBy`, `withoutPaletteEntry`, `panelCount`);
   `panelCount` reads `panelPlan()` in `PixelGridBuilder.kt`, the same row keys the builder uses. The
@@ -568,24 +569,37 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/edi
   `Preview | Paint` switch (`CentreModeButtons` in `PaintToolbar.kt`; tags `centre-preview`,
   `centre-paint`). `PaintPane` in
   `PaintCanvas.kt` holds the toolbar (`PaintToolbar`: `paint-brush`, `paint-fill`, `paint-pick`,
-  `paint-mirror-lr`, `paint-mirror-tb`), the canvas (`paint-canvas`) and a bottom band
-  (`paint-band`) with the status (`paint-status`, "24 × 32 cells · 1/2" · 9 panels"), the hovered
-  cell (`paint-hover`) and the preview's `ZoomButtons`. The canvas uses the preview's
+  `paint-mirror-lr`, `paint-mirror-tb`, `paint-pictures`), the canvas (`paint-canvas`) and a
+  bottom band (`paint-band`) with the status (`paint-status`, "24 × 32 cells · 1/2" · 9 panels"),
+  the hovered cell (`paint-hover`) and the preview's `ZoomButtons`. The canvas uses the preview's
   `PreviewView` for zoom and pan and draws each row's same-wood run as one rectangle, with grid
   lines from `PaintCanvasColors` (theme colours, like `BoardPreviewColors`); the hover ring is a
   layer of its own, so hovering does not redraw the cells. `PaintGestures.kt` has the pointer
-  (primary button paints, others pan, wheel zooms), `PaintInput` (press, drag, release per tool)
-  and `cellsBetween`, which fills the cells a fast drag skips. While the pane has focus it hands
+  (primary button paints, others pan, wheel zooms), `PaintInput` (press, drag, release per tool) and
+  `cellsBetween`, which fills the cells a fast drag skips. While the pane has focus it hands
   `paintKeys` its shortcuts (`AppAction.BRUSH`, `FILL`, `PICK`, `SPECIES_1`–`8`), which
   `EditorRoute` registers with the `AppController`; `shortcutAction` maps B, F, I and 1–8 alone to
   them, so outside the canvas the keys stay with the focused field.
+- Starting from a picture: `Pictures.kt` has `EditorViewModel.applyMotif`, which sets the grid to
+  `fitMotif(motif, design.finished, grid.palette)` through `editGrid` as one undo step (no
+  coalesce key, so two pictures in a row are two steps). `PicturesDialog.kt` has
+  `PicturesDialog` ("Start from a picture", `pictures-dialog`), opened by `grid-pictures` in the
+  grid's settings and `paint-pictures` in the paint toolbar through `EditorPicturesDialog`; each
+  of `GridFields` and `PaintPane` holds its own `showPictures`. A card per `PixelPicture`
+  (`picture-<name>`, `PictureCard`) shows a `MotifThumbnail` of the fitted grid, flat cells in
+  `cellColours` drawn a same-wood run at a time like the canvas, fitted in `remember` on the main
+  thread because fitting is pure and quick. The selection is a card key and its motif, so the
+  `extraCards` slot can add cards that are selected before they have a motif; `pictures-apply`
+  is enabled once the motif is not null, and `pictures-cancel` changes nothing. On a board outside
+  the size range (`picturesFit` false, which a paintable grid can still be on) both buttons are
+  disabled (`picturesFitBoard`), `applyMotif` does nothing, and an open dialog closes.
 - `PixelGridParams.kt` has the grid's fields: `grid-columns` and `grid-rows` (applied on Enter or
   leaving the field; dropping paint asks, `resize-confirm`/`resize-cancel`), the palette chips
   (`palette-<i>`, choosing the wood to paint with), `palette-remove-<i>` (a used wood asks for its
   replacement, `replace-with-<i>`/`replace-cancel`), `palette-add` (menu items
-  `palette-add-<id>`), Suggest woods and `grid-edit-picture`. `PatternParams` takes it as the
-  `pixelGrid` slot from `DesignPane`. A grid that is not paintable shows only its error
-  (`grid-error`), and the centre pane then offers no `Preview | Paint` switch.
+  `palette-add-<id>`), Suggest woods, `grid-edit-picture` and `grid-pictures`. `PatternParams`
+  takes it as the `pixelGrid` slot from `DesignPane`. A grid that is not paintable shows only its
+  error (`grid-error`), and the centre pane then offers no `Preview | Paint` switch.
 - `ChaoticParams.kt` has a chaotic board's fields: the species as wood dropdowns
   (`chaos-species-<i>`, `chaos-remove-<i>`, `chaos-add-species`, 2 to 4), Suggest woods,
   `chaos-min`, `chaos-max`, `chaos-shift` and `chaos-row` (each shows the compiler's error under
