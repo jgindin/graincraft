@@ -8,6 +8,13 @@ allowances for kerf, trimming and flattening, based on the tools in your shop.
 It is built with Kotlin Multiplatform and Compose Multiplatform. The first app is a native Linux
 desktop app; Windows, Android and a web version follow from the same code.
 
+## Download
+
+Each new version is on the [Releases page](https://github.com/jgindin/graincraft/releases), with
+the Linux `.deb`. A merge that changes only docs keeps the version and makes no release.
+
+Install the downloaded `.deb` with `sudo apt install ./graincraft-studio_*.deb`.
+
 ## What it does now
 
 Phases 1 and 2a (see [the roadmap](docs/roadmap.md), [the phase 1 design](docs/phase1/phase-1-design.md)
