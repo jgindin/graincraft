@@ -3,6 +3,7 @@ package com.jaygindin.graincraft.core.design
 import com.jaygindin.graincraft.core.fabrication.GRID_SIZE
 import com.jaygindin.graincraft.core.fabrication.LENGTH_RANGE
 import com.jaygindin.graincraft.core.fabrication.MIN_PIXEL_CELL
+import com.jaygindin.graincraft.core.fabrication.WIDTH_RANGE
 import com.jaygindin.graincraft.core.units.Length
 import kotlin.math.abs
 import kotlin.math.floor
@@ -110,6 +111,14 @@ private const val FIFTHS = 5
 private const val TWENTIETHS = 20
 
 /**
+ * Whether the pictures can be fitted to a board of [finished] size: its length and width are inside
+ * the board size range. [fitMotif] requires it; a narrower board has too few cells of the smallest
+ * size for a motif, and a wider one more columns than a grid holds.
+ */
+fun picturesFit(finished: Dimensions): Boolean =
+  finished.length in LENGTH_RANGE && finished.width in WIDTH_RANGE
+
+/**
  * The grid for [motif] on a board of [finished] size, with woods [palette]: 0 is the background and
  * 1 the motif. A pixel grid's board is as long as its rows of cells (the cell is the width over the
  * columns). A single motif gets the cell, never under a quarter inch, at which it fills the most of
@@ -117,7 +126,7 @@ private const val TWENTIETHS = 20
  * border; tiles keep the cell near half an inch, shrunk until a tile fits the length asked for.
  * Either way the row count makes the board closest to that length with an even number of cells left
  * over along it, so the picture is centred and the board reads the same from both ends. The length
- * stays inside the board size range.
+ * stays inside the board size range. [finished] must pass [picturesFit].
  */
 fun fitMotif(motif: Motif, finished: Dimensions, palette: List<String>): PatternSpec.PixelGrid {
   val across = if (motif.tiled) tiledAcross(motif, finished) else singleAcross(motif, finished)

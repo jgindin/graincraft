@@ -48,6 +48,7 @@ import graincraft.app.generated.resources.Res
 import graincraft.app.generated.resources.ic_add
 import graincraft.app.generated.resources.ic_delete
 import graincraft.app.generated.resources.ic_edit
+import graincraft.app.generated.resources.ic_image
 import org.jetbrains.compose.resources.painterResource
 
 private val SWATCH = 18.dp
@@ -64,9 +65,10 @@ private class GridConfirmations {
 
 /**
  * A pixel grid's columns and rows, its palette (each wood a chip that chooses it for painting, with
- * a Remove button; Add wood takes another from the catalog, up to 8), Suggest woods and Edit
- * picture, which shows the grid to paint. Dropping painted cells by resizing, or removing a wood
- * that cells use, asks first. A grid that is not paintable, from a damaged file, shows only why.
+ * a Remove button; Add wood takes another from the catalog, up to 8), Suggest woods, Edit picture,
+ * which shows the grid to paint, and Pictures…, which offers a ready-made picture to start from.
+ * Dropping painted cells by resizing, or removing a wood that cells use, asks first. A grid that is
+ * not paintable, from a damaged file, shows only why.
  */
 @Composable
 internal fun PixelGridParams(
@@ -99,6 +101,7 @@ private fun GridFields(
   onEditPicture: () -> Unit,
 ) {
   val confirm = remember { GridConfirmations() }
+  var showPictures by remember { mutableStateOf(false) }
   fun resize(columns: Int, rows: Int) {
     val lost = viewModel.paintedCellsLost(columns, rows)
     if (lost > 0) confirm.resize = Triple(columns, rows, lost)
@@ -124,15 +127,9 @@ private fun GridFields(
       else viewModel.removePaletteEntry(i, if (i == 0) 1 else 0)
     }
     suggest()
-    FilledTonalButton(onClick = onEditPicture, modifier = Modifier.testTag("grid-edit-picture")) {
-      Icon(
-        painterResource(Res.drawable.ic_edit),
-        contentDescription = null,
-        modifier = Modifier.size(ROW_ICON),
-      )
-      Text("Edit picture", Modifier.padding(start = Spacing.sm))
-    }
+    PictureButtons(onEditPicture, picturesFitBoard(viewModel)) { showPictures = true }
   }
+  if (showPictures) EditorPicturesDialog(viewModel, pattern) { showPictures = false }
   confirm.resize?.let { (columns, rows, lost) ->
     ResizeDialog(
       lost,
@@ -154,6 +151,35 @@ private fun GridFields(
       },
       onCancel = { confirm.removal = null },
     )
+  }
+}
+
+/** Edit picture, which shows the grid to paint, and Pictures…, which offers one to start from. */
+@Composable
+private fun PictureButtons(
+  onEditPicture: () -> Unit,
+  picturesEnabled: Boolean,
+  onPictures: () -> Unit,
+) {
+  FilledTonalButton(onClick = onEditPicture, modifier = Modifier.testTag("grid-edit-picture")) {
+    Icon(
+      painterResource(Res.drawable.ic_edit),
+      contentDescription = null,
+      modifier = Modifier.size(ROW_ICON),
+    )
+    Text("Edit picture", Modifier.padding(start = Spacing.sm))
+  }
+  OutlinedButton(
+    onClick = onPictures,
+    enabled = picturesEnabled,
+    modifier = Modifier.testTag("grid-pictures"),
+  ) {
+    Icon(
+      painterResource(Res.drawable.ic_image),
+      contentDescription = null,
+      modifier = Modifier.size(ROW_ICON),
+    )
+    Text("Pictures…", Modifier.padding(start = Spacing.sm))
   }
 }
 

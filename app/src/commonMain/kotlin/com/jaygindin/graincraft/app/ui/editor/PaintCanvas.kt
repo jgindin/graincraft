@@ -89,6 +89,7 @@ internal fun PaintPane(
 ) {
   val paint by viewModel.paintState.collectAsState()
   var focused by remember { mutableStateOf(false) }
+  var showPictures by remember { mutableStateOf(false) }
   val focus = remember { FocusRequester() }
   // Entering paint mode puts the keys on the canvas at once.
   LaunchedEffect(Unit) { focus.requestFocus() }
@@ -98,6 +99,8 @@ internal fun PaintPane(
       paint,
       onTool = viewModel::selectTool,
       onMirror = { lr, tb -> viewModel.setMirror(lr, tb) },
+      picturesEnabled = picturesFitBoard(viewModel),
+      onPictures = { showPictures = true },
     )
     val geometry =
       GridGeometry(grid.columns, grid.rows, (boardWidth.inches / grid.columns).toFloat())
@@ -123,6 +126,7 @@ internal fun PaintPane(
       PaintBand(grid, boardWidth, woods, hovered, view, Modifier.align(Alignment.BottomCenter))
     }
   }
+  if (showPictures) EditorPicturesDialog(viewModel, grid) { showPictures = false }
 }
 
 private fun paintActions(viewModel: EditorViewModel): Map<AppAction, () -> Unit> =
@@ -132,8 +136,11 @@ private fun paintActions(viewModel: EditorViewModel): Map<AppAction, () -> Unit>
     AppAction.PICK to { viewModel.selectTool(PaintTool.PICK) },
   ) + AppAction.SPECIES.mapIndexed { i, action -> action to { viewModel.selectPaletteEntry(i) } }
 
-/** Each palette entry's flat colour: its wood's base tone, or the outline for an unknown wood. */
-private fun cellColours(
+/**
+ * Each palette entry's flat colour: its wood's base tone, or the outline for an unknown wood. The
+ * picture thumbnails share it, so a picture looks as it will on the canvas.
+ */
+internal fun cellColours(
   grid: PatternSpec.PixelGrid,
   woods: Woods,
   finish: Finish,
