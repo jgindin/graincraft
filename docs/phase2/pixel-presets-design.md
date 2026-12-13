@@ -5,6 +5,11 @@ starts as a diamond, and anything else is painted cell by cell. A **picture** is
 for the kind of board people make in end grain: simple, symmetrical motifs and initials. It assumes
 the [phase 2 patterns design](phase-2-patterns-design.md) and changes it only where it says so.
 
+**Status:** built, in versions 0.75 to 0.78: the five pictures with their fitting, the Pictures
+dialog from both buttons, and the Initials and Initials and a heart cards. The code names differ
+from this design's: `fitMotif` and `applyMotif` take a `Motif`, of which `PixelPicture` and the
+initials functions are the sources.
+
 ## Intent
 
 Someone who doesn't want to design pixel art should get a striking pixel grid board in a minute,

@@ -590,13 +590,22 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/edi
   `PicturesDialog` ("Start from a picture", `pictures-dialog`), opened by `grid-pictures` in the
   grid's settings and `paint-pictures` in the paint toolbar through `EditorPicturesDialog`; each
   of `GridFields` and `PaintPane` holds its own `showPictures`. A card per `PixelPicture`
-  (`picture-<name>`, `PictureCard`) shows a `MotifThumbnail` of the fitted grid, flat cells in
-  `cellColours` drawn a same-wood run at a time like the canvas, fitted in `remember` on the main
-  thread because fitting is pure and quick. The selection is a card key and its motif, so the
+  (`picture-<name>`, `PictureCard` in a `PictureCardFrame`) shows a `MotifThumbnail` of the
+  fitted grid, flat cells in `cellColours` drawn a same-wood run at a time like the canvas, edges
+  on whole pixels so small cells show no seams, fitted in `remember` on the main thread because
+  fitting is pure and quick. The selection is a card key and its motif, so the
   `extraCards` slot can add cards that are selected before they have a motif; `pictures-apply`
   is enabled once the motif is not null, and `pictures-cancel` changes nothing. On a board outside
   the size range (`picturesFit` false, which a paintable grid can still be on) both buttons are
   disabled (`picturesFitBoard`), `applyMotif` does nothing, and an open dialog closes.
+  `InitialsCards.kt` fills that slot, below the pictures, from `EditorPicturesDialog`, so both
+  buttons offer it: the Initials card (`picture-initials`, field `picture-initials-text`) and the
+  Initials and a heart card (`picture-initials-heart`, fields `picture-heart-first` and
+  `picture-heart-second`), side by side at half the width each with the fields beside a narrow
+  thumbnail, so every field shows at 1280 x 800 without scrolling. Fields keep `initialsLetters`
+  (a one-letter field the newest letter, `newestLetter`); typing in a card, or focusing a field,
+  selects it with the motif so far (null until every letter is there). An empty card fits a blank
+  motif of its picture's size, so its thumbnail keeps the shape the picture will have.
 - `PixelGridParams.kt` has the grid's fields: `grid-columns` and `grid-rows` (applied on Enter or
   leaving the field; dropping paint asks, `resize-confirm`/`resize-cancel`), the palette chips
   (`palette-<i>`, choosing the wood to paint with), `palette-remove-<i>` (a used wood asks for its
