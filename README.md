@@ -5,15 +5,21 @@ GrainCraft Studio shows what the board will look like, warns about woods that ar
 board, and works backwards to a shop plan: lumber to buy, cuts to make, glue-up order, and
 allowances for kerf, trimming and flattening, based on the tools in your shop.
 
-It is built with Kotlin Multiplatform and Compose Multiplatform. The first app is a native Linux
-desktop app; Windows, Android and a web version follow from the same code.
+It is built with Kotlin Multiplatform and Compose Multiplatform. The first app is a native desktop
+app for Linux and Windows; Android and a web version follow from the same code.
 
 ## Download
 
 Each new version is on the [Releases page](https://github.com/jgindin/graincraft/releases), with
-the Linux `.deb`. A merge that changes only docs keeps the version and makes no release.
+the Linux `.deb` and the Windows `.msi`. A merge that changes only docs keeps the version and makes
+no release.
 
 Install the downloaded `.deb` with `sudo apt install ./graincraft-studio_*.deb`.
+
+The Windows installer is not signed, so SmartScreen shows "Windows protected your PC": choose
+More info, then Run anyway. It installs for the current user with no administrator prompt, upgrades
+an older install in place, and keeps your designs in `%APPDATA%\GrainCraft Studio`. To uninstall
+it, use Settings → Apps; your designs stay in `%APPDATA%`.
 
 ## What it does now
 
@@ -49,7 +55,7 @@ shop packet, Ctrl+F search woods. While the paint canvas has focus: B brush, F f
 to 8 choose the wood in the palette; pan with the right or middle mouse button.
 
 Your designs and settings live in `~/.local/share/graincraft-studio/` (or
-`$XDG_DATA_HOME/graincraft-studio/`).
+`$XDG_DATA_HOME/graincraft-studio/`) on Linux and in `%APPDATA%\GrainCraft Studio` on Windows.
 
 ## Run it
 

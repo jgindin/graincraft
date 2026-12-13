@@ -39,8 +39,21 @@ internal fun writeFile(file: File, contents: String): SaveResult =
     SaveResult.Failed(e.message ?: e.javaClass.simpleName)
   }
 
-/** Opens files and folders with `xdg-open`, falling back to AWT where that is missing. */
-class DesktopExternalBrowser : ExternalBrowser {
+/**
+ * The command that opens [path] with the system handler, or null where AWT's `Desktop.open` is the
+ * way: Windows and macOS have no `xdg-open`, and AWT reaches their own shell handlers.
+ */
+internal fun openCommand(osName: String, path: String): List<String>? =
+  if (isWindows(osName) || osName.startsWith("Mac", ignoreCase = true)) null
+  else listOf("xdg-open", path)
+
+/**
+ * Opens files and folders with `xdg-open` on Linux, which honours the user's default applications
+ * better than AWT does there, and with AWT's `Desktop.open` on Windows and macOS, where it calls
+ * the system handler. AWT also serves where `xdg-open` is missing.
+ */
+class DesktopExternalBrowser(private val osName: String = System.getProperty("os.name").orEmpty()) :
+  ExternalBrowser {
   override fun openFile(path: String) = open(path)
 
   override fun openFolder(path: String) {
@@ -50,21 +63,30 @@ class DesktopExternalBrowser : ExternalBrowser {
   }
 
   private fun open(path: String) {
+    val command = openCommand(osName, path)
+    if (command == null) {
+      openWithAwt(path)
+      return
+    }
     try {
-      ProcessBuilder("xdg-open", path).start()
+      ProcessBuilder(command).start()
     } catch (_: IOException) {
-      // Desktop.open blocks until the handler starts, so it runs off the UI thread.
-      if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.OPEN)) {
-        Thread {
-          try {
-            Desktop.getDesktop().open(File(path))
-          } catch (_: IOException) {
-            // No app on this desktop opens it; the user still has the path the app showed them.
-          }
+      openWithAwt(path)
+    }
+  }
+
+  private fun openWithAwt(path: String) {
+    // Desktop.open blocks until the handler starts, so it runs off the UI thread.
+    if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.OPEN)) {
+      Thread {
+        try {
+          Desktop.getDesktop().open(File(path))
+        } catch (_: IOException) {
+          // No app on this desktop opens it; the user still has the path the app showed them.
         }
-          .apply { isDaemon = true }
-          .start()
       }
+        .apply { isDaemon = true }
+        .start()
     }
   }
 }

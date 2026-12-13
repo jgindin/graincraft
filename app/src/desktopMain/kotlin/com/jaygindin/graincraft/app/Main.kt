@@ -15,7 +15,7 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import com.jaygindin.graincraft.app.data.FileWorkspaceStore
 import com.jaygindin.graincraft.app.data.WindowPlacement
-import com.jaygindin.graincraft.app.data.xdgDataRoot
+import com.jaygindin.graincraft.app.data.appDataRoot
 import com.jaygindin.graincraft.app.platform.DesktopExternalBrowser
 import com.jaygindin.graincraft.app.platform.DesktopFileDialogs
 import com.jaygindin.graincraft.app.platform.SkiaArgbImageFactory
@@ -24,7 +24,6 @@ import graincraft.app.generated.resources.graincraft_studio
 import java.awt.Dimension
 import java.awt.GraphicsEnvironment
 import java.awt.Rectangle
-import java.nio.file.Path
 import java.util.UUID
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
@@ -38,7 +37,8 @@ private const val MIN_HEIGHT = 700
 
 fun main() {
   val clock = System::currentTimeMillis
-  val root = Path.of(xdgDataRoot(System.getenv(), System.getProperty("user.home")))
+  val root =
+    appDataRoot(System.getProperty("os.name"), System.getenv(), System.getProperty("user.home"))
   val store = FileWorkspaceStore(root, clock)
   val graph =
     AppGraph(

@@ -12,14 +12,15 @@ cutting boards, and works backwards from the finished size to a lumber list, cut
 step-by-step build guide based on the user's shop tools.
 
 - Kotlin Multiplatform + Compose Multiplatform. Package root `com.jaygindin.graincraft`.
-- The first app is a **native Linux desktop app**. Windows, Android and web come later from the same
-  code; see [docs/roadmap.md](docs/roadmap.md).
-- **Current state:** phases 1 and 2a are built: the domain in `:core` and the desktop app in `:app`
-  (designs library, editor with preview, build guide and lumber, Woods, Shop, Settings, shop packet
-  export, keyboard shortcuts and a `.deb`, plus the pattern picker, wood suggestions and the
+- The first app is a **native desktop app** for Linux and Windows (an unsigned per-user `.msi`,
+  phase 9). Android and web come later from the same code; see [docs/roadmap.md](docs/roadmap.md).
+- **Current state:** phases 1, 2a and 9 are built: the domain in `:core` and the desktop app in
+  `:app` (designs library, editor with preview, build guide and lumber, Woods, Shop, Settings, shop
+  packet export, keyboard shortcuts and a `.deb`, plus the pattern picker, wood suggestions and the
   basketweave, pixel grid, chaotic, chevron and tumbling cubes patterns, and a build guide with
-  tables, placed diagram labels and results tabs Build, Lumber, Issues). See `README.md` for what
-  it does and [docs/CODE-TOUR.md](docs/CODE-TOUR.md) for where each part lives.
+  tables, placed diagram labels and results tabs Build, Lumber, Issues), and from phase 9 the
+  Windows MSI and a GitHub release with both packages on every version bump. See `README.md` for
+  what it does and [docs/CODE-TOUR.md](docs/CODE-TOUR.md) for where each part lives.
 
 ## Modules (phase 1)
 
@@ -171,6 +172,7 @@ It runs `./scripts/ci.sh`, the single definition of the checks. The Roborazzi ta
 |---|---|---|
 | `version` | reads `version.properties`; releases only on the push to `main` that changes `versionName` (or the first release) when its `v<versionName>` tag is new | No |
 | `package-linux` | `:app:packageDeb`, on every PR and push | No |
+| `package-windows` | on `windows-latest`: `:core:jvmTest :app:desktopTest :app:packageMsi` (`:app:packageMsi` only runs on Windows), on every PR and push | No |
 | `publish` | creates the tag and the GitHub release with the packages, for a new version only | No |
 
 If `publish` fails, delete any draft release `v<version>` on GitHub and re-run the failed jobs.

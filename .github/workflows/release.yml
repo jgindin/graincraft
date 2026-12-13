@@ -88,9 +88,36 @@ jobs:
           path: app/build/compose/binaries/main/deb/*.deb
           if-no-files-found: error
 
+  # Packaged on a Windows runner because jpackage builds an MSI only there (WiX). The unit tests
+  # run here too, so the Windows paths and file opener are tested on Windows.
+  package-windows:
+    needs: version
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v6
+      - shell: bash
+        run: ./gradlew :core:jvmTest :app:desktopTest :app:packageMsi
+      - name: Upload test reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-reports
+          path: |
+            **/build/reports/tests/**
+      - uses: actions/upload-artifact@v7
+        with:
+          name: msi
+          path: app/build/compose/binaries/main/msi/*.msi
+          if-no-files-found: error
+
   # The only job that can write to the repository, and it runs only for a new version.
   publish:
-    needs: [version, package-linux]
+    needs: [version, package-linux, package-windows]
     if: needs.version.outputs.release == 'true'
     runs-on: ubuntu-latest
     permissions:
@@ -106,6 +133,10 @@ jobs:
         with:
           name: deb
           path: dist/deb
+      - uses: actions/download-artifact@v8
+        with:
+          name: msi
+          path: dist/msi
       # The notes are the merged commit's full message; a PR is one commit (AGENTS.md), so that
       # message is the whole change. The version job lets only the version-changing push get here,
       # and GitHub refuses a second release for a tag, so a release is never moved or replaced. A
@@ -121,7 +152,7 @@ jobs:
             exit 0
           fi
           git log -1 --format=%B > notes.md
-          gh release create "v$VERSION" dist/deb/*.deb \
+          gh release create "v$VERSION" dist/deb/*.deb dist/msi/*.msi \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "GrainCraft Studio $VERSION" \

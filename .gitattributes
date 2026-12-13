@@ -1,0 +1,5 @@
+# Every text file is checked out with LF on every OS, so the captured test fixtures and the
+# bash gradlew match what is committed. Batch files are left as committed (gradlew.bat has CRLF):
+# marking them text would make git want to renormalize them.
+* text=auto eol=lf
+*.bat -text
