@@ -3,9 +3,7 @@ package com.jaygindin.graincraft.app.ui.editor
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -47,10 +45,11 @@ import com.jaygindin.graincraft.core.design.fitMotif
 import com.jaygindin.graincraft.core.design.picturesFit
 import com.jaygindin.graincraft.core.wood.Woods
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 private val DIALOG_WIDTH = 720.dp
 private val CARD_WIDTH = 160.dp
-private val THUMBNAIL_HEIGHT = 96.dp
+internal val THUMBNAIL_HEIGHT = 96.dp
 
 /** The tag, and the selection key, of [picture]'s card. */
 internal val PixelPicture.key: String
@@ -67,8 +66,9 @@ internal fun picturesFitBoard(viewModel: EditorViewModel): Boolean {
 }
 
 /**
- * [PicturesDialog] for the editor's grid, applying the chosen picture as one undo step. A board
- * that leaves the size range closes it, since no picture can be fitted to it.
+ * [PicturesDialog] for the editor's grid, with the typed [InitialsCards] after the pictures,
+ * applying the chosen picture as one undo step. Both Pictures buttons open this, so they offer the
+ * same cards. A board that leaves the size range closes it, since no picture can be fitted to it.
  */
 @Composable
 internal fun EditorPicturesDialog(
@@ -86,6 +86,9 @@ internal fun EditorPicturesDialog(
     state.design.finished,
     state.woods,
     state.finish,
+    extraCards = { selectedKey, onSelect ->
+      InitialsCards(grid, state.design.finished, state.woods, state.finish, selectedKey, onSelect)
+    },
     onApply = viewModel::applyMotif,
     onDismiss = onDismiss,
   )
@@ -93,8 +96,9 @@ internal fun EditorPicturesDialog(
 
 /**
  * Offers the ready-made pictures, each fitted to a board of [finished] size and shown in [grid]'s
- * woods, and applies the chosen one. The selection is a card's key and its motif: an [extraCards]
- * card can be selected while it has no motif yet, and Apply waits until it has one.
+ * woods, and applies the chosen one. [extraCards] go below the pictures, at the body's full width.
+ * The selection is a card's key and its motif: an [extraCards] card can be selected while it has no
+ * motif yet, and Apply waits until it has one.
  */
 @Composable
 internal fun PicturesDialog(
@@ -131,9 +135,8 @@ internal fun PicturesDialog(
             "you can paint over it, and Undo brings the painting back.",
           style = MaterialTheme.typography.bodyMedium,
         )
-        PictureCards(grid, finished, woods, finish, selectedKey, select) {
-          extraCards(selectedKey, select)
-        }
+        PictureCards(grid, finished, woods, finish, selectedKey, select)
+        extraCards(selectedKey, select)
       }
     },
     confirmButton = {
@@ -156,7 +159,7 @@ internal fun PicturesDialog(
   )
 }
 
-/** A card for each [PixelPicture], then [extra]'s cards, in rows that wrap. */
+/** A card for each [PixelPicture], in rows that wrap. */
 @OptIn(ExperimentalLayoutApi::class) // FlowRow is still experimental in Compose foundation
 @Composable
 private fun PictureCards(
@@ -166,7 +169,6 @@ private fun PictureCards(
   finish: Finish,
   selectedKey: String?,
   onSelect: (String, Motif?) -> Unit,
-  extra: @Composable () -> Unit,
 ) {
   // Fitting is pure and quick, so the cards are fitted here rather than off the main thread.
   val fitted =
@@ -188,24 +190,39 @@ private fun PictureCards(
         onClick = { onSelect(picture.key, picture.motif) },
       )
     }
-    extra()
+  }
+}
+
+/** One picture's card: a thumbnail of [fitted] with the title below it. */
+@Composable
+private fun PictureCard(
+  key: String,
+  title: String,
+  isSelected: Boolean,
+  fitted: PatternSpec.PixelGrid,
+  woods: Woods,
+  finish: Finish,
+  onClick: () -> Unit,
+) {
+  PictureCardFrame(key, isSelected, onClick, Modifier.width(CARD_WIDTH)) {
+    Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+      MotifThumbnail(fitted, woods, finish, Modifier.fillMaxWidth().height(THUMBNAIL_HEIGHT))
+      Text(title, style = MaterialTheme.typography.titleSmall)
+    }
   }
 }
 
 /**
- * One picture's card: a thumbnail of [fitted] (an empty slot while it is null), the title, and
- * [content] below it. A selected card has a primary-coloured border.
+ * The card every choice in the dialog sits in, tagged [key] and selectable as a radio button. A
+ * selected card has a primary-coloured border.
  */
 @Composable
-internal fun PictureCard(
+internal fun PictureCardFrame(
   key: String,
-  title: String,
   isSelected: Boolean,
-  fitted: PatternSpec.PixelGrid?,
-  woods: Woods,
-  finish: Finish,
   onClick: () -> Unit,
-  content: @Composable ColumnScope.() -> Unit = {},
+  modifier: Modifier,
+  content: @Composable () -> Unit,
 ) {
   OutlinedCard(
     onClick = onClick,
@@ -213,26 +230,22 @@ internal fun PictureCard(
       if (isSelected) BorderStroke(Spacing.xs / 2, MaterialTheme.colorScheme.primary)
       else CardDefaults.outlinedCardBorder(),
     modifier =
-      Modifier.width(CARD_WIDTH)
+      modifier
         .semantics {
           role = Role.RadioButton
           this.selected = isSelected
         }
         .testTag(key),
   ) {
-    Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-      val thumbnail = Modifier.fillMaxWidth().height(THUMBNAIL_HEIGHT)
-      if (fitted != null) MotifThumbnail(fitted, woods, finish, thumbnail) else Box(thumbnail)
-      Text(title, style = MaterialTheme.typography.titleSmall)
-      content()
-    }
+    content()
   }
 }
 
 /**
  * [grid] as flat cells of each wood's colour, fitted and centred in the space it is given, laid out
  * as the paint canvas shows the board: its rows left to right along the length. Each row's run of
- * one wood is one rectangle, as on the canvas.
+ * one wood is one rectangle, as on the canvas, with its edges on whole pixels: cells only a few
+ * pixels wide would otherwise show the card through anti-aliased seams between them.
  */
 @Composable
 internal fun MotifThumbnail(
@@ -253,10 +266,12 @@ internal fun MotifThumbnail(
         val index = grid.cells[row * grid.columns + start]
         var end = start + 1
         while (end < grid.columns && grid.cells[row * grid.columns + end] == index) end++
+        val topLeft = Offset(edge(origin.x, row, side), edge(origin.y, start, side))
+        val bottomRight = Offset(edge(origin.x, row + 1, side), edge(origin.y, end, side))
         drawRect(
           colours[index],
-          origin + Offset(row * side, start * side),
-          Size(side, side * (end - start)),
+          topLeft,
+          Size(bottomRight.x - topLeft.x, bottomRight.y - topLeft.y),
         )
         start = end
       }
@@ -269,3 +284,7 @@ internal fun MotifThumbnail(
     )
   }
 }
+
+/** The pixel the [index]th cell edge of [side] from [start] falls on. */
+private fun edge(start: Float, index: Int, side: Float): Float =
+  (start + index * side).roundToInt().toFloat()

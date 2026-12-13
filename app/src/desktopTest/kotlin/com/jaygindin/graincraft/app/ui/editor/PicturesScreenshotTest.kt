@@ -1,10 +1,12 @@
 package com.jaygindin.graincraft.app.ui.editor
 
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import com.jaygindin.graincraft.app.testutil.SCREENSHOT_HEIGHT
 import com.jaygindin.graincraft.app.testutil.SCREENSHOT_WIDTH
@@ -35,21 +37,31 @@ private val blank =
       ),
   )
 
-/** The Pictures dialog over the editor, with the heart chosen. */
+/** The Pictures dialog over the editor, with the heart chosen, or "JG" typed as initials. */
 @OptIn(ExperimentalTestApi::class)
 class PicturesScreenshotTest {
-  private fun shot(name: String, dark: Boolean) =
+  private fun shot(name: String, dark: Boolean, choose: ComposeUiTest.() -> Unit) =
     runDesktopComposeUiTest(SCREENSHOT_WIDTH, SCREENSHOT_HEIGHT) {
       withEditor(blank, dark = dark) {
         onNodeWithTag("grid-pictures").performScrollTo().performClick()
         awaitTag("pictures-dialog")
-        onNodeWithTag("picture-heart").performClick()
+        choose()
         waitForIdle()
         onAllNodes(isRoot())[0].captureRoboImage("screenshots/$name.png", screenshotOptions)
       }
     }
 
-  @Test fun light() = shot("pictures_dialog_light", dark = false)
+  private val heart: ComposeUiTest.() -> Unit = { onNodeWithTag("picture-heart").performClick() }
 
-  @Test fun dark() = shot("pictures_dialog_dark", dark = true)
+  private val initials: ComposeUiTest.() -> Unit = {
+    onNodeWithTag("picture-initials-text").performScrollTo().performTextInput("JG")
+  }
+
+  @Test fun light() = shot("pictures_dialog_light", dark = false, heart)
+
+  @Test fun dark() = shot("pictures_dialog_dark", dark = true, heart)
+
+  @Test fun initialsLight() = shot("pictures_initials_light", dark = false, initials)
+
+  @Test fun initialsDark() = shot("pictures_initials_dark", dark = true, initials)
 }

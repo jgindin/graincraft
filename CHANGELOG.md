@@ -2,7 +2,16 @@
 
 Newest first. The version matches `version.properties`.
 
-## 0.77 (not yet released)
+## 0.78 (not yet released)
+
+- **A pixel grid can start from initials.** "Start from a picture" has two more cards: Initials,
+  with a field for up to three letters, and Initials and a heart, with a field for each letter,
+  side by side below the pictures. Each card's thumbnail follows the typing, fitted to the board in
+  the grid's woods. The fields keep only the letters A to Z, upper-cased (a one-letter field takes
+  the newest letter typed), and Apply waits until the card has every letter it needs. Picture
+  thumbnails no longer show faint seams between small cells.
+
+## 0.77
 
 - **Initials pictures, in core: a letter font and two motifs.** `initialsMotif` draws up to three
   typed letters in a 5 x 7 blocky face, and `initialsAndHeartMotif` draws one letter, a heart and
