@@ -2,6 +2,14 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.80 (not yet released)
+
+- **A Star of David and diamonds.** "Start from a picture" drops the five-pointed star: Stars
+  becomes Diamonds, a field of small diamonds, and A Star of David (19 × 21 cells) takes the star's
+  place. Its Finer switch draws it in 25 × 29 smaller cells, with a warning of about how many
+  pieces that is to glue up. On a board too small for its cells to stay 1/4" or more, the switch,
+  or the whole card, is disabled and says why.
+
 ## 0.79 (not yet released)
 
 - **Paint mode explains its controls.** Hovering Brush, Fill, Pick, the two mirrors, Pictures… or

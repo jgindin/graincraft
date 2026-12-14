@@ -23,7 +23,7 @@ class PicturesModelTest {
     val heart = fitMotif(PixelPicture.HEART.motif, finished, listOf("a", "b", "c"))
     assertEquals(heart, vm.pixelGrid)
     // A second picture is a step of its own, so one undo brings the first back.
-    vm.applyMotif(PixelPicture.STAR.motif)
+    vm.applyMotif(PixelPicture.STAR_OF_DAVID.motif)
     vm.undo()
     assertEquals(heart, vm.pixelGrid)
     vm.undo()
@@ -35,7 +35,7 @@ class PicturesModelTest {
   fun applyingKeepsTheCurrentEntryWithinThePalette() = runTest {
     val vm = painter("12", "21")
     vm.selectPaletteEntry(2)
-    vm.applyMotif(PixelPicture.STARS.motif)
+    vm.applyMotif(PixelPicture.DIAMONDS.motif)
     assertEquals(listOf("a", "b", "c"), vm.pixelGrid.palette)
     assertTrue(vm.paintState.value.current in 0..2)
 
@@ -63,5 +63,17 @@ class PicturesModelTest {
     vm.applyMotif(PixelPicture.ANCHOR.motif)
     assertEquals(listOf("12", "21"), vm.cells)
     assertFalse(vm.state.value.canUndo)
+  }
+
+  @Test
+  fun applyingAPictureTooFineForTheBoardDoesNothing() = runTest {
+    // 5" holds 20 quarter-inch columns; the 21-row star needs 23. The dialog disables its card.
+    val design = gridDesign("12", "21")
+    val vm = editor(design.copy(finished = design.finished.copy(width = Length.inches(5))))
+    vm.applyMotif(PixelPicture.STAR_OF_DAVID.motif)
+    assertEquals(listOf("12", "21"), vm.cells)
+    assertFalse(vm.state.value.canUndo)
+    vm.applyMotif(PixelPicture.HEART.motif)
+    assertTrue(vm.state.value.canUndo)
   }
 }
