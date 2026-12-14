@@ -6,9 +6,10 @@ for the kind of board people make in end grain: simple, symmetrical motifs and i
 the [phase 2 patterns design](phase-2-patterns-design.md) and changes it only where it says so.
 
 **Status:** built, in versions 0.75 to 0.78: the five pictures with their fitting, the Pictures
-dialog from both buttons, and the Initials and Initials and a heart cards. The code names differ
-from this design's: `fitMotif` and `applyMotif` take a `Motif`, of which `PixelPicture` and the
-initials functions are the sources.
+dialog from both buttons, and the Initials and Initials and a heart cards. In 0.80 the star and
+stars gave way to a Star of David (with a Finer option) and diamonds, at the owner's request. The
+code names differ from this design's: `fitMotif` and `applyMotif` take a `Motif`, of which
+`PixelPicture` and the initials functions are the sources.
 
 ## Intent
 
@@ -19,14 +20,16 @@ built, and no design can make a compile run away.
 ## Goals
 
 - Five pictures, all simple and symmetrical: **A heart** (one large heart), **Hearts** (a field of
-  small hearts), **A star**, **Stars** (a field of small stars) and **An anchor**.
+  small hearts), **A Star of David** (with a **Finer** option), **Diamonds** (a field of small
+  diamonds) and **An anchor**. The first drafts had **A star** and **Stars** (five-pointed) instead.
 - **Initials:** 1 to 3 typed letters, A to Z, drawn in a blocky 5 × 7 font. A second PR.
 - **Initials and a heart:** two typed letters with a small heart between them ("J ♥ G"), in the
   same font. Also in the second PR.
 - A picture fits the board as it is: the board keeps its width and length.
 - A picture uses the grid's current woods.
 - Every picture compiles to a buildable board at every board size the app allows, and tests
-  prove it.
+  prove it. The Star of David is the exception: its cells would be under 1/4" on the narrowest
+  boards (and the finer star's on more), so there it is offered disabled, with the reason.
 
 ## Non-goals
 
@@ -61,7 +64,7 @@ The owner chose 1, because the pictures always apply and initials fit the same m
 - **Initials** are typed letters in a pixel font, in a second PR on top of the pictures.
 - **Initials and a heart** is one more picture: one letter, a heart, and one more letter.
 - **Size:** the board keeps its width and length. A single motif is centred on a background of the
-  first wood; Hearts and Stars are tiled across the board.
+  first wood; Hearts and Stars (Diamonds from 0.80) are tiled across the board.
 - **After a size change,** a picture is just painted cells. A new width scales the cells, and the
   picture keeps its shape. A new length keeps the rows, and the existing length note shows the
   difference. To fit the new size, the user applies the picture again.
@@ -74,6 +77,12 @@ The owner chose 1, because the pictures always apply and initials fit the same m
   cell within 0.05 of the best fill is taken, so pieces are not needlessly small.
 - **Exact centring:** when centring along the length is one cell off, the length moves by one row
   so the picture sits exactly in the middle.
+- **A Star of David, and diamonds for the tiles** (version 0.80): "drop the 5-pointed large star
+  and use diamonds for tiles", and for a large six-pointed star: "Let's default to 19x21, but put
+  an option (with a warning due to the number of glue ups) to allow 25x29". The star's card has a
+  Finer switch; while it is on the card warns of the pieces to glue up (columns times rows,
+  rounded), and where the finer star's cells would be under 1/4" the switch is disabled and the
+  card says so. A board too small even for the 19 × 21 star (under 5 3/4" wide) disables its card.
 - **Applying replaces the painting.** The dialog says so; there is no second confirmation, and one
   undo brings the old painting back.
 
@@ -81,13 +90,14 @@ The owner chose 1, because the pictures always apply and initials fit the same m
 
 ### Motifs (`core.design`, new `PixelPictures.kt`)
 
-- `PixelPicture` is an enum: `HEART`, `HEARTS`, `STAR`, `STARS`, `ANCHOR`. Each has a title and a
+- `PixelPicture` is an enum: `HEART`, `HEARTS`, `STAR_OF_DAVID`, `DIAMONDS`, `ANCHOR` (it began
+  with `STAR` and `STARS`; `STAR_OF_DAVID` also has a `finer` motif). Each has a title and a
   motif: rows of text, `X` for the motif and `.` for the background, drawn **as the board is shown
   on the paint canvas** (length left to right, width top to bottom). Each is either **single**
   (centred and scaled) or **tiled** (repeated, not scaled).
 - Starting drawings (the builder may refine them; each must stay left-right symmetrical):
-  - heart 9 × 8, star 11 × 9, anchor 11 × 13 (wide × tall);
-  - the tiles are a small heart 5 × 4 and a small star 5 × 5.
+  - heart 9 × 8, Star of David 19 × 21 (finer 25 × 29), anchor 11 × 13 (wide × tall);
+  - the tiles are a small heart 5 × 4 and a small diamond 5 × 5.
 - Pictures use two woods. The motif model allows only `X` and `.`; a third wood is out of scope.
 
 ### Fitting (`fitPicture`)
@@ -182,13 +192,15 @@ it needs no main-thread care; compiling the result follows the editor's usual ru
 - **Core:**
   - every picture fitted at the corners and middle of the size range (4" × 6", 4" × 36", 24" × 6",
     24" × 36", 12" × 16", and odd sizes such as 7-3/8" × 13-1/16") passes `pixelGridError` and
-    compiles with no errors;
+    compiles with no errors, wherever `motifFits` says the picture fits (the Star of David misses
+    only boards where its cells would be under 1/4");
   - hand-checked fitting examples: on a 16" × 12" board the heart gets 10 columns of 1.2" and
     13 rows, unscaled (9 × 8 cells) at 2 rows and 1 column from the corner, filling 8 of 10
-    columns, the best (20, 30 and 40 columns match it with smaller cells); the star there gets
-    12 columns of 1" and 15 rows, unscaled (9 of 12 across), within 0.05 of the 4/5 that 45
-    columns would give; "J ♥ R" on an 18" × 12" board gets 17 columns of 12/17" and 25 rows,
-    unscaled, filling 19 of 25 rows, within 0.05 of 38 of 48 doubled in 32 columns of 3/8";
+    columns, the best (20, 30 and 40 columns match it with smaller cells); the Star of David there
+    gets 27 columns of 4/9" and 35 rows, unscaled (21 of 27 across), and the finer star 37
+    columns and 49 rows, 1,813 pieces; "J ♥ R" on an 18" × 12" board gets 17 columns of 12/17"
+    and 25 rows, unscaled, filling 19 of 25 rows, within 0.05 of 38 of 48 doubled in 32 columns
+    of 3/8";
     single pictures fill at most four fifths and at least three fifths across the size range;
   - the length clamp near 36"; every fitted board left-right symmetric (row `r` equals row
     `N − 1 − r`), including sizes where the length had to move by one row; a one-wood palette

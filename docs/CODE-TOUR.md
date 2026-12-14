@@ -542,7 +542,8 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/edi
   error's message instead of a board. Adding a pattern means adding its title, description and
   group in `PatternCard.kt`.
 - Pictures for the pixel grid: `core.design.PixelPictures.kt` has `Motif` (a hand-drawn `X` and `.`
-  picture, tiled or single), the `PixelPicture` entries (heart, hearts, star, stars, anchor) and the
+  picture, tiled or single), the `PixelPicture` entries (heart, hearts, Star of David, diamonds,
+  anchor; the star also has a `finer` motif) and the
   pure `fitMotif`, which turns a motif, the board's `Dimensions` and the grid's woods into a
   `PatternSpec.PixelGrid`: for a single motif the fewest columns (cell at least 1/4") whose
   `Layout` fill, at most four fifths in its tighter direction, is within a twentieth of the best
@@ -550,6 +551,9 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/edi
   tiles cells near half an inch, shrunk until a tile fits; then a row count that centres the
   picture and keeps the length in range, and a second wood if the palette has only one.
   `fitMotif` requires `picturesFit(finished)`: a length and width inside the board size range.
+  `motifFits(motif, finished)` says whether a motif fits as meant (cells of at least 1/4" holding
+  it with margins in about the length asked for); a big motif on a small board does not, and
+  `pieceCount(grid)` is the pieces a grid glues up, one per cell.
 - Initials for the pixel grid: `core.design.PixelInitials.kt` has the 5 x 7 letter font,
   `initialsLetters` (upper-cases, keeps `A` to `Z`, truncates), `initialsMotif` (up to three
   letters, one background column between) and `initialsAndHeartMotif` (letter, heart, letter,
@@ -601,7 +605,13 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/edi
   `extraCards` slot can add cards that are selected before they have a motif; `pictures-apply`
   is enabled once the motif is not null, and `pictures-cancel` changes nothing. On a board outside
   the size range (`picturesFit` false, which a paintable grid can still be on) both buttons are
-  disabled (`picturesFitBoard`), `applyMotif` does nothing, and an open dialog closes.
+  disabled (`picturesFitBoard`), `applyMotif` does nothing, and an open dialog closes. A picture
+  that `motifFits` rejects has its card disabled, showing the board blank, with `<key>-reason`;
+  `applyMotif` ignores it too. `FittedPicture.kt` has `fitPicture` (a card's grids, null where a
+  motif doesn't fit) and the Star of David's Finer switch (`picture-star_of_david-finer`), whose
+  card selects and shows the finer star while it is on, with a pieces warning
+  (`picture-star_of_david-warning`, `piecesToGlueUp`) or, disabled, the reason
+  (`picture-star_of_david-finer-reason`). Each row of picture cards is as tall as its tallest.
   `InitialsCards.kt` fills that slot, below the pictures, from `EditorPicturesDialog`, so both
   buttons offer it: the Initials card (`picture-initials`, field `picture-initials-text`) and the
   Initials and a heart card (`picture-initials-heart`, fields `picture-heart-first` and

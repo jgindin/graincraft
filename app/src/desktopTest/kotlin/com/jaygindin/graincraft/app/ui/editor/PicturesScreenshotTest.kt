@@ -37,7 +37,10 @@ private val blank =
       ),
   )
 
-/** The Pictures dialog over the editor, with the heart chosen, or "JG" typed as initials. */
+/**
+ * The Pictures dialog over the editor, with the heart chosen, "JG" typed as initials, or the finer
+ * Star of David chosen with its warning.
+ */
 @OptIn(ExperimentalTestApi::class)
 class PicturesScreenshotTest {
   private fun shot(name: String, dark: Boolean, choose: ComposeUiTest.() -> Unit) =
@@ -57,6 +60,10 @@ class PicturesScreenshotTest {
     onNodeWithTag("picture-initials-text").performScrollTo().performTextInput("JG")
   }
 
+  private val finerStar: ComposeUiTest.() -> Unit = {
+    onNodeWithTag("picture-star_of_david-finer").performClick()
+  }
+
   @Test fun light() = shot("pictures_dialog_light", dark = false, heart)
 
   @Test fun dark() = shot("pictures_dialog_dark", dark = true, heart)
@@ -64,4 +71,8 @@ class PicturesScreenshotTest {
   @Test fun initialsLight() = shot("pictures_initials_light", dark = false, initials)
 
   @Test fun initialsDark() = shot("pictures_initials_dark", dark = true, initials)
+
+  @Test fun finerStarLight() = shot("pictures_star_finer_light", dark = false, finerStar)
+
+  @Test fun finerStarDark() = shot("pictures_star_finer_dark", dark = true, finerStar)
 }

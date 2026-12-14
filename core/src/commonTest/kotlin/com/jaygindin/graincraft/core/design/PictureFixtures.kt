@@ -39,3 +39,28 @@ internal fun pictureFill(motif: Motif, grid: PatternSpec.PixelGrid): Double {
   val scale = kotlin.math.sqrt(grid.cells.count { it == 1 }.toDouble() / motifCellCount(motif))
   return maxOf(scale * motif.width / grid.rows, scale * motif.height / grid.columns)
 }
+
+/** Every picture's motifs by name, the finer star's as well. */
+internal val pictureMotifs: List<Pair<String, Motif>> =
+  PixelPicture.entries.flatMap { picture ->
+    listOfNotNull(
+      picture.name to picture.motif,
+      picture.finer?.let { "${picture.name} finer" to it },
+    )
+  }
+
+/** A motif fitted to one of the sweep sizes it fits (see [motifFits]). */
+internal class SweptPicture(
+  val name: String,
+  val motif: Motif,
+  val size: Pair<Length, Length>,
+  val grid: PatternSpec.PixelGrid,
+)
+
+/** Every motif fitted to every sweep size it fits. */
+internal fun sweptPictures(palette: List<String>): List<SweptPicture> =
+  pictureMotifs.flatMap { (name, motif) ->
+    pictureSizes
+      .filter { motifFits(motif, pictureBoard(it)) }
+      .map { SweptPicture(name, motif, it, fitMotif(motif, pictureBoard(it), palette)) }
+  }

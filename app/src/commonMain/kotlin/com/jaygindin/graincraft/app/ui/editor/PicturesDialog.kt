@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -43,6 +44,7 @@ import com.jaygindin.graincraft.core.design.PatternSpec
 import com.jaygindin.graincraft.core.design.PixelPicture
 import com.jaygindin.graincraft.core.design.fitMotif
 import com.jaygindin.graincraft.core.design.picturesFit
+import com.jaygindin.graincraft.core.design.pieceCount
 import com.jaygindin.graincraft.core.wood.Woods
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -159,7 +161,11 @@ internal fun PicturesDialog(
   )
 }
 
-/** A card for each [PixelPicture], in rows that wrap. */
+/**
+ * A card for each [PixelPicture], in rows that wrap, each row's cards as tall as its tallest. A
+ * picture too fine for the board has its card disabled, showing the board blank, and says why; one
+ * with a finer motif has a Finer switch, which the card's selection and thumbnail follow.
+ */
 @OptIn(ExperimentalLayoutApi::class) // FlowRow is still experimental in Compose foundation
 @Composable
 private fun PictureCards(
@@ -172,49 +178,84 @@ private fun PictureCards(
 ) {
   // Fitting is pure and quick, so the cards are fitted here rather than off the main thread.
   val fitted =
-    remember(grid, finished) {
-      PixelPicture.entries.associateWith { fitMotif(it.motif, finished, grid.palette) }
-    }
+    remember(grid, finished) { PixelPicture.entries.map { fitPicture(it, finished, grid.palette) } }
+  val blank = remember(grid, finished) { fitMotif(BLANK, finished, grid.palette) }
+  val finerOn = remember { mutableStateMapOf<PixelPicture, Boolean>() }
   FlowRow(
     horizontalArrangement = Arrangement.spacedBy(Spacing.md),
     verticalArrangement = Arrangement.spacedBy(Spacing.md),
   ) {
-    PixelPicture.entries.forEach { picture ->
+    fitted.forEach { fit ->
+      val picture = fit.picture
+      val finer = fit.finer != null && finerOn[picture] == true
+      val motif = picture.finer.takeIf { finer } ?: picture.motif
       PictureCard(
-        key = picture.key,
-        title = picture.title,
+        PictureCardSpec(picture.key, picture.title, if (finer) fit.finer else fit.grid, blank),
         isSelected = selectedKey == picture.key,
-        fitted = fitted.getValue(picture),
         woods = woods,
         finish = finish,
-        onClick = { onSelect(picture.key, picture.motif) },
-      )
+        onClick = { onSelect(picture.key, motif) },
+        modifier = Modifier.width(CARD_WIDTH).fillMaxRowHeight(),
+      ) {
+        when {
+          fit.grid == null -> TooFineLine("${picture.key}-reason")
+          picture.finer != null ->
+            FinerControls(picture.key, fit.finer?.let(::pieceCount), finer) { on ->
+              finerOn[picture] = on
+              onSelect(picture.key, picture.finer.takeIf { on } ?: picture.motif)
+            }
+        }
+      }
     }
   }
 }
 
-/** One picture's card: a thumbnail of [fitted] with the title below it. */
+// A one-cell motif of background: fitted, it is the blank board that a card shows when its
+// picture doesn't fit.
+private val BLANK = Motif(listOf("."), tiled = false)
+
+/**
+ * A card's [key] and [title], and its picture [fitted] to the board, or null if it doesn't fit,
+ * when the card shows the board [blank].
+ */
+private class PictureCardSpec(
+  val key: String,
+  val title: String,
+  val fitted: PatternSpec.PixelGrid?,
+  val blank: PatternSpec.PixelGrid,
+)
+
+/**
+ * One picture's card: a thumbnail of the fitted picture with the title and [extra] below it. A
+ * picture that doesn't fit shows the board blank, and its card is disabled.
+ */
 @Composable
 private fun PictureCard(
-  key: String,
-  title: String,
+  spec: PictureCardSpec,
   isSelected: Boolean,
-  fitted: PatternSpec.PixelGrid,
   woods: Woods,
   finish: Finish,
   onClick: () -> Unit,
+  modifier: Modifier,
+  extra: @Composable () -> Unit,
 ) {
-  PictureCardFrame(key, isSelected, onClick, Modifier.width(CARD_WIDTH)) {
+  PictureCardFrame(spec.key, isSelected, onClick, modifier, enabled = spec.fitted != null) {
     Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-      MotifThumbnail(fitted, woods, finish, Modifier.fillMaxWidth().height(THUMBNAIL_HEIGHT))
-      Text(title, style = MaterialTheme.typography.titleSmall)
+      MotifThumbnail(
+        spec.fitted ?: spec.blank,
+        woods,
+        finish,
+        Modifier.fillMaxWidth().height(THUMBNAIL_HEIGHT),
+      )
+      Text(spec.title, style = MaterialTheme.typography.titleSmall)
+      extra()
     }
   }
 }
 
 /**
- * The card every choice in the dialog sits in, tagged [key] and selectable as a radio button. A
- * selected card has a primary-coloured border.
+ * The card every choice in the dialog sits in, tagged [key] and selectable as a radio button unless
+ * it is not [enabled]. A selected card has a primary-coloured border.
  */
 @Composable
 internal fun PictureCardFrame(
@@ -222,10 +263,12 @@ internal fun PictureCardFrame(
   isSelected: Boolean,
   onClick: () -> Unit,
   modifier: Modifier,
+  enabled: Boolean = true,
   content: @Composable () -> Unit,
 ) {
   OutlinedCard(
     onClick = onClick,
+    enabled = enabled,
     border =
       if (isSelected) BorderStroke(Spacing.xs / 2, MaterialTheme.colorScheme.primary)
       else CardDefaults.outlinedCardBorder(),
