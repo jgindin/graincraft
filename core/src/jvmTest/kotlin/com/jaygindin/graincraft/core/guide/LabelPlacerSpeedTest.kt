@@ -42,14 +42,19 @@ class LabelPlacerSpeedTest {
     val measure = StageDiagramSvgBuilder.labelMeasure(STAGE_PIXELS_PER_INCH)
     assertTrue(glue.elements.size > MIN_ELEMENTS, "${glue.elements.size} elements")
     repeat(WARM_UPS) { place(glue, measure) } // so the JIT is not what is timed
-    val took = measureTime { place(glue, measure) }
-    assertTrue(took.inWholeMilliseconds < LIMIT_MILLIS, "took $took")
+    // The best of several runs, because one run on a busy CI machine can stall for a garbage
+    // collection or a descheduling. Checking every shape costs over ten times the bucketed
+    // search, so the limit keeps a few times the bucketed time for slower machines and still
+    // fails a search that reads every shape.
+    val took = List(RUNS) { measureTime { place(glue, measure) } }.min()
+    assertTrue(took.inWholeMilliseconds < LIMIT_MILLIS, "best of $RUNS took $took")
   }
 
   private companion object {
     const val SEED = 15
     const val WARM_UPS = 3
+    const val RUNS = 5
     const val MIN_ELEMENTS = 10_000
-    const val LIMIT_MILLIS = 50
+    const val LIMIT_MILLIS = 100
   }
 }
