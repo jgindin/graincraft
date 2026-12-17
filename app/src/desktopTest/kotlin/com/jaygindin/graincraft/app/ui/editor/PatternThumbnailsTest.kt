@@ -20,7 +20,7 @@ internal val UNEVEN_DESIGN =
 
 /** The first error of a kind that cannot be built from [UNEVEN_DESIGN], as shown on its card. */
 internal fun deepCutMessage(depth: String) =
-  "Step \"crosscutting panel 1A into slices\" is $depth deep, but your saw cuts only 3\"; " +
+  """Step "crosscutting panel 1A into slices" is $depth deep, but your saw cuts only 3"; """ +
     "change the design or raise the cut depth in Shop."
 
 class PatternThumbnailsTest {

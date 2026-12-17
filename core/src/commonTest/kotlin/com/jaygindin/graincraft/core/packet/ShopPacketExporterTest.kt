@@ -127,9 +127,10 @@ class ShopPacketExporterTest {
     val legend = assertNotNull(glue.diagram).legend
     assertEquals(2, legend.size)
     val expected =
-      "</svg>\n<div class=\"legend\">" +
+      "</svg>\n" +
+        """<div class="legend">""" +
         legend.joinToString("") {
-          "<span class=\"species\"><span class=\"swatch\" style=\"background:" +
+          """<span class="species"><span class="swatch" style="background:""" +
             hex(assertNotNull(it.fill)) +
             "\"></span>${escapeHtml(it.name)}</span>"
         } +
@@ -269,7 +270,7 @@ class ShopPacketExporterTest {
         profile,
         fmt,
       )
-    assertTrue("</table>\n<ol start=\"3\">\n<li>Four.</li>" in out, out)
+    assertTrue("</table>\n" + """<ol start="3">""" + "\n<li>Four.</li>" in out, out)
     assertFalse("<ol start=\"1\">" in out, out)
   }
 }

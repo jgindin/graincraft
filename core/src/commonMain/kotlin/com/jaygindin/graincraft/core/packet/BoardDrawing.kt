@@ -37,8 +37,8 @@ internal fun boardDrawingSvg(
   val totalW = n(w + 2 * m)
   val totalH = n(h + 2 * m)
   return buildString {
-    append("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"$totalW\" height=\"$totalH\" ")
-    append("viewBox=\"0 0 $totalW $totalH\" font-family=\"sans-serif\" font-size=\"12\">\n")
+    append("""<svg xmlns="http://www.w3.org/2000/svg" width="$totalW" height="$totalH" """)
+    appendLine("""viewBox="0 0 $totalW $totalH" font-family="sans-serif" font-size="12">""")
     if (clip > 0) append(roundedClip(w, h, clip))
     append("<g transform=\"translate(${n(m)} ${n(m)})\"")
     if (clip > 0) append(" clip-path=\"url(#board-clip)\"")
@@ -47,9 +47,9 @@ internal fun boardDrawingSvg(
     append("</g>\n")
     val length = escapeHtml(formatter.format(layout.size.length))
     val width = escapeHtml(formatter.format(layout.size.width))
-    append("<text x=\"${n(m + w / 2)}\" y=\"${n(m - LABEL_GAP_PX)}\" text-anchor=\"middle\">")
+    append("""<text x="${n(m + w / 2)}" y="${n(m - LABEL_GAP_PX)}" text-anchor="middle">""")
     append("$length</text>\n")
-    append("<text x=\"${n(m + w + LABEL_GAP_PX)}\" y=\"${n(m + h / 2)}\">$width</text>\n")
+    appendLine("""<text x="${n(m + w + LABEL_GAP_PX)}" y="${n(m + h / 2)}">$width</text>""")
     append("</svg>")
   }
 }
@@ -61,21 +61,23 @@ private fun roundedClip(w: Double, h: Double, r: Double): String {
   val d =
     "M${n(rr)} 0H${n(w - rr)}$a${n(w)} ${n(rr)}V${n(h - rr)}$a${n(w - rr)} ${n(h)}" +
       "H${n(rr)}$a 0 ${n(h - rr)}V${n(rr)}$a${n(rr)} 0Z"
-  return "<defs><clipPath id=\"board-clip\"><path d=\"$d\"/></clipPath></defs>\n"
+  return """<defs><clipPath id="board-clip"><path d="$d"/></clipPath></defs>""" + "\n"
 }
 
 private fun pieceShape(piece: Piece, ppi: Double, fill: String): String {
   if (!isRectangle(piece)) {
     val points =
       piece.polygon.joinToString(" ") { "${n(it.x.inches * ppi)},${n(it.y.inches * ppi)}" }
-    return "<polygon points=\"$points\" fill=\"$fill\" stroke=\"$OUTLINE\" stroke-width=\"0.5\"/>\n"
+    return """<polygon points="$points" fill="$fill" stroke="$OUTLINE" stroke-width="0.5"/>""" +
+      "\n"
   }
   val x0 = piece.polygon.minOf { it.x.inches } * ppi
   val x1 = piece.polygon.maxOf { it.x.inches } * ppi
   val y0 = piece.polygon.minOf { it.y.inches } * ppi
   val y1 = piece.polygon.maxOf { it.y.inches } * ppi
-  return "<rect x=\"${n(x0)}\" y=\"${n(y0)}\" width=\"${n(x1 - x0)}\" height=\"${n(y1 - y0)}\" " +
-    "fill=\"$fill\" stroke=\"$OUTLINE\" stroke-width=\"0.5\"/>\n"
+  return """<rect x="${n(x0)}" y="${n(y0)}" width="${n(x1 - x0)}" height="${n(y1 - y0)}" """ +
+    """fill="$fill" stroke="$OUTLINE" stroke-width="0.5"/>""" +
+    "\n"
 }
 
 /** Four corners, each sharing an x or a y with the next, make an axis-aligned rectangle. */

@@ -142,7 +142,7 @@ class StagePlannerTest {
     val glue = stages(Examples.b).of(StageKind.GLUE_PANELS)
     val table = glue.steps.filterIsInstance<StageStep.Table>().single()
     assertEquals(
-      "Glue up the board, left to right. It is 8-1/2\" wide, with strips 1-5/16\" tall and " +
+      """Glue up the board, left to right. It is 8-1/2" wide, with strips 1-5/16" tall and """ +
         "18\" long.",
       table.intro,
     )
@@ -166,7 +166,7 @@ class StagePlannerTest {
     assertTrue("2.7 BF of Black Walnut" in text, text)
     assertTrue("2.7 BF of Hard Maple" in text, text)
     assertTrue("5.5 BF" in text, text)
-    assertTrue("1-1/2\" × 1-9/16\" × 23\"" in text, text)
+    assertTrue("""1-1/2" × 1-9/16" × 23"""" in text, text)
     assertTrue("8/4" in text, text)
   }
 
@@ -574,14 +574,14 @@ class StagePlannerTest {
         "period, and it sets the stripes at 45° to the staircase." in steps,
       stair.text(),
     )
-    assertTrue("Each row is 1\" (1.000\") deep and 20\" (20.000\") wide." in steps, stair.text())
+    assertTrue("""Each row is 1" (1.000") deep and 20" (20.000") wide.""" in steps, stair.text())
     val diagram = assertNotNull(stair.diagram)
     // One box for each strip of each of the 14 rows.
     assertEquals(560, diagram.elements.count { it is DiagramElement.Box })
     // At 30° the row height is √3", shown to the 64th.
     val e2 = stages(Examples.e2).first { it.kind == StageKind.ARRANGE_AND_GLUE }
     assertTrue(
-      "Each row is 1-47/64\" (1.732\") deep and 16-1/2\" (16.500\") wide." in e2.stepTexts,
+      """Each row is 1-47/64" (1.732") deep and 16-1/2" (16.500") wide.""" in e2.stepTexts,
       e2.text(),
     )
     assertTrue("sets the stripes at 30° to the staircase" in e2.text(), e2.text())
@@ -612,7 +612,7 @@ class StagePlannerTest {
       text,
     )
     assertTrue(
-      "Set the rip fence 1-5/8\" (1.625\") from the blade, raise the blade just over 1-5/8\", " +
+      """Set the rip fence 1-5/8" (1.625") from the blade, raise the blade just over 1-5/8", """ +
         "and rip column 1 off the jointed edge." in rip.stepTexts,
       text,
     )

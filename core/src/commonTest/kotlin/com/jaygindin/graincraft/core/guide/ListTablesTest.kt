@@ -51,7 +51,7 @@ class ListTablesTest {
       listOf(
         "1",
         "Black Walnut",
-        "1-5/8\" × 1-9/16\" × 23\"",
+        """1-5/8" × 1-9/16" × 23"""",
         "panel 1A",
         "Plane 8/4 stock to 1-5/8\", then rip to 1-9/16\".",
       ),
@@ -74,7 +74,7 @@ class ListTablesTest {
       listOf(
         "2",
         "African Padauk",
-        "2-1/16\" × 1-5/16\" × 18\"",
+        """2-1/16" × 1-5/16" × 18"""",
         "panel 1",
         "No stock is that thick: laminate it from thinner boards or buy thicker stock. " +
           "Face-glue in pairs.",

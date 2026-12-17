@@ -75,20 +75,20 @@ class DesignJsonTest {
   @Test
   fun patternsCarryATypeDiscriminator() {
     val text = DesignJson.encode(design(PatternSpec.Checkerboard("a", "b", inch)))
-    assertContains(text, "\"type\": \"checkerboard\"")
+    assertContains(text, """"type": "checkerboard"""")
   }
 
   @Test
   fun basketweaveIsStoredByItsName() {
     val text = DesignJson.encode(design(PatternSpec.Basketweave(listOf("a", "b"), inch)))
-    assertContains(text, "\"type\": \"basketweave\"")
+    assertContains(text, """"type": "basketweave"""")
     assertContains(text, "\"cellStrips\"")
   }
 
   @Test
   fun pixelGridIsStoredByItsName() {
     val text = DesignJson.encode(design(PatternSpec.PixelGrid(1, 1, listOf("a"), listOf(0))))
-    assertContains(text, "\"type\": \"pixelGrid\"")
+    assertContains(text, """"type": "pixelGrid"""")
     assertContains(text, "\"cells\"")
   }
 
@@ -97,21 +97,21 @@ class DesignJsonTest {
     val chaotic =
       PatternSpec.Chaotic(listOf("a", "b"), inch, inch, inch, inch, seed = -9_000_000_000_000L)
     val text = DesignJson.encode(design(chaotic))
-    assertContains(text, "\"type\": \"chaotic\"")
+    assertContains(text, """"type": "chaotic"""")
     assertContains(text, "\"seed\": -9000000000000")
   }
 
   @Test
   fun chevronIsStoredByItsNameWithItsAngle() {
     val text = DesignJson.encode(design(PatternSpec.Chevron(listOf(Strip("a", inch)), inch)))
-    assertContains(text, "\"type\": \"chevron\"")
+    assertContains(text, """"type": "chevron"""")
     assertContains(text, "\"angleDegrees\": 45")
   }
 
   @Test
   fun tumblingCubesAreStoredByTheirName() {
     val text = DesignJson.encode(design(PatternSpec.TumblingCubes("a", "b", "c", inch)))
-    assertContains(text, "\"type\": \"tumblingCubes\"")
+    assertContains(text, """"type": "tumblingCubes"""")
     assertContains(text, "\"targetEdge\"")
   }
 

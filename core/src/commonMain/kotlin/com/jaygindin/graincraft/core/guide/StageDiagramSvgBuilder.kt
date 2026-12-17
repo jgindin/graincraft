@@ -52,8 +52,8 @@ object StageDiagramSvgBuilder {
     val out = StringBuilder()
     val w = px(placed.width)
     val h = px(placed.height)
-    out.append("<svg xmlns=\"$SVG_NAMESPACE\" width=\"$w\" height=\"$h\" viewBox=\"0 0 $w $h\"")
-    out.append(" font-family=\"sans-serif\" font-size=\"$LABEL_PX\">")
+    out.append("""<svg xmlns="$SVG_NAMESPACE" width="$w" height="$h" viewBox="0 0 $w $h"""")
+    out.append(""" font-family="sans-serif" font-size="$LABEL_PX">""")
     hatchPatterns(diagram, out)
     for (element in placed.shapes) {
       when (element) {
@@ -77,7 +77,7 @@ object StageDiagramSvgBuilder {
   private fun label(l: PlacedLabel, m: LabelMeasure, px: (Double) -> String, out: StringBuilder) {
     l.leader?.let { points ->
       val path = points.joinToString(" ") { (x, y) -> "${px(x)},${px(y)}" }
-      out.append("<polyline points=\"$path\" fill=\"none\" stroke=\"$STROKE\"")
+      out.append("""<polyline points="$path" fill="none" stroke="$STROKE"""")
       out.append(" stroke-width=\"0.5\"/>")
     }
     val ink = l.fill?.let { if (it.luminance > LIGHT_FILL_LUMINANCE) INK_ON_LIGHT else INK_ON_DARK }
@@ -87,8 +87,8 @@ object StageDiagramSvgBuilder {
         LabelAlign.CENTRE -> l.x + l.width / 2 to "middle"
         LabelAlign.END -> l.x + l.width to "end"
       }
-    out.append("<text x=\"${px(x)}\" y=\"${px(l.y + m.ascent(l.text))}\"")
-    out.append(" text-anchor=\"$anchor\" fill=\"${ink ?: STROKE}\">")
+    out.append("""<text x="${px(x)}" y="${px(l.y + m.ascent(l.text))}"""")
+    out.append(""" text-anchor="$anchor" fill="${ink ?: STROKE}">""")
     out.append(escape(l.text)).append("</text>")
   }
 
@@ -109,10 +109,10 @@ object StageDiagramSvgBuilder {
     if (fills.isEmpty()) return
     out.append("<defs>")
     for (fill in fills) {
-      out.append("<pattern id=\"${hatchId(fill)}\" patternUnits=\"userSpaceOnUse\"")
-      out.append(" width=\"$HATCH_PX\" height=\"$HATCH_PX\" patternTransform=\"rotate(45)\">")
-      out.append("<path d=\"M0 0H${HATCH_PX}V${HATCH_PX}H0Z\" fill=\"${colour(fill)}\"/>")
-      out.append("<path d=\"M0 0V$HATCH_PX\" stroke=\"$STROKE\" stroke-width=\"1.5\"/>")
+      out.append("""<pattern id="${hatchId(fill)}" patternUnits="userSpaceOnUse"""")
+      out.append(""" width="$HATCH_PX" height="$HATCH_PX" patternTransform="rotate(45)">""")
+      out.append("""<path d="M0 0H${HATCH_PX}V${HATCH_PX}H0Z" fill="${colour(fill)}"/>""")
+      out.append("""<path d="M0 0V$HATCH_PX" stroke="$STROKE" stroke-width="1.5"/>""")
       out.append("</pattern>")
     }
     out.append("</defs>")
@@ -120,8 +120,8 @@ object StageDiagramSvgBuilder {
 
   private fun box(b: DiagramElement.Box, px: (Double) -> String, out: StringBuilder) {
     val fill = if (b.hatched) "url(#${hatchId(b.fill)})" else colour(b.fill)
-    out.append("<rect x=\"${px(b.x)}\" y=\"${px(b.y)}\" width=\"${px(b.w)}\"")
-    out.append(" height=\"${px(b.h)}\" fill=\"$fill\" stroke=\"$STROKE\" stroke-width=\"1\"/>")
+    out.append("""<rect x="${px(b.x)}" y="${px(b.y)}" width="${px(b.w)}"""")
+    out.append(""" height="${px(b.h)}" fill="$fill" stroke="$STROKE" stroke-width="1"/>""")
   }
 
   /** A closed path through the points. */
@@ -132,12 +132,12 @@ object StageDiagramSvgBuilder {
       p.points.withIndex().joinToString("") { (i, xy) ->
         (if (i == 0) "M" else "L") + px(xy.first) + " " + px(xy.second)
       }
-    out.append("<path d=\"${d}Z\" fill=\"$fill\" stroke=\"$STROKE\" stroke-width=\"1\"/>")
+    out.append("""<path d="${d}Z" fill="$fill" stroke="$STROKE" stroke-width="1"/>""")
   }
 
   private fun line(l: DiagramElement.Line, px: (Double) -> String, out: StringBuilder) {
-    out.append("<line x1=\"${px(l.x1)}\" y1=\"${px(l.y1)}\" x2=\"${px(l.x2)}\" y2=\"${px(l.y2)}\"")
-    out.append(" stroke=\"$STROKE\" stroke-width=\"1\"")
+    out.append("""<line x1="${px(l.x1)}" y1="${px(l.y1)}" x2="${px(l.x2)}" y2="${px(l.y2)}"""")
+    out.append(""" stroke="$STROKE" stroke-width="1"""")
     if (l.dashed) out.append(" stroke-dasharray=\"4 3\"")
     out.append("/>")
   }
@@ -151,8 +151,8 @@ object StageDiagramSvgBuilder {
     val horizontal = abs(x2 - x1) >= abs(y2 - y1)
     fun seg(ax: Double, ay: Double, bx: Double, by: Double) =
       out
-        .append("<line x1=\"${num(ax)}\" y1=\"${num(ay)}\" x2=\"${num(bx)}\" y2=\"${num(by)}\"")
-        .append(" stroke=\"$STROKE\" stroke-width=\"1\"/>")
+        .append("""<line x1="${num(ax)}" y1="${num(ay)}" x2="${num(bx)}" y2="${num(by)}"""")
+        .append(""" stroke="$STROKE" stroke-width="1"/>""")
     seg(x1, y1, x2, y2)
     if (horizontal) {
       seg(x1, y1 - TICK_PX, x1, y1 + TICK_PX)

@@ -461,7 +461,7 @@ class DesignCompilerTest {
     assertEquals(
       listOf(
         "A chaotic board needs 2 to 4 species.",
-        "The minimum strip width (1-1/16\") must be no more than the maximum (1\"), with at " +
+        """The minimum strip width (1-1/16") must be no more than the maximum (1"), with at """ +
           "least one whole 1/16\" from one to the other.",
         "The minimum strip width must be between 1/4\" and 2\".",
         "The maximum strip width must be between 1/4\" and 2\".",

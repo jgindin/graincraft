@@ -8,7 +8,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class AppDataRootTest {
-  private val roaming = "C:\\Users\\a\\AppData\\Roaming"
+  private val roaming = """C:\Users\a\AppData\Roaming"""
 
   @Test
   fun usesXdgDataHomeWhenSet() {
