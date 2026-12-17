@@ -89,15 +89,28 @@ jobs:
           if-no-files-found: error
 
   # Packaged on a Windows runner because jpackage builds an MSI only there (WiX). The unit tests
-  # run here too, so the Windows paths and file opener are tested on Windows.
+  # run here too, so the Windows paths and file opener are tested on Windows. jpackage builds for
+  # the runner's own processor, as does Compose's choice of Skia library, so each architecture is
+  # built on its own runner, and the MSI's name says which one it is: the x64 MSI refuses to
+  # install on ARM64 Windows ("not supported by this processor type").
   package-windows:
     needs: version
-    runs-on: windows-latest
+    strategy:
+      matrix:
+        include:
+          - arch: x64
+            runner: windows-latest
+            jdk: temurin
+          # Temurin publishes no Windows ARM64 JDK 25; Microsoft's build of OpenJDK does.
+          - arch: arm64
+            runner: windows-11-arm
+            jdk: microsoft
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
         with:
-          distribution: temurin
+          distribution: ${{ matrix.jdk }}
           java-version: '25'
       - uses: gradle/actions/setup-gradle@v6
       - shell: bash
@@ -106,12 +119,58 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: windows-reports
+          name: windows-${{ matrix.arch }}-reports
           path: |
             **/build/reports/tests/**
+      - name: Name the MSI for its processor
+        shell: bash
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          cd app/build/compose/binaries/main/msi
+          for f in *.msi; do mv "$f" "${f%.msi}-$ARCH.msi"; done
+          ls
+      # jpackage writes "x64" as every MSI's platform. Windows 10 on ARM refuses an x64 MSI, so the
+      # ARM64 one is marked Arm64, which needs the MSI 5.0 schema (500).
+      - name: Mark the ARM64 MSI as Arm64
+        if: matrix.arch == 'arm64'
+        shell: pwsh
+        run: |
+          $msi = Get-Item app/build/compose/binaries/main/msi/*.msi
+          $installer = New-Object -ComObject WindowsInstaller.Installer
+          $info = $installer.GetType().InvokeMember(
+            'SummaryInformation', 'GetProperty', $null, $installer, @($msi.FullName, 2))
+          $template = $info.GetType().InvokeMember('Property', 'GetProperty', $null, $info, @(7))
+          $template = $template -replace '^[^;]*', 'Arm64'
+          $info.GetType().InvokeMember('Property', 'SetProperty', $null, $info, @(7, $template))
+          $info.GetType().InvokeMember('Property', 'SetProperty', $null, $info, @(14, 500))
+          $info.GetType().InvokeMember('Persist', 'InvokeMethod', $null, $info, $null)
+          [void][Runtime.InteropServices.Marshal]::ReleaseComObject($info)
+          Write-Output "Platform: $template"
+      # Installs the MSI as a user would, and checks that the installed launcher is built for this
+      # runner's processor, so an MSI that fails to install or carries the other processor's app
+      # fails here and not on someone's PC.
+      - name: Install the MSI and check its processor
+        shell: pwsh
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          $msi = Get-Item app/build/compose/binaries/main/msi/*.msi
+          $p = Start-Process msiexec.exe -Wait -PassThru `
+            -ArgumentList '/i', "`"$($msi.FullName)`"", '/qn', '/l*v', 'install.log'
+          if ($p.ExitCode -ne 0) { Get-Content install.log -Tail 40; exit $p.ExitCode }
+          $exe = Get-ChildItem $env:LOCALAPPDATA, $env:ProgramFiles -Recurse `
+            -Filter 'GrainCraft Studio.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $exe) { Write-Error 'The installed launcher was not found'; exit 1 }
+          $bytes = [IO.File]::ReadAllBytes($exe.FullName)
+          $pe = [BitConverter]::ToInt32($bytes, 0x3C)
+          $machine = [BitConverter]::ToUInt16($bytes, $pe + 4)
+          $expected = @{ x64 = 0x8664; arm64 = 0xAA64 }[$env:ARCH]
+          Write-Output ("{0}: machine 0x{1:X4}" -f $exe.FullName, $machine)
+          if ($machine -ne $expected) { Write-Error "Expected 0x$('{0:X4}' -f $expected)"; exit 1 }
       - uses: actions/upload-artifact@v7
         with:
-          name: msi
+          name: msi-${{ matrix.arch }}
           path: app/build/compose/binaries/main/msi/*.msi
           if-no-files-found: error
 
@@ -135,8 +194,9 @@ jobs:
           path: dist/deb
       - uses: actions/download-artifact@v8
         with:
-          name: msi
+          pattern: msi-*
           path: dist/msi
+          merge-multiple: true
       # The notes are the merged commit's full message; a PR is one commit (AGENTS.md), so that
       # message is the whole change. The version job lets only the version-changing push get here,
       # and GitHub refuses a second release for a tag, so a release is never moved or replaced. A

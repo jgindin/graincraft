@@ -173,7 +173,7 @@ It runs `./scripts/ci.sh`, the single definition of the checks. The Roborazzi ta
 |---|---|---|
 | `version` | reads `version.properties`; releases only on the push to `main` that changes `versionName` (or the first release) when its `v<versionName>` tag is new | No |
 | `package-linux` | `:app:packageDeb`, on every PR and push | No |
-| `package-windows` | on `windows-latest`: `:core:jvmTest :app:desktopTest :app:packageMsi` (`:app:packageMsi` only runs on Windows), on every PR and push | No |
+| `package-windows` | twice, on `windows-latest` (x64) and `windows-11-arm` (ARM64): `:core:jvmTest :app:desktopTest :app:packageMsi` (`:app:packageMsi` only runs on Windows and builds for the runner's processor), with `-x64` or `-arm64` added to the MSI's name, on every PR and push | No |
 | `publish` | creates the tag and the GitHub release with the packages, for a new version only | No |
 
 If `publish` fails, delete any draft release `v<version>` on GitHub and re-run the failed jobs.
