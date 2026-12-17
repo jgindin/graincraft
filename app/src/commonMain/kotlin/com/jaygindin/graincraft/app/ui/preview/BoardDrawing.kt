@@ -221,21 +221,19 @@ private fun DrawScope.drawPiece(
     )
   val image = cache.get(key, spec.copy(pixelsPerInch = ppi), w, h)
   clipPath(path) {
-    withTransform(
-      {
-        if (placement == null) {
-          translate(transform.offset.x, transform.offset.y)
-          scale(transform.scale, transform.scale, pivot = Offset.Zero)
-          transform(p.imageToBoard(ppi).toMatrix())
-        } else {
-          translate(transform.offset.x, transform.offset.y)
-          scale(transform.scale, transform.scale, pivot = Offset.Zero)
-          transform(placement.toBoard.toMatrix())
-          translate(placement.frame.left, placement.frame.top)
-          scale(1f / ppi, 1f / ppi, pivot = Offset.Zero)
-        }
-      },
-    ) {
+    withTransform({
+      if (placement == null) {
+        translate(transform.offset.x, transform.offset.y)
+        scale(transform.scale, transform.scale, pivot = Offset.Zero)
+        transform(p.imageToBoard(ppi).toMatrix())
+      } else {
+        translate(transform.offset.x, transform.offset.y)
+        scale(transform.scale, transform.scale, pivot = Offset.Zero)
+        transform(placement.toBoard.toMatrix())
+        translate(placement.frame.left, placement.frame.top)
+        scale(1f / ppi, 1f / ppi, pivot = Offset.Zero)
+      }
+    }) {
       drawImage(
         image,
         dstSize = IntSize(image.width, image.height),
