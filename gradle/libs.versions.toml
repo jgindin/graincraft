@@ -1,6 +1,6 @@
 [versions]
 java = "25"
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 compose-multiplatform = "1.12.2"
 androidx-lifecycle = "2.11.0"
 kotlinx-coroutines = "1.11.0"
