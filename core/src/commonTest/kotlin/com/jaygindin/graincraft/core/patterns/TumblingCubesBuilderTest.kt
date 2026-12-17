@@ -316,7 +316,7 @@ class TumblingCubesBuilderTest {
     assertEquals(Severity.INFO, sliver.severity)
     assertEquals("The trim leaves thin pieces at the board's sides.", sliver.title)
     assertEquals(
-      "At a trimmed side, the pattern leaves pieces less than 1/8\" across (the narrowest is " +
+      """At a trimmed side, the pattern leaves pieces less than 1/8" across (the narrowest is """ +
         "1/64\" (0.020\")). A sliver that thin can chip out or come loose; a slightly different " +
         "board size or pattern size moves it.",
       sliver.detail,

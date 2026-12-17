@@ -167,7 +167,7 @@ class CheckerboardBuilderTest {
     assertEquals(inch(16, 1, 2), r.actual.length)
     assertEquals(
       listOf(
-        FitNote("Length is 16-1/2\" (target 17\"), 1/2\" under target, to keep squares square"),
+        FitNote("""Length is 16-1/2" (target 17"), 1/2" under target, to keep squares square"""),
       ),
       r.notes,
     )
@@ -182,7 +182,7 @@ class CheckerboardBuilderTest {
     assertEquals(inch(16, 1, 2), r.actual.length)
     assertEquals(
       listOf(
-        FitNote("Length is 16-1/2\" (target 16-1/4\"), 1/4\" over target, to keep squares square"),
+        FitNote("""Length is 16-1/2" (target 16-1/4"), 1/4" over target, to keep squares square"""),
       ),
       r.notes,
     )

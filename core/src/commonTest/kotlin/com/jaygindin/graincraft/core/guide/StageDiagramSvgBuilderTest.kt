@@ -62,7 +62,7 @@ class StageDiagramSvgBuilderTest {
   fun scalesByPixelsPerInch() {
     val unlabelled = diagram.copy(elements = diagram.elements.take(1).map { it.unlabelled() })
     val out = StageDiagramSvgBuilder.svg(unlabelled)
-    assertTrue("width=\"240\"" in out && "height=\"96\"" in out, out)
+    assertTrue("""width="240"""" in out && """height="96"""" in out, out)
     assertTrue("width=\"120\"" in StageDiagramSvgBuilder.svg(unlabelled, pixelsPerInch = 12.0))
   }
 
@@ -100,10 +100,10 @@ class StageDiagramSvgBuilderTest {
     val out = StageDiagramSvgBuilder.svg(diagram)
     // The box's long label fits neither inside it nor on the page above it, so the drawing grows
     // up and left to hold it above the box, and everything moves to match.
-    assertTrue("<rect x=\"19.92\" y=\"21.84\" width=\"48\" height=\"24\"" in out, out)
-    assertTrue("<text x=\"43.92\" y=\"14.88\" text-anchor=\"middle\"" in out, out)
+    assertTrue("""<rect x="19.92" y="21.84" width="48" height="24"""" in out, out)
+    assertTrue("""<text x="43.92" y="14.88" text-anchor="middle"""" in out, out)
     assertTrue(">R&amp;D &lt;1A&gt; &quot;x&quot;</text>" in out, out)
-    assertTrue("width=\"288.24\" height=\"115.68\"" in out, out)
+    assertTrue("""width="288.24" height="115.68"""" in out, out)
     // Each label is drawn once.
     assertEquals(4, Regex("<text").findAll(out).count(), out)
   }
@@ -117,7 +117,7 @@ class StageDiagramSvgBuilderTest {
     val out =
       StageDiagramSvgBuilder.svg(Diagram(1.0, 1.0, listOf(square("a"), square("b"), square("c"))))
     val leader =
-      Regex("<polyline points=\"([^\"]*)\" fill=\"none\" stroke=\"#333333\" stroke-width=\"0.5\"/>")
+      Regex("""<polyline points="([^"]*)" fill="none" stroke="#333333" stroke-width="0.5"/>""")
     val points = assertNotNull(leader.find(out), out).groupValues[1].split(" ")
     assertEquals(3, points.size, out)
   }
@@ -137,12 +137,12 @@ class StageDiagramSvgBuilderTest {
     val out = StageDiagramSvgBuilder.svg(beside)
     // Right of the first line: drawn from the box's left edge, 4.32 px past the line at x = 24.
     assertTrue(
-      "<text x=\"28.32\" y=\"" in out && "text-anchor=\"start\" fill=\"#333333\">12<" in out,
+      """<text x="28.32" y="""" in out && """text-anchor="start" fill="#333333">12<""" in out,
       out,
     )
     // The second's right side is wood, so it sits to the left, drawn from its right edge.
     assertTrue(
-      "<text x=\"115.68\" y=\"" in out && "text-anchor=\"end\" fill=\"#333333\">34<" in out,
+      """<text x="115.68" y="""" in out && """text-anchor="end" fill="#333333">34<""" in out,
       out,
     )
   }
@@ -195,12 +195,12 @@ class StageDiagramSvgBuilderTest {
       )
     val out = StageDiagramSvgBuilder.svg(bevel)
     XmlChecker(out).check()
-    assertTrue("<path d=\"M12 12L60 12L48 36L24 36Z\" fill=\"#5C4033\"" in out, out)
-    assertTrue("<path d=\"M72 12L84 36L60 36Z\" fill=\"url(#hatch-none)\"" in out, out)
+    assertTrue("""<path d="M12 12L60 12L48 36L24 36Z" fill="#5C4033"""" in out, out)
+    assertTrue("""<path d="M72 12L84 36L60 36Z" fill="url(#hatch-none)"""" in out, out)
     assertTrue("<pattern id=\"hatch-none\"" in out, out)
     // The label is centred in the polygon's bounds: its top is half its 13.2 px height above the
     // middle, and the baseline four fifths of the height below the top.
-    assertTrue("<text x=\"36\" y=\"27.96\"" in out && "A&amp;B" in out, out)
+    assertTrue("""<text x="36" y="27.96"""" in out && "A&amp;B" in out, out)
     assertFalse("<rect" in out, out)
   }
 

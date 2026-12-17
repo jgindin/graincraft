@@ -42,7 +42,7 @@ class CutListTableTest {
       listOf(
         "Black Walnut",
         "3",
-        "1-1/2\" × 1-9/16\" × 23\"",
+        """1-1/2" × 1-9/16" × 23"""",
         "8/4 stock, 1-9/16\" thick, rip 1-1/2\"",
         "1A, 1B",
       ),
@@ -56,7 +56,7 @@ class CutListTableTest {
       cutListTable(listOf(part(Nominal.EIGHT_QUARTER, laminated = true)), woods, Examples.fmt)
         .rows
         .single()
-    assertEquals("1-1/2\" × 1-9/16\" × 23\", glued from two boards", row.cells[2])
+    assertEquals("""1-1/2" × 1-9/16" × 23", glued from two boards""", row.cells[2])
   }
 
   @Test
@@ -79,7 +79,7 @@ class CutListTableTest {
           bevel = BevelRip(30.0, Length(29_066_174), stockOnEdge = false),
         )
     val row = cutListTable(listOf(blank), woods, Examples.fmt).rows.single()
-    assertEquals("9-51/64\" (9.799\") × 55/64\" (0.866\") × 19-1/2\"", row.cells[2])
-    assertEquals("5/4 stock, 55/64\" (0.866\") thick, rip 9-51/64\" (9.799\")", row.cells[3])
+    assertEquals("""9-51/64" (9.799") × 55/64" (0.866") × 19-1/2"""", row.cells[2])
+    assertEquals("""5/4 stock, 55/64" (0.866") thick, rip 9-51/64" (9.799")""", row.cells[3])
   }
 }

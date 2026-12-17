@@ -86,15 +86,15 @@ class CubesStagesTest {
       listOf(
         "1",
         "Black Walnut",
-        "10-51/64\" (10.799\") × 55/64\" (0.866\") × 19-1/2\"",
+        """10-51/64" (10.799") × 55/64" (0.866") × 19-1/2"""",
         "panels 1A, 1B",
-        "Plane 5/4 stock to 55/64\" (0.866\"), then rip to 10-51/64\" (10.799\").",
+        """Plane 5/4 stock to 55/64" (0.866"), then rip to 10-51/64" (10.799").""",
       ),
       rows.first(),
     )
     val maple = rows.single { it[1] == "Hard Maple" }
     assertEquals("17", maple[0])
-    assertEquals("1-47/64\" (1.732\") × 17/32\" (0.531\") × 19-1/2\"", maple[2])
+    assertEquals("""1-47/64" (1.732") × 17/32" (0.531") × 19-1/2"""", maple[2])
   }
 
   @Test
@@ -106,9 +106,9 @@ class CubesStagesTest {
     assertTrue(
       "Rip the Black Walnut blank into 8 strips, with the blade tilted away from the fence so " +
         "each strip comes off the far side of the blade: set the fence so the first cut takes an " +
-        "offcut 1/2\" (0.500\") wide off the far end of the face on the table, then move the " +
-        "fence 1-9/64\" (1.144\") closer to the blade for each strip. The last cut leaves 1\" " +
-        "(1.000\") against the fence on the table face. Each strip is a rhombus 1\" (1.000\") on " +
+        """offcut 1/2" (0.500") wide off the far end of the face on the table, then move the """ +
+        """fence 1-9/64" (1.144") closer to the blade for each strip. The last cut leaves 1" """ +
+        """(1.000") against the fence on the table face. Each strip is a rhombus 1" (1.000") on """ +
         "a side." in rip.stepTexts,
       text,
     )
@@ -199,13 +199,13 @@ class CubesStagesTest {
       arrange.text(),
     )
     assertTrue(
-      "Glue the rows into a block 15\" long and 16-29/64\" (16.454\") wide; the sides are " +
+      """Glue the rows into a block 15" long and 16-29/64" (16.454") wide; the sides are """ +
         "trimmed later." in arrange.stepTexts,
       arrange.text(),
     )
     val trim = cubes.of(StageKind.TRIM)
     assertTrue(
-      "Trim both sides to make the board 12\" wide, taking 2-15/64\" (2.227\") from each side, " +
+      """Trim both sides to make the board 12" wide, taking 2-15/64" (2.227") from each side, """ +
         "measured from the outermost tips." in trim.stepTexts,
       trim.text(),
     )

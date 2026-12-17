@@ -64,7 +64,7 @@ class ShopProfileTest {
   @Test
   fun mapsSerialiseKeyedByEnumName() {
     val text = WorkspaceJson.json.encodeToString(ShopProfile.serializer(), ShopProfile())
-    assertTrue("\"ROUTER_SLED\"" in text && "\"EIGHT_QUARTER\"" in text, text)
+    assertTrue(""""ROUTER_SLED"""" in text && """"EIGHT_QUARTER"""" in text, text)
     assertEquals(ShopProfile(), WorkspaceJson.json.decodeFromString(ShopProfile.serializer(), text))
   }
 }

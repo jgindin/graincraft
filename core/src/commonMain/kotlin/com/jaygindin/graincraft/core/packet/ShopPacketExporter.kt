@@ -73,8 +73,16 @@ object ShopPacketExporter {
     val ctx = PacketContext(compiled, woods, profile, formatter)
     val name = escapeHtml(compiled.design.name)
     return buildString {
-      append("<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n")
-      append("<title>$name - shop packet</title>\n<style>\n$STYLE\n</style>\n</head>\n<body>\n")
+      appendLine("<!DOCTYPE html>")
+      appendLine("""<html lang="en">""")
+      appendLine("<head>")
+      appendLine("""<meta charset="utf-8">""")
+      appendLine("<title>$name - shop packet</title>")
+      appendLine("<style>")
+      appendLine(STYLE)
+      appendLine("</style>")
+      appendLine("</head>")
+      appendLine("<body>")
       append(ctx.cover())
       append(ctx.issues())
       append(ctx.shoppingList())
@@ -87,7 +95,7 @@ object ShopPacketExporter {
 
   /** `"<name> - shop packet.html"`, with characters that are unsafe in file names replaced. */
   fun defaultFileName(designName: String): String {
-    val safe = designName.replace(Regex("[/\\\\:*?\"<>|]"), "-")
+    val safe = designName.replace(Regex("""[/\\:*?"<>|]"""), "-")
     return "$safe - shop packet.html"
   }
 }
@@ -105,7 +113,7 @@ private class PacketContext(
   private fun fill(id: String): String =
     woods.byId(id)?.let { hex(it.raw.base) } ?: UNKNOWN_SPECIES_FILL
 
-  private fun swatch(id: String) = "<span class=\"swatch\" style=\"background:${fill(id)}\"></span>"
+  private fun swatch(id: String) = """<span class="swatch" style="background:${fill(id)}"></span>"""
 
   fun cover(): String {
     val d = compiled.design
@@ -191,7 +199,7 @@ private fun issueHtml(issue: Issue): String {
       Severity.WARNING -> "Warning"
       Severity.AVOID -> "Avoid"
     }
-  return "<div class=\"callout\"><span class=\"severity\">$label:</span> " +
+  return """<div class="callout"><span class="severity">$label:</span> """ +
     "<strong>${escapeHtml(issue.title)}</strong> ${escapeHtml(issue.detail)}</div>\n"
 }
 
@@ -223,9 +231,8 @@ private fun settingsRows(
 }
 
 private fun stageHtml(stage: Stage): String = buildString {
-  append(
-    "<section class=\"stage\">\n<h2>Stage ${stage.number}. ${escapeHtml(stage.title)}</h2>\n",
-  )
+  appendLine("""<section class="stage">""")
+  appendLine("<h2>Stage ${stage.number}. ${escapeHtml(stage.title)}</h2>")
   stage.diagram?.let {
     append(StageDiagramSvgBuilder.svg(it, STAGE_PIXELS_PER_INCH) + "\n")
     append(legendHtml(it.legend))
@@ -237,7 +244,7 @@ private fun stageHtml(stage: Stage): String = buildString {
     when (step) {
       is StageStep.Text -> {
         // A list reopened after a table carries on from the step before it.
-        if (!listOpen) append(if (numbered == 0) "<ol>\n" else "<ol start=\"${numbered + 1}\">\n")
+        if (!listOpen) appendLine(if (numbered == 0) "<ol>" else """<ol start="${numbered + 1}">""")
         listOpen = true
         numbered++
         append("<li>${escapeHtml(step.text)}</li>\n")
@@ -253,7 +260,7 @@ private fun stageHtml(stage: Stage): String = buildString {
   for (c in stage.callouts) {
     val kind = if (c.kind == CalloutKind.WARNING) "Warning" else "Tip"
     val css = if (c.kind == CalloutKind.WARNING) "callout warning" else "callout"
-    append("<div class=\"$css\"><span class=\"severity\">$kind:</span> ")
+    append("""<div class="$css"><span class="severity">$kind:</span> """)
     append("${escapeHtml(c.text)}</div>\n")
   }
   append("</section>\n")
@@ -264,13 +271,15 @@ internal fun legendHtml(legend: List<LegendEntry>): String {
   if (legend.isEmpty()) return ""
   return legend.joinToString("", "<div class=\"legend\">", "</div>\n") {
     val fill = it.fill?.let(::hex) ?: "none"
-    "<span class=\"species\"><span class=\"swatch\" style=\"background:$fill\"></span>" +
+    """<span class="species"><span class="swatch" style="background:$fill"></span>""" +
       "${escapeHtml(it.name)}</span>"
   }
 }
 
 private fun stepTableHtml(table: StageStep.Table): String = buildString {
-  append("<p>${escapeHtml(table.intro)}</p>\n<table class=\"steps\">\n<thead><tr>")
+  appendLine("<p>${escapeHtml(table.intro)}</p>")
+  appendLine("""<table class="steps">""")
+  append("<thead><tr>")
   for (c in table.columns) append("<th>${escapeHtml(c)}</th>")
   append("</tr></thead>\n<tbody>\n")
   for (row in table.rows) {

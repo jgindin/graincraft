@@ -123,14 +123,14 @@ class BoardPreviewTest {
   @Test
   fun dimensionsShowTheActualSize() =
     preview(showDimensions = true) {
-      onNodeWithTag("preview-dimensions").assertTextEquals("18\" × 12\" × 1-1/2\"")
+      onNodeWithTag("preview-dimensions").assertTextEquals("""18" × 12" × 1-1/2"""")
     }
 
   @Test
   fun dimensionsAddTheTargetWhenItDiffers() =
     preview(target = Dimensions(inch(17, 7, 8), inch(12), inch(1, 1, 2)), showDimensions = true) {
       onNodeWithTag("preview-dimensions")
-        .assertTextEquals("18\" × 12\" × 1-1/2\" (target 17-7/8\" × 12\" × 1-1/2\")")
+        .assertTextEquals("""18" × 12" × 1-1/2" (target 17-7/8" × 12" × 1-1/2")""")
     }
 
   @Test

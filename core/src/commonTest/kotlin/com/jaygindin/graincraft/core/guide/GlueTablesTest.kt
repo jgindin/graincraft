@@ -52,7 +52,7 @@ class GlueTablesTest {
     val tables = glueTables
     assertEquals(2, tables.size)
     assertEquals(
-      "Glue up sub-panel 1A from strips 1–4, left to right. It is 6-1/8\" wide, with strips " +
+      """Glue up sub-panel 1A from strips 1–4, left to right. It is 6-1/8" wide, with strips """ +
         "1-9/16\" tall and 23\" long.",
       tables[0].intro,
     )
@@ -110,7 +110,7 @@ class GlueTablesTest {
     val glue = stages(Examples.g).of(StageKind.GLUE_PANELS)
     assertTrue(
       StageStep.Text(
-        "Glue up sub-panel 1A from strip 1: Hard Maple 6-1/8\". It is 6-1/8\" wide, with " +
+        """Glue up sub-panel 1A from strip 1: Hard Maple 6-1/8". It is 6-1/8" wide, with """ +
           "strips 1-9/16\" tall and 12\" long.",
       ) in glue.steps,
       glue.stepTexts.joinToString("\n"),

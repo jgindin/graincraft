@@ -276,7 +276,7 @@ class PixelGridBuilderTest {
     val r = build(end, dims(inch(14), inch(8)), grid(4, 6, listOf(walnut)) { _, _ -> 0 })
     assertEquals(inch(12), r.actual.length)
     assertEquals(
-      listOf(FitNote("Length is 12\" (target 14\"), 2\" under target, to keep squares square")),
+      listOf(FitNote("""Length is 12" (target 14"), 2" under target, to keep squares square""")),
       r.notes,
     )
   }
