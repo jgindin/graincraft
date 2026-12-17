@@ -28,6 +28,22 @@ class ChevronPresetsTest {
   private fun LiveEditor.chevron(): PatternSpec.Chevron =
     viewModel.state.value.design.pattern as PatternSpec.Chevron
 
+  /**
+   * Waits until the compile is of the pattern as it is now, or has failed since [before]. Right
+   * after an edit the previous pattern's compile is still the latest, so waiting for any compile
+   * would read that one instead.
+   */
+  private fun ComposeUiTest.awaitCompileOfCurrent(editor: LiveEditor, before: CompileResult?) {
+    awaitUntil {
+      val state = editor.viewModel.state.value
+      when (val compile = state.compile) {
+        is CompileResult.Ok -> compile.compiled.design.pattern == state.design.pattern
+        is CompileResult.Failed -> compile !== before
+        null -> false
+      }
+    }
+  }
+
   /** Preset menu items that are enabled, by tag suffix. */
   private fun ComposeUiTest.enabledPresets(): List<String> =
     listOf("uniform", "alternating", "mirror", "fibonacci", "pinstripe").filter {
@@ -67,22 +83,25 @@ class ChevronPresetsTest {
                 (PreviewExamples.e.pattern as PatternSpec.Chevron).copy(angleDegrees = angle),
             )
           withEditor(design) { editor ->
+            val opened = editor.viewModel.state.value.compile
             onNodeWithTag("chevron-column").performScrollTo().performTextReplacement(column)
-            awaitUntil { editor.viewModel.state.value.compile is CompileResult.Ok }
+            awaitCompileOfCurrent(editor, opened)
+            assertTrue(editor.viewModel.state.value.compile is CompileResult.Ok, "column $column")
             onNodeWithTag("stripe-presets").performScrollTo().performClick()
             awaitTag("stripe-preset-uniform")
             val enabled = enabledPresets()
             enabled.forEach { tag ->
               val vm = editor.viewModel
+              val before = vm.state.value.compile
               onNodeWithTag("stripe-preset-$tag").performClick()
-              awaitUntil { vm.state.value.compile != null }
-              waitForIdle()
+              awaitCompileOfCurrent(editor, before)
               assertTrue(
                 vm.state.value.compile is CompileResult.Ok,
                 "preset $tag at $angle degrees, column $column: ${vm.state.value.compile}",
               )
+              val preset = vm.state.value.compile
               vm.undo()
-              waitForIdle()
+              awaitCompileOfCurrent(editor, preset)
               onNodeWithTag("stripe-presets").performScrollTo().performClick()
               awaitTag("stripe-preset-uniform")
             }
