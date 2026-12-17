@@ -141,7 +141,9 @@ class SuggestWoodsDialogTest {
     runDesktopComposeUiTest(WIDE, TALL) {
       withEditor(PreviewExamples.b) { editor ->
         editor.viewModel.applyWoods(listOf("bloodwood", "eastern-white-pine", "black-walnut"))
-        awaitUntil { editor.viewModel.state.value.compile != null }
+        // The previous woods' compile stays until the new one lands, and the button is disabled
+        // until then, so wait for the board in these woods, not for any compile.
+        awaitUntil { editor.viewModel.state.value.suggestionBoard != null }
         waitForIdle()
         open()
         onNodeWithTag("suggest-pin-0").performClick()
