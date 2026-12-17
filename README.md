@@ -11,7 +11,8 @@ app for Linux and Windows; Android and a web version follow from the same code.
 ## Download
 
 Each new version is on the [Releases page](https://github.com/jgindin/graincraft/releases), with
-the Linux `.deb` and the Windows `.msi`. A merge that changes only docs keeps the version and makes
+the Linux `.deb` and two Windows `.msi` files: `-x64.msi` for most PCs, and `-arm64.msi` for
+Windows on ARM (Settings → System → About shows "ARM-based processor"). A merge that changes only docs keeps the version and makes
 no release.
 
 Install the downloaded `.deb` with `sudo apt install ./graincraft-studio_*.deb`.
