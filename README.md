@@ -17,8 +17,8 @@ no release.
 
 Install the downloaded `.deb` with `sudo apt install ./graincraft-studio_*.deb`.
 
-The Windows installer is not signed, so SmartScreen shows "Windows protected your PC": choose
-More info, then Run anyway. It installs for the current user with no administrator prompt, upgrades
+Until the Windows installers are signed (see [Code signing policy](#code-signing-policy)),
+SmartScreen shows "Windows protected your PC": choose More info, then Run anyway. It installs for the current user with no administrator prompt, upgrades
 an older install in place, and keeps your designs in `%APPDATA%\GrainCraft Studio`. To uninstall
 it, use Settings → Apps; your designs stay in `%APPDATA%`.
 
@@ -81,6 +81,20 @@ sudo apt install ./app/build/compose/binaries/main/deb/graincraft-studio_*.deb
 
 GrainCraft Studio then appears in the app menu under Graphics. Remove it with
 `sudo apt remove graincraft-studio`; your designs stay in the data folder.
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by
+[SignPath Foundation](https://signpath.org).
+
+- Committers and reviewers: [Jay Gindin](https://github.com/jgindin)
+- Approvers: [Jay Gindin](https://github.com/jgindin)
+
+Only the Windows installers built from this repository by its GitHub Actions release workflow are
+signed, and each signing is approved by hand. See [docs/code-signing.md](docs/code-signing.md).
+
+Privacy policy: this program will not transfer any information to other networked systems unless
+specifically requested by the user or the person installing or operating it.
 
 ## License
 

@@ -174,10 +174,62 @@ jobs:
           path: app/build/compose/binaries/main/msi/*.msi
           if-no-files-found: error
 
-  # The only job that can write to the repository, and it runs only for a new version.
+  # Signs each MSI through SignPath (docs/code-signing.md), for a release only, and only once the
+  # repository has the SIGNPATH_ORGANIZATION_ID variable; until then releases carry the unsigned
+  # MSIs. SignPath signs only a GitHub artifact from a GitHub-hosted run, which is why this signs the
+  # uploaded artifact and not a file on this runner. Each request waits for a person to approve it on
+  # SignPath, so the job waits up to five hours.
+  sign-windows:
+    needs: [version, package-windows]
+    if: needs.version.outputs.release == 'true' && vars.SIGNPATH_ORGANIZATION_ID != ''
+    strategy:
+      matrix:
+        arch: [x64, arm64]
+    runs-on: ubuntu-latest
+    timeout-minutes: 320
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      # A re-run of package-windows uploads the artifact again, so the newest one is signed.
+      - id: unsigned
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: msi-${{ matrix.arch }}
+        run: |
+          ID="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=$NAME" \
+            --jq '.artifacts | sort_by(.created_at) | last | .id')"
+          if [ -z "$ID" ] || [ "$ID" = null ]; then
+            echo "No $NAME artifact in this run" >&2
+            exit 1
+          fi
+          echo "id=$ID" >> "$GITHUB_OUTPUT"
+      - uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: graincraft
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: msi
+          github-artifact-id: ${{ steps.unsigned.outputs.id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 18000
+          output-artifact-directory: signed
+      - uses: actions/upload-artifact@v7
+        with:
+          name: signed-msi-${{ matrix.arch }}
+          path: signed/*.msi
+          if-no-files-found: error
+
+  # The only job that can write to the repository, and it runs only for a new version. It runs
+  # when signing is skipped (no SignPath settings) but not when signing fails, so a release never
+  # goes out unsigned because an approval was missed.
   publish:
-    needs: [version, package-linux, package-windows]
-    if: needs.version.outputs.release == 'true'
+    needs: [version, package-linux, package-windows, sign-windows]
+    if: >-
+      always() && needs.version.outputs.release == 'true'
+      && needs.package-linux.result == 'success' && needs.package-windows.result == 'success'
+      && (needs.sign-windows.result == 'success' || needs.sign-windows.result == 'skipped')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -192,7 +244,14 @@ jobs:
         with:
           name: deb
           path: dist/deb
-      - uses: actions/download-artifact@v8
+      - if: needs.sign-windows.result == 'success'
+        uses: actions/download-artifact@v8
+        with:
+          pattern: signed-msi-*
+          path: dist/msi
+          merge-multiple: true
+      - if: needs.sign-windows.result != 'success'
+        uses: actions/download-artifact@v8
         with:
           pattern: msi-*
           path: dist/msi
@@ -206,12 +265,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.version.outputs.version }}
           LATEST: ${{ needs.version.outputs.latest }}
+          SIGNED: ${{ needs.sign-windows.result }}
         run: |
           if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             echo "Release v$VERSION already exists; nothing to publish."
             exit 0
           fi
           git log -1 --format=%B > notes.md
+          if [ "$SIGNED" = success ]; then
+            printf '\n%s\n' "The Windows installers are signed. Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org). [Code signing policy](https://github.com/$GITHUB_REPOSITORY#code-signing-policy)" >> notes.md
+          fi
           gh release create "v$VERSION" dist/deb/*.deb dist/msi/*.msi \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \

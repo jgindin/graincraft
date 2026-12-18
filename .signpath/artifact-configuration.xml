@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The "msi" artifact configuration of the SignPath project "graincraft", kept here so the signing
+  setup can be reviewed and recreated (docs/code-signing.md). SignPath reads its own copy: a change
+  here must be pasted into SignPath too. The GitHub artifact is a ZIP holding one MSI, and only the
+  MSI is signed: it is the file people download, and the installed launcher carries no download
+  mark, so SmartScreen does not check it.
+-->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <zip-file>
+    <msi-file path="GrainCraft Studio-*.msi">
+      <authenticode-sign />
+    </msi-file>
+  </zip-file>
+</artifact-configuration>
