@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 import com.jaygindin.graincraft.app.platform.SkiaArgbImageFactory
 import com.jaygindin.graincraft.app.ui.editor.Finish
+import com.jaygindin.graincraft.core.layout.FaceFrame
 import com.jaygindin.graincraft.core.layout.Fibre
 import com.jaygindin.graincraft.core.texture.GrainTexture
 import com.jaygindin.graincraft.core.texture.TextureSpec
@@ -103,6 +104,27 @@ class TextureCacheTest {
     // The recoloured texture replaced the first, so a second one still fits beside it.
     cache.get(key(spec(seed = 2)), spec(seed = 2), 8, 8)
     assertSame(again, cache.get(key(spec()), recoloured, 8, 8))
+    assertEquals(3, factory.created)
+  }
+
+  /**
+   * A bookmatch's two halves come from one strip but show faces at different depths, so each keeps
+   * its own texture rather than pushing the other out on every redraw.
+   */
+  @Test
+  fun faceFrameIsPartOfTheKey() {
+    val factory = CountingFactory()
+    val cache = TextureCache(factory)
+    val face = FaceFrame(25_400_000.0, 139_700_000.0, 44_450_000.0, heartUp = true)
+    val opened = face.copy(depth = face.depth - 4_762_500.0)
+    val flat = spec().copy(fibre = Fibre.X)
+    fun get(f: FaceFrame) = cache.get(key(flat).copy(face = f), flat.copy(face = f), 16, 8)
+    val first = get(face)
+    val second = get(opened)
+    assertNotSame(first, second)
+    assertSame(first, get(face))
+    assertSame(second, get(opened))
+    assertNotSame(first, get(face.copy(heartUp = false)))
     assertEquals(3, factory.created)
   }
 

@@ -218,6 +218,7 @@ private fun DrawScope.drawPiece(
       p.piece.fibre,
       p.finish,
       ppi,
+      p.piece.face,
     )
   val image = cache.get(key, spec.copy(pixelsPerInch = ppi), w, h)
   clipPath(path) {

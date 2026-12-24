@@ -2,6 +2,15 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.84 (not yet released)
+
+- **Face grain has cathedral figure, in the texture.** When the app offers face grain, each
+  face-grain board will show the arches of a flat-sawn board: the growth rings its face cuts,
+  spreading into arches over the pith and bunching into near-straight lines towards the edges,
+  with the long-grain lines and pores on top. The figure follows the recipe: it depends on how
+  deep in its strip the face lies and which side faced the heart, and the two halves of a
+  bookmatch show nearly mirrored arches. Edge and end grain look exactly as before.
+
 ## 0.83 (not yet released)
 
 - **Face grain, in core: a third kind of board, built as stripes.** `GrainMode.FACE_GRAIN` builds

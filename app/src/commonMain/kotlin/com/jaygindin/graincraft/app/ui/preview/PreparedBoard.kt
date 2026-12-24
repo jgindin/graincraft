@@ -165,6 +165,7 @@ private fun textureSpec(piece: Piece, woods: Woods, finish: Finish): TextureSpec
       fibre = piece.fibre,
       seed = textureSeed(piece.speciesId, piece.seedIndex, piece.laminationIndex),
       pixelsPerInch = 0f,
+      face = piece.face,
     )
   }
 

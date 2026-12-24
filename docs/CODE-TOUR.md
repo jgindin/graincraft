@@ -371,8 +371,13 @@ In [core/.../texture/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/co
 - `GrainTexture.kt` holds `TextureSpec`, `GrainTexture.render(spec, width, height)` (ARGB,
   row-major) and `textureSeed(speciesId, seedIndex, laminationIndex)`. End grain draws
   warped rings around a pith 2 to 6 inches off the piece, with pores for open and semi-ring woods;
-  long grain draws wavy lines along X. Everything is hand-written hash noise, so JVM and Wasm
-  agree. A turned piece's turn is applied by whoever draws the texture.
+  long grain draws wavy lines along X. A face-grain piece's spec carries its `FaceFrame`, and its
+  long grain also shows the rings its face cuts (`CathedralFigure.kt`): cylinders about a pith on
+  the strip's heart side, 3" to 8" beyond its face and up to half its width off centre, tapering
+  along the length, so the rings spread into arches over the pith and bunch into lines at the
+  edges. All but the depth and the heart side come from the seed, so a bookmatch's halves cut the
+  same rings. Everything is hand-written hash noise, so JVM and Wasm agree. A turned piece's turn
+  is applied by whoever draws the texture.
 
 ## 9a. Wood suggestions
 
@@ -687,7 +692,8 @@ In [ui/preview/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/pr
   `PreviewView` (in `PreviewView.kt`, shared with the paint canvas) keeps the board fitted until
   the user zooms or pans.
 - `PreparedBoard.kt` prepares each piece once per layout and finish (`prepareBoard`): its texture
-  `TextureSpec` and how to draw it, read from the piece's `transform`. Texture x is the strip's x.
+  `TextureSpec` (with a face-grain piece's `face`) and how to draw it, read from the piece's
+  `transform`. Texture x is the strip's x.
   An axis-aligned piece is drawn from a frame on the board under its own quarter turn or mirror
   (`imageToBoard` in `BoardDrawing.kt`), so each of the eight ways a cell can lie draws exactly;
   it is `transposed` when the strip's x runs across the board. An end-grain cell's frame is its
@@ -702,11 +708,12 @@ In [ui/preview/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/pr
   its own above the board's layer, so hovering never draws the pieces again. A juice groove that does not fit the board
   is not drawn, and corner radii are clamped to the board, so no live edit can make drawing throw.
 - `TextureCache` renders `GrainTexture` pixels into bitmaps, keyed by `TextureKey` (species,
-  seed index, lamination, fibre, finish and bucketed density) and size, one per strip however its
-  pieces are turned, least recently used out past `TEXTURE_CACHE_PIXELS` (2^25 pixels), so a
-  painted grid's thousands of textures stay cached at the fitted density. A wood whose colours changed is rendered
-  again. `bucketPixelsPerInch` rounds the view density up to a power of two from 16 to 256 so
-  zooming re-renders only when it doubles or halves.
+  seed index, lamination, fibre, finish, bucketed density and a face-grain piece's face) and
+  size, one per strip however its pieces are turned, least recently used out past
+  `TEXTURE_CACHE_PIXELS` (2^25 pixels), so a painted grid's thousands of textures stay cached at
+  the fitted density. A wood whose colours changed is rendered again. `bucketPixelsPerInch`
+  rounds the view density up to a power of two from 16 to 256 so zooming re-renders only when it
+  doubles or halves.
 - Common Compose has no fast pixels-to-bitmap call, so `ArgbImageFactory` is a platform service:
   `desktopMain/.../platform/SkiaArgbImageFactory.kt` copies the pixels into a Skia bitmap once.
   `AppShell` provides it as `LocalArgbImageFactory` from the `AppGraph`.

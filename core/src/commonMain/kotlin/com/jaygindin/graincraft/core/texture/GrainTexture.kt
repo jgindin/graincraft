@@ -1,5 +1,6 @@
 package com.jaygindin.graincraft.core.texture
 
+import com.jaygindin.graincraft.core.layout.FaceFrame
 import com.jaygindin.graincraft.core.layout.Fibre
 import com.jaygindin.graincraft.core.wood.PoreType
 import com.jaygindin.graincraft.core.wood.WoodTones
@@ -11,7 +12,8 @@ import kotlin.math.sqrt
 
 /**
  * What a texture looks like: the species' tones, its pore type, the fibre direction on the face, a
- * seed (see [textureSeed]) and the scale in pixels per inch.
+ * seed (see [textureSeed]) and the scale in pixels per inch. A face-grain part's [face] says where
+ * its face lies in its strip, and its long grain shows the cathedral figure cut there.
  */
 data class TextureSpec(
   val tones: WoodTones,
@@ -19,6 +21,7 @@ data class TextureSpec(
   val fibre: Fibre,
   val seed: Int,
   val pixelsPerInch: Float,
+  val face: FaceFrame? = null,
 )
 
 /**
@@ -33,7 +36,10 @@ fun textureSeed(speciesId: String, seedIndex: Int, laminationIndex: Int): Int {
   return mix(h xor (laminationIndex * SECOND_PRIME + 1))
 }
 
-/** Generates ARGB pixels (row-major) that look like end grain or long grain. */
+/**
+ * Generates ARGB pixels (row-major) that look like end grain or long grain. Long grain runs along
+ * the texture's x; on a face-grain part its rings are those of a [CathedralFigure] across its y.
+ */
 object GrainTexture {
   fun render(spec: TextureSpec, widthPx: Int, heightPx: Int): IntArray {
     val out = IntArray(widthPx * heightPx)
@@ -67,6 +73,9 @@ object GrainTexture {
     val pithY = heightIn / 2 + sin(angle) * pithDistance
     val ringsPerInch = MIN_RINGS_PER_INCH + rng.nextDouble() * RINGS_PER_INCH_SPAN
     val lineAngle = rng.nextDouble()
+    val face = spec.face
+    val figure =
+      if (face != null && spec.fibre == Fibre.X) CathedralFigure(face, seed, heightIn) else null
 
     for (y in 0 until heightPx) {
       val yIn = (y + HALF) / ppi
@@ -75,6 +84,9 @@ object GrainTexture {
         out[y * widthPx + x] =
           if (spec.fibre == Fibre.Z) {
             endGrain(seed, xIn - pithX, yIn - pithY, xIn, yIn, ringsPerInch, spec, base, late, pore)
+          } else if (figure != null) {
+            val rings = faceRings(seed, figure, xIn, yIn, spec.poreType, base, late, pore)
+            longGrain(seed, xIn, yIn, lineAngle, rings, late, FACE_LINE_STRENGTH)
           } else {
             longGrain(seed, xIn, yIn, lineAngle, base, late)
           }
@@ -118,6 +130,44 @@ object GrainTexture {
     return shade(colour, noise(seed + SALT_SPECKLE, xIn * SPECKLE_FREQ, yIn * SPECKLE_FREQ))
   }
 
+  /**
+   * The rings a face-grain part's face cuts, with the pores of their earlywood drawn out along the
+   * length; the long-grain lines go on top.
+   */
+  private fun faceRings(
+    seed: Int,
+    figure: CathedralFigure,
+    xIn: Double,
+    yIn: Double,
+    poreType: PoreType,
+    base: Int,
+    late: Int,
+    pore: Int,
+  ): Int {
+    // Rings grow unevenly from year to year, so their spacing varies with the ring number; it
+    // varies the same way at any depth, so faces of one strip keep the same rings. A slow wander
+    // along the length and across keeps the arches from looking drawn with compasses.
+    val even = figure.ring(yIn, xIn)
+    val uneven =
+      (noise(seed + SALT_FACE_UNEVEN, even * FACE_UNEVEN_FREQ, 0.0) - HALF) * FACE_UNEVEN_AMOUNT
+    val warp =
+      (noise(seed + SALT_FACE_WARP, xIn * FACE_WARP_ALONG, yIn * FACE_WARP_ACROSS) - HALF) *
+        FACE_WARP_AMOUNT
+    val phase = even + uneven + warp
+    val ring = floor(phase)
+    val f = phase - ring
+    val strength = MIN_RING_STRENGTH + RING_STRENGTH_SPAN * hash01(seed, ring.toInt(), RING_SALT_B)
+    val t = ((f - FACE_LATEWOOD_START) / FACE_LATEWOOD_RAMP).coerceIn(0.0, 1.0)
+    var colour = lerp(base, late, smooth(t) * strength * FACE_RING_STRENGTH)
+    val density = poreDensity(poreType, f)
+    if (density > 0.0) {
+      val cell =
+        noise(seed + SALT_PORE, xIn * FACE_PORE_ALONG, yIn * PORE_FREQ + ring * PORE_RING_SHIFT)
+      if (cell > 1.0 - density) colour = lerp(colour, pore, PORE_BLEND)
+    }
+    return colour
+  }
+
   private fun poreDensity(type: PoreType, f: Double): Double =
     when (type) {
       PoreType.RING_OPEN -> if (f < OPEN_EARLY_ZONE) OPEN_EARLY_DENSITY else OPEN_LATE_DENSITY
@@ -133,6 +183,7 @@ object GrainTexture {
     lineAngle: Double,
     base: Int,
     late: Int,
+    lineStrength: Double = LINE_STRENGTH,
   ): Int {
     // Lines run along X; slow waviness shifts them up and down, and they drift a little with x.
     val wave = (noise(seed + SALT_WAVE, xIn * WAVE_X_FREQ, yIn * WAVE_Y_FREQ) - HALF) * WAVE_AMOUNT
@@ -141,7 +192,7 @@ object GrainTexture {
     val fine = noise(seed + SALT_FINE, xIn * FINE_X, yy * FINE_Y)
     val streak = noise(seed + SALT_STREAK, xIn * STREAK_X, yy * STREAK_Y)
     val mixed = BROAD_WEIGHT * broad + FINE_WEIGHT * fine + STREAK_WEIGHT * streak
-    val lateness = (mixed - LINE_BIAS).coerceIn(0.0, 1.0) * LINE_STRENGTH
+    val lateness = (mixed - LINE_BIAS).coerceIn(0.0, 1.0) * lineStrength
     return shade(lerp(base, late, lateness), noise(seed + SALT_GRAIN, xIn * GRAIN_X, yy * GRAIN_Y))
   }
 
@@ -180,8 +231,6 @@ object GrainTexture {
     val bottom = hash01(seed, ix, iy + 1) * (1 - fx) + hash01(seed, ix + 1, iy + 1) * fx
     return top * (1 - fy) + bottom * fy
   }
-
-  private fun smooth(t: Double): Double = t * t * (3 - 2 * t)
 
   private fun hash01(seed: Int, x: Int, y: Int): Double {
     val h = mix(seed xor (x * HASH_X) xor (y * HASH_Y))
@@ -268,6 +317,20 @@ object GrainTexture {
   private const val LINE_BIAS = 0.25
   private const val LINE_STRENGTH = 0.9
 
+  // Face grain: how strongly its rings show and where their latewood starts, how strongly its
+  // long-grain lines show, the rings' wander (in rings, at a scale along the length and across)
+  // and uneven spacing (in rings, at a scale in ring numbers), and how far its pores are drawn out.
+  private const val FACE_RING_STRENGTH = 0.6
+  private const val FACE_LATEWOOD_START = 0.75
+  private const val FACE_LATEWOOD_RAMP = 0.12
+  private const val FACE_LINE_STRENGTH = 0.6
+  private const val FACE_WARP_ALONG = 0.15
+  private const val FACE_WARP_ACROSS = 0.8
+  private const val FACE_WARP_AMOUNT = 0.12
+  private const val FACE_UNEVEN_FREQ = 0.4
+  private const val FACE_UNEVEN_AMOUNT = 1.2
+  private const val FACE_PORE_ALONG = 3.0
+
   // Fine brightness jitter: noise scale and total spread (about plus or minus 3 percent).
   private const val SPECKLE_FREQ = 40.0
   private const val GRAIN_X = 3.0
@@ -283,6 +346,8 @@ object GrainTexture {
   private const val SALT_FINE = 7
   private const val SALT_STREAK = 8
   private const val SALT_GRAIN = 9
+  private const val SALT_FACE_WARP = 10
+  private const val SALT_FACE_UNEVEN = 11
   private const val HASH_DROP = 8
 
   // Xorshift32 shifts.
@@ -309,8 +374,11 @@ private const val MIX_SHIFT_NARROW = 13
 private const val MIX_MULTIPLY_A = -2048144789
 private const val MIX_MULTIPLY_B = -1028477387
 
+/** The smoothstep curve: 0 at 0, 1 at 1, flat at both ends. */
+private fun smooth(t: Double): Double = t * t * (3 - 2 * t)
+
 /** A 32-bit finaliser (murmur3 style) that scrambles every bit. */
-private fun mix(value: Int): Int {
+internal fun mix(value: Int): Int {
   var h = value
   h = h xor (h ushr MIX_SHIFT_WIDE)
   h *= MIX_MULTIPLY_A

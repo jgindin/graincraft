@@ -5,6 +5,7 @@ import com.jaygindin.graincraft.app.ui.editor.Finish
 import com.jaygindin.graincraft.core.geometry.Affine2
 import com.jaygindin.graincraft.core.geometry.Vec2
 import com.jaygindin.graincraft.core.layout.BoardLayout
+import com.jaygindin.graincraft.core.layout.FaceFrame
 import com.jaygindin.graincraft.core.layout.Fibre
 import com.jaygindin.graincraft.core.layout.Piece
 import com.jaygindin.graincraft.core.layout.Point
@@ -69,6 +70,18 @@ class BoardDrawingTest {
     val prepared = prepareBoard(b.layout, PreviewExamples.woods, Finish.RAW)
     assertTrue(prepared.none { it.transposed })
     prepared.forEach { near(16f, it.frame.width) }
+  }
+
+  /** A face-grain piece's texture knows where its face lies in its strip; edge grain's doesn't. */
+  @Test
+  fun aFaceGrainPieceCarriesItsFaceIntoItsTexture() {
+    val b = PreviewExamples.compile(PreviewExamples.b)
+    val face = FaceFrame(19_843_750.0, 127_000_000.0, 20_637_500.0, heartUp = true)
+    val pieces = b.layout.pieces.mapIndexed { i, p -> if (i == 0) p.copy(face = face) else p }
+    val prepared =
+      prepareBoard(BoardLayout(b.layout.size, pieces), PreviewExamples.woods, Finish.RAW)
+    assertEquals(face, prepared.first().spec!!.face)
+    assertTrue(prepared.drop(1).all { it.spec!!.face == null })
   }
 
   /** Examples A, B and C are drawn from frames, and only their end grain is transposed. */
