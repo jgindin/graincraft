@@ -54,6 +54,9 @@ not wait for it. **Tasks 5 onwards wait for Task 1.** Task 4 waits for phase 2c 
 
 ### Task 1: Prove that two sign-ins of one project see the same files
 
+**Status:** done on 24 December 2026; the answer is yes. The findings are in the design under "What
+the test proved". Google requires the desktop client's secret, so Task 6 supplies both values.
+
 Throwaway; the script stays in the ignored `.scratch/` and only the findings are committed.
 
 A Google project's "TVs and limited input devices" client may ask for `drive.file`, so it can stand
@@ -74,7 +77,7 @@ The Android client type itself is confirmed in phase 5.
   - Is the desktop client's secret needed to exchange and refresh tokens?
   It then deletes what it made. Tokens are kept in memory and never printed.
 - [ ] **Step 3 (owner):** run it and approve both sign-ins in the browser.
-- [ ] **Step 4:** record the answers in the design's "To prove first". If the second client cannot
+- [ ] **Step 4:** record the answers in the design. If the second client cannot
   see the file, **stop** and take the choice of access back to the owner.
 
 ### Task 2: Theme and window placement move to `device.json` (bookmark `device-settings`)
@@ -258,9 +261,9 @@ val isSystemStore: Boolean }`; `interface SignIn { suspend fun signIn(): SignInR
   after one answer; `timeoutLeavesNothingStored` (5 minutes, virtual time); cancel; denied consent.
 - [ ] **Step 2: `TokenStoreTest`:** save, load and clear; the Linux file fallback is readable only by
   its owner. Tokens and client values never appear in `toString()` or exception messages.
-- [ ] **Step 3: the build** reads `GRAINCRAFT_GOOGLE_CLIENT_ID` (and `..._SECRET` if Task 1 found it is
-  needed) from the environment, else `local.properties`, else null. `release.yml` passes them from
-  Actions secrets, and `publish` fails with a clear message when they are missing. This gate is merged
+- [ ] **Step 3: the build** reads `GRAINCRAFT_GOOGLE_CLIENT_ID` and
+  `GRAINCRAFT_GOOGLE_CLIENT_SECRET` from the environment, else `local.properties`, else null. `release.yml` passes them from Actions
+  secrets, and `publish` fails with a clear message when they are missing. This gate is merged
   only after the owner has added them, or releases stop.
 - [ ] **Step 4:** the README says how to register your own client. Implement, run, commit.
 

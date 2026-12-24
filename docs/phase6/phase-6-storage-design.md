@@ -321,17 +321,19 @@ removes the app from Drive.
 Files a person drops into the Drive folder themselves may be invisible to the app, since
 `drive.file` does not cover them. Import remains the way to add a file made elsewhere.
 
-### To prove first
+### What the test proved
 
-**Do GrainCraft's desktop and Android sign-ins see each other's files?** Google says a permission
-granted to one client [covers its whole
-project](https://developers.google.com/identity/protocols/oauth2/cross-client-identity), but does
-not say this of files made under `drive.file`, and developers' reports conflict. The first task is a
-throwaway test with a desktop and an Android client in one project, also covering `appProperties`.
-If it fails, the work stops and the choice of access goes back to the owner.
+Tested on 24 December 2026 against the owner's Drive, with a desktop client and a "TVs and limited
+input devices" client of one Google project, both asking only for `drive.file`:
 
-The same test confirms that `changes.list` reports the app's files, and whether the account's email
-can be read without asking for more access. If not, Settings says "Signed in" without it.
+- **Two clients of one project see the same files.** The second listed, opened and updated the
+  first's file, and saw its `appProperties`. Google does not document this and developers' reports
+  conflict. The Android client type itself is confirmed when that app signs in for the first time.
+- **`changes.list` reports the file to both clients.**
+- **An update with a stale `If-Match` is accepted** (HTTP 200), so the overwrite check below the
+  combining rules is needed.
+- **The account's email can be read** without asking for more access.
+- **The desktop client needs its client secret** to sign in and to refresh, even with PKCE.
 
 ## Registration and client ids
 
@@ -345,7 +347,7 @@ The owner registers GrainCraft with Google once. People using the app never see 
   to the user's own Drive, and nothing goes to us. The brand check for the name and logo can follow.
 - Google's [API terms](https://developers.google.com/terms) say developer credentials, client ids
   included, may not be embedded in open source projects. So **no client id is committed.** The build
-  reads it (and the desktop client's secret, if Google requires one) from an environment variable or
+  reads it and the desktop client's secret, which Google requires, from an environment variable or
   the ignored `local.properties`. The release workflow gets it from GitHub Actions secrets.
 - **A build without a client id works.** Google Drive is shown disabled: "This build can't connect
   to Google Drive". That covers forks, contributors and pull request checks. The release job refuses
@@ -373,7 +375,7 @@ synced files, a log, an error message or an exported file.
 
 ## Order of work
 
-1. The test in "To prove first". 2. The settings split. 3. Combining rules. 4. The engine and the
+1. The test of Google Drive (done). 2. The settings split. 3. Combining rules. 4. The engine and the
 in-memory provider. 5. Sign-in, tokens and client ids. 6. Google Drive. 7. The Storage card and
 dialogs. 8. Editor and view models following outside changes. Rack rules need phase 2c merged.
 
