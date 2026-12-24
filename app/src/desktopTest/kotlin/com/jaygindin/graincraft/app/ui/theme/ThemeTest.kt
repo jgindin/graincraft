@@ -41,6 +41,7 @@ import graincraft.app.generated.resources.ic_redo
 import graincraft.app.generated.resources.ic_refresh
 import graincraft.app.generated.resources.ic_search
 import graincraft.app.generated.resources.ic_settings
+import graincraft.app.generated.resources.ic_shelves
 import graincraft.app.generated.resources.ic_undo
 import graincraft.app.generated.resources.ic_upload_file
 import graincraft.app.generated.resources.ic_warning
@@ -141,6 +142,7 @@ class ThemeTest {
         Res.drawable.ic_download,
         Res.drawable.ic_search,
         Res.drawable.ic_settings,
+        Res.drawable.ic_shelves,
         Res.drawable.ic_carpenter,
         Res.drawable.ic_forest,
         Res.drawable.ic_grid_view,

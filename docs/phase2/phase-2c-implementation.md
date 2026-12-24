@@ -431,6 +431,12 @@ Bookmark `rack-file`.
 
 ## Task 6: The Rack screen (list, totals, settings)
 
+**Status:** done (version 0.101). The buttons for Add, Check a piece and Review come with the
+dialogs they open (Tasks 7 and 8), so the screen has none of them yet, and the empty rack's Add and
+Check a piece likewise. `RackUiState.Ready` carries the `Rack` itself (the dialogs need its codes
+and next labels) and `keptFile`, the name an unreadable file was kept under. `RackRow` carries the
+`WoodSpecies` (for its swatch) rather than a flag. The icon is Material Symbols `shelves`.
+
 Bookmark `rack-screen`.
 
 **Files:**

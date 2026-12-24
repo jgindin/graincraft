@@ -1,0 +1,85 @@
+package com.jaygindin.graincraft.app.testutil
+
+import com.jaygindin.graincraft.core.stock.PieceLabel
+import com.jaygindin.graincraft.core.stock.PieceSize
+import com.jaygindin.graincraft.core.stock.PieceThickness
+import com.jaygindin.graincraft.core.stock.Rack
+import com.jaygindin.graincraft.core.stock.Removal
+import com.jaygindin.graincraft.core.stock.RemovalReason
+import com.jaygindin.graincraft.core.stock.StockPiece
+import com.jaygindin.graincraft.core.units.Length
+import com.jaygindin.graincraft.core.units.Nominal
+
+private const val ADDED = 1_700_000_000_000L
+
+fun inch(w: Int, n: Int = 0, d: Int = 1) = Length.inches(w, n, d)
+
+fun surfaced(t: Length, w: Length, l: Length) = PieceSize(PieceThickness.Surfaced(t), w, l)
+
+fun stockPiece(
+  id: String,
+  label: String,
+  woodId: String,
+  size: PieceSize,
+  location: String = "",
+  price: Long? = null,
+  parentId: String? = null,
+  removed: Removal? = null,
+  keptAnyway: Boolean = false,
+): StockPiece {
+  val (code, numbers) = label.split(" ")
+  return StockPiece(
+    id = id,
+    label = PieceLabel(code, numbers.split(".").map { it.toInt() }),
+    woodId = woodId,
+    size = size,
+    location = location,
+    pricePerBoardFoot = price,
+    addedAtMillis = ADDED,
+    parentId = parentId,
+    keptAnyway = keptAnyway,
+    removed = removed,
+  )
+}
+
+/**
+ * The design's mockup: rough cherry at 9.50 a board foot (example L), a walnut offcut (example K)
+ * and the short end cut from it (example M), plus `WAL 3`, removed as used.
+ */
+fun mockupRack(): Rack =
+  Rack(
+    pieces =
+      listOf(
+        stockPiece(
+          "wal-4",
+          "WAL 4",
+          "black-walnut",
+          surfaced(inch(0, 13, 16), inch(2, 1, 2), inch(20)),
+          "offcut bin 2",
+        ),
+        stockPiece(
+          "che-1",
+          "CHE 1",
+          "american-cherry",
+          PieceSize(PieceThickness.Rough(Nominal.FOUR_QUARTER), inch(6, 1, 4), inch(30)),
+          "top shelf",
+          price = 950,
+        ),
+        stockPiece(
+          "wal-4-1",
+          "WAL 4.1",
+          "black-walnut",
+          surfaced(inch(0, 13, 16), inch(3), inch(10)),
+          "offcut bin 2",
+          parentId = "wal-4",
+        ),
+        stockPiece(
+          "wal-3",
+          "WAL 3",
+          "black-walnut",
+          surfaced(inch(0, 13, 16), inch(4), inch(18)),
+          "offcut bin 1",
+          removed = Removal(ADDED, RemovalReason.USED),
+        ),
+      ),
+  )

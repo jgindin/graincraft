@@ -19,6 +19,8 @@ import com.jaygindin.graincraft.app.ui.editor.EditorViewModel
 import com.jaygindin.graincraft.app.ui.library.LibraryScreen
 import com.jaygindin.graincraft.app.ui.library.LibraryViewModel
 import com.jaygindin.graincraft.app.ui.preview.LocalArgbImageFactory
+import com.jaygindin.graincraft.app.ui.rack.RackScreen
+import com.jaygindin.graincraft.app.ui.rack.RackViewModel
 import com.jaygindin.graincraft.app.ui.settings.SettingsScreen
 import com.jaygindin.graincraft.app.ui.settings.SettingsViewModel
 import com.jaygindin.graincraft.app.ui.shop.ShopScreen
@@ -210,6 +212,19 @@ private fun RailScreen(
       )
     Destination.WOODS -> WoodsScreen(woodsViewModel, woodSearch)
     Destination.SHOP -> ShopScreen(shopViewModel)
+    Destination.RACK ->
+      RackScreen(
+        viewModel {
+          RackViewModel(
+            graph.store,
+            woodsViewModel.woods,
+            shopViewModel.profile,
+            graph.clock,
+            graph.newId,
+            graph.compute,
+          )
+        },
+      )
     else -> PlaceholderScreen(destination)
   }
 }

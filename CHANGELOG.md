@@ -2,6 +2,16 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.101 (not yet released)
+
+- **The Rack screen.** A new Rack destination, between Woods and Shop, lists every piece of lumber
+  in the rack with its label, wood, size, location, board feet and value, and marks the pieces
+  that aren't worth keeping, with the reason as a tooltip. Search by label, wood, location or
+  note, filter by wood, and show removed pieces. Selecting a piece shows its details and what it
+  is good for. Totals per wood and in all, and the rough edge allowance and shortest piece worth
+  keeping, are under the list. A rack from a newer version is locked; one that can't be read stays
+  locked until you start a new rack. Phase 2c, task 6; adding, cutting and Review come next.
+
 ## 0.100 (not yet released)
 
 - **Lumber rack, in core: keep or toss.** Core checks whether a piece of lumber can make any
