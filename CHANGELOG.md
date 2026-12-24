@@ -2,6 +2,12 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.108 (not yet released)
+
+- **The theme and window position are kept in their own file.** They belong to one computer, so they
+  move from `settings.json` to `device.json`, which leaves units and fraction precision ready to be
+  shared between devices later. Your current theme and window position carry over.
+
 ## 0.107 (not yet released)
 
 - **Scrollbars everywhere.** The designs library, Woods, Shop, Settings, the editor's design pane

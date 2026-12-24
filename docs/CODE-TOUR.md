@@ -498,7 +498,8 @@ In [app/.../data/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/dat
 - `WorkspaceStore` is everything the app keeps on disk: designs, a 30-day trash, shop profile,
   custom woods and settings. `FileWorkspaceStore` keeps `designs/<id>.graincraft.json`,
   `trash/<id>.graincraft.json` (trash time is the file's modified time), `shop-profile.json`,
-  `custom-woods.json` and `settings.json` under `appDataRoot(...)` (`%APPDATA%\GrainCraft Studio`
+  `custom-woods.json`, `settings.json` (units and precision) and `device.json` (theme and window,
+  which belong to this device; until it exists they are read from `settings.json`) under `appDataRoot(...)` (`%APPDATA%\GrainCraft Studio`
   on Windows, the XDG folder elsewhere). Each `SettingsFile` has its own schema version (the shop
   profile is at 2); an older file reads with defaults for new fields.
 - Every write goes to `<name>.tmp` and is renamed over the target. A design file that does not
