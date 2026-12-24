@@ -11,10 +11,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** The design's worked examples K to U, with the default shop and rack settings. */
+/** The design's worked examples K to U, with the default shop. */
 class PieceCheckTest {
   private val profile = ShopProfile()
-  private val settings = RackSettings()
   private val walnut = WoodCatalog.byId("black-walnut")
   private val cherry = WoodCatalog.byId("american-cherry")
   private val maple = WoodCatalog.byId("hard-maple")
@@ -47,7 +46,7 @@ class PieceCheckTest {
 
   @Test
   fun exampleK() {
-    val check = checkPiece(k, walnut, profile, settings)
+    val check = checkPiece(k, walnut, profile)
     assertEquals(Verdict.WORTH_KEEPING, check.verdict)
     assertEquals(
       listOf(
@@ -62,7 +61,7 @@ class PieceCheckTest {
 
   @Test
   fun exampleL() {
-    val check = checkPiece(l, cherry, profile, settings)
+    val check = checkPiece(l, cherry, profile)
     assertEquals(Verdict.WORTH_KEEPING, check.verdict)
     assertEquals(UsableSize(inch(0, 13, 16), inch(6), inch(30)), check.size)
     assertEquals(
@@ -78,7 +77,7 @@ class PieceCheckTest {
   @Test
   fun exampleM() {
     val tooShort = FitFailure.TooShort(inch(12))
-    val check = checkPiece(m, walnut, profile, settings)
+    val check = checkPiece(m, walnut, profile)
     assertEquals(Verdict.NOT_WORTH_KEEPING, check.verdict)
     assertEquals(
       listOf(edge, face, end).map { KindFit.Fails(it, tooShort) },
@@ -86,13 +85,13 @@ class PieceCheckTest {
     )
     assertTrue(check.lengthIsOnlyReason)
 
-    val keepEight = RackSettings(shortestWorthKeeping = inch(8))
-    val kept = checkPiece(m, walnut, profile, keepEight)
+    val keepEight = profile.copy(shortestWorthKeeping = inch(8))
+    val kept = checkPiece(m, walnut, keepEight)
     assertEquals(Verdict.NO_BOARD_CAN_USE, kept.verdict)
     assertTrue(kept.lengthIsOnlyReason)
 
     val shortShop = profile.copy(minPanelLength = inch(10))
-    val fits = checkPiece(m, walnut, shortShop, keepEight)
+    val fits = checkPiece(m, walnut, shortShop.copy(shortestWorthKeeping = inch(8)))
     assertEquals(Verdict.WORTH_KEEPING, fits.verdict)
     assertEquals(
       listOf(
@@ -106,7 +105,7 @@ class PieceCheckTest {
 
   @Test
   fun exampleN() {
-    val check = checkPiece(surfaced(inch(0, 1, 4), inch(3), inch(24)), maple, profile, settings)
+    val check = checkPiece(surfaced(inch(0, 1, 4), inch(3), inch(24)), maple, profile)
     assertEquals(Verdict.WORTH_KEEPING, check.verdict)
     assertEquals(
       listOf(
@@ -120,8 +119,7 @@ class PieceCheckTest {
 
   @Test
   fun exampleO() {
-    val check =
-      checkPiece(surfaced(inch(0, 13, 16), inch(0, 1, 2), inch(24)), walnut, profile, settings)
+    val check = checkPiece(surfaced(inch(0, 13, 16), inch(0, 1, 2), inch(24)), walnut, profile)
     assertEquals(Verdict.WORTH_KEEPING, check.verdict)
     assertEquals(
       listOf(
@@ -135,8 +133,7 @@ class PieceCheckTest {
 
   @Test
   fun exampleP() {
-    val check =
-      checkPiece(surfaced(inch(0, 1, 8), inch(0, 1, 8), inch(30)), walnut, profile, settings)
+    val check = checkPiece(surfaced(inch(0, 1, 8), inch(0, 1, 8), inch(30)), walnut, profile)
     assertEquals(Verdict.NO_BOARD_CAN_USE, check.verdict)
     assertEquals(
       listOf(
@@ -151,8 +148,7 @@ class PieceCheckTest {
 
   @Test
   fun exampleQ() {
-    val check =
-      checkPiece(rough(Nominal.EIGHT_QUARTER, inch(1), inch(40)), walnut, profile, settings)
+    val check = checkPiece(rough(Nominal.EIGHT_QUARTER, inch(1), inch(40)), walnut, profile)
     assertEquals(Verdict.WORTH_KEEPING, check.verdict)
     assertEquals(
       listOf(
@@ -166,7 +162,7 @@ class PieceCheckTest {
 
   @Test
   fun exampleS() {
-    val check = checkPiece(surfaced(inch(3), inch(4), inch(24)), walnut, profile, settings)
+    val check = checkPiece(surfaced(inch(3), inch(4), inch(24)), walnut, profile)
     assertEquals(
       listOf(
         edgeFits(inch(1, 3, 4), inch(3), inch(22)),
@@ -183,7 +179,7 @@ class PieceCheckTest {
       profile.copy(
         surfacedThickness = profile.surfacedThickness + (Nominal.EIGHT_QUARTER to inch(2)),
       )
-    val check = checkPiece(surfaced(inch(3), inch(4), inch(24)), walnut, thick, settings)
+    val check = checkPiece(surfaced(inch(3), inch(4), inch(24)), walnut, thick)
     assertEquals(edgeFits(inch(2), inch(3), inch(22)), check.fits[0])
     assertEquals(faceFits(inch(4), inch(1, 15, 16), inch(22)), check.fits[1])
   }
@@ -192,45 +188,45 @@ class PieceCheckTest {
   fun exampleT() {
     val stick = surfaced(inch(0, 5, 16), inch(0, 1, 4), inch(20))
     val noPlaner = profile.copy(planerMaxWidth = null, drumSanderMaxWidth = null)
-    val check = checkPiece(stick, walnut, noPlaner, settings)
+    val check = checkPiece(stick, walnut, noPlaner)
     assertEquals(Verdict.NO_BOARD_CAN_USE, check.verdict)
     assertEquals(
       KindFit.Fails(end, FitFailure.EndTooSmall(inch(0, 3, 8), inch(0, 1, 4))),
       check.fits[2],
     )
 
-    val withPlaner = checkPiece(stick, walnut, profile, settings)
+    val withPlaner = checkPiece(stick, walnut, profile)
     assertEquals(Verdict.WORTH_KEEPING, withPlaner.verdict)
     assertEquals(endFits(inch(0, 5, 16), inch(0, 1, 4)), withPlaner.fits[2])
   }
 
   @Test
   fun exampleU() {
-    val oak = checkPiece(l, redOak, profile, settings)
+    val oak = checkPiece(l, redOak, profile)
     assertEquals(Verdict.WORTH_KEEPING, oak.verdict)
     assertEquals(
       listOf(Rating.CAUTION, Rating.CAUTION, Rating.NOT_SUITABLE),
       oak.fits.map { (it as KindFit.Fits).rating },
     )
 
-    assertEquals(Verdict.NOT_FOR_CUTTING_BOARDS, checkPiece(l, pine, profile, settings).verdict)
-    assertEquals(Verdict.NOT_WORTH_KEEPING, checkPiece(m, pine, profile, settings).verdict)
+    assertEquals(Verdict.NOT_FOR_CUTTING_BOARDS, checkPiece(l, pine, profile).verdict)
+    assertEquals(Verdict.NOT_WORTH_KEEPING, checkPiece(m, pine, profile).verdict)
   }
 
   @Test
   fun shortVerdict() {
-    val keepLong = RackSettings(shortestWorthKeeping = inch(24))
-    assertEquals(Verdict.SHORT, checkPiece(k, walnut, profile, keepLong).verdict)
+    val keepLong = profile.copy(shortestWorthKeeping = inch(24))
+    assertEquals(Verdict.SHORT, checkPiece(k, walnut, keepLong).verdict)
     // Too short to keep doesn't hide that no cutting board should use it.
-    assertEquals(Verdict.NOT_FOR_CUTTING_BOARDS, checkPiece(k, pine, profile, keepLong).verdict)
-    val exactlyKept = RackSettings(shortestWorthKeeping = inch(20))
-    assertEquals(Verdict.WORTH_KEEPING, checkPiece(k, walnut, profile, exactlyKept).verdict)
+    assertEquals(Verdict.NOT_FOR_CUTTING_BOARDS, checkPiece(k, pine, keepLong).verdict)
+    val exactlyKept = profile.copy(shortestWorthKeeping = inch(20))
+    assertEquals(Verdict.WORTH_KEEPING, checkPiece(k, walnut, exactlyKept).verdict)
   }
 
   @Test
   fun boardTooShortAfterEndTrim() {
     val shortShop = profile.copy(minPanelLength = inch(7))
-    val check = checkPiece(surfaced(inch(1), inch(3), inch(7)), walnut, shortShop, settings)
+    val check = checkPiece(surfaced(inch(1), inch(3), inch(7)), walnut, shortShop)
     val tooShort = FitFailure.BoardTooShort(inch(2))
     assertEquals(KindFit.Fails(edge, tooShort), check.fits[0])
     assertEquals(KindFit.Fails(face, tooShort), check.fits[1])
@@ -239,7 +235,7 @@ class PieceCheckTest {
 
   @Test
   fun unknownWoodChecksSizeOnly() {
-    val check = checkPiece(l, null, profile, settings)
+    val check = checkPiece(l, null, profile)
     assertEquals(Verdict.WORTH_KEEPING, check.verdict)
     assertTrue(check.fits.all { it is KindFit.Fits && it.rating == null })
   }

@@ -91,9 +91,8 @@ fun checkPiece(
   size: PieceSize,
   wood: WoodSpecies?,
   profile: ShopProfile,
-  settings: RackSettings,
 ): PieceCheck {
-  val usable = size.usable(profile, settings)
+  val usable = size.usable(profile)
   val rough = size.thickness is PieceThickness.Rough
   val fits = KINDS.map { mode ->
     when (val fit = fitFor(mode, usable, rough, profile)) {
@@ -102,7 +101,7 @@ fun checkPiece(
     }
   }
   val usableFits = fits.filterIsInstance<KindFit.Fits>()
-  val keep = usable.length >= settings.shortestWorthKeeping
+  val keep = usable.length >= profile.shortestWorthKeeping
   val verdict =
     when {
       usableFits.isEmpty() -> if (keep) Verdict.NO_BOARD_CAN_USE else Verdict.NOT_WORTH_KEEPING
@@ -110,7 +109,7 @@ fun checkPiece(
       keep -> Verdict.WORTH_KEEPING
       else -> Verdict.SHORT
     }
-  return PieceCheck(verdict, fits, usable, settings.shortestWorthKeeping)
+  return PieceCheck(verdict, fits, usable, profile.shortestWorthKeeping)
 }
 
 private fun fitFor(mode: GrainMode, size: UsableSize, rough: Boolean, p: ShopProfile): KindFit {

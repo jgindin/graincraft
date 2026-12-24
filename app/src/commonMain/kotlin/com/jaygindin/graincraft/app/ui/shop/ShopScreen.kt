@@ -338,6 +338,23 @@ private fun AllowancesCard(p: ShopProfile, onChange: ((ShopProfile) -> ShopProfi
     ) {
       onChange { s -> s.copy(millingWaste = it) }
     }
+    ShopLength(
+      "Rough edge allowance",
+      p.roughEdgeAllowance,
+      "shop-rough-edge-allowance",
+      "Taken off a rough rack piece's width for its uneven edges.",
+    ) { length ->
+      onChange { it.copy(roughEdgeAllowance = length) }
+    }
+    ShopLength(
+      "Shortest piece worth keeping",
+      p.shortestWorthKeeping,
+      "shop-shortest-worth-keeping",
+      "Usable rack pieces shorter than this are listed as short.",
+      allowZero = false,
+    ) { length ->
+      onChange { it.copy(shortestWorthKeeping = length) }
+    }
   }
 }
 

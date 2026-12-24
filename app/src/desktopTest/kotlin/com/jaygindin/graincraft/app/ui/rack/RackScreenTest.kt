@@ -17,14 +17,12 @@ import com.jaygindin.graincraft.app.App
 import com.jaygindin.graincraft.app.data.RackLoad
 import com.jaygindin.graincraft.app.testutil.FakePlatform
 import com.jaygindin.graincraft.app.testutil.FakeWorkspaceStore
-import com.jaygindin.graincraft.app.testutil.enterText
 import com.jaygindin.graincraft.app.testutil.inch
 import com.jaygindin.graincraft.app.testutil.mockupRack
 import com.jaygindin.graincraft.app.testutil.stockPiece
 import com.jaygindin.graincraft.app.testutil.surfaced
 import com.jaygindin.graincraft.core.stock.Rack
 import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
 @OptIn(ExperimentalTestApi::class)
@@ -41,6 +39,7 @@ class RackScreenTest {
   @Test
   fun rowsMarksAndTotals() =
     open(RackLoad.Ready(mockupRack())) {
+      onNodeWithText("Lumber Rack").assertExists()
       onNodeWithTag("rack-row-CHE_1").assertExists()
       onNodeWithTag("rack-row-WAL_4").assertExists()
       onNodeWithTag("rack-row-WAL_3").assertDoesNotExist()
@@ -87,14 +86,10 @@ class RackScreenTest {
     }
 
   @Test
-  fun settingsChangeVerdicts() =
-    open(RackLoad.Ready(mockupRack())) { platform ->
-      onNodeWithTag("rack-shortest-keep").enterText("8")
-      waitForIdle()
-      val saved = platform.store.savedRacks.last()
-      assertEquals(inch(8), saved.settings.shortestWorthKeeping)
-      // Still too short for the Shop's 12" parts, so still marked.
-      onNodeWithTag("rack-mark-WAL_4.1", useUnmergedTree = true).assertExists()
+  fun settingsAreOnTheShopScreen() =
+    open(RackLoad.Ready(mockupRack())) {
+      onNodeWithTag("rack-shortest-keep").assertDoesNotExist()
+      onNodeWithTag("rack-rough-allowance").assertDoesNotExist()
     }
 
   @Test

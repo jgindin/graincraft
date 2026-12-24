@@ -18,8 +18,6 @@ private val SMALLEST = Length.inches(0, 1, 16)
 private val LONGEST = Length.inches(240)
 private val WIDEST = Length.inches(24)
 private val THICKEST = Length.inches(4)
-private val ROUGH_EDGE_ALLOWANCE = Length.inches(0, 1, 4)
-private val SHORTEST_WORTH_KEEPING = Length.inches(12)
 
 /**
  * How thick a piece is. Rough lumber is entered by its grade and used at the shop profile's
@@ -40,25 +38,16 @@ sealed interface PieceThickness {
 @Serializable
 data class PieceSize(val thickness: PieceThickness, val width: Length, val length: Length)
 
-/** The rack's own settings, kept in the rack file. */
-@Serializable
-data class RackSettings(
-  /** Taken off a rough piece's width: joint one edge, rip the other. */
-  val roughEdgeAllowance: Length = ROUGH_EDGE_ALLOWANCE,
-  /** Shorter pieces are not worth keeping, whatever a board could do with them. */
-  val shortestWorthKeeping: Length = SHORTEST_WORTH_KEEPING,
-)
-
 /** What can actually be milled from a piece. */
 data class UsableSize(val thickness: Length, val width: Length, val length: Length)
 
-fun PieceSize.usable(profile: ShopProfile, settings: RackSettings): UsableSize =
+fun PieceSize.usable(profile: ShopProfile): UsableSize =
   when (val t = thickness) {
     is PieceThickness.Surfaced -> UsableSize(t.thickness, width, length)
     is PieceThickness.Rough ->
       UsableSize(
         profile.surfacedThickness[t.nominal] ?: t.nominal.nominalThickness,
-        maxOf(width - settings.roughEdgeAllowance, Length.ZERO),
+        maxOf(width - profile.roughEdgeAllowance, Length.ZERO),
         length,
       )
   }

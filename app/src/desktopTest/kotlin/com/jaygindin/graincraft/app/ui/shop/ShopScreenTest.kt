@@ -43,6 +43,17 @@ class ShopScreenTest {
   }
 
   @Test
+  fun editsRackAllowances() = runComposeUiTest {
+    val platform = FakePlatform()
+    openShop(platform)
+
+    onNodeWithTag("shop-rough-edge-allowance").performScrollTo().enterText("1/2")
+    waitUntil { platform.store.shopProfile.roughEdgeAllowance == Length.inches(0, 1, 2) }
+    onNodeWithTag("shop-shortest-worth-keeping").performScrollTo().enterText("8")
+    waitUntil { platform.store.shopProfile.shortestWorthKeeping == Length.inches(8) }
+  }
+
+  @Test
   fun editsNewFields() = runComposeUiTest {
     val platform = FakePlatform()
     openShop(platform)

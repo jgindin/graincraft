@@ -2,6 +2,16 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.104 (not yet released)
+
+- **The Lumber Rack's settings are in Shop.** The rough edge allowance and the shortest piece
+  worth keeping are in the Shop screen's Allowances, beside the other allowances, and saved with
+  the shop profile.
+- **Wood menus search.** Every wood menu, in the editor and the Lumber Rack, has a search field at
+  the top that narrows the list as you type.
+- The Rack screen and its Add dialog are titled Lumber Rack, and an empty rack no longer repeats
+  the top bar's Add and Check a piece buttons.
+
 ## 0.103 (not yet released)
 
 - **Cut, remove and review pieces in the rack.** **Cut** records what is left after you cut a

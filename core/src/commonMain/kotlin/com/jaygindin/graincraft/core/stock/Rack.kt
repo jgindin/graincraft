@@ -30,7 +30,6 @@ data class Rack(
   val pieces: List<StockPiece> = emptyList(),
   /** Custom wood id to its two- or four-letter code. */
   val codes: Map<String, String> = emptyMap(),
-  val settings: RackSettings = RackSettings(),
 ) {
   init {
     // Ids are identity: two pieces with one id can't be told apart, so such a file is unreadable.

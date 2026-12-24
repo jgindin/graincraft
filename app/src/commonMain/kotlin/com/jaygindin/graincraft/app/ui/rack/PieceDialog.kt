@@ -74,7 +74,7 @@ internal fun PieceDialog(
   val entry = PieceEntry(form, state.rack, state.woods.byId(form.woodId)?.name)
   AlertDialog(
     onDismissRequest = onDismiss,
-    title = { Text(editing?.let { "Edit ${it.label}" } ?: "Add to rack") },
+    title = { Text(editing?.let { "Edit ${it.label}" } ?: "Add to Lumber Rack") },
     text = { PieceFields(state, form, entry, adding = editing == null) },
     confirmButton = {
       if (editing != null) {
@@ -200,7 +200,7 @@ private fun PieceFields(
     }
     PieceSizeFields(
       form,
-      VerdictInputs(state.woods.byId(form.woodId), state.profile, state.settings),
+      VerdictInputs(state.woods.byId(form.woodId), state.profile),
     )
     if (adding)
       TextEntry("How many", form.count, "piece-count", form.countError) { form.count = it }
