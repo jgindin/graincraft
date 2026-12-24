@@ -432,8 +432,8 @@ do not read it yet.
 
 - `StockPiece.kt`: `StockPiece` (a never-changing `id`, its pencil `label`, wood, `PieceSize`,
   location, price per board foot in hundredths, parent, removal), `PieceThickness` (`Rough` by
-  grade or `Surfaced` as measured) and `RackSettings` (rough edge allowance, shortest piece worth
-  keeping). `PieceSize.usable` gives what can be milled: a rough piece at the profile's surfaced
+  grade or `Surfaced` as measured). The rough edge allowance and the shortest piece worth keeping
+  are `ShopProfile` fields, edited in the Shop screen's Allowances. `PieceSize.usable` gives what can be milled: a rough piece at the profile's surfaced
   thickness for its grade, less the rough edge allowance on its width. `boardFeet` has no milling
   waste (rough from the grade, surfaced from the measured thickness); `valueOf` rounds half up to a
   hundredth; `errors` holds the entry bounds.
@@ -631,8 +631,8 @@ between Woods and Shop (`Destination.RACK`, the Material Symbols `ic_shelves` ic
   rack's codes. Every change goes through `update`, which saves in order and never writes a rack
   that didn't load.
 - `RackScreen` lists the pieces as `ListItem` rows (swatch, label, wood, size and location, a
-  warning mark with the verdict as its tooltip, board feet and value), then the totals and the two
-  rack settings as `LengthField`s. `PieceDetails` is the selected piece's dialog: its fields,
+  warning mark with the verdict as its tooltip, board feet and value), then the totals. The top
+  bar has Review, Check a piece and Add. `PieceDetails` is the selected piece's dialog: its fields,
   parent and leftovers, and the check's headline and lines. `RackText.kt` formats sizes, prices
   and verdict labels.
 - `PieceDialog` adds pieces (several alike at once, the button naming the labels it hands out;
@@ -641,7 +641,8 @@ between Woods and Shop (`Destination.RACK`, the Material Symbols `ic_shelves` ic
   price and sizes (`SizeError.bound` names the limit). `CheckPieceDialog` is the wood and size
   fields with nothing added, and opens Add with what was typed. Both use `PieceSizeFields`
   (rough or surfaced, grade or thickness, width, length and the live verdict) and the editor's
-  `SpeciesDropdown`, which marks nothing when given no grain. Every change goes through
+  `SpeciesDropdown`, which marks nothing when given no grain and, like every wood menu, has a
+  search field at the top. Every change goes through
   `RackChanges`, the view model's `update`, clock and ids.
 - A piece's details (`PieceActions`) open **Edit**, **Cut** and **Remove**, toggle **Keep
   anyway** for a piece the check doesn't call worth keeping, and **Restore** a removed piece.
@@ -883,8 +884,9 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/edi
   lands, through a `PartUpdate`, as one undo step. Length fields and the
   chevron angle's field commit once per entry; the angle's slider passes a coalescing key, which
   makes a drag one step.
-  `PatternParams` holds `SpeciesDropdown` (every wood with its swatch, unsuitable ones marked in the
-  rating colour), checkerboard and brick fields, and `BasketweaveParams` (the cell's strips as
+  `SpeciesDropdown.kt` has every wood menu (every wood with its swatch, unsuitable ones marked in
+  the rating colour, under a search field that narrows the list). `PatternParams` holds the
+  checkerboard and brick fields, and `BasketweaveParams` (the cell's strips as
   `bw-strip-<i>` dropdowns with `bw-remove-<i>`, `bw-add-strip`, which copies the strip before the
   last, and `bw-cell`; the buttons keep the count within core's `BASKETWEAVE_STRIPS`, 2 to 5);
   `StripListEditor` has the strip rows (tags count from 0), "Add strip", the presets menu over

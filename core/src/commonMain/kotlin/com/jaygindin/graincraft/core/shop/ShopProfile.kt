@@ -23,6 +23,9 @@ private val SIX_QUARTER_SURFACED = Length.inches(1, 5, 16)
 private val EIGHT_QUARTER_SURFACED = Length.inches(1, 3, 4)
 
 /** The user's shop tools and stock; the build math reads every allowance from here. */
+private val ROUGH_EDGE_ALLOWANCE = Length.inches(0, 1, 4)
+private val SHORTEST_WORTH_KEEPING = Length.inches(12)
+
 @Serializable
 data class ShopProfile(
   val kerf: Length = EIGHTH,
@@ -67,4 +70,8 @@ data class ShopProfile(
   val bandsawKerf: Length = SIXTEENTH,
   /** Left on each resawn face to be planed off. */
   val resawCleanup: Length = THIRTY_SECOND,
+  /** Taken off a rough rack piece's width: joint one edge, rip the other. */
+  val roughEdgeAllowance: Length = ROUGH_EDGE_ALLOWANCE,
+  /** Rack pieces shorter than this are not worth keeping, whatever a board could do with them. */
+  val shortestWorthKeeping: Length = SHORTEST_WORTH_KEEPING,
 )

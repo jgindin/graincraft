@@ -1,7 +1,9 @@
 package com.jaygindin.graincraft.app.ui.rack
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -50,15 +52,20 @@ class CheckPieceDialogTest {
     }
 
   @Test
-  fun emptyRackOffersAddAndCheck() =
+  fun emptyRackOffersAddAndCheckOnce() =
     runDesktopComposeUiTest(1280, 1000) {
       val platform = FakePlatform(FakeWorkspaceStore(rack = RackLoad.Ready(Rack())))
       setContent { App(platform.graph) }
       onNodeWithTag("rail-rack").performClick()
-      onNodeWithTag("rack-empty-add").performClick()
+      onNodeWithTag("rack-empty").assertExists()
+      // The top bar has Add and Check a piece; the empty rack doesn't repeat them.
+      onAllNodesWithText("Add").assertCountEquals(1)
+      onAllNodesWithText("Check a piece").assertCountEquals(1)
+      onNodeWithTag("rack-add").performClick()
+      onNodeWithText("Add to Lumber Rack").assertExists()
       onNodeWithTag("piece-add").assertExists()
       onNodeWithText("Cancel").performClick()
-      onNodeWithTag("rack-empty-check").performClick()
+      onNodeWithTag("rack-check").performClick()
       onNodeWithTag("check-add-to-rack").assertExists()
     }
 }

@@ -19,7 +19,7 @@ import com.jaygindin.graincraft.app.ui.theme.Spacing
 
 /**
  * "I'm holding a piece of walnut this big": the wood, the size fields and the live verdict, adding
- * nothing. **Add to rack…** opens Add with what was typed.
+ * nothing. **Add to Lumber Rack…** opens Add with what was typed.
  */
 @Composable
 internal fun CheckPieceDialog(
@@ -45,7 +45,7 @@ internal fun CheckPieceDialog(
         }
         PieceSizeFields(
           form,
-          VerdictInputs(state.woods.byId(form.woodId), state.profile, state.settings),
+          VerdictInputs(state.woods.byId(form.woodId), state.profile),
         )
       }
     },
@@ -54,7 +54,7 @@ internal fun CheckPieceDialog(
         onClick = { onAddToRack(form.draft()) },
         modifier = Modifier.testTag("check-add-to-rack"),
       ) {
-        Text("Add to rack…")
+        Text("Add to Lumber Rack…")
       }
     },
     dismissButton = {

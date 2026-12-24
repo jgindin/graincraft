@@ -48,7 +48,6 @@ class RackJsonTest {
     Rack(
       listOf(parent, child),
       codes = mapOf("custom-olive" to "OLIV"),
-      settings = RackSettings(inch(0, 3, 8), inch(10)),
     )
 
   @Test
@@ -114,8 +113,7 @@ class RackJsonTest {
             "addedAtMillis": 1
           }
         ],
-        "codes": { "custom-olive": "OLIV" },
-        "settings": { "roughEdgeAllowance": 6350000, "shortestWorthKeeping": 304800000 }
+        "codes": { "custom-olive": "OLIV" }
       }
       """
     val decoded = decode(sample)
@@ -125,7 +123,6 @@ class RackJsonTest {
     )
     assertEquals(PieceThickness.Rough(Nominal.FOUR_QUARTER), decoded.pieces[1].size.thickness)
     assertEquals(inch(6, 1, 4), decoded.pieces[1].size.width)
-    assertEquals(RackSettings(), decoded.settings)
     assertEquals(1, RACK_SCHEMA_VERSION)
   }
 
@@ -151,5 +148,13 @@ class RackJsonTest {
   fun outOfBoundsSizeAccepted() {
     val wide = child.copy(size = child.size.copy(width = inch(30)))
     assertEquals(inch(30), decode(encode(Rack(listOf(wide)))).pieces.single().size.width)
+  }
+
+  @Test
+  fun unknownKeysAreIgnored() {
+    // A key this build doesn't know, such as settings (the shop profile holds them), is skipped,
+    // so the pieces in such a file still read.
+    val text = """{ "pieces": [], "codes": {}, "settings": { "shortestWorthKeeping": 1 } }"""
+    assertEquals(Rack(), decode(text))
   }
 }

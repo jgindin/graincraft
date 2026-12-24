@@ -130,6 +130,13 @@ The design's examples K to U with the default shop profile and rack settings go 
 
 ---
 
+## After the tasks
+
+**Status:** done (version 0.104). The rack's two settings are `ShopProfile` fields in the Shop
+screen's Allowances, not a `RackSettings` in the rack file, so the task code below that names
+`RackSettings` describes the first cut. The Rack screen's title is "Lumber Rack", the empty rack
+no longer repeats the top bar's buttons, and every wood menu has a search field.
+
 ## Task 1: Pieces, sizes, board feet and value (core)
 
 **Status:** done (version 0.96). Examples K, L and Q's sizes and board feet are tested in

@@ -43,8 +43,7 @@ class RackRowsTest {
   @Test
   fun verdictsFollowShopProfile() {
     val vm = rackViewModel(mockupStore(), profile)
-    profile.value = ShopProfile(minPanelLength = inch(10))
-    vm.setSettings(vm.ready().settings.copy(shortestWorthKeeping = inch(8)))
+    profile.value = ShopProfile(minPanelLength = inch(10), shortestWorthKeeping = inch(8))
     val ready = vm.ready()
     assertEquals(Verdict.WORTH_KEEPING, ready.row("WAL 4.1").check.verdict)
     assertEquals(0, ready.reviewCount)

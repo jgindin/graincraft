@@ -190,8 +190,8 @@ and how big**. Terms, all from the shop profile unless noted:
 | `endTrim` | Added to each strip's length for squaring. | 2" |
 | `a` | `edgeGrainFlattenAllowance`, on long-grain boards' thickness. | 1/16" |
 | `Δp` | The allowance the end-grain recipe adds to a panel strip's height: `longGrainFlattening(width, profile).allowance`, the same function the recipe calls. `panelFlattenAllowance` with a planer or drum sander; the end-grain method's allowance without one (1/8" for a router sled). | 1/16" |
-| `r` | The rough edge allowance (rack setting). | 1/4" |
-| `K` | The shortest piece worth keeping (rack setting). | 12" |
+| `r` | `roughEdgeAllowance`, the rough edge allowance. | 1/4" |
+| `K` | `shortestWorthKeeping`, the shortest piece worth keeping. | 12" |
 | `e₀` | The smallest end-grain element any pattern allows (`BLOCK_RANGE` start, the smallest square, brick or cell side). | 1/4" |
 
 The board ranges are the app's own: length 6" to 36", thickness 3/4" to 3" for edge and end grain,
@@ -265,8 +265,7 @@ The lines, with lengths in the owner's units:
 the build math; `K` is how short a piece the owner bothers to keep. When `K < M`, a piece between
 them is "No board can use it" with the Shop hint, which is the truth: designs mill longer parts.
 
-The check is a pure function in `core.stock`, `checkPiece(piece, wood: WoodSpecies?, profile,
-rackSettings):
+The check is a pure function in `core.stock`, `checkPiece(piece, wood: WoodSpecies?, profile):
 PieceCheck`, with the verdict, the per-kind results (usable with sizes, or the reason) and the
 sizes it used. 2d's nesting uses the same per-kind fit rules for each part, so the check and the
 plan can never disagree; the shared rules live in one place (`core.stock`) and the cut list's
@@ -417,8 +416,7 @@ The rack has `WAL 1`, `WAL 2` (removed, used) and `WAL 3`, and `CHE 1`.
       "removed": null
     }
   ],
-  "codes": { "custom-olive": "OLV" },
-  "settings": { "roughEdgeAllowance": 6350000, "shortestWorthKeeping": 304800000 }
+  "codes": { "custom-olive": "OLV" }
 }
 ```
 
@@ -452,9 +450,10 @@ The rack has `WAL 1`, `WAL 2` (removed, used) and `WAL 3`, and `CHE 1`.
   (‹code›)" from the rack's own `codes`, and its check still works, since the check needs only
   sizes and the shop profile. *(Builder-check call: a copy of the wood in the rack, as designs
   keep, would be a second place to edit a custom wood.)*
-- The rack settings (rough edge allowance, shortest piece worth keeping) live in the rack file,
-  not the shop profile. *(My call: they are about the rack, and keeping them out of `ShopProfile`
-  avoids colliding with 2b, which is adding bandsaw settings there now.)*
+- The rack's two settings, the rough edge allowance and the shortest piece worth keeping, are
+  fields of `ShopProfile`, edited in the Shop screen's Allowances beside the other allowances.
+  They have defaults, so the profile's schema version stays the same and an older build still
+  reads the file.
 - Phase 6 syncs `rack.json` with the other files. Its conflict rule, keep both copies, is safe for
   the rack because pieces have ids: phase 6 can merge two racks by id and renumber clashing
   labels.
@@ -467,7 +466,7 @@ A rail destination, **Rack**, between Woods and Shop, with the `Destination` enu
 tag like the others.
 
 ```
- Rack                                   [Check a piece] [Review (1)] [+ Add]
+ Lumber Rack                            [Review (1)] [Check a piece] [+ Add]
  ┌──────────────────────────────────────────────────────────────────────────┐
  │ Search label, wood, location…     Wood [All ▾]    [ ] Show removed        │
  ├────────┬─────────────┬───────────────────┬───────┬─────────┬──────┬───────┤
@@ -477,7 +476,6 @@ tag like the others.
  │ WAL 4.1│ ■ Walnut    │ 13/16 × 3 × 10    │  ⚠    │ bin 2   │ 0.2  │       │
  └────────┴─────────────┴───────────────────┴───────┴─────────┴──────┴───────┘
  Totals   Cherry 1 piece 1.3 BF 12.37 · Walnut 2 pieces 0.5 BF · All 3 pieces 1.8 BF 12.37
- Rough edge allowance [ 1/4" ]   Shortest piece worth keeping [ 12" ]
 ```
 
 - Rows sorted by label. The search matches label, wood name, location and note; the wood filter
@@ -486,9 +484,8 @@ tag like the others.
 - A row whose verdict is not "Worth keeping" shows a small mark with the verdict as its tooltip
   (and, unless `keptAnyway`, counts in Review). Selecting a row opens the piece: its fields, the
   check's verdict and lines, its parent and children, and **Edit**, **Cut**, **Remove**.
-- An empty rack says what the rack is for and offers **Add** and **Check a piece**.
-- The two rack settings sit under the totals, with the hint texts used on the Shop screen's
-  fields.
+- An empty rack says what the rack is for; the top bar's **Add** and **Check a piece** are there
+  as always.
 
 ### Add and edit
 

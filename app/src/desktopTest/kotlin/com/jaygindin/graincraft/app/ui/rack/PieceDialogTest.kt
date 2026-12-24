@@ -82,6 +82,26 @@ class PieceDialogTest {
     }
 
   @Test
+  fun woodMenuSearches() =
+    open(threeWalnuts()) {
+      onNodeWithTag("rack-add").performClick()
+      onNodeWithTag("piece-wood").performClick()
+      onNodeWithTag("piece-wood-american-cherry").assertExists()
+      onNodeWithTag("piece-wood-search").performTextReplacement("WAL")
+      waitForIdle()
+      onNodeWithTag("piece-wood-american-cherry").assertDoesNotExist()
+      onNodeWithTag("piece-wood-search").performTextReplacement("zebra?")
+      onNodeWithText("No wood matches").assertExists()
+      onNodeWithTag("piece-wood-search").performTextReplacement("black wal")
+      onNodeWithTag("piece-wood-black-walnut").performClick()
+      waitForIdle()
+      onNodeWithTag("piece-wood").assertTextContains("Black Walnut")
+      // The search starts empty the next time the menu opens.
+      onNodeWithTag("piece-wood").performClick()
+      onNodeWithTag("piece-wood-american-cherry").assertExists()
+    }
+
+  @Test
   fun addAnotherKeepsValues() =
     open(threeWalnuts()) { platform ->
       typeWalnut()
@@ -103,6 +123,7 @@ class PieceDialogTest {
       onNodeWithTag("piece-add").assertIsNotEnabled()
       onNodeWithTag("piece-code").assertDoesNotExist()
       onNodeWithTag("piece-wood").performClick()
+      onNodeWithTag("piece-wood-search").performTextReplacement("oli")
       onNodeWithTag("piece-wood-custom-olive").performClick()
       onNodeWithTag("piece-width").enterText("3")
       onNodeWithTag("piece-length").enterText("20")

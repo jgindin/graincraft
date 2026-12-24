@@ -8,7 +8,6 @@ import com.jaygindin.graincraft.app.platform.Clock
 import com.jaygindin.graincraft.core.shop.ShopProfile
 import com.jaygindin.graincraft.core.stock.PieceCheck
 import com.jaygindin.graincraft.core.stock.Rack
-import com.jaygindin.graincraft.core.stock.RackSettings
 import com.jaygindin.graincraft.core.stock.RackTotals
 import com.jaygindin.graincraft.core.stock.StockPiece
 import com.jaygindin.graincraft.core.stock.Verdict
@@ -58,9 +57,6 @@ sealed interface RackUiState {
     val woodsInRack: List<WoodChoice>,
     val keptFile: String? = null,
   ) : RackUiState {
-    val settings: RackSettings
-      get() = rack.settings
-
     val reviewCount: Int
       get() = review.size
   }
@@ -137,8 +133,6 @@ class RackViewModel(
     filters.value = filters.value.copy(showRemoved = on)
   }
 
-  fun setSettings(s: RackSettings) = update { it.copy(settings = s) }
-
   /** The clock and id source the dialogs give new pieces. */
   fun now(): Long = clock()
 
@@ -184,7 +178,7 @@ private fun ready(
           wood = wood,
           woodName =
             wood?.name ?: "Unknown wood (${rack.codeFor(piece.woodId) ?: piece.label.code})",
-          check = checkPiece(piece.size, wood, profile, rack.settings),
+          check = checkPiece(piece.size, wood, profile),
           duplicateLabel = piece.label in duplicates,
           missingParent = piece.parentId != null && piece.parentId !in ids,
         )

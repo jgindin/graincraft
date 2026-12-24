@@ -10,7 +10,6 @@ import kotlin.test.assertTrue
 
 class StockPieceTest {
   private val profile = ShopProfile()
-  private val settings = RackSettings()
 
   private fun inch(w: Int, n: Int = 0, d: Int = 1) = Length.inches(w, n, d)
 
@@ -30,19 +29,19 @@ class StockPieceTest {
 
   @Test
   fun roughUsesSurfacedThicknessAndEdgeAllowance() {
-    assertEquals(UsableSize(inch(0, 13, 16), inch(6), inch(30)), l.usable(profile, settings))
-    assertEquals(UsableSize(inch(1, 3, 4), inch(0, 3, 4), inch(40)), q.usable(profile, settings))
+    assertEquals(UsableSize(inch(0, 13, 16), inch(6), inch(30)), l.usable(profile))
+    assertEquals(UsableSize(inch(1, 3, 4), inch(0, 3, 4), inch(40)), q.usable(profile))
   }
 
   @Test
   fun surfacedIsUsedAsEntered() {
-    assertEquals(UsableSize(inch(0, 13, 16), inch(2, 1, 2), inch(20)), k.usable(profile, settings))
+    assertEquals(UsableSize(inch(0, 13, 16), inch(2, 1, 2), inch(20)), k.usable(profile))
   }
 
   @Test
-  fun roughEdgeAllowanceComesFromTheSettings() {
-    val wider = RackSettings(roughEdgeAllowance = inch(0, 1, 2))
-    assertEquals(inch(5, 3, 4), l.usable(profile, wider).width)
+  fun roughEdgeAllowanceComesFromTheProfile() {
+    val wider = profile.copy(roughEdgeAllowance = inch(0, 1, 2))
+    assertEquals(inch(5, 3, 4), l.usable(wider).width)
   }
 
   @Test

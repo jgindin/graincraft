@@ -38,9 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import com.jaygindin.graincraft.app.ui.components.LengthField
 import com.jaygindin.graincraft.app.ui.theme.Spacing
-import com.jaygindin.graincraft.core.stock.RackSettings
 import com.jaygindin.graincraft.core.stock.StockPiece
 import graincraft.app.generated.resources.Res
 import graincraft.app.generated.resources.ic_add
@@ -71,8 +69,7 @@ fun RackScreen(viewModel: RackViewModel) {
           modifier = Modifier.testTag("rack-newer"),
         )
       is RackUiState.Unreadable -> UnreadableRack(s.fileName, viewModel::startNewRack)
-      is RackUiState.Ready ->
-        ReadyRack(s, viewModel, onSelect = { selected = it }, onDialog = { dialog = it })
+      is RackUiState.Ready -> ReadyRack(s, viewModel, onSelect = { selected = it })
     }
   }
   if (ready != null) {
@@ -170,12 +167,12 @@ private fun ReviewButton(count: Int, onClick: () -> Unit) {
 }
 
 @Composable
-private fun RackActions(onCheck: () -> Unit, onAdd: () -> Unit, tag: String = "rack") {
+private fun RackActions(onCheck: () -> Unit, onAdd: () -> Unit) {
   Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-    OutlinedButton(onClick = onCheck, modifier = Modifier.testTag("$tag-check")) {
+    OutlinedButton(onClick = onCheck, modifier = Modifier.testTag("rack-check")) {
       Text("Check a piece")
     }
-    Button(onClick = onAdd, modifier = Modifier.testTag("$tag-add")) {
+    Button(onClick = onAdd, modifier = Modifier.testTag("rack-add")) {
       Icon(painterResource(Res.drawable.ic_add), contentDescription = null)
       Text("Add", modifier = Modifier.padding(start = Spacing.sm))
     }
@@ -191,7 +188,7 @@ private fun RackScaffold(
   Scaffold(
     topBar = {
       TopAppBar(
-        title = { Text("Rack") },
+        title = { Text("Lumber Rack") },
         actions = {
           actions()
           Spacer(Modifier.width(Spacing.lg))
@@ -219,7 +216,6 @@ private fun ColumnScope.ReadyRack(
   s: RackUiState.Ready,
   viewModel: RackViewModel,
   onSelect: (String) -> Unit,
-  onDialog: (RackDialog) -> Unit,
 ) {
   s.keptFile?.let {
     Text(
@@ -234,11 +230,6 @@ private fun ColumnScope.ReadyRack(
         "is good for before you buy more.",
       modifier = Modifier.testTag("rack-empty"),
     )
-    RackActions(
-      onCheck = { onDialog(RackDialog.Check) },
-      onAdd = { onDialog(RackDialog.Add()) },
-      tag = "rack-empty",
-    )
   } else {
     SearchBar(s, viewModel)
     LazyColumn(
@@ -249,7 +240,6 @@ private fun ColumnScope.ReadyRack(
     }
     Totals(s.totals, s.woodsInRack)
   }
-  RackSettingsFields(s.settings, viewModel::setSettings)
 }
 
 @Composable
@@ -324,29 +314,6 @@ private fun WoodFilter(woods: List<WoodChoice>, selected: String?, onSelect: (St
         )
       }
     }
-  }
-}
-
-@Composable
-private fun RackSettingsFields(settings: RackSettings, onChange: (RackSettings) -> Unit) {
-  Row(horizontalArrangement = Arrangement.spacedBy(Spacing.lg)) {
-    LengthField(
-      "Rough edge allowance",
-      settings.roughEdgeAllowance,
-      { onChange(settings.copy(roughEdgeAllowance = it)) },
-      modifier = Modifier.width(320.dp),
-      testTag = "rack-rough-allowance",
-      supportingText = "Taken off a rough board's width for its uneven edges.",
-    )
-    LengthField(
-      "Shortest piece worth keeping",
-      settings.shortestWorthKeeping,
-      { onChange(settings.copy(shortestWorthKeeping = it)) },
-      modifier = Modifier.width(320.dp),
-      testTag = "rack-shortest-keep",
-      supportingText = "Usable pieces shorter than this are listed as short.",
-      allowZero = false,
-    )
   }
 }
 

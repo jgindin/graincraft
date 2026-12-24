@@ -42,11 +42,10 @@ class RackViewModelTest {
   }
 
   @Test
-  fun settingsSaved() {
-    val store = mockupStore()
-    val vm = rackViewModel(store)
-    vm.setSettings(vm.ready().settings.copy(roughEdgeAllowance = inch(0, 1, 2)))
-    assertEquals(inch(0, 1, 2), store.savedRacks.last().settings.roughEdgeAllowance)
+  fun roughEdgeAllowanceFollowsShopProfile() {
+    val profile = MutableStateFlow(ShopProfile())
+    val vm = rackViewModel(mockupStore(), profile)
+    profile.value = ShopProfile(roughEdgeAllowance = inch(0, 1, 2))
     assertEquals(inch(5, 3, 4), vm.ready().row("CHE 1").check.size.width)
   }
 

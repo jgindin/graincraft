@@ -14,16 +14,15 @@ import kotlin.test.assertEquals
 class PieceCheckTextTest {
   private val f = UnitFormatter(LengthUnit.INCH, FractionPrecision.SIXTEENTH)
   private val profile = ShopProfile()
-  private val settings = RackSettings()
 
   private fun inch(w: Int, n: Int = 0, d: Int = 1) = Length.inches(w, n, d)
 
   private fun surfaced(t: Length, w: Length, l: Length) =
     PieceSize(PieceThickness.Surfaced(t), w, l)
 
-  private fun text(size: PieceSize, woodId: String?, s: RackSettings = settings): List<String> {
+  private fun text(size: PieceSize, woodId: String?, p: ShopProfile = profile): List<String> {
     val wood = woodId?.let { WoodCatalog.byId(it) }
-    val check = checkPiece(size, wood, profile, s)
+    val check = checkPiece(size, wood, p)
     return listOf(check.headline(f)) + check.lines(wood?.name, f)
   }
 
@@ -55,7 +54,7 @@ class PieceCheckTextTest {
         """Too short: parts are milled at least 12" long.""",
         "Lower Minimum panel length in Shop to use it.",
       ),
-      text(m, "black-walnut", RackSettings(shortestWorthKeeping = inch(8))),
+      text(m, "black-walnut", profile.copy(shortestWorthKeeping = inch(8))),
     )
   }
 
@@ -63,7 +62,7 @@ class PieceCheckTextTest {
   fun short() {
     assertEquals(
       """Usable, but shorter than the 36" you keep. Good for:""",
-      text(l, "american-cherry", RackSettings(shortestWorthKeeping = inch(36)))[0],
+      text(l, "american-cherry", profile.copy(shortestWorthKeeping = inch(36)))[0],
     )
   }
 
@@ -80,7 +79,7 @@ class PieceCheckTextTest {
       text(surfaced(inch(0, 1, 8), inch(0, 1, 8), inch(30)), "black-walnut"),
     )
     val q = PieceSize(PieceThickness.Rough(Nominal.EIGHT_QUARTER), inch(1), inch(40))
-    val check = checkPiece(q, WoodCatalog.byId("black-walnut"), profile, settings)
+    val check = checkPiece(q, WoodCatalog.byId("black-walnut"), profile)
     assertEquals(
       """Edge grain: too narrow. A strip stands on edge, so the thinnest board needs 13/16" """ +
         "of width, after the rough edge allowance.",
@@ -91,13 +90,12 @@ class PieceCheckTextTest {
   @Test
   fun boardTooShort() {
     val shortShop = profile.copy(minPanelLength = inch(7))
-    val check = checkPiece(surfaced(inch(1), inch(3), inch(7)), null, shortShop, settings)
+    val check = checkPiece(surfaced(inch(1), inch(3), inch(7)), null, shortShop)
     assertEquals(
       listOf("""End grain: panel strips up to 1" × 3".""", "Wood unknown: rating not checked."),
       check.lines(null, f),
     )
-    val stick =
-      checkPiece(surfaced(inch(0, 1, 8), inch(0, 1, 8), inch(7)), null, shortShop, settings)
+    val stick = checkPiece(surfaced(inch(0, 1, 8), inch(0, 1, 8), inch(7)), null, shortShop)
     assertEquals(
       listOf(
         "Not worth keeping:",

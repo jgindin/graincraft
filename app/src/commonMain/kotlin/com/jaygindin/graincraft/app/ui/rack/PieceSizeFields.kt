@@ -29,7 +29,6 @@ import com.jaygindin.graincraft.core.shop.ShopProfile
 import com.jaygindin.graincraft.core.stock.PieceCheck
 import com.jaygindin.graincraft.core.stock.PieceSize
 import com.jaygindin.graincraft.core.stock.PieceThickness
-import com.jaygindin.graincraft.core.stock.RackSettings
 import com.jaygindin.graincraft.core.stock.SizeError
 import com.jaygindin.graincraft.core.stock.bound
 import com.jaygindin.graincraft.core.stock.checkPiece
@@ -106,11 +105,7 @@ private fun hundredths(text: String): Long {
 }
 
 /** The live verdict's inputs, for the fields that show one. */
-internal class VerdictInputs(
-  val wood: WoodSpecies?,
-  val profile: ShopProfile,
-  val settings: RackSettings,
-)
+internal class VerdictInputs(val wood: WoodSpecies?, val profile: ShopProfile)
 
 /**
  * Rough or surfaced, the grade or thickness, width and length, and the live keep-or-toss verdict
@@ -161,7 +156,7 @@ internal fun PieceSizeFields(
     }
     if (showHint) SizeHint()
     if (verdict != null && errors.isEmpty()) {
-      val check = checkPiece(form.size, verdict.wood, verdict.profile, verdict.settings)
+      val check = checkPiece(form.size, verdict.wood, verdict.profile)
       LiveVerdict(check, verdict.wood, f)
     }
   }
