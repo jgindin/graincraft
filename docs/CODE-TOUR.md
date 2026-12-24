@@ -288,6 +288,10 @@ In [core/.../audit/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core
   skipped. A recipe that rips a glued panel (`RipAssembly`) is built in two generations and gets the
   `TWO_GENERATION_CURE` Info. Painted rows from more than 10 distinct panels get the `MANY_PANELS`
   Info.
+- `FaceGrainAuditor.kt` adds the warnings only a face-grain board gets: the
+  `FACE_GRAIN_KNIFE_MARKS` Info on every one, and `FACE_GRAIN_WIDE_BOARD` for a board showing more
+  than 6" wide after the trim, once for each wood and width. A resawn part (half of a bookmatch) is
+  left out, since ripping it would undo the match.
 - `EdgeSliverAuditor.kt` finds those trimmed side parts (`trimmedSideParts`: a part along a side
   that its strip, placed whole, would reach past) and gives the `EDGE_SLIVER` Info once for each
   kind: a chaotic board names the rows whose shift leaves less than 1/4" of a strip at a trimmed
