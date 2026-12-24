@@ -167,23 +167,30 @@ private fun EditorPanes(
           ResultTabs(
             EditorTab.RESULTS,
             shown,
-            issueSummary(state, compiled, errors),
+            issueSummary(state.compile, compiled, errors),
             onSelect = { tab.value = it },
           )
-          ResultContent(shown, state, compiled, errors, Modifier.weight(1f))
+          ResultContent(shown, state.compile, state.woods, compiled, errors, Modifier.weight(1f))
         }
       } else {
         Column(Modifier.weight(1f).fillMaxHeight()) {
           ResultTabs(
             EditorTab.entries,
             tab.value,
-            issueSummary(state, compiled, errors),
+            issueSummary(state.compile, compiled, errors),
             onSelect = { tab.value = it },
           )
           if (tab.value == EditorTab.PREVIEW) {
             Centre(state, compiled, errors, centre, Modifier.weight(1f).fillMaxWidth())
           } else {
-            ResultContent(tab.value, state, compiled, errors, Modifier.weight(1f))
+            ResultContent(
+              tab.value,
+              state.compile,
+              state.woods,
+              compiled,
+              errors,
+              Modifier.weight(1f),
+            )
           }
         }
       }
@@ -335,7 +342,7 @@ private fun SaveStatusText(status: SaveStatus) {
 
 @OptIn(ExperimentalMaterial3Api::class) // SegmentedButton is still experimental in Material 3
 @Composable
-private fun FinishPicker(finish: Finish, onPick: (Finish) -> Unit, modifier: Modifier) {
+internal fun FinishPicker(finish: Finish, onPick: (Finish) -> Unit, modifier: Modifier) {
   SingleChoiceSegmentedButtonRow(modifier) {
     Finish.entries.forEachIndexed { i, f ->
       SegmentedButton(

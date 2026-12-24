@@ -19,8 +19,10 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import com.jaygindin.graincraft.app.ui.theme.Spacing
 import com.jaygindin.graincraft.core.audit.Severity
+import com.jaygindin.graincraft.core.compile.CompileResult
 import com.jaygindin.graincraft.core.compile.CompiledDesign
 import com.jaygindin.graincraft.core.fabrication.CompileError
+import com.jaygindin.graincraft.core.wood.Woods
 
 @Composable
 internal fun ResultTabs(
@@ -85,10 +87,10 @@ internal data class IssueSummary(val count: Int, val urgent: Boolean)
  * arrived. A pending compile leaves the previous result shown.
  */
 internal fun shownCompile(
-  state: EditorState,
+  compile: CompileResult?,
   compiled: CompiledDesign?,
   errors: List<CompileError>,
-): CompiledDesign? = compiled.takeIf { errors.isEmpty() && state.compile != null }
+): CompiledDesign? = compiled.takeIf { errors.isEmpty() && compile != null }
 
 /**
  * The cards the Issues tab lists, exactly those: the errors while any stand, else the current
@@ -96,11 +98,11 @@ internal fun shownCompile(
  * to review too. An error, warning or avoid issue makes the summary urgent.
  */
 internal fun issueSummary(
-  state: EditorState,
+  compile: CompileResult?,
   compiled: CompiledDesign?,
   errors: List<CompileError>,
 ): IssueSummary {
-  val current = shownCompile(state, compiled, errors)
+  val current = shownCompile(compile, compiled, errors)
   val issues = current?.issues.orEmpty()
   val notes = current?.build?.notes.orEmpty()
   return IssueSummary(
@@ -116,12 +118,13 @@ internal fun issueSummary(
 @Composable
 internal fun ResultContent(
   tab: EditorTab,
-  state: EditorState,
+  compile: CompileResult?,
+  woods: Woods,
   compiled: CompiledDesign?,
   errors: List<CompileError>,
   modifier: Modifier,
 ) {
-  val current = shownCompile(state, compiled, errors)
+  val current = shownCompile(compile, compiled, errors)
   Box(modifier.fillMaxWidth()) {
     when {
       tab == EditorTab.ISSUES -> IssuesTab(current, errors, Modifier.fillMaxSize())
@@ -129,7 +132,7 @@ internal fun ResultContent(
         Waiting("Fix the errors in the design to see its ${tab.label.lowercase()}.")
       current == null -> Waiting("Working it out…")
       tab == EditorTab.BUILD -> BuildTab(current, Modifier.fillMaxSize())
-      else -> LumberTab(current, state.woods, Modifier.fillMaxSize())
+      else -> LumberTab(current, woods, Modifier.fillMaxSize())
     }
   }
 }
