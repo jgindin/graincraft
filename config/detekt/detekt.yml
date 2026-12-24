@@ -25,9 +25,16 @@ style:
       - 'STOPSHIP:'
   ForbiddenImport:
     active: true
-    # Shared code also targets Wasm (and later Android); Java APIs belong in desktopMain/jvmMain.
+    # Shared code also targets Wasm and Android; Java APIs belong in the platform
+    # source sets.
     forbiddenImports: ['java.*', 'javax.*']
-    excludes: ['**/desktopMain/**', '**/desktopTest/**', '**/jvmMain/**', '**/jvmTest/**']
+    excludes:
+      - '**/androidApp/**'
+      - '**/androidMain/**'
+      - '**/desktopMain/**'
+      - '**/desktopTest/**'
+      - '**/jvmMain/**'
+      - '**/jvmTest/**'
 
 naming:
   FunctionNaming:

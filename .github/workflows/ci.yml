@@ -22,7 +22,8 @@ jobs:
       # scripts/ci.sh is the single definition of what CI runs: ktfmtCheck and detekt first so that a
       #  formatting or static-analysis finding fails the job in seconds (run ./gradlew ktfmtFormat to
       #  fix formatting locally), then the core's tests on the JVM and on Wasm (Node), the app's
-      #  Compose Desktop UI tests, the Roborazzi screenshot check, coverage and the Linux package.
+      #  Compose Desktop UI tests, the Roborazzi screenshot check, coverage, the Linux package
+      #  and the Android debug APK with lint.
       - name: Check, test and package
         run: ./scripts/ci.sh
       - name: Upload test reports on failure

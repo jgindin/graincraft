@@ -6,15 +6,18 @@ A walk through the GrainCraft Studio code. Paths are relative to the repository 
 
 ```
 graincraft/
-├── core/              Kotlin Multiplatform library (JVM + Wasm): the domain, no platform code
-├── app/               Compose desktop app: UI in commonMain, entry in desktopMain
+├── core/              Kotlin Multiplatform library (JVM, Wasm, Android): the domain, no platform code
+├── app/               Compose UI in commonMain, the desktop entry in desktopMain, Android's
+│                      own parts in androidMain
+├── androidApp/        The Android application around app/ (phase 5, unreleased)
 ├── config/detekt/     Static analysis settings (overrides only)
 ├── scripts/           ci.sh (everything CI runs), run-desktop.sh
 ├── docs/              Roadmap, per-phase design and plan, this tour
 └── version.properties The one place the version lives
 ```
 
-- [settings.gradle.kts](../settings.gradle.kts) includes `:core` and `:app`. Library and plugin
+- [settings.gradle.kts](../settings.gradle.kts) includes `:core`, `:app` and
+  `:androidApp`. Library and plugin
   versions are all in [gradle/libs.versions.toml](../gradle/libs.versions.toml).
 - [core/.../units/Length.kt](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core/units/Length.kt)
   is the one distance type: whole nanometres in a `Long`, so 1/64" is exact and sums never drift.
@@ -55,6 +58,7 @@ Every package, and the section that covers it:
 | `app.ui.editor` | 16, 18, 19 |
 | `app.ui.preview` | 17 |
 | `app.ui.diagram` | 18 |
+| `app.viewer` (the Android app's view-only shell) | not covered yet |
 
 ## 2. Lengths and units
 
