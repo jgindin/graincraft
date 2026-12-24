@@ -16,9 +16,10 @@ Two things matter most:
   same strip show the same rings, mirrored where a slice was flipped).
 - **The build math must be right.** A wrong dimension wastes expensive lumber.
 
-The owner's main platform is a **native Linux desktop app**. Windows desktop, Android and web
-follow later from the same code. Syncing between the owner's own devices uses a **Dropbox app
-folder**. Sharing between users is out of scope, and nothing is designed for it.
+The owner's main platform is a **native Linux desktop app**. Windows desktop, Android and web follow
+later from the same code. Each person chooses where their data is kept: **on their own device only,
+or synced between their devices through Google Drive**, with Dropbox to follow. Sharing between
+users is out of scope, and nothing is designed for it.
 
 The original idea came from a long spec covering eight pattern families, a 3D viewer, photo and
 sketch import, AI prompts, three platforms and Google Drive sync. This roadmap splits that into
@@ -39,23 +40,28 @@ Each phase ends with a usable app.
 | 3. 3D viewer | Orbitable 3D board in shared Compose code: pre-generated grain textures per face, edge profiles, juice groove, finger grips, feet, exploded glue-up view, raw / oiled / aged finishes. Finger grips and rubber feet wait for it: they need dimensions, a way to see them, and real routing steps. |
 | 4. Photo and sketch import | Load a photo or sketch, crop and 4-corner deskew, ink thresholding, CIELAB colour matching to species, a ghost overlay under the editor. |
 | 5. Android | Phone and tablet layouts, the system file picker for import and export, camera capture for phase 4, printing through Android's print system. |
-| 6. Dropbox sync | Sync designs, shop profile, custom woods and the lumber rack through an app folder (`/Apps/GrainCraft Studio/`) on desktop and Android. Conflicts keep both copies. |
-| 7. Web | Kotlin/Wasm build of the same app; IndexedDB storage; Dropbox sync in the browser. |
+| 6. Choice of storage | Keep data on this device only, or sync designs, custom woods, the shop profile, the lumber rack and units through a visible Google Drive folder. Every device keeps a full copy and works offline; two versions of a design are both kept, and the rest is combined. Dropbox and other storage can be added later. Designed in [phase6/phase-6-storage-design.md](phase6/phase-6-storage-design.md). |
+| 7. Web | Kotlin/Wasm build of the same app; IndexedDB storage; the same choice of storage in the browser. |
 | 8. Plain-English prompts | Offline rule-based prompt parser, plus optional LLM and vision AI (Gemini, Ollama, OpenAI-compatible) that return a structured design. |
 | 9. Windows | Done: an unsigned per-user `.msi` for x64 and one for ARM64, each built on a Windows CI runner of that processor, and attached to each GitHub release, with the data folder in `%APPDATA%`. |
 
 Phase order after phase 1 is a proposal; the owner can reorder.
 
-## Why Dropbox, not Google Drive or Firebase
+## Why Google Drive first, and not Dropbox alone or Firebase
 
-Google Drive needs different sign-in mechanisms on each platform, short-lived tokens in the
-browser, ID-based folder lookups, and a `drive.file` scope that can't see files made elsewhere.
-Dropbox uses one OAuth flow with PKCE everywhere, has long-lived refresh tokens, addresses files by
-path, and supports "fail if the file changed since revision X" uploads, which is exactly the
-conflict check this app needs. Firebase only becomes worthwhile for sharing with other users or
-live multi-device editing, and its Kotlin libraries are weakest on desktop. Sync sits behind one
-interface, so a different back end can be added later without reworking the app. None of this is
-in phase 1.
+More people already have a Google account, and on Android it is usually already on the phone. The
+access GrainCraft needs (`drive.file`, only the app's own files) does not require Google's app
+review, and sign-in works on Linux, Windows and Android.
+
+Dropbox has two technical advantages: files are addressed by path, and an upload can be refused if
+the file changed since revision X. Google documents no such check, so the app notices an overwrite
+afterwards and repairs it from its own copy. Dropbox in turn wants to approve the app once 50 people
+have connected. It is the next provider, not the only one.
+
+Firebase only becomes worthwhile for sharing with other users or live multi-device editing, and its
+Kotlin libraries are weakest on desktop. Sync sits behind one interface, so Dropbox or a storage
+service can be added later without reworking the app. The facts and their sources are in the
+[phase 6 design](phase6/phase-6-storage-design.md).
 
 ## Designs and plans
 
