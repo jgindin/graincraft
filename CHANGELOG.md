@@ -2,6 +2,12 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.109 (not yet released)
+
+- **The rules for combining changes from two devices, in core.** Nothing uses them yet; they are for
+  the choice of storage. Changes to different shop settings are both kept and the newer change to one
+  setting wins, custom woods are combined wood by wood, and two versions of a board are both kept.
+
 ## 0.108 (not yet released)
 
 - **The theme and window position are kept in their own file.** They belong to one computer, so they

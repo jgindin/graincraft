@@ -42,6 +42,7 @@ Every package, and the section that covers it:
 | `core.palette` | 9a |
 | `core.stock` | 9b |
 | `core.packet` | 10 |
+| `core.sync` | 10a |
 | `app.ui.theme` | 11 |
 | `app.data` | 12 |
 | `app`, `app.platform`, `app.ui` (`LocalUnitFormatter`), `app.ui.settings` | 13, 19 |
@@ -472,6 +473,20 @@ In [core/.../packet/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/cor
   issues, shopping list, cut list (from `cutListTable`), each stage with its diagram, and the shop
   settings, whose bandsaw rows are written to the 64th. `defaultFileName(name)` gives
   `"<name> - shop packet.html"`. All text is escaped.
+
+## 10a. Combining two devices' changes
+
+In [core/.../sync/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core/sync/): pure functions
+that take the version two devices last agreed on and what each has now. Nothing calls them yet. They
+give the same answer whichever device is asking.
+
+- `FieldCombine.kt`: `combineFields` works on a file's JSON, field by field. An absent field is never
+  a change, because an older app drops fields it does not know. `SHOP_TABLES` names the shop profile's
+  fields combined entry by entry; a test fails if the profile gains a table that is not listed.
+- `ListCombine.kt`: `combineItems` does the same for a list of objects with ids, such as custom woods.
+- `DesignCombine.kt`: `combineDesign` settles one design from where it is on each side (`Live`,
+  `Trashed`, `Gone`) or keeps both boards. `sameBoard` ignores the save counters, and `copyName` names
+  the copy for its device.
 
 ## 11. App theme
 
