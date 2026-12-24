@@ -18,9 +18,12 @@ no release.
 Install the downloaded `.deb` with `sudo apt install ./graincraft-studio_*.deb`.
 
 The Windows installer is not signed, so SmartScreen shows "Windows protected your PC": choose
-More info, then Run anyway. It installs for the current user with no administrator prompt, upgrades
-an older install in place, and keeps your designs in `%APPDATA%\GrainCraft Studio`. To uninstall
-it, use Settings → Apps; your designs stay in `%APPDATA%`.
+More info, then Run anyway. The installer asks where to install (your own folder under
+`%LOCALAPPDATA%` unless you change it) and whether to add the desktop and Start menu shortcuts,
+and its last page can open the app. It installs for the current user with no administrator prompt,
+so choose a folder you can write to, not `C:\Program Files`. It upgrades an older install in place
+and keeps your designs in `%APPDATA%\GrainCraft Studio`. To uninstall it, use Settings → Apps;
+your designs stay in `%APPDATA%`.
 
 ## What it does now
 

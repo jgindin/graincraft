@@ -119,11 +119,18 @@ compose.desktop {
         menu = true
         menuGroup = "GrainCraft Studio"
         shortcut = true
-        // A per-user install has one place to go, so the installer does not ask.
-        dirChooser = false
+        // The installer is a wizard: it asks where to install (a per-user folder by default),
+        // whether to add the shortcuts, and ends on a Finish page, so a user can see it worked.
+        dirChooser = true
         // The same checker block as the .deb and the window icon, as a multi-size .ico.
         iconFile.set(project.file("src/desktopMain/packaging/graincraft_studio.ico"))
       }
     }
   }
 }
+
+// Compose has no setting for jpackage's shortcut question, so it goes in as an extra argument.
+tasks
+  .withType<org.jetbrains.compose.desktop.application.tasks.AbstractJPackageTask>()
+  .matching { it.name == "packageMsi" }
+  .configureEach { freeArgs.add("--win-shortcut-prompt") }

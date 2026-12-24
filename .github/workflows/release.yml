@@ -130,6 +130,9 @@ jobs:
           cd app/build/compose/binaries/main/msi
           for f in *.msi; do mv "$f" "${f%.msi}-$ARCH.msi"; done
           ls
+      - name: Add the Open GrainCraft Studio checkbox to the Finish page
+        shell: pwsh
+        run: ./scripts/msi-add-open-app.ps1 -Msi (Get-Item app/build/compose/binaries/main/msi/*.msi).FullName
       # jpackage writes "x64" as every MSI's platform. Windows 10 on ARM refuses an x64 MSI, so the
       # ARM64 one is marked Arm64, which needs the MSI 5.0 schema (500).
       - name: Mark the ARM64 MSI as Arm64

@@ -802,9 +802,13 @@ and [desktopMain/.../Shortcuts.kt](../app/src/desktopMain/kotlin/com/jaygindin/g
   a 256 px end-grain checker block that is also the window icon (`WindowIconTest`). The Windows
   MSI (`windows { }` there: per user, a fixed `upgradeUuid` so a newer MSI replaces the older one,
   a Start menu group and shortcut) uses `app/src/desktopMain/packaging/graincraft_studio.ico`, the
-  same image at seven sizes. `:app:packageMsi` only runs on Windows and builds for the processor
-  it runs on; `release.yml` builds it on an x64 and an ARM64 runner and names each MSI for its
-  processor.
+  same image at seven sizes. The installer is a wizard: the folder page comes from `dirChooser`,
+  and the shortcut page from `--win-shortcut-prompt`, passed as an extra jpackage argument because
+  Compose has no setting for it. `:app:packageMsi` only runs on Windows and builds for the
+  processor it runs on; `release.yml` builds it on an x64 and an ARM64 runner, names each MSI for
+  its processor, and runs [msi-add-open-app.ps1](../scripts/msi-add-open-app.ps1), which edits the
+  MSI's tables to add a ticked "Open GrainCraft Studio" checkbox to the Finish page (a local
+  `:app:packageMsi` has no checkbox).
 - Tests: `ExportPacketTest` (default name and contents, cancel, Open in browser, disabled while
   the design fails), `ShortcutsTest` (the key map, and each shortcut pressed in the app through
   `openInApp`'s key routing) and `AppControllerTest` (close writes the design and placement, keeps
