@@ -44,7 +44,8 @@ Packages under `com.jaygindin.graincraft`:
   (`ShopProfile`, flattening tools), `core.fabrication` (validation, compile errors, cut list,
   lumber), `core.layout` (the board's pieces), `core.audit` (warnings), `core.guide` (build stages
   and diagrams), `core.compile` (`DesignCompiler`, the one entry point), `core.texture` (grain
-  pixels), `core.palette` (wood suggestions scored in CIELAB), `core.packet` (shop packet HTML).
+  pixels), `core.palette` (wood suggestions scored in CIELAB), `core.packet` (shop packet HTML),
+  `core.sync` (rules for combining two devices' changes).
 - Every pattern is a recipe builder in `core.patterns`; `DesignCompiler` runs its recipe once and
   the layout, cut list, guide and warnings are read from that run. Phase 1's separate fabrication
   model (`Fabrication`, `FitRow`, the old layout builder) is gone: do not add per-pattern layout

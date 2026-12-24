@@ -104,6 +104,9 @@ and `window`.
 
 ### Task 3: Combining rules for designs, shop, settings and woods (bookmark `combine-rules`)
 
+**Status:** done, in version 0.87. `ShopTablesTest` was added so that a new table in the shop profile
+cannot be missed. `sameBoard` takes a nullable design.
+
 **Files:** create in `core/src/commonMain/.../core/sync/`: `FieldCombine.kt`, `ListCombine.kt`,
 `DesignCombine.kt`; tests beside them in `commonTest`.
 
