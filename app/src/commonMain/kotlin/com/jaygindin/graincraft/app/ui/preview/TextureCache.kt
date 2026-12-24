@@ -4,6 +4,7 @@ import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.ImageBitmap
 import com.jaygindin.graincraft.app.ui.editor.Finish
+import com.jaygindin.graincraft.core.layout.FaceFrame
 import com.jaygindin.graincraft.core.layout.Fibre
 import com.jaygindin.graincraft.core.texture.GrainTexture
 import com.jaygindin.graincraft.core.texture.TextureSpec
@@ -37,7 +38,8 @@ fun bucketPixelsPerInch(pixelsPerInch: Float): Float {
 /**
  * Which texture a strip needs: the strip (its species, its seed index and which board of a
  * lamination), its fibre, the finish and the bucketed density. A turned piece is drawn from the
- * same image under its turn, so every piece of a strip shares it.
+ * same image under its turn, so every piece of a strip shares it. A face-grain piece's [face] is
+ * part of it too: a bookmatch's halves come from one strip but show faces at their own depths.
  */
 data class TextureKey(
   val speciesId: String,
@@ -46,6 +48,7 @@ data class TextureKey(
   val fibre: Fibre,
   val finish: Finish,
   val pixelsPerInch: Float,
+  val face: FaceFrame? = null,
 )
 
 /**
