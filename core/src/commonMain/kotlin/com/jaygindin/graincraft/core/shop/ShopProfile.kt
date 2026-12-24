@@ -14,6 +14,8 @@ private const val DEFAULT_MILLING_WASTE = 0.30
 private const val DEFAULT_MAX_TILT = 45.0
 private val MAX_CUT_DEPTH = Length.inches(3)
 private val MIN_PANEL_LENGTH = Length.inches(12)
+private val RESAW_HEIGHT = Length.inches(6)
+private val THIRTY_SECOND = Length.inches(0, 1, 32)
 
 private val FOUR_QUARTER_SURFACED = Length.inches(0, 13, 16)
 private val FIVE_QUARTER_SURFACED = Length.inches(1, 1, 16)
@@ -59,4 +61,10 @@ data class ShopProfile(
   val maxCutDepth: Length = MAX_CUT_DEPTH,
   /** Panels and milled parts shorter than this are milled this long, so they can be held safely. */
   val minPanelLength: Length = MIN_PANEL_LENGTH,
+  /** The tallest board the bandsaw resaws; null means no bandsaw. */
+  val resawMaxHeight: Length? = RESAW_HEIGHT,
+  /** Wood lost to each bandsaw cut. */
+  val bandsawKerf: Length = SIXTEENTH,
+  /** Left on each resawn face to be planed off. */
+  val resawCleanup: Length = THIRTY_SECOND,
 )

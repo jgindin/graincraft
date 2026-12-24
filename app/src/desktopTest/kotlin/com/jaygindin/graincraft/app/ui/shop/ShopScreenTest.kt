@@ -2,6 +2,8 @@ package com.jaygindin.graincraft.app.ui.shop
 
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -83,6 +85,27 @@ class ShopScreenTest {
     waitUntil { platform.store.shopProfile.planerMaxWidth == null }
     onNodeWithTag("shop-planerMaxWidth").assertDoesNotExist()
     assertEquals(ShopProfile().crosscutMaxWidth, platform.store.shopProfile.crosscutMaxWidth)
+  }
+
+  @Test
+  fun bandsawSectionEditsProfile() = runComposeUiTest {
+    val platform = FakePlatform()
+    openShop(platform)
+
+    onNodeWithTag("shop-resaw-height").performScrollTo().performTextReplacement("8")
+    waitUntil { platform.store.shopProfile.resawMaxHeight == Length.inches(8) }
+    onNodeWithTag("shop-bandsaw-kerf").performScrollTo().performTextReplacement("3/32")
+    waitUntil { platform.store.shopProfile.bandsawKerf == Length.inches(0, 3, 32) }
+    onNodeWithTag("shop-resaw-cleanup").performScrollTo().performTextReplacement("1/16")
+    waitUntil { platform.store.shopProfile.resawCleanup == Length.inches(0, 1, 16) }
+
+    onNodeWithTag("shop-has-bandsaw").performScrollTo().performClick()
+    waitUntil { platform.store.shopProfile.resawMaxHeight == null }
+    onNodeWithTag("shop-resaw-height").assertIsNotEnabled()
+
+    onNodeWithTag("shop-has-bandsaw").performClick()
+    waitUntil { platform.store.shopProfile.resawMaxHeight == Length.inches(6) }
+    onNodeWithTag("shop-resaw-height").assertIsEnabled()
   }
 
   @Test
