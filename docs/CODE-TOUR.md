@@ -555,6 +555,8 @@ In [ui/woods/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/wood
   `LengthField`), an "I have one" switch for the optional machines, and a Bandsaw card whose
   switch (`shop-has-bandsaw`) enables or disables the resaw height. "Reset to
   defaults" asks first.
+- `Typing` and `Modifier.commitsTyping` hold a number field's text until it is committed, for
+  `LengthField`, the percentage and degrees fields and the chevron angle: use them for any new one.
 - `LengthField` keeps what the user types while editing and shows `parseLength`'s reason as an
   error; otherwise it shows the length with `LocalUnitFormatter`. It commits once, on losing focus
   or on Enter, never while typing ("1/16" passes through 1"). Escape, or leaving with text that is
@@ -794,8 +796,9 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/edi
   the pattern card (it opens the picker dialog; edge grain allows only stripes, face grain stripes
   and a bookmatch), `PatternParams`
   and `EdgeDetailsSection`. Every control applies a transform to the design as it is when the edit
-  lands, through a `PartUpdate`, as one undo step. A length field commits once per entry; the
-  chevron angle commits as it is typed, so it passes a coalescing key that makes that one step.
+  lands, through a `PartUpdate`, as one undo step. Length fields and the
+  chevron angle's field commit once per entry; the angle's slider passes a coalescing key, which
+  makes a drag one step.
   `PatternParams` holds `SpeciesDropdown` (every wood with its swatch, unsuitable ones marked in the
   rating colour), checkerboard and brick fields, and `BasketweaveParams` (the cell's strips as
   `bw-strip-<i>` dropdowns with `bw-remove-<i>`, `bw-add-strip`, which copies the strip before the

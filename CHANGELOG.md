@@ -2,6 +2,14 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.94 (not yet released)
+
+- **Percentages and angles are saved when you finish typing them too.** Milling waste and blade
+  tilt on the Shop screen, and a chevron's stripe angle, take their value when you press Enter or
+  leave the field, as lengths do, so typing `52` no longer sets 5° on the way. Escape goes back to
+  the last value. Each angle you type is one undo step; the slider still changes the board as you
+  drag it.
+
 ## 0.93 (not yet released)
 
 - **A length is saved when you finish typing it, not while you type.** Every length field, in the
