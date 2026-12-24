@@ -27,14 +27,23 @@ your designs stay in `%APPDATA%`.
 
 ## What it does now
 
-Phases 1 and 2a (see [the roadmap](docs/roadmap.md), [the phase 1 design](docs/phase1/phase-1-design.md)
-and [the phase 2 design](docs/phase2/phase-2-patterns-design.md)):
+Phases 1, 2a, 2b and 9 (see [the roadmap](docs/roadmap.md),
+[the phase 1 design](docs/phase1/phase-1-design.md),
+[the phase 2 design](docs/phase2/phase-2-patterns-design.md) and
+[the face grain design](docs/phase2/phase-2b-face-grain-design.md)):
 
 - **Designs:** edge-grain stripes; face-grain stripes and bookmatch; and end-grain stripes,
   checkerboard, brick, basketweave, pixel grid, chaotic, chevron (30° to 60°) and tumbling cubes.
-  A pattern card in the editor opens a picker whose thumbnails are your own woods and size in each
-  pattern. A library of cards with thumbnails; new, rename, duplicate, delete with undo, and
-  import or export of `.graincraft.json` files. Everything saves itself.
+  A pattern card in the editor opens a picker, grouped by the grains each pattern allows, whose
+  thumbnails are your own woods and size in each pattern. A library of cards with thumbnails;
+  new, rename, duplicate, delete with undo, and import or export of `.graincraft.json` files.
+  Everything saves itself.
+- **Face grain:** boards with the wide face of the lumber up, 1/2" to 3" thick (edge and end
+  grain are 3/4" to 3"). Stripes lay boards side by side with their heart sides alternating. A
+  bookmatch resaws one board on the bandsaw and opens it like a book, with an optional seam strip
+  1/8" to 1" wide. The preview draws cathedral figure from where each part sits in its stock, so
+  the two halves of a bookmatch mirror each other; the build guide shows each board's ring
+  direction; and a board showing wider than 6" is warned that it will cup.
 - **Editor:** size, pattern, woods and edge details on the left; a preview of the finished board
   in the centre, with grain textures in raw or oiled tones; and the results on the right as three
   tabs: Build (the step-by-step build guide, which opens first), Lumber (board feet and the cut
@@ -51,8 +60,9 @@ and [the phase 2 design](docs/phase2/phase-2-patterns-design.md)):
   diamonds, an anchor, typed initials, or two initials with a heart between them) fitted to the
   board in its woods. Chaotic has a Reshuffle button that
   draws the strips again.
-- **Woods:** 26 built-in species rated for edge- and end-grain boards, plus your own custom woods.
-- **Shop:** your saws, planer, sander and allowances, which the build math follows.
+- **Woods:** 26 built-in species rated for edge- and end-grain boards (face grain uses the
+  edge-grain rating), plus your own custom woods.
+- **Shop:** your saws, bandsaw, planer, sander and allowances, which the build math follows.
 - **Shop packet:** Export packet saves one HTML page (cover, issues, shopping and cut lists, every
   stage with its diagram, and the shop settings) that you open in a browser to print or save as
   PDF.
