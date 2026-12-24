@@ -97,6 +97,22 @@ class DesignCombineTest {
   }
 
   @Test
+  fun aBoardEditedAndThenDeletedStaysInTheTrash() {
+    check(Live(v1), Trashed(v2), Live(v3), DesignOutcome.KeepBoth(Live(v3), Trashed(v2)))
+    check(Live(v1), Live(v3), Trashed(v2), DesignOutcome.KeepBoth(Live(v3), Trashed(v2)))
+    check(null, Live(v1), Trashed(v1), settled(Live(v1)))
+  }
+
+  @Test
+  fun aRestoredBoardStaysWhateverTheOtherSideDidWithIt() {
+    // Restored, edited and deleted again on one side, only restored on the other.
+    check(Trashed(v1), Trashed(v2), Live(v1), DesignOutcome.KeepBoth(Live(v1), Trashed(v2)))
+    // Restored on both sides, and edited on one.
+    check(Trashed(v1), Live(v2), Live(v1), settled(Live(v2)))
+    check(Trashed(v1), Live(v1), Live(v2), settled(Live(v2)))
+  }
+
+  @Test
   fun aBoardOnOneSideOnlyIsNew() {
     check(null, Live(v1), Gone, settled(Live(v1)))
     check(null, Gone, Trashed(v1), settled(Trashed(v1)))

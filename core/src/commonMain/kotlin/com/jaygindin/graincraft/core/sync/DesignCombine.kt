@@ -15,14 +15,15 @@ sealed interface DesignOutcome {
   /** Both sides end in [state]. */
   data class Settled(val state: DesignState) : DesignOutcome
 
-  /** [remote] keeps the id; [mine], this device's version, becomes a design of its own. */
-  data class KeepBoth(val remote: DesignState, val mine: DesignState) : DesignOutcome
+  /** [kept] keeps the id, and [copy] becomes a design of its own in the same place. */
+  data class KeepBoth(val kept: DesignState, val copy: DesignState) : DesignOutcome
 }
 
 /**
  * What becomes of one design, given the state both sides last agreed on ([base], null when there is
- * none). Two different boards are both kept, and a board in the library outlives a deletion unless
- * the deletion is the only change.
+ * none). Two different boards are both kept, the remote one under its id. A board in the library
+ * outlives a deletion unless the deletion is the only change, and a board that was edited before it
+ * was deleted stays in the trash.
  */
 fun combineDesign(
   base: DesignState?,
@@ -46,20 +47,24 @@ private fun bothChanged(
   local: DesignState,
   remote: DesignState,
 ): DesignOutcome {
-  val sameKind = local::class == remote::class
   val agreed = base?.design
+  // The higher place keeps the id; in the same place the remote side does.
+  val kept = if (local.rank > remote.rank) local else remote
+  val other = if (kept === remote) local else remote
   return when {
-    // Both in the trash, and one of them never edited: the edited one holds everything.
-    sameKind && agreed != null && local.design?.sameBoard(agreed) == true ->
-      DesignOutcome.Settled(remote)
-    sameKind && agreed != null && remote.design?.sameBoard(agreed) == true ->
-      DesignOutcome.Settled(local)
-    sameKind -> DesignOutcome.KeepBoth(remote, local)
-    else -> DesignOutcome.Settled(maxOf(local, remote, compareBy { it.rank }))
+    !other.isEditedFrom(agreed) -> DesignOutcome.Settled(kept)
+    local.rank == remote.rank && !kept.isEditedFrom(agreed) -> DesignOutcome.Settled(other)
+    other.design?.sameBoard(kept.design) == true -> DesignOutcome.Settled(kept)
+    else -> DesignOutcome.KeepBoth(kept, other)
   }
 }
 
-private val DesignState.design: BoardDesign?
+/** True when there is a board here that says something [agreed] does not. */
+private fun DesignState.isEditedFrom(agreed: BoardDesign?): Boolean =
+  design?.sameBoard(agreed) == false
+
+/** The board, wherever it is, or null when it is gone. */
+val DesignState.design: BoardDesign?
   get() =
     when (this) {
       is DesignState.Live -> design
@@ -76,7 +81,8 @@ private val DesignState.rank: Int
       DesignState.Gone -> 0
     }
 
-private infix fun DesignState.sameAs(other: DesignState): Boolean {
+/** True when both are in the same place with the same board, whatever their save counters say. */
+infix fun DesignState.sameAs(other: DesignState): Boolean {
   val mine = design
   val theirs = other.design
   return this::class == other::class && (mine == theirs || mine?.sameBoard(theirs) == true)

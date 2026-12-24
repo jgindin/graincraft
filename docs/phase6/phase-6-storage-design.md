@@ -179,6 +179,8 @@ design named "Walnut end grain (from Laptop)".
 **Deleting a design** writes it to `trash/`, then removes it from `designs/`.
 
 - Deleted on one device and edited on the other: the edited design stays.
+- Edited and then deleted on one device, and edited on the other: the second edit stays, and the
+  deleted version stays in the trash under an id of its own, so it can still be restored.
 - Restored on one and purged on the other: the restored design stays.
 - Removed from Drive by hand: it goes to the trash on each device, so it can be restored.
 - The 30 days count from Drive's modified time for a trashed design that was downloaded.
@@ -273,23 +275,27 @@ In outline; names are the builder's:
 
 ```kotlin
 interface RemoteFiles {
-  /** Everything under the app's folder, or only what changed since [cursor]. */
-  suspend fun list(cursor: String?): Listing
-  suspend fun read(file: RemoteFile): ByteArray
+  /** Everything under the app's folder. */
+  suspend fun list(): Listing
+  suspend fun read(file: RemoteFile): String
   /** Writes [path] if it is still at [expected]; null means it must not exist yet. */
   suspend fun write(
     path: String,
-    bytes: ByteArray,
-    expected: Version?,
-    history: History,
+    text: String,
+    expected: RemoteFile?,
+    info: WriteInfo,
   ): WriteResult
-  suspend fun delete(file: RemoteFile)
+  /** False when the file had changed. */
+  suspend fun delete(file: RemoteFile): Boolean
 }
 ```
 
 - Paths are the ones in the data folder. `WriteResult` is written or changed-meanwhile. Failures are
   offline, sign-in needed, storage full, or other.
-- A `RemoteFile` has a path, a version, a modified time and a history. A provider that truly refuses
+- Every listing is whole. Comparing versions finds what changed, and a listing of one small folder
+  costs no more than asking for changes, so there is no cursor to lose or expire. *(My call.)*
+- A `RemoteFile` has a path, a version, the time its owner changed it, a history and the name of the
+  device that wrote it. `WriteInfo` carries the last three. A provider that truly refuses
   stale writes returns no history, and the engine skips the overwrite check.
 - **Google Drive** finds files by id, not path, and allows two files with one name. The provider
   keeps the path-to-id map. If two devices created the same file or folder at once, the older one is

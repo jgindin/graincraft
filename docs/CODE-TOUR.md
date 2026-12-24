@@ -45,6 +45,7 @@ Every package, and the section that covers it:
 | `core.sync` | 10a |
 | `app.ui.theme` | 11 |
 | `app.data` | 12 |
+| `app.sync` | 12a |
 | `app`, `app.platform`, `app.ui` (`LocalUnitFormatter`), `app.ui.settings` | 13, 19 |
 | `app.ui.library` | 14 |
 | `app.ui.woods`, `app.ui.shop`, `app.ui.components` | 15 |
@@ -477,8 +478,8 @@ In [core/.../packet/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/cor
 ## 10a. Combining two devices' changes
 
 In [core/.../sync/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core/sync/): pure functions
-that take the version two devices last agreed on and what each has now. Nothing calls them yet. They
-give the same answer whichever device is asking.
+that take the version two devices last agreed on and what each has now. The sync
+engine (12a) calls them. They give the same answer whichever device is asking.
 
 - `FieldCombine.kt`: `combineFields` works on a file's JSON, field by field. An absent field is never
   a change, because an older app drops fields it does not know. `SHOP_TABLES` names the shop profile's
@@ -534,6 +535,24 @@ In [app/.../data/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/dat
   aside) or `Unreadable` (left in place, so it stays locked across restarts); `saveRack` refuses
   either, and only `startNewRack`, which the owner chooses, renames an unreadable file to
   `rack.unreadable-<millis>.json`. `SettingsFile.isNewer` tells newer from unreadable.
+
+## 12a. Syncing
+
+In [app/.../sync/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/sync/). Nothing starts
+it yet; signing in and Google Drive come next.
+
+- `SyncEngine` compares three things for each file: this device's (`SyncedFiles`), the provider's
+  (`RemoteFiles`) and what both last agreed on (`SyncState`). `DesignSync` handles a design, wherever
+  it is, and `SettingsSync` the app's own files. It applies a change here first, then uploads, then
+  remembers, so a sync that is interrupted is picked up by the next one.
+- `RemoteFiles` is all a provider has to implement: list, read, write and delete.
+- A provider that cannot refuse a write over a changed file gives each file a history of write ids.
+  `Agreed.commonBase` uses it to notice that this device's upload was overwritten.
+- If the folder or every board in it is gone, the engine changes nothing and says `FolderMissing`.
+- `FileWorkspaceStore.synced` (`DiskSyncedFiles`) is the data folder as the engine sees it, under the
+  store's own lock (`Disk`). The engine's memory is in `sync/`, one file per account.
+- Tests use `InMemoryRemote`, which can fail at any call and run code between a write's check and its
+  effect. `SyncRandomTest` mixes edits, deletions, failures and overlapping syncs on three devices.
 
 ## 13. App shell and Settings
 

@@ -1,5 +1,6 @@
 package com.jaygindin.graincraft.app.data
 
+import com.jaygindin.graincraft.app.sync.FileHealth
 import com.jaygindin.graincraft.core.design.WorkspaceJson
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.JsonArray
@@ -61,6 +62,13 @@ internal class SettingsFile<T>(
     } catch (_: IllegalArgumentException) {
       // SerializationException is an IllegalArgumentException, and so is a non-numeric version.
       null
+    }
+
+  fun health(text: String): FileHealth =
+    when {
+      decode(text) != null -> FileHealth.GOOD
+      isNewer(text) -> FileHealth.NEWER
+      else -> FileHealth.DAMAGED
     }
 
   private fun decodeObject(root: JsonObject): T? =

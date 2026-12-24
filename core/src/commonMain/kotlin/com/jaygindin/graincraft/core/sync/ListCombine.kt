@@ -11,8 +11,9 @@ data class CombinedItems(val items: List<JsonObject>, val choices: List<FieldCho
 
 /**
  * Combines two lists that started from [base], item by item and then field by field. An item is
- * removed only if one side deleted it, the other left it alone, and its id is not [inUse]. The
- * result keeps the base's order, then new items by id, whichever side is [a].
+ * removed only if one side deleted it, the other left it alone, and its id is not [inUse]. When one
+ * side is still the base, the other's order is kept, so passing a list on never reorders it.
+ * Otherwise the result has the base's order, then new items by id, whichever side is [a].
  */
 fun combineItems(
   base: List<JsonObject>,
@@ -24,7 +25,12 @@ fun combineItems(
   val left = a.items.associateBy { it.id }
   val right = b.items.associateBy { it.id }
   val choices = mutableListOf<FieldChoice>()
-  val ids = agreed.keys + (left.keys + right.keys - agreed.keys).sorted()
+  val ids =
+    when (base) {
+      a.items -> right.keys + agreed.keys
+      b.items -> left.keys + agreed.keys
+      else -> agreed.keys + (left.keys + right.keys - agreed.keys).sorted()
+    }
   val items = ids.mapNotNull { id ->
     val before = agreed[id]
     val mine = left[id]
