@@ -56,6 +56,7 @@ class LabelPlacerTest {
       is DiagramElement.Polygon -> e.label
       is DiagramElement.Text -> e.text
       is DiagramElement.Dimension -> e.label
+      is DiagramElement.Arc,
       is DiagramElement.Line -> null
     }
 
@@ -64,6 +65,7 @@ class LabelPlacerTest {
     val points =
       when (e) {
         is DiagramElement.Box -> listOf(e.x to e.y, e.x + e.w to e.y + e.h)
+        is DiagramElement.Arc -> listOf(e.x to e.y, e.x + e.w to e.y + e.h)
         is DiagramElement.Polygon -> e.points
         is DiagramElement.Text -> listOf(e.x to e.y)
         is DiagramElement.Dimension -> listOf(e.x1 to e.y1, e.x2 to e.y2)

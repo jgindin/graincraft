@@ -2,6 +2,15 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.88 (not yet released)
+
+- **Ring direction in the face-grain build guide, in core.** The glue-up of face-grain stripes says
+  to lay the boards with the rings on their end grain alternating, heart side down, up, down, so
+  their cupping tends to cancel, and its diagram draws a ring arc on each board's end. A
+  bookmatch's book glue-up diagram draws the arcs too, so the turned half shows its rings the other
+  way up from the half that lies as sawn, and the stage says what the arcs show and that a seam
+  strip goes in heart side up. The app does not offer face grain yet.
+
 ## 0.87 (not yet released)
 
 - **Face-grain warnings, in core.** A face-grain board whose visible width is over 6" warns that

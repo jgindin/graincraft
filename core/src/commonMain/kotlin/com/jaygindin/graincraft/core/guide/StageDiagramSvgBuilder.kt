@@ -60,6 +60,7 @@ object StageDiagramSvgBuilder {
         is DiagramElement.Box -> box(element, px, out)
         is DiagramElement.Polygon -> polygon(element, px, out)
         is DiagramElement.Line -> line(element, px, out)
+        is DiagramElement.Arc -> arc(element, px, out)
         is DiagramElement.Dimension -> dimension(element, pixelsPerInch, out)
         is DiagramElement.Text -> Unit
       }
@@ -80,7 +81,7 @@ object StageDiagramSvgBuilder {
       out.append("""<polyline points="$path" fill="none" stroke="$STROKE"""")
       out.append(" stroke-width=\"0.5\"/>")
     }
-    val ink = l.fill?.let { if (it.luminance > LIGHT_FILL_LUMINANCE) INK_ON_LIGHT else INK_ON_DARK }
+    val ink = inkOn(l.fill)
     val (x, anchor) =
       when (l.align) {
         LabelAlign.START -> l.x to "start"
@@ -135,6 +136,13 @@ object StageDiagramSvgBuilder {
     out.append("""<path d="${d}Z" fill="$fill" stroke="$STROKE" stroke-width="1"/>""")
   }
 
+  private fun arc(a: DiagramElement.Arc, px: (Double) -> String, out: StringBuilder) {
+    val curve = a.curve()
+    fun point(p: Pair<Double, Double>) = "${px(p.first)} ${px(p.second)}"
+    out.append("""<path d="M${point(curve.start)}Q${point(curve.control)} ${point(curve.end)}"""")
+    out.append(""" fill="none" stroke="${inkOn(a.fill) ?: STROKE}" stroke-width="1"/>""")
+  }
+
   private fun line(l: DiagramElement.Line, px: (Double) -> String, out: StringBuilder) {
     out.append("""<line x1="${px(l.x1)}" y1="${px(l.y1)}" x2="${px(l.x2)}" y2="${px(l.y2)}"""")
     out.append(""" stroke="$STROKE" stroke-width="1"""")
@@ -162,6 +170,11 @@ object StageDiagramSvgBuilder {
       seg(x2 - TICK_PX, y2, x2 + TICK_PX, y2)
     }
   }
+}
+
+/** The ink that shows on [fill], or null on the page. */
+private fun inkOn(fill: Rgb?): String? = fill?.let {
+  if (it.luminance > LIGHT_FILL_LUMINANCE) INK_ON_LIGHT else INK_ON_DARK
 }
 
 private fun hatchId(fill: Rgb?): String = "hatch-" + (fill?.let { hex(it) } ?: "none")

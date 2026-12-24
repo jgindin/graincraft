@@ -32,8 +32,10 @@ internal fun glueDiagram(g: GuideContext, panels: List<GuidePanel>): Diagram {
     var right = x
     for (strip in panel.strips) {
       val w = strip.millWidth.inches
-      elements +=
-        DiagramElement.Box(right, top, w, panel.millHeight.inches, colour(g, strip.speciesId), null)
+      val height = panel.millHeight.inches
+      val fill = colour(g, strip.speciesId)
+      elements += DiagramElement.Box(right, top, w, height, fill, null)
+      strip.heartUp?.let { elements += DiagramElement.Arc(right, top, w, height, it, fill) }
       right += w
     }
     elements += DiagramElement.Dimension(x, dimensionY, right, dimensionY, g.f(panel.width))

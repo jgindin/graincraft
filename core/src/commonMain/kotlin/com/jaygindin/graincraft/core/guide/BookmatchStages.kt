@@ -15,6 +15,8 @@ import com.jaygindin.graincraft.core.units.Length
  */
 internal data class ResawnBlank(
   val speciesId: String,
+  /** Which way the blank's heart side faces before it is sawn. */
+  val heartUp: Boolean?,
   val width: Length,
   val thickness: Length,
   val length: Length,
@@ -65,6 +67,7 @@ internal class BookReader(
     val blank =
       ResawnBlank(
         part.speciesId,
+        part.strips.first().heartUp,
         part.width,
         part.height,
         part.length,
@@ -88,13 +91,16 @@ internal class BookReader(
     val split = steps.filterIsInstance<Step.Split>().singleOrNull()
     val pieces =
       glue.placements.map { p ->
+        // A half or board turned over in the cross-section shows its heart side the other way.
+        fun placed(heartUp: Boolean?) = heartUp?.let { it != (p.transform.d < 0) }
         val half = halves[p.assembly]
         if (half != null) {
           val (blank, side) = half
-          BookPiece(GuideStrip(blank.speciesId, blank.width), side)
+          BookPiece(GuideStrip(blank.speciesId, blank.width, placed(blank.heartUp)), side)
         } else {
           val part = checkNotNull(partOf(p.assembly)) { "${p.assembly} is not milled" }
-          BookPiece(GuideStrip(part.speciesId, part.width), null)
+          val heartUp = placed(part.strips.first().heartUp)
+          BookPiece(GuideStrip(part.speciesId, part.width, heartUp), null)
         }
       }
     val blank = halves.getValue(glue.placements.first().assembly).first
@@ -180,6 +186,7 @@ internal fun openTheBook(g: GuideContext, book: Book): Stage {
   } else {
     steps += "Glue the two halves edge to edge, ${g.f(book.panel.width)} wide."
   }
+  steps += bookArcsStep(seam)
   steps +=
     "Clamp with even pressure until glue beads along every joint, and let it cure as the glue's " +
       "label says."
@@ -201,6 +208,18 @@ internal fun openTheBook(g: GuideContext, book: Book): Stage {
     callouts,
     bookDiagram(g, book),
   )
+}
+
+/**
+ * What the book diagram's arcs show. A seam strip is too narrow for its arc to be read, so which
+ * way up it goes is said in words too.
+ */
+private fun bookArcsStep(seam: GuideStrip?): String {
+  val arcs = "The arcs in the diagram show which way the growth rings curve on each end"
+  val heartUp = seam?.heartUp ?: return "$arcs."
+  val (side, place) = if (heartUp) "up" to "on top" else "down" to "underneath"
+  return "$arcs: lay the seam strip heart side $side, with the face that was toward the tree's " +
+    "pith $place."
 }
 
 private fun pieceName(piece: BookPiece): String =
@@ -262,16 +281,10 @@ private fun bookDiagram(g: GuideContext, book: Book): Diagram {
   var x = MARGIN
   for (piece in book.pieces) {
     val w = piece.strip.millWidth.inches
-    elements +=
-      DiagramElement.Box(
-        x,
-        top,
-        w,
-        height,
-        colour(g, piece.strip.speciesId),
-        null,
-        hatched = piece.half == BookHalf.TOP,
-      )
+    val fill = colour(g, piece.strip.speciesId)
+    val turned = piece.half == BookHalf.TOP
+    elements += DiagramElement.Box(x, top, w, height, fill, null, hatched = turned)
+    piece.strip.heartUp?.let { elements += DiagramElement.Arc(x, top, w, height, it, fill) }
     x += w
   }
   val dimensionY = top + height + DIMENSION_GAP

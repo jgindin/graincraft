@@ -305,6 +305,7 @@ private fun DiagramElement.moved(dx: Double, dy: Double): DiagramElement =
     when (this) {
       is DiagramElement.Box -> copy(x = x + dx, y = y + dy)
       is DiagramElement.Polygon -> copy(points = points.map { (x, y) -> x + dx to y + dy })
+      is DiagramElement.Arc -> copy(x = x + dx, y = y + dy)
       is DiagramElement.Line -> copy(x1 = x1 + dx, y1 = y1 + dy, x2 = x2 + dx, y2 = y2 + dy)
       is DiagramElement.Dimension -> copy(x1 = x1 + dx, y1 = y1 + dy, x2 = x2 + dx, y2 = y2 + dy)
       is DiagramElement.Text -> copy(x = x + dx, y = y + dy)
@@ -387,6 +388,7 @@ private fun request(e: DiagramElement, measure: LabelMeasure, gap: Double): Requ
       }
     is DiagramElement.Dimension -> dimensionRequest(e, measure, gap)
     is DiagramElement.Text -> textRequest(e, measure, gap)
+    is DiagramElement.Arc,
     is DiagramElement.Line -> null
   }
 
@@ -485,6 +487,7 @@ private fun bounds(e: DiagramElement): Rect? =
   when (e) {
     is DiagramElement.Box -> Rect(e.x, e.y, e.w, e.h)
     is DiagramElement.Polygon -> pointsBounds(e.points)
+    is DiagramElement.Arc -> Rect(e.x, e.y, e.w, e.h)
     is DiagramElement.Line -> pointsBounds(listOf(e.x1 to e.y1, e.x2 to e.y2))
     is DiagramElement.Dimension -> pointsBounds(listOf(e.x1 to e.y1, e.x2 to e.y2))
     is DiagramElement.Text -> null
@@ -502,6 +505,7 @@ private fun withoutLabel(e: DiagramElement): DiagramElement? =
     is DiagramElement.Box -> e.copy(label = null)
     is DiagramElement.Polygon -> e.copy(label = null)
     is DiagramElement.Dimension -> e.copy(label = "")
+    is DiagramElement.Arc,
     is DiagramElement.Line -> e
     is DiagramElement.Text -> null
   }
