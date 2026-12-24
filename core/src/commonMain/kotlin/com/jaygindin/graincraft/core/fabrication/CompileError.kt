@@ -82,6 +82,12 @@ sealed interface CompileError {
     val thickest: Length,
   ) : BookmatchError
 
+  /**
+   * A bookmatch's halves, each `half` wide, are wider than the `limit` the flattening tool takes. A
+   * half is one board, so the panel can't be split any further.
+   */
+  data class HalfTooWideToFlatten(val half: Length, val limit: Length) : BookmatchError
+
   /** A bookmatch is resawn on a bandsaw, and the shop has none. */
   data object NoBandsaw : BookmatchError
 

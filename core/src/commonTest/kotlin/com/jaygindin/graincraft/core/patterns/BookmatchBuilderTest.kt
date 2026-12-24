@@ -216,6 +216,30 @@ class BookmatchBuilderTest {
   }
 
   @Test
+  fun messagesShowSizesFinerThanThePrecision() {
+    // A sixteenth-inch formatter would call the 6-1/64" half 6", the bandsaw's own height.
+    assertEquals(
+      "Each half would be 6-1/64\" wide; your bandsaw resaws up to 6\".",
+      failed(Examples.exampleH.with(width = inch(12, 1, 64))).message(Examples.fmt),
+    )
+    // T = 53/64: B = 2 × 57/64 + 1/16 + 1/16 = 1-29/32.
+    assertEquals(
+      """A bookmatched board 53/64" thick needs a blank 1-29/32" thick; """ +
+        """your thickest stock is 1-3/4".""",
+      failed(Examples.exampleH.with(thickness = inch(0, 53, 64))).message(Examples.fmt),
+    )
+  }
+
+  @Test
+  fun halfTooWideForTheFlatteningToolSaysWhatABookmatchCanChange() {
+    assertEquals(
+      "Each half would be 5-1/2\" wide, more than your flattening tool's 4\"; use a narrower " +
+        "board or a wider tool.",
+      failed(Examples.exampleH, ShopProfile(planerMaxWidth = inch(4))).message(Examples.fmt),
+    )
+  }
+
+  @Test
   fun noBandsawFailsWithReason() {
     val error = failed(Examples.exampleH, ShopProfile(resawMaxHeight = null))
     assertEquals(CompileError.NoBandsaw, error)
@@ -326,7 +350,7 @@ class BookmatchBuilderTest {
 
     // A half wider than the planer can't be flattened on it at all.
     assertEquals(
-      CompileError.NoValidSplit("1", inch(4)),
+      CompileError.HalfTooWideToFlatten(inch(5, 1, 2), inch(4)),
       failed(Examples.exampleH, ShopProfile(planerMaxWidth = inch(4))),
     )
   }

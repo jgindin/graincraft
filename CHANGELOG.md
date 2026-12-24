@@ -2,6 +2,17 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.91 (not yet released)
+
+- **Face-grain sizes that build.** With Face chosen, the new-design dialog offers 18 × 11 × 3/4",
+  16 × 10 × 3/4" and 12 × 8 × 5/8", which the default shop can both stripe and bookmatch. Edge and
+  end grain keep their sizes.
+- **Clearer bookmatch messages.** The sizes in "can't build" messages are no longer rounded down to
+  the limit they are over, and a half too wide for the flattening tool suggests a narrower board or
+  a wider tool.
+- **Build guide for a split bookmatch.** A sub-panel that is a single piece is no longer described
+  as something to glue up.
+
 ## 0.90 (not yet released)
 
 - **Bookmatch settings in the editor.** A bookmatched board now has its own fields: the wood, a

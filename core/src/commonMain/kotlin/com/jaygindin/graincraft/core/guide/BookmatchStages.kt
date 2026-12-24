@@ -169,16 +169,14 @@ internal fun openTheBook(g: GuideContext, book: Book): Stage {
   steps +=
     "Open the halves like a book: turn the top half over about the edge that meets the seam, " +
       "so both sawn faces are up and the figure mirrors across the seam."
+  // Sub-panels that are each one piece leave nothing to glue or clamp before they are joined.
+  val glued = book.groups.any { it.size > 1 }
   if (book.subPanels.size > 1) {
     steps +=
       "The board is made as ${book.subPanels.size} sub-panels " +
         "(${joinAnd(book.subPanels.map { it.name })}), each narrow enough for the " +
         "${g.tool(book.tool)}; they are joined after flattening."
-    val made =
-      book.subPanels.zip(book.groups) { panel, group ->
-        "${panel.name} is ${joinAnd(group.map { pieceName(book.pieces[it]) })}"
-      }
-    steps += "Glue up each sub-panel: ${joinAnd(made)}."
+    steps += subPanelGlueStep(book)
   } else if (seam != null) {
     steps +=
       "Glue the two halves with the ${g.f(seam.millWidth)} ${g.name(seam.speciesId)} seam strip " +
@@ -187,20 +185,22 @@ internal fun openTheBook(g: GuideContext, book: Book): Stage {
     steps += "Glue the two halves edge to edge, ${g.f(book.panel.width)} wide."
   }
   steps += bookArcsStep(seam)
-  steps +=
-    "Clamp with even pressure until glue beads along every joint, and let it cure as the glue's " +
-      "label says."
-  val callouts =
-    listOf(
-      Callout(
-        CalloutKind.TIP,
-        "Line the halves up end to end as they lay in the blank, so the figure meets at the seam.",
-      ),
-      Callout(
-        CalloutKind.TIP,
-        "Alternate clamps above and below the panel, and use cauls, so it stays flat.",
-      ),
+  if (glued) {
+    steps +=
+      "Clamp with even pressure until glue beads along every joint, and let it cure as the " +
+        "glue's label says."
+  }
+  val lineUp =
+    Callout(
+      CalloutKind.TIP,
+      "Line the halves up end to end as they lay in the blank, so the figure meets at the seam.",
     )
+  val clamps =
+    Callout(
+      CalloutKind.TIP,
+      "Alternate clamps above and below the panel, and use cauls, so it stays flat.",
+    )
+  val callouts = listOfNotNull(lineUp, clamps.takeIf { glued })
   return stage(
     StageKind.OPEN_THE_BOOK,
     "Open the book and glue",
@@ -208,6 +208,23 @@ internal fun openTheBook(g: GuideContext, book: Book): Stage {
     callouts,
     bookDiagram(g, book),
   )
+}
+
+/** Which sub-panels to glue up and from what, and which are a single piece already. */
+private fun subPanelGlueStep(book: Book): String {
+  val (several, single) = book.subPanels.zip(book.groups).partition { (_, group) -> group.size > 1 }
+  val alone = single.map { (panel, group) ->
+    "${panel.name} is ${pieceName(book.pieces[group[0]])}"
+  }
+  if (several.isEmpty()) {
+    return "${joinAnd(alone)}; each is a single piece, so there is nothing to glue until they " +
+      "are joined."
+  }
+  val glue =
+    several.joinToString(" ") { (panel, group) ->
+      "Glue up ${panel.name} from ${joinAnd(group.map { pieceName(book.pieces[it]) })}."
+    }
+  return if (alone.isEmpty()) glue else "$glue ${joinAnd(alone)}, a single piece."
 }
 
 /**

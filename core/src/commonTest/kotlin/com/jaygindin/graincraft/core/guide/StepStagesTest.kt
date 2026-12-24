@@ -122,6 +122,36 @@ class StepStagesTest {
   }
 
   @Test
+  fun halvesMadeAsTheirOwnSubPanelsHaveNothingToGlue() {
+    val book =
+      stages(Examples.exampleJ, ShopProfile(planerMaxWidth = inch(6))).of(StageKind.OPEN_THE_BOOK)
+    assertEquals(
+      listOf(
+        "Open the halves like a book: turn the top half over about the edge that meets the seam, " +
+          "so both sawn faces are up and the figure mirrors across the seam.",
+        "The board is made as 2 sub-panels (1A and 1B), each narrow enough for the thickness " +
+          "planer; they are joined after flattening.",
+        "1A is the bottom half and 1B is the top half; each is a single piece, so there is " +
+          "nothing to glue until they are joined.",
+        "The arcs in the diagram show which way the growth rings curve on each end.",
+      ),
+      book.stepTexts,
+    )
+    assertEquals(1, book.callouts.size, book.callouts.toString())
+  }
+
+  @Test
+  fun onlySubPanelsOfSeveralPiecesAreGlued() {
+    val book =
+      stages(Examples.exampleH, ShopProfile(planerMaxWidth = inch(6))).of(StageKind.OPEN_THE_BOOK)
+    assertEquals(
+      "Glue up 1B from the seam strip and the top half. 1A is the bottom half, a single piece.",
+      book.stepTexts[2],
+    )
+    assertTrue(book.stepTexts.any { it.startsWith("Clamp") }, book.stepTexts.toString())
+  }
+
+  @Test
   fun wideBookmatchIsGluedAsSubPanels() {
     val guide = stages(Examples.exampleH, ShopProfile(planerMaxWidth = inch(6)))
     val book = guide.of(StageKind.OPEN_THE_BOOK)
