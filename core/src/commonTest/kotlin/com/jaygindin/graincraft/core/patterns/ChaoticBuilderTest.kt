@@ -274,7 +274,7 @@ class ChaoticBuilderTest {
   fun bounds() {
     val size = Examples.h.finished
     assertEquals(
-      CompileError.PatternNotAllowedInEdgeGrain,
+      CompileError.PatternNotAllowedInGrain(GrainMode.EDGE_GRAIN),
       buildError(GrainMode.EDGE_GRAIN, size, h),
     )
     val species = CompileError.SpeciesCount(2, 4)

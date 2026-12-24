@@ -34,7 +34,7 @@ fun planStages(
   val g =
     GuideContext(
       design,
-      run.recipe.view == View.EDGE_GRAIN_TOP,
+      run.recipe.view != View.END_GRAIN_FACE,
       run.recipe.steps.any { it is Step.RipAssembly },
       reader.species,
       woods,

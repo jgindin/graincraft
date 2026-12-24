@@ -101,7 +101,12 @@ private fun item(design: BoardDesign, inputs: CompileInputs): LibraryItem {
 }
 
 private fun summary(design: BoardDesign, format: UnitFormatter): String {
-  val grain = if (design.grainMode == GrainMode.END_GRAIN) "End-grain" else "Edge-grain"
+  val grain =
+    when (design.grainMode) {
+      GrainMode.EDGE_GRAIN -> "Edge-grain"
+      GrainMode.END_GRAIN -> "End-grain"
+      GrainMode.FACE_GRAIN -> "Face-grain"
+    }
   val pattern =
     when (design.pattern) {
       is PatternSpec.Stripes -> "stripes"

@@ -384,7 +384,7 @@ class BasketweaveBuilderTest {
   @Test
   fun basketweaveInEdgeGrainFails() {
     assertEquals(
-      CompileError.PatternNotAllowedInEdgeGrain,
+      CompileError.PatternNotAllowedInGrain(GrainMode.EDGE_GRAIN),
       buildError(GrainMode.EDGE_GRAIN, dims(inch(15), inch(12)), weave(cell)),
     )
   }

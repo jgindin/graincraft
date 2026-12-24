@@ -14,17 +14,17 @@ import com.jaygindin.graincraft.core.compile.CompileResult
 import com.jaygindin.graincraft.core.design.GrainMode
 import com.jaygindin.graincraft.core.design.PatternKind
 import com.jaygindin.graincraft.core.design.convertPattern
-import com.jaygindin.graincraft.core.design.endGrainOnly
 import com.jaygindin.graincraft.core.design.kind
+import com.jaygindin.graincraft.core.design.modes
 
 /**
- * Changes the pattern to [kind], keeping the woods, as one undo step. An end-grain-only pattern
- * switches the board to end grain in the same step.
+ * Changes the pattern to [kind], keeping the woods, as one undo step. A pattern the board's grain
+ * can't be built in switches the board to end grain in the same step.
  */
 fun EditorViewModel.choosePattern(kind: PatternKind) {
   edit {
     it.copy(
-      grainMode = if (kind.endGrainOnly) GrainMode.END_GRAIN else it.grainMode,
+      grainMode = if (it.grainMode in kind.modes) it.grainMode else GrainMode.END_GRAIN,
       pattern = convertPattern(it.pattern, kind),
     )
   }
@@ -56,7 +56,7 @@ internal fun PatternChoice(state: EditorState, viewModel: EditorViewModel) {
         picking = false
         when {
           kind == design.pattern.kind -> Unit
-          kind.endGrainOnly && design.grainMode == GrainMode.EDGE_GRAIN -> asking = kind
+          design.grainMode !in kind.modes -> asking = kind
           else -> viewModel.choosePattern(kind)
         }
       },

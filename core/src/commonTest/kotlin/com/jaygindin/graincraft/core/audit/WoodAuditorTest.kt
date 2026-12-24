@@ -68,6 +68,23 @@ class WoodAuditorTest {
   }
 
   @Test
+  fun faceGrainUsesEdgeGrainRating() {
+    val issues = audit(GrainMode.FACE_GRAIN, "eastern-white-pine" to inch(2))
+    val issue = issues.single { it.code == IssueCode.SPECIES_NOT_SUITABLE }
+    assertEquals(Severity.AVOID, issue.severity)
+    assertEquals("Eastern White Pine is not suited to a face-grain board.", issue.title)
+    val reasons = woods.byId("eastern-white-pine")!!.suitability.edgeGrain.reasons
+    assertEquals(reasons.joinToString(" "), issue.detail)
+    // Red oak is avoid in end grain but only a caution in edge grain, and so in face grain.
+    val oak = audit(GrainMode.FACE_GRAIN, "red-oak" to inch(2))
+    assertEquals(
+      "Red Oak needs care in a face-grain board.",
+      oak.single { it.code == IssueCode.SPECIES_CAUTION }.title,
+    )
+    assertTrue(oak.none { it.code == IssueCode.SPECIES_NOT_SUITABLE })
+  }
+
+  @Test
   fun redOakEdgeGrainIsWarning() {
     val issues = audit(GrainMode.EDGE_GRAIN, "red-oak" to inch(2))
     val issue = issues.single { it.code == IssueCode.SPECIES_CAUTION }

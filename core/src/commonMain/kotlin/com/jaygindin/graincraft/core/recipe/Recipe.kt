@@ -14,7 +14,11 @@ enum class StripRole {
   MORTAR,
 }
 
-/** One milled strip. `profile` is in the strip's own coordinates; `seedIndex` feeds textureSeed. */
+/**
+ * One milled strip. `profile` is in the strip's own coordinates; `seedIndex` feeds textureSeed. A
+ * face-grain strip has a heart side, the side that faced the tree's pith: `heartUp` is true when it
+ * is toward +y in the strip's coordinates. It is null for strips of other grains.
+ */
 data class SourceStrip(
   val id: Int,
   val speciesId: String,
@@ -23,6 +27,7 @@ data class SourceStrip(
   val woodRole: Int,
   val seedIndex: Int,
   val laminationIndex: Int = 0,
+  val heartUp: Boolean? = null,
 )
 
 /** `fromStrip` maps strip coordinates to this assembly's coordinates. */
@@ -140,9 +145,14 @@ sealed interface Step {
 /** A cut along `point + t·direction`; pieces are named in order of increasing offset. */
 data class RipLine(val point: Vec2, val direction: Vec2)
 
+/**
+ * What the finished board's face is. Both long-grain tops are the top edge of the cross-section
+ * stretched along the length; a face-grain top shows the strips' wide faces, lying flat.
+ */
 enum class View {
   END_GRAIN_FACE,
   EDGE_GRAIN_TOP,
+  FACE_GRAIN_TOP,
 }
 
 data class Recipe(val steps: List<Step>, val board: String, val view: View)

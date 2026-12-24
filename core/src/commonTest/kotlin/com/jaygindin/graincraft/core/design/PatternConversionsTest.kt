@@ -10,7 +10,6 @@ import com.jaygindin.graincraft.core.units.UnitFormatter
 import com.jaygindin.graincraft.core.wood.Woods
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
@@ -134,18 +133,6 @@ class PatternConversionsTest {
       listOf(maple, walnut),
       PatternSpec.TumblingCubes(maple, walnut, maple, half).woodIds(),
     )
-  }
-
-  @Test
-  fun onlyStripesAreOfferedInEdgeGrain() {
-    assertFalse(PatternKind.STRIPES.endGrainOnly)
-    assertTrue(PatternKind.CHECKERBOARD.endGrainOnly)
-    assertTrue(PatternKind.BRICK.endGrainOnly)
-    assertTrue(PatternKind.BASKETWEAVE.endGrainOnly)
-    assertTrue(PatternKind.PIXEL_GRID.endGrainOnly)
-    assertTrue(PatternKind.CHAOTIC.endGrainOnly)
-    assertTrue(PatternKind.CHEVRON.endGrainOnly)
-    assertTrue(PatternKind.TUMBLING_CUBES.endGrainOnly)
   }
 
   @Test

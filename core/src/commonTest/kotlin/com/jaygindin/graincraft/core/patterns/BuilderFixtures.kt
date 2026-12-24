@@ -84,7 +84,8 @@ internal fun finishedRect(result: BuildResult): Rect2 {
   return when (result.recipe.view) {
     View.END_GRAIN_FACE ->
       Rect2(0.0, 0.0, a.length.nanometres.toDouble(), a.width.nanometres.toDouble())
-    View.EDGE_GRAIN_TOP ->
+    View.EDGE_GRAIN_TOP,
+    View.FACE_GRAIN_TOP ->
       Rect2(0.0, 0.0, a.width.nanometres.toDouble(), a.thickness.nanometres.toDouble())
   }
 }
@@ -103,7 +104,7 @@ internal fun RecipeRun.boardParts(): List<Part> = assemblies.getValue(recipe.boa
  */
 internal fun RecipeRun.faceColumns(): List<Pair<String, Length>> {
   val parts = boardParts()
-  return if (recipe.view == View.EDGE_GRAIN_TOP) {
+  return if (recipe.view != View.END_GRAIN_FACE) {
     parts
       .groupBy { it.strip.seedIndex }
       .values

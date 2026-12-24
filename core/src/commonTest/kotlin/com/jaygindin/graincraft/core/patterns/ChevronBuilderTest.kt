@@ -433,7 +433,7 @@ class ChevronBuilderTest {
   @Test
   fun chevronInEdgeGrainFails() {
     assertEquals(
-      CompileError.PatternNotAllowedInEdgeGrain,
+      CompileError.PatternNotAllowedInGrain(GrainMode.EDGE_GRAIN),
       buildError(GrainMode.EDGE_GRAIN, Examples.e.finished, chevron(45)),
     )
   }

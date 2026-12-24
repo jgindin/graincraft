@@ -20,9 +20,10 @@ import kotlin.math.roundToLong
  *
  * An end-grain face shows each part's shape as it lies, fibres up. An edge-grain top is the board
  * seen from above its cross-section: each part reaching the top runs the whole length, across the
- * board where it lies across the cross-section, fibres along. Pieces are clipped to the face and
- * snapped to nanometres; one too small to see is dropped. Pieces are listed along the length, then
- * across: by their nearest corner to the board's start, then to its near side.
+ * board where it lies across the cross-section, fibres along. A face-grain top is read the same
+ * way, and each piece also carries where the face lies in its strip. Pieces are clipped to the face
+ * and snapped to nanometres; one too small to see is dropped. Pieces are listed along the length,
+ * then across: by their nearest corner to the board's start, then to its near side.
  */
 fun layoutOf(run: RecipeRun, finished: Dimensions): BoardLayout =
   BoardLayout(
@@ -51,8 +52,10 @@ private class LayoutReader(private val run: RecipeRun, private val finished: Dim
     return when (run.recipe.view) {
       View.END_GRAIN_FACE ->
         board.parts.mapNotNull { part -> piece(part, part.shape, Fibre.Z, part.fromStrip) }
-      View.EDGE_GRAIN_TOP -> {
+      View.EDGE_GRAIN_TOP,
+      View.FACE_GRAIN_TOP -> {
         val top = finished.thickness.nanometres - RecipeEngine.TOLERANCE_NM
+        val faceGrain = run.recipe.view == View.FACE_GRAIN_TOP
         board.parts
           .filter { it.shape.bounds().y1 >= top }
           .mapNotNull { part ->
@@ -61,13 +64,33 @@ private class LayoutReader(private val run: RecipeRun, private val finished: Dim
             // The strip's length runs along the board and its profile's x across it.
             val toBoard = Affine2(1.0, 0.0, 0.0, f.a, 0.0, f.tx)
             val face = Polygon.rect(0.0, across.x0, length, across.x1)
-            piece(part, face, Fibre.X, toBoard)
+            piece(part, face, Fibre.X, toBoard, if (faceGrain) faceFrame(part) else null)
           }
       }
     }
   }
 
-  private fun piece(part: Part, shape: Polygon, fibre: Fibre, transform: Affine2): Piece? {
+  /** Where the board's top edge lies in the part's strip, through the inverse of `fromStrip`. */
+  private fun faceFrame(part: Part): FaceFrame {
+    val top = finished.thickness.nanometres.toDouble()
+    val across = part.shape.bounds()
+    val depth = part.fromStrip.inverse().apply(Vec2((across.x0 + across.x1) / 2, top)).y
+    val strip = part.strip.profile.bounds()
+    return FaceFrame(
+      depth = depth,
+      stripWidth = strip.x1 - strip.x0,
+      stripHeight = strip.y1 - strip.y0,
+      heartUp = part.strip.heartUp ?: false,
+    )
+  }
+
+  private fun piece(
+    part: Part,
+    shape: Polygon,
+    fibre: Fibre,
+    transform: Affine2,
+    face: FaceFrame? = null,
+  ): Piece? {
     val polygon = shape.clipToFace()?.let(::snapped) ?: return null
     val strip = part.strip
     return Piece(
@@ -82,6 +105,7 @@ private class LayoutReader(private val run: RecipeRun, private val finished: Dim
       woodRole = strip.woodRole,
       transform = transform,
       panelName = panels[strip.id] ?: run.recipe.board,
+      face = face,
     )
   }
 

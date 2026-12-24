@@ -32,6 +32,7 @@ import com.jaygindin.graincraft.app.ui.theme.LocalRatingColors
 import com.jaygindin.graincraft.app.ui.theme.Spacing
 import com.jaygindin.graincraft.core.design.GrainMode
 import com.jaygindin.graincraft.core.design.PatternSpec
+import com.jaygindin.graincraft.core.design.rating
 import com.jaygindin.graincraft.core.fabrication.BASKETWEAVE_STRIPS
 import com.jaygindin.graincraft.core.fabrication.CompileError
 import com.jaygindin.graincraft.core.shop.ShopProfile
@@ -357,9 +358,7 @@ internal fun SpeciesDropdown(
     )
     ExposedDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
       speciesMenuOrder(woods).forEach { wood ->
-        val rating =
-          if (grainMode == GrainMode.END_GRAIN) wood.suitability.endGrain.rating
-          else wood.suitability.edgeGrain.rating
+        val rating = grainMode.rating(wood.suitability).rating
         DropdownMenuItem(
           text = { Text(wood.name) },
           leadingIcon = { ColorSwatch(wood.raw.base, size = SWATCH_SIZE) },

@@ -68,16 +68,27 @@ internal data class PartSize(
   val laminated: Boolean,
 )
 
+/** How a part lies in its stock. */
+internal enum class PartOrientation {
+  /** Its edge shows on the board's face, so its width is the stock thickness. */
+  EDGE_ON,
+
+  /** Its wide face shows on the board's face, so its height is the stock thickness. */
+  FLAT,
+
+  /** Whichever way needs fewer board feet. */
+  CHEAPEST,
+}
+
 /**
- * The stock a part is cut from. An `edgeOn` part shows its edge on the board's face, so its width
- * is the stock thickness; any other part takes whichever orientation needs fewer board feet, and
- * one no stock fits either way is thicker than the profile's stock.
+ * The stock a part is cut from, lying as `orientation` says. A part no stock fits the cheapest way
+ * is thicker than the profile's stock.
  */
 internal fun cutPart(
   size: PartSize,
   count: Int,
   panelNames: List<String>,
-  edgeOn: Boolean,
+  orientation: PartOrientation,
   profile: ShopProfile,
 ): CutPart {
   fun part(stock: Nominal?, from: Length, rip: Length) =
@@ -96,10 +107,15 @@ internal fun cutPart(
 
   val width = size.width
   val height = size.height
-  if (edgeOn) return part(thinnestStock(width, profile), width, height)
-  val choice = cheapestOrientation(width, height, profile)
-  return if (choice != null) part(choice.stock, choice.from, choice.rip)
-  else part(null, minOf(width, height), maxOf(width, height))
+  return when (orientation) {
+    PartOrientation.EDGE_ON -> part(thinnestStock(width, profile), width, height)
+    PartOrientation.FLAT -> part(thinnestStock(height, profile), height, width)
+    PartOrientation.CHEAPEST -> {
+      val choice = cheapestOrientation(width, height, profile)
+      if (choice != null) part(choice.stock, choice.from, choice.rip)
+      else part(null, minOf(width, height), maxOf(width, height))
+    }
+  }
 }
 
 /** Null when neither dimension fits any stock in the profile. */

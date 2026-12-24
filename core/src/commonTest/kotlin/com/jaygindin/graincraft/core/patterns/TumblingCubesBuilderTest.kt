@@ -366,7 +366,7 @@ class TumblingCubesBuilderTest {
   @Test
   fun cubesInEdgeGrainFail() {
     assertEquals(
-      CompileError.PatternNotAllowedInEdgeGrain,
+      CompileError.PatternNotAllowedInGrain(GrainMode.EDGE_GRAIN),
       buildError(GrainMode.EDGE_GRAIN, d.finished, d.pattern),
     )
   }

@@ -7,7 +7,7 @@ import com.jaygindin.graincraft.core.design.BoardDesign
 import com.jaygindin.graincraft.core.design.GrainMode
 import com.jaygindin.graincraft.core.design.PatternKind
 import com.jaygindin.graincraft.core.design.convertPattern
-import com.jaygindin.graincraft.core.design.endGrainOnly
+import com.jaygindin.graincraft.core.design.modes
 import com.jaygindin.graincraft.core.layout.BoardLayout
 import com.jaygindin.graincraft.core.shop.ShopProfile
 import com.jaygindin.graincraft.core.units.UnitFormatter
@@ -68,7 +68,7 @@ private fun compileAs(
   val converted =
     design.copy(
       pattern = convertPattern(design.pattern, kind),
-      grainMode = if (kind.endGrainOnly) GrainMode.END_GRAIN else design.grainMode,
+      grainMode = if (design.grainMode in kind.modes) design.grainMode else GrainMode.END_GRAIN,
     )
   return when (val result = DesignCompiler.compile(converted, woods, profile, formatter)) {
     is CompileResult.Ok -> PatternThumbnail.Board(result.compiled.layout)

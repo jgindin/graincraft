@@ -273,4 +273,11 @@ class ShopPacketExporterTest {
     assertTrue("</table>\n" + """<ol start="3">""" + "\n<li>Four.</li>" in out, out)
     assertFalse("<ol start=\"1\">" in out, out)
   }
+
+  @Test
+  fun coverNamesEachGrain() {
+    assertTrue("<p>Grain: End grain</p>" in html(Examples.a))
+    assertTrue("<p>Grain: Edge grain</p>" in html(Examples.b))
+    assertTrue("<p>Grain: Face grain</p>" in html(Examples.exampleG))
+  }
 }
