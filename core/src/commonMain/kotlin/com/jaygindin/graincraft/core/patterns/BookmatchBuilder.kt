@@ -94,7 +94,10 @@ class BookmatchBuilder(private val pattern: PatternSpec.Bookmatch) : PatternBuil
       val panel = half * 2 + seam
       val flattening = longGrainFlattening(panel, profile)
       val limit = splitLimit(flattening, endGrainPanel = false, profile)
-      val groups = splitPanel(widths, limit) ?: return noValidSplit(limit)
+      // A half is the widest piece, so only a half can keep the book from being split.
+      val groups =
+        splitPanel(widths, limit)
+          ?: return Written.Failed(CompileError.HalfTooWideToFlatten(half, checkNotNull(limit)))
       val names = subPanelNames(PANEL_1, groups.size)
       val panelOf = panelOfEach(groups, names)
       val length = max(target.length + profile.endTrim, profile.minPanelLength)

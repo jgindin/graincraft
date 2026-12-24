@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -36,27 +37,6 @@ import com.jaygindin.graincraft.core.units.Length
 import com.jaygindin.graincraft.core.units.LengthParse
 import com.jaygindin.graincraft.core.units.UnitFormatter
 import com.jaygindin.graincraft.core.units.parseLength
-
-private class SizePreset(val tag: String, val size: Dimensions?)
-
-private fun size(l: Length, w: Length, t: Length) = Dimensions(l, w, t)
-
-private val PRESETS =
-  listOf(
-    SizePreset(
-      "18x12",
-      size(Length.inches(18), Length.inches(12), Length.inches(1, 1, 2)),
-    ),
-    SizePreset(
-      "16x10",
-      size(Length.inches(16), Length.inches(10), Length.inches(1, 1, 4)),
-    ),
-    SizePreset(
-      "24x16",
-      size(Length.inches(24), Length.inches(16), Length.inches(1, 3, 4)),
-    ),
-    SizePreset("custom", null),
-  )
 
 private val LENGTH_RANGE = Length.inches(6)..Length.inches(36)
 private val WIDTH_RANGE = Length.inches(4)..Length.inches(24)
@@ -88,7 +68,8 @@ internal fun NewDesignDialog(
   var name by remember { mutableStateOf("") }
   var mode by remember { mutableStateOf(GrainMode.END_GRAIN) }
   var kind by remember { mutableStateOf(PatternKind.CHECKERBOARD) }
-  var preset by remember { mutableStateOf(PRESETS.first()) }
+  // The place in the list, so a grain with other sizes keeps the choice in the same place.
+  var presetIndex by remember { mutableIntStateOf(0) }
   var length by remember { mutableStateOf("") }
   var width by remember { mutableStateOf("") }
   var thickness by remember { mutableStateOf("") }
@@ -96,6 +77,8 @@ internal fun NewDesignDialog(
   val l = check(length, LENGTH_RANGE, formatter)
   val w = check(width, WIDTH_RANGE, formatter)
   val t = check(thickness, thicknessRange(mode), formatter)
+  val presets = sizePresets(mode)
+  val preset = presets[presetIndex]
   val chosen = preset.size ?: customSize(l.first, w.first, t.first)
 
   AlertDialog(
@@ -119,7 +102,7 @@ internal fun NewDesignDialog(
         Label("Pattern")
         PatternPicker(kind, mode) { kind = it }
         Label("Size")
-        SizePicker(preset, formatter) { preset = it }
+        SizePicker(presets, preset, formatter) { presetIndex = presets.indexOf(it) }
         if (preset.size == null) {
           SizeField("Length", length, { length = it }, l.second, "new-custom-length")
           SizeField("Width", width, { width = it }, w.second, "new-custom-width")
@@ -206,12 +189,13 @@ private fun PatternPicker(kind: PatternKind, mode: GrainMode, onPick: (PatternKi
 
 @Composable
 private fun SizePicker(
+  presets: List<SizePreset>,
   selected: SizePreset,
   formatter: UnitFormatter,
   onPick: (SizePreset) -> Unit,
 ) {
   Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-    PRESETS.forEach { p ->
+    presets.forEach { p ->
       FilterChip(
         selected = selected === p,
         onClick = { onPick(p) },

@@ -522,11 +522,12 @@ In [ui/library/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/li
   lightest to darkest by their catalog colour, and a cubes band (one and a half edges) carries
   across as a row size.
 - `LibraryScreen` is the card grid (`LazyVerticalGrid`) with the card menu, rename dialog, the empty
-  state and the Undo snackbar; `NewDesignDialog` asks for name, grain (edge, face or
-  end), pattern and size; a grain enables only the patterns whose `modes` include it, and picking
-  one that can't make the chosen pattern moves the choice to stripes. The custom thickness follows
-  core's `thicknessRange(mode)` (`core.fabrication.ThicknessRange.kt`, which validation uses too),
-  so face grain allows 1/2". Unreadable files show as "Can't open" cards.
+  state and the Undo snackbar; `NewDesignDialog` asks for name, grain (edge, face or end), pattern
+  and size; `sizePresets(mode)` (`SizePreset.kt`) gives face grain its own, thinner sizes, which the
+  default shop can stripe or bookmatch; a grain enables only the patterns whose `modes` include it,
+  and picking one that can't make the chosen pattern moves the choice to stripes. The custom
+  thickness follows core's `thicknessRange(mode)` (`core.fabrication.ThicknessRange.kt`, which
+  validation uses too), so face grain allows 1/2". Unreadable files show as "Can't open" cards.
 - `ui/preview/FlatBoardDrawing.kt` draws a compiled layout from above in each species' raw colour;
   `DesignThumbnail` uses it; the editor uses `BoardPreview` beside it.
 - `App` keeps the open design's id and shows the editor for it (see section 18), and purges the

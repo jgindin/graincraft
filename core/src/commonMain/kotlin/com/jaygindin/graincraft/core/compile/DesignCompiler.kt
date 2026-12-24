@@ -225,14 +225,22 @@ private fun CompileError.ChevronError.chevronMessage(): String =
       "The stripe angle must be a whole number of degrees from $min° to $max°."
   }
 
+/**
+ * The sizes are compared with the shop's limits, so they are shown finer than the user's precision,
+ * which could round one that is just over down to the limit itself.
+ */
 private fun CompileError.BookmatchError.bookmatchMessage(formatter: UnitFormatter): String =
   when (this) {
     is CompileError.ResawTooTall ->
-      "Each half would be ${formatter.format(half)} wide; your bandsaw resaws up to " +
-        "${formatter.format(capacity)}."
+      "Each half would be ${formatter.formatFine(half)} wide; your bandsaw resaws up to " +
+        "${formatter.formatFine(capacity)}."
     is CompileError.BookmatchBlankTooThick ->
-      "A bookmatched board ${formatter.format(thickness)} thick needs a blank " +
-        "${formatter.format(blank)} thick; your thickest stock is ${formatter.format(thickest)}."
+      "A bookmatched board ${formatter.formatFine(thickness)} thick needs a blank " +
+        "${formatter.formatFine(blank)} thick; your thickest stock is " +
+        "${formatter.formatFine(thickest)}."
+    is CompileError.HalfTooWideToFlatten ->
+      "Each half would be ${formatter.formatFine(half)} wide, more than your flattening tool's " +
+        "${formatter.formatFine(limit)}; use a narrower board or a wider tool."
     CompileError.NoBandsaw -> "Bookmatching needs a bandsaw; add one in Shop."
   }
 
