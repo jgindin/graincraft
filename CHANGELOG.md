@@ -2,6 +2,15 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.100 (not yet released)
+
+- **Lumber rack, in core: keep or toss.** Core checks whether a piece of lumber can make any
+  cutting board in this shop, and how big: edge-grain strips stand on edge, face-grain strips lie
+  flat and end-grain strips take either way, with the cut list's own trims, allowances and board
+  sizes, and the wood's rating for each. It says Worth keeping, Usable but short, Not for cutting
+  boards, No board can use it or Not worth keeping, with a reason for each kind of board that
+  can't use the piece. Phase 2c, task 3; there is no Rack screen yet.
+
 ## 0.99 (not yet released)
 
 - **Lumber rack: its file.** The rack is kept in `rack.json` beside the shop profile. A rack saved

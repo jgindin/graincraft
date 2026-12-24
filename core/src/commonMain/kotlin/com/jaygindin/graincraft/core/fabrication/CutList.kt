@@ -1,5 +1,6 @@
 package com.jaygindin.graincraft.core.fabrication
 
+import com.jaygindin.graincraft.core.design.GrainMode
 import com.jaygindin.graincraft.core.recipe.BevelRip
 import com.jaygindin.graincraft.core.shop.ShopProfile
 import com.jaygindin.graincraft.core.units.Length
@@ -79,6 +80,18 @@ internal enum class PartOrientation {
   /** Whichever way needs fewer board feet. */
   CHEAPEST,
 }
+
+/**
+ * How the parts of each grain's boards lie in their stock. The cut list and the lumber rack's
+ * keep-or-toss check both read this, so a piece the check calls usable is one the cut list could
+ * cut from.
+ */
+internal fun GrainMode.partOrientation(): PartOrientation =
+  when (this) {
+    GrainMode.EDGE_GRAIN -> PartOrientation.EDGE_ON
+    GrainMode.FACE_GRAIN -> PartOrientation.FLAT
+    GrainMode.END_GRAIN -> PartOrientation.CHEAPEST
+  }
 
 /**
  * The stock a part is cut from, lying as `orientation` says. A part no stock fits the cheapest way

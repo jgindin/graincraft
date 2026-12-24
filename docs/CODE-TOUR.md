@@ -452,6 +452,14 @@ do not read it yet.
   writes a piece's size fields flat beside the others. `Rack` refuses two pieces with one id, the
   only thing that makes a rack file unreadable; duplicate labels, missing parents and sizes outside
   the entry bounds all load.
+- `PieceCheck.kt`: the keep-or-toss check. `checkPiece` says, for edge, face and end grain in that
+  order, what boards a piece can make (`KindFit.Fits`, with the wood's rating for that grain) or
+  why it can't (`FitFailure`), then a `Verdict`. It reads the cut list's rules rather than copying
+  them: `GrainMode.partOrientation()` (how a part lies in its stock, in `CutList.kt`),
+  `GrainMode.thicknessRange`, `LENGTH_RANGE`, `BLOCK_RANGE` and `longGrainFlattening`, so a piece
+  the check calls usable is one the cut list could cut from.
+- `PieceCheckText.kt`: the verdict's headline and lines in the owner's units, and `KindFit.text`
+  for one kind's line.
 
 ## 10. Shop packet
 
