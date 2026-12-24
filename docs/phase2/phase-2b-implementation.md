@@ -347,6 +347,17 @@ which way up the seam strip goes.
 
 ## Task 7: Three grains in the app
 
+**Status:** done as version 0.89. Confirming a grain switch makes the pattern stripes with
+`convertPattern`, so the woods carry over (the edge-grain switch used to start from the default
+stripes), and its button reads "Switch to ‹grain›". Both confirmations are one
+`GrainSwitchDialog`. `offeredPatterns` is gone: the pickers list every `PatternKind`. The group tags
+sit on each group, not its heading, so a test can check which group holds a card, and a test
+checks that every kind is in exactly one group. The new-design dialog's custom thickness follows
+core's new `thicknessRange(mode)`, so a 1/2" face-grain board can be created. Goldens: the
+design-pane grain picker in every editor golden that shows it, the new-design dialog and the three
+pattern-picker goldens; the bookmatch card in the picker shows why example A or B can't be
+bookmatched.
+
 **Files:**
 - Modify: `app/.../ui/editor/DesignPane.kt` (`GrainPicker`), `EditorViewModel.kt`
   (`requestGrainMode`, `confirmGrainSwitch` take the target mode), `PatternChoice.kt` (switch

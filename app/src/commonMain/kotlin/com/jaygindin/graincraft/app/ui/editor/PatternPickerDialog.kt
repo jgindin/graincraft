@@ -45,10 +45,11 @@ private val OPTION_THUMBNAIL_HEIGHT = 108.dp
 private const val HELD_BACK_ALPHA = 0.6f
 
 /**
- * Lists the patterns, each with a thumbnail of the design built in it, grouped by whether edge
- * grain can make them. [thumbnails] compiles the cards off the main thread; a card shows a spinner
- * until it returns. In edge grain the end-grain-only patterns are dimmed with the reason, and can
- * still be picked: the editor then asks to switch the board to end grain.
+ * Lists the patterns, each with a thumbnail of the design built in it, grouped by the grains that
+ * can make them: any grain, face grain only and end grain only. [thumbnails] compiles the cards off
+ * the main thread; a card shows a spinner until it returns. A pattern the board's grain can't make
+ * is dimmed with the reason, and can still be picked: the editor then asks to switch the board to
+ * the grain it needs.
  *
  * @param designKey changes when the design does, so the cards are compiled again.
  */
@@ -75,11 +76,8 @@ internal fun PatternPickerDialog(
         Modifier.verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(Spacing.lg),
       ) {
-        PatternGroup("Edge or end grain", "any", false, selected, grainMode, woods, ready) {
-          selected = it
-        }
-        PatternGroup("End grain only", "end", true, selected, grainMode, woods, ready) {
-          selected = it
+        PICKER_GROUPS.forEach { group ->
+          PatternGroup(group, selected, grainMode, woods, ready) { selected = it }
         }
       }
     },
@@ -96,26 +94,38 @@ internal fun PatternPickerDialog(
   )
 }
 
+/**
+ * A heading in the picker and the grains its patterns allow. Every kind belongs to exactly one
+ * group (a test checks it), so none is left out of the picker.
+ */
+internal class PickerGroup(val heading: String, val tag: String, val modes: Set<GrainMode>) {
+  fun holds(kind: PatternKind): Boolean = kind.modes == modes
+}
+
+internal val PICKER_GROUPS =
+  listOf(
+    PickerGroup("Any grain", "any", GrainMode.entries.toSet()),
+    PickerGroup("Face grain only", "face", setOf(GrainMode.FACE_GRAIN)),
+    PickerGroup("End grain only", "end", setOf(GrainMode.END_GRAIN)),
+  )
+
 @OptIn(ExperimentalLayoutApi::class) // FlowRow is still experimental in Compose foundation
 @Composable
 private fun PatternGroup(
-  heading: String,
-  tag: String,
-  endGrainOnly: Boolean,
+  group: PickerGroup,
   selected: PatternKind,
   grainMode: GrainMode,
   woods: Woods,
   thumbnails: Map<PatternKind, PatternThumbnail>?,
   onSelect: (PatternKind) -> Unit,
 ) {
-  val kinds = offeredPatterns.filter { (it.modes == setOf(GrainMode.END_GRAIN)) == endGrainOnly }
+  val kinds = PatternKind.entries.filter(group::holds)
   if (kinds.isEmpty()) return
-  Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-    Text(
-      heading,
-      style = MaterialTheme.typography.titleSmall,
-      modifier = Modifier.testTag("pattern-group-$tag"),
-    )
+  Column(
+    Modifier.testTag("pattern-group-${group.tag}"),
+    verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+  ) {
+    Text(group.heading, style = MaterialTheme.typography.titleSmall)
     FlowRow(
       horizontalArrangement = Arrangement.spacedBy(Spacing.md),
       verticalArrangement = Arrangement.spacedBy(Spacing.md),
@@ -124,7 +134,7 @@ private fun PatternGroup(
         PatternOption(
           kind = kind,
           isSelected = kind == selected,
-          heldBack = grainMode !in kind.modes,
+          heldBack = if (grainMode in kind.modes) null else kind.heldBackReason(grainMode),
           thumbnail = thumbnails?.get(kind),
           woods = woods,
           onClick = { onSelect(kind) },
@@ -138,7 +148,7 @@ private fun PatternGroup(
 private fun PatternOption(
   kind: PatternKind,
   isSelected: Boolean,
-  heldBack: Boolean,
+  heldBack: String?,
   thumbnail: PatternThumbnail?,
   woods: Woods,
   onClick: () -> Unit,
@@ -157,7 +167,7 @@ private fun PatternOption(
         .testTag("pattern-option-${kind.tagName}"),
   ) {
     Column(
-      Modifier.padding(Spacing.md).alpha(if (heldBack) HELD_BACK_ALPHA else 1f),
+      Modifier.padding(Spacing.md).alpha(if (heldBack != null) HELD_BACK_ALPHA else 1f),
       verticalArrangement = Arrangement.spacedBy(Spacing.xs),
     ) {
       ThumbnailSlot(
@@ -172,10 +182,9 @@ private fun PatternOption(
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
-      if (heldBack) {
+      if (heldBack != null) {
         Text(
-          "End grain only: an edge-grain ${kind.title.lowercase()} needs end-to-end glue joints, " +
-            "which fail",
+          heldBack,
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.error,
         )

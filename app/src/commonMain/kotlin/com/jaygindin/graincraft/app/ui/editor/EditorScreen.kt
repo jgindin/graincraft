@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -56,6 +55,7 @@ import com.jaygindin.graincraft.app.ui.theme.Spacing
 import com.jaygindin.graincraft.core.compile.CompileResult
 import com.jaygindin.graincraft.core.compile.CompiledDesign
 import com.jaygindin.graincraft.core.compile.message
+import com.jaygindin.graincraft.core.design.kind
 import com.jaygindin.graincraft.core.fabrication.CompileError
 import graincraft.app.generated.resources.Res
 import graincraft.app.generated.resources.ic_arrow_back
@@ -120,8 +120,13 @@ fun EditorScreen(
     EditorPanes(state, viewModel, compiled, errors, centre, tab, Modifier.padding(padding))
   }
 
-  if (state.pendingGrainSwitch) {
-    GrainSwitchDialog(viewModel::confirmGrainSwitch, viewModel::cancelGrainSwitch)
+  state.pendingGrainSwitch?.let { mode ->
+    GrainSwitchDialog(
+      mode,
+      state.design.pattern.kind.grainSwitchMessage(mode),
+      onConfirm = { viewModel.confirmGrainSwitch(mode) },
+      onCancel = viewModel::cancelGrainSwitch,
+    )
   }
 }
 
@@ -343,28 +348,4 @@ private fun FinishPicker(finish: Finish, onPick: (Finish) -> Unit, modifier: Mod
       }
     }
   }
-}
-
-@Composable
-private fun GrainSwitchDialog(onConfirm: () -> Unit, onCancel: () -> Unit) {
-  AlertDialog(
-    onDismissRequest = onCancel,
-    title = { Text("Switch to edge grain?") },
-    text = {
-      Text(
-        "Edge-grain boards can only be striped, so this pattern will be replaced with stripes. " +
-          "You can undo the switch.",
-      )
-    },
-    confirmButton = {
-      TextButton(onClick = onConfirm, modifier = Modifier.testTag("grain-switch-confirm")) {
-        Text("Switch to stripes")
-      }
-    },
-    dismissButton = {
-      TextButton(onClick = onCancel, modifier = Modifier.testTag("grain-switch-cancel")) {
-        Text("Cancel")
-      }
-    },
-  )
 }

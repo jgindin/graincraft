@@ -11,10 +11,11 @@ import com.jaygindin.graincraft.app.testutil.SCREENSHOT_WIDTH
 import com.jaygindin.graincraft.app.testutil.screenshotOptions
 import com.jaygindin.graincraft.app.ui.preview.PreviewExamples
 import com.jaygindin.graincraft.core.design.BoardDesign
+import com.jaygindin.graincraft.core.design.PatternKind
 import io.github.takahirom.roborazzi.captureRoboImage
 import kotlin.test.Test
 
-/** The picker dialog over the editor, once every card has its thumbnail. */
+/** The picker dialog over the editor, once every card shows its board or why it has none. */
 @OptIn(ExperimentalTestApi::class)
 class PatternPickerScreenshotTest {
   private fun shot(name: String, design: BoardDesign, dark: Boolean) =
@@ -22,10 +23,14 @@ class PatternPickerScreenshotTest {
       withEditor(design, dark = dark) {
         onNodeWithTag("pattern-change").performClick()
         awaitTag("pattern-dialog")
-        offeredPatterns.forEach { kind ->
-          val tag = "pattern-thumbnail-${kind.name.lowercase()}"
+        // A card shows its board, or the reason it can't be built.
+        PatternKind.entries.forEach { kind ->
           awaitUntil {
-            onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+            listOf("pattern-thumbnail", "pattern-error").any { shown ->
+              onAllNodesWithTag("$shown-${kind.tagName}", useUnmergedTree = true)
+                .fetchSemanticsNodes()
+                .isNotEmpty()
+            }
           }
         }
         waitForIdle()

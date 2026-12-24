@@ -2,13 +2,13 @@ package com.jaygindin.graincraft.app.ui.editor
 
 import com.jaygindin.graincraft.app.testutil.FakeWorkspaceStore
 import com.jaygindin.graincraft.app.ui.library.sampleDesign
-import com.jaygindin.graincraft.app.ui.library.startingPattern
 import com.jaygindin.graincraft.core.compile.CompileResult
 import com.jaygindin.graincraft.core.compile.DesignCompiler
 import com.jaygindin.graincraft.core.design.GrainMode
 import com.jaygindin.graincraft.core.design.PatternKind
 import com.jaygindin.graincraft.core.design.PatternSpec
 import com.jaygindin.graincraft.core.design.Strip
+import com.jaygindin.graincraft.core.design.convertPattern
 import com.jaygindin.graincraft.core.shop.ShopProfile
 import com.jaygindin.graincraft.core.units.Length
 import com.jaygindin.graincraft.core.wood.Woods
@@ -16,6 +16,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 
@@ -99,21 +100,27 @@ class EditorViewModelTest {
     val original = vm.state.value.design
 
     vm.requestGrainMode(GrainMode.EDGE_GRAIN)
-    assertTrue(vm.state.value.pendingGrainSwitch)
+    assertEquals(GrainMode.EDGE_GRAIN, vm.state.value.pendingGrainSwitch)
     assertEquals(original, vm.state.value.design)
     vm.cancelGrainSwitch()
-    assertFalse(vm.state.value.pendingGrainSwitch)
+    assertNull(vm.state.value.pendingGrainSwitch)
     assertEquals(original, vm.state.value.design)
 
+    // A confirmation for another grain than the one asked about changes nothing.
     vm.requestGrainMode(GrainMode.EDGE_GRAIN)
-    vm.confirmGrainSwitch()
-    assertFalse(vm.state.value.pendingGrainSwitch)
+    vm.confirmGrainSwitch(GrainMode.FACE_GRAIN)
+    assertEquals(original, vm.state.value.design)
+    vm.confirmGrainSwitch(GrainMode.EDGE_GRAIN)
+    assertNull(vm.state.value.pendingGrainSwitch)
     assertEquals(GrainMode.EDGE_GRAIN, vm.state.value.design.grainMode)
-    assertEquals(startingPattern(PatternKind.STRIPES), vm.state.value.design.pattern)
+    assertEquals(
+      convertPattern(original.pattern, PatternKind.STRIPES),
+      vm.state.value.design.pattern,
+    )
 
     // Stripes switch freely, and the confirmed switch was one undo step.
     vm.requestGrainMode(GrainMode.END_GRAIN)
-    assertFalse(vm.state.value.pendingGrainSwitch)
+    assertNull(vm.state.value.pendingGrainSwitch)
     assertEquals(GrainMode.END_GRAIN, vm.state.value.design.grainMode)
     vm.undo()
     vm.undo()

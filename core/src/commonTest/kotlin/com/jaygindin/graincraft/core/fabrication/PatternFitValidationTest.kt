@@ -39,6 +39,13 @@ class PatternFitValidationTest {
   }
 
   @Test
+  fun thicknessRangeByMode() {
+    assertEquals(inch(0, 1, 2)..inch(3), thicknessRange(GrainMode.FACE_GRAIN))
+    assertEquals(inch(0, 3, 4)..inch(3), thicknessRange(GrainMode.EDGE_GRAIN))
+    assertEquals(inch(0, 3, 4)..inch(3), thicknessRange(GrainMode.END_GRAIN))
+  }
+
+  @Test
   fun patternKindsByMode() {
     assertEquals(GrainMode.entries.toSet(), PatternKind.STRIPES.modes)
     assertEquals(setOf(GrainMode.END_GRAIN), PatternKind.CHECKERBOARD.modes)

@@ -516,8 +516,11 @@ In [ui/library/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/li
   editor reuses it). Default tumbling cubes take the distinct woods from lightest to darkest by
   their catalog colour, and a cubes band (one and a half edges) carries across as a row size.
 - `LibraryScreen` is the card grid (`LazyVerticalGrid`) with the card menu, rename dialog, the empty
-  state and the Undo snackbar; `NewDesignDialog` asks for name, grain, pattern and size (edge grain
-  disables checkerboard and brick). Unreadable files show as "Can't open" cards.
+  state and the Undo snackbar; `NewDesignDialog` asks for name, grain (edge, face or
+  end), pattern and size; a grain enables only the patterns whose `modes` include it, and picking
+  one that can't make the chosen pattern moves the choice to stripes. The custom thickness follows
+  core's `thicknessRange(mode)` (`core.fabrication.ThicknessRange.kt`, which validation uses too),
+  so face grain allows 1/2". Unreadable files show as "Can't open" cards.
 - `ui/preview/FlatBoardDrawing.kt` draws a compiled layout from above in each species' raw colour;
   `DesignThumbnail` uses it; the editor uses `BoardPreview` beside it.
 - `App` keeps the open design's id and shows the editor for it (see section 18), and purges the
@@ -552,8 +555,8 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/edi
 
 - `EditorViewModel` holds the open design and exposes `EditorState`: the design, the latest
   `CompileResult`, the woods the compiler sees (the user's plus the design's embedded customs),
-  `SaveStatus`, the `Finish` (raw or oiled), undo and redo availability, and whether a grain switch
-  is waiting for confirmation.
+  `SaveStatus`, the `Finish` (raw or oiled), undo and redo availability, and the grain a switch
+  is waiting to be confirmed for (`pendingGrainSwitch`, null when none is).
 - `edit` is one undo step (history of 100); edits in a row with the same `coalesceKey` (a text
   field's keystrokes) share one step; undo and redo carry the current revision forward so a
   save never counts back. Compiling runs on `Dispatchers.Default` 150 ms after the last change, at
@@ -564,18 +567,28 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/edi
   change pending for the next edit or flush.
 - The debounces run in an injectable scope and compile dispatcher, so `EditorViewModelTest` drives
   them with virtual time.
+- `requestGrainMode(mode)` switches grain at once when the pattern's `modes` include it; otherwise
+  it sets `pendingGrainSwitch` and the editor asks ("Switch to face grain?"), and
+  `confirmGrainSwitch(mode)` switches grain and makes the pattern stripes with `convertPattern`, so
+  the woods carry over, as one undo step.
 - `viewModel.choosePattern(kind)` (an extension in `PatternChoice.kt`) is one `edit`:
-  `convertPattern` keeps the woods, and an end-grain-only kind also switches the board to end grain,
-  so grain and pattern come back with one undo. `PatternChoice` asks first (the "Switch to end
-  grain?" dialog, tags `grain-switch-confirm` and `-cancel`) when an end-grain-only kind is chosen
-  on an edge-grain board; cancelling changes nothing.
+  `convertPattern` keeps the woods, and a kind the board's grain can't make also switches the
+  board to the grain it needs (`PatternKind.grainFor`: end grain for the end-grain-only kinds, face
+  grain for a bookmatch), so grain and pattern come back with one undo. `PatternChoice` asks first
+  when such a kind is chosen; cancelling changes nothing. Both confirmations are
+  `GrainSwitchDialog` in `GrainSwitch.kt` ("Switch to ‹grain›?", tags `grain-switch-confirm` and
+  `-cancel`), which also has the picker cards' held-back reasons. `GRAIN_SEGMENTS`
+  (`GrainSegment.kt`) are the Edge, Face and End segments both grain pickers show (`grain-edge`,
+  `grain-face`, `grain-end` in the design pane, `new-grain-*` in the new-design dialog).
 - The design pane shows a `PatternCard` (thumbnail, name, Change). Change opens
-  `PatternPickerDialog`: a card per `PatternKind` grouped by whether its `modes` are end grain only,
-  each with a thumbnail from `PatternThumbnails`, which compiles the design converted to every kind
-  on the compile dispatcher (an end-grain-only kind is compiled as end grain) and keeps the last
+  `PatternPickerDialog`: a card per `PatternKind` grouped by its `modes` into "Any grain"
+  (stripes), "Face grain only" (bookmatch) and "End grain only" (the rest), tags
+  `pattern-group-any`, `-face` and `-end` on each group, each with a thumbnail from
+  `PatternThumbnails`, which compiles the design converted to every kind on the compile dispatcher
+  (a kind the board's grain can't make is compiled in the grain it needs) and keeps the last
   result while the design, woods, profile and units are unchanged. A kind that does not compile
-  shows its first error's message instead of a board. Adding a pattern means adding its title,
-  description and group in `PatternCard.kt`.
+  shows its first error's message instead of a board. Adding a pattern means adding its title and
+  description in `PatternCard.kt`; its group follows from its `modes`.
 - Pictures for the pixel grid: `core.design.PixelPictures.kt` has `Motif` (a hand-drawn `X` and `.`
   picture, tiled or single), the `PixelPicture` entries (heart, hearts, Star of David, diamonds,
   anchor; the star also has a `finer` motif) and the
@@ -757,7 +770,8 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/edi
 - The centre shows `BoardPreview` with a Dimensions toggle and, when the design does not compile,
   a card of `CompileError.message`s above it. The preview keeps the last board that compiled.
 - `DesignPane` has grain, size (`dim-*` length fields, with range errors as supporting text),
-  the pattern card (it opens the picker dialog, and edge grain allows only stripes), `PatternParams`
+  the pattern card (it opens the picker dialog; edge grain allows only stripes, face grain stripes
+  and a bookmatch), `PatternParams`
   and `EdgeDetailsSection`. Every control applies a transform to the design as it is when the edit
   lands, through a `PartUpdate`, as one undo step; a text field passes its tag as a coalescing key,
   so typing into it is one step.

@@ -30,12 +30,6 @@ import com.jaygindin.graincraft.core.wood.Woods
 private val CARD_THUMBNAIL_WIDTH = 96.dp
 private val CARD_THUMBNAIL_HEIGHT = 64.dp
 
-/**
- * The patterns the pickers offer, in order. A bookmatch is face grain only, and the pickers do not
- * offer face grain yet, so they leave it out.
- */
-internal val offeredPatterns: List<PatternKind> = PatternKind.entries - PatternKind.BOOKMATCH
-
 /** What the picker calls the pattern. */
 internal val PatternKind.title: String
   get() =

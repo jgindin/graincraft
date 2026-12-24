@@ -41,17 +41,15 @@ class PatternPickerTest {
         onNodeWithTag("pattern-change").performClick()
         awaitTag("pattern-dialog")
         val text = allText()
-        assertTrue(text.contains("Edge or end grain"), text)
+        assertTrue(text.contains("Any grain"), text)
         assertTrue(text.contains("End grain only"), text)
         assertTrue(text.contains("Parallel strips along the board"), text)
         assertTrue(text.contains("Alternating squares"), text)
         assertTrue(text.contains("Offset bricks with mortar lines"), text)
-        offeredPatterns.forEach {
+        PatternKind.entries.forEach {
           onNodeWithTag("pattern-option-${it.name.lowercase()}").assertExists()
         }
         onNodeWithTag("pattern-option-checkerboard").assertIsSelected()
-        // A bookmatch needs face grain, which the picker does not offer yet.
-        onNodeWithTag("pattern-option-bookmatch").assertDoesNotExist()
         onNodeWithTag("pattern-cancel").performClick()
         onNodeWithTag("pattern-dialog").assertDoesNotExist()
       }
@@ -150,9 +148,11 @@ class PatternPickerTest {
       withEditor(PreviewExamples.a) {
         onNodeWithTag("pattern-change").performClick()
         awaitTag("pattern-dialog")
-        // The cards merge their contents, so the boards are looked up in the unmerged tree.
-        offeredPatterns.forEach { kind ->
-          val tag = "pattern-thumbnail-${kind.name.lowercase()}"
+        // The cards merge their contents, so the boards are looked up in the unmerged tree. Example
+        // A's 12" width halves to more than the bandsaw resaws, so its bookmatch card says so.
+        PatternKind.entries.forEach { kind ->
+          val shown = if (kind == PatternKind.BOOKMATCH) "pattern-error" else "pattern-thumbnail"
+          val tag = "$shown-${kind.tagName}"
           awaitUntil {
             onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
           }

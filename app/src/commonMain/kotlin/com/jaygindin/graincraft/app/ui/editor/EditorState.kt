@@ -2,6 +2,7 @@ package com.jaygindin.graincraft.app.ui.editor
 
 import com.jaygindin.graincraft.core.compile.CompileResult
 import com.jaygindin.graincraft.core.design.BoardDesign
+import com.jaygindin.graincraft.core.design.GrainMode
 import com.jaygindin.graincraft.core.wood.Woods
 
 /** What the top bar's save status shows. */
@@ -29,8 +30,8 @@ enum class Finish {
  *   an edit by the compile debounce.
  * @property woods the user's woods plus the design's embedded custom woods, as the compiler sees
  *   them.
- * @property pendingGrainSwitch the user asked for edge grain on a pattern that edge grain cannot
- *   make, and a confirmation is showing.
+ * @property pendingGrainSwitch the grain the user asked for, which cannot make the pattern, while a
+ *   confirmation is showing; null when none is.
  */
 data class EditorState(
   val design: BoardDesign,
@@ -39,6 +40,6 @@ data class EditorState(
   val finish: Finish,
   val canUndo: Boolean,
   val canRedo: Boolean,
-  val pendingGrainSwitch: Boolean,
+  val pendingGrainSwitch: GrainMode?,
   val woods: Woods,
 )

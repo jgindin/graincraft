@@ -115,7 +115,7 @@ internal fun PatternParams(
     is PatternSpec.Chevron,
     is PatternSpec.TumblingCubes ->
       LaterPatternParams(pattern, grainMode, woods, errors, shop, suggest, reshuffle, update)
-    // The app does not offer a bookmatch yet (see offeredPatterns), so it has no fields.
+    // A bookmatch keeps the woods it was chosen with and has no fields of its own here.
     is PatternSpec.Bookmatch -> Unit
   }
 }

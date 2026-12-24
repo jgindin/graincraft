@@ -1,17 +1,11 @@
 package com.jaygindin.graincraft.app.ui.editor
 
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import com.jaygindin.graincraft.core.compile.CompileResult
-import com.jaygindin.graincraft.core.design.GrainMode
 import com.jaygindin.graincraft.core.design.PatternKind
 import com.jaygindin.graincraft.core.design.convertPattern
 import com.jaygindin.graincraft.core.design.kind
@@ -19,20 +13,20 @@ import com.jaygindin.graincraft.core.design.modes
 
 /**
  * Changes the pattern to [kind], keeping the woods, as one undo step. A pattern the board's grain
- * can't be built in switches the board to end grain in the same step.
+ * can't be built in switches the board to the grain it needs in the same step.
  */
 fun EditorViewModel.choosePattern(kind: PatternKind) {
   edit {
     it.copy(
-      grainMode = if (it.grainMode in kind.modes) it.grainMode else GrainMode.END_GRAIN,
+      grainMode = kind.grainFor(it.grainMode),
       pattern = convertPattern(it.pattern, kind),
     )
   }
 }
 
 /**
- * The pattern card, the picker dialog while it is open, and the confirmation that choosing an
- * end-grain-only pattern on an edge-grain board needs: nothing changes until it is confirmed.
+ * The pattern card, the picker dialog while it is open, and the confirmation that choosing a
+ * pattern the board's grain can't make needs: nothing changes until it is confirmed.
  */
 @Composable
 internal fun PatternChoice(state: EditorState, viewModel: EditorViewModel) {
@@ -64,8 +58,9 @@ internal fun PatternChoice(state: EditorState, viewModel: EditorViewModel) {
     )
   }
   asking?.let { kind ->
-    EndGrainSwitchDialog(
-      kind,
+    GrainSwitchDialog(
+      kind.modes.first(),
+      kind.patternSwitchMessage(),
       onConfirm = {
         asking = null
         viewModel.choosePattern(kind)
@@ -73,28 +68,4 @@ internal fun PatternChoice(state: EditorState, viewModel: EditorViewModel) {
       onCancel = { asking = null },
     )
   }
-}
-
-@Composable
-private fun EndGrainSwitchDialog(kind: PatternKind, onConfirm: () -> Unit, onCancel: () -> Unit) {
-  AlertDialog(
-    onDismissRequest = onCancel,
-    title = { Text("Switch to end grain?") },
-    text = {
-      Text(
-        "A ${kind.title.lowercase()} needs end-to-end glue joints, which only an end-grain board " +
-          "can make. The board will switch to end grain. You can undo the switch.",
-      )
-    },
-    confirmButton = {
-      TextButton(onClick = onConfirm, modifier = Modifier.testTag("grain-switch-confirm")) {
-        Text("Switch to end grain")
-      }
-    },
-    dismissButton = {
-      TextButton(onClick = onCancel, modifier = Modifier.testTag("grain-switch-cancel")) {
-        Text("Cancel")
-      }
-    },
-  )
 }

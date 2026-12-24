@@ -112,17 +112,16 @@ private fun Heading(text: String) {
 @Composable
 private fun GrainPicker(mode: GrainMode, onPick: (GrainMode) -> Unit) {
   SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-    listOf(GrainMode.EDGE_GRAIN to "Edge grain", GrainMode.END_GRAIN to "End grain")
-      .forEachIndexed { i, (m, text) ->
-        SegmentedButton(
-          selected = mode == m,
-          onClick = { onPick(m) },
-          shape = SegmentedButtonDefaults.itemShape(i, 2),
-          modifier = Modifier.testTag(if (m == GrainMode.EDGE_GRAIN) "grain-edge" else "grain-end"),
-        ) {
-          Text(text)
-        }
+    GRAIN_SEGMENTS.forEachIndexed { i, segment ->
+      SegmentedButton(
+        selected = mode == segment.mode,
+        onClick = { onPick(segment.mode) },
+        shape = SegmentedButtonDefaults.itemShape(i, GRAIN_SEGMENTS.size),
+        modifier = Modifier.testTag("grain-${segment.tag}"),
+      ) {
+        Text(segment.label)
       }
+    }
   }
 }
 
