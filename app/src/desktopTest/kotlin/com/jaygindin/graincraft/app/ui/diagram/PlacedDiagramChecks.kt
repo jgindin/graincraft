@@ -15,6 +15,7 @@ private fun extent(e: DiagramElement): List<Double>? {
       is DiagramElement.Polygon -> e.points
       is DiagramElement.Dimension -> listOf(e.x1 to e.y1, e.x2 to e.y2)
       is DiagramElement.Line -> listOf(e.x1 to e.y1, e.x2 to e.y2)
+      is DiagramElement.Arc -> listOf(e.x to e.y, e.x + e.w to e.y + e.h)
       is DiagramElement.Text -> return null
     }
   val x = points.minOf { it.first }

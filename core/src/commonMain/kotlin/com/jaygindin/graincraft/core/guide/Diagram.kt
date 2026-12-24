@@ -29,6 +29,46 @@ sealed interface DiagramElement {
     val hatched: Boolean = false,
   ) : DiagramElement
 
+  /**
+   * A growth ring on a face-grain board's end, drawn across the box `x`, `y`, `w`, `h` of that end:
+   * it bows up over a heart side that is down, and down under one that is up. `fill` is the wood it
+   * is drawn on, for the ink.
+   */
+  data class Arc(
+    val x: Double,
+    val y: Double,
+    val w: Double,
+    val h: Double,
+    val heartUp: Boolean,
+    val fill: Rgb?,
+  ) : DiagramElement {
+    /** The quadratic curve every renderer draws, inside the box. */
+    fun curve(): Curve {
+      val ends = y + h * if (heartUp) NEAR else FAR
+      val apex = y + h * if (heartUp) FAR else NEAR
+      // A quadratic curve's middle lies halfway to its control point.
+      return Curve(
+        x + w * INSET to ends,
+        x + w / 2 to 2 * apex - ends,
+        x + w * (1 - INSET) to ends,
+      )
+    }
+
+    private companion object {
+      /** The share of the end's width left clear at each side of the arc. */
+      const val INSET = 0.1
+      const val NEAR = 0.25
+      const val FAR = 0.75
+    }
+  }
+
+  /** A quadratic curve's end points and the control point that bends it, each as x to y. */
+  data class Curve(
+    val start: Pair<Double, Double>,
+    val control: Pair<Double, Double>,
+    val end: Pair<Double, Double>,
+  )
+
   data class Line(
     val x1: Double,
     val y1: Double,

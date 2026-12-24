@@ -322,6 +322,12 @@ out (`offeredPatterns`) until Task 7 offers face grain.
 
 ## Task 6: Ring direction in the build guide
 
+**Status:** done as version 0.88. The ring arc is a new diagram element (`DiagramElement.Arc`), so
+the SVG builder, the label placer and the app's canvas each draw or carry it; the shop packet needed
+no change. The book glue-up diagram draws arcs as well as the stripes glue-up, and the stripes
+glue-up also gets a sentence on laying the boards, and the book stage one on what the arcs show and
+which way up the seam strip goes.
+
 **Files:**
 - Modify: `core/.../guide/StepStages.kt` (glue-up text for face-grain panels),
   `guide/StageDiagrams.kt` / `StageDiagramSvgBuilder.kt` (a ring arc on each board end in the

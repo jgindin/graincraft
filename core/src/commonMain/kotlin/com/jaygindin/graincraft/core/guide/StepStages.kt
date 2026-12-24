@@ -10,8 +10,16 @@ import com.jaygindin.graincraft.core.units.sum
 // One stage template per kind of shop step. The templates read plain descriptions of the panels,
 // cuts and glue-ups, so the same sentences serve every way of working out a build.
 
-/** A strip across a panel as the guide names it; the boards of a lamination are one strip. */
-internal data class GuideStrip(val speciesId: String, val millWidth: Length)
+/**
+ * A strip across a panel as the guide names it; the boards of a lamination are one strip. `heartUp`
+ * is which way a face-grain board's heart side faces in the glue-up, and null for long grain on
+ * edge.
+ */
+internal data class GuideStrip(
+  val speciesId: String,
+  val millWidth: Length,
+  val heartUp: Boolean? = null,
+)
 
 /**
  * A long-grain glue-up, its strips milled to `millHeight` and `length`; `parent` is the panel it
@@ -120,6 +128,7 @@ internal fun gluePanels(
     steps += glueSteps(g, subPanels)
   }
   if (mortar.isNotEmpty()) steps += StageStep.Text(mortarStep(g, mortar))
+  ringStep(panels)?.let { steps.add(0, StageStep.Text(it)) }
   dryFitStep(steps)?.let { steps.add(0, StageStep.Text(it)) }
   steps +=
     StageStep.Text(

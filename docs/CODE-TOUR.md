@@ -308,8 +308,10 @@ In [core/.../guide/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core
 - `Diagram.kt` holds the guide's model: `Stage` (number, kind, title, steps, callouts, diagram),
   `StageStep` (a `Text` sentence or a `Table` of header and rows; `plainText()` flattens a step
   for tests), `Callout` (a safety `WARNING` or a `TIP`), and `Diagram`, plain shapes in inches
-  (boxes, polygons, lines, text and dimensions) with its species `legend` (`LegendEntry`) kept
-  outside the drawing. Glue-up strip lists, the mill list, chaotic rows, chevron column slides
+  (boxes, polygons, lines, ring arcs, text and dimensions) with its species `legend`
+  (`LegendEntry`) kept outside the drawing. An `Arc` is the growth ring on a face-grain board's
+  end, bowing by the board's heart side; its `curve()` is the one every renderer draws, in the ink
+  that shows on the wood. Glue-up strip lists, the mill list, chaotic rows, chevron column slides
   and pixel grid panels are tables; a list of one item stays a sentence. Each glue-up carries its
   own dry-fit step, and a build with panels made from panels (basketweave, chevron) names the
   panel a stage cuts, flattens or glues and which panel it uses up.
@@ -337,7 +339,8 @@ In [core/.../guide/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core
   arrange and glue (worded by its `ArrangeRule`), the final flatten (always with the
   never-a-planer warning) and trim. A glue-up of several split panels describes each panel's
   sub-panels in turn, numbering strips within the panel; `GlueSteps.kt` words those strips (a
-  table, or a sentence for one strip), the dry-fit against the table or tables, and the mortar.
+  table, or a sentence for one strip), the dry-fit against the table or tables, the mortar, and a
+  face-grain glue-up's alternating heart sides (`ringStep`).
 - `PanelRows.kt` reads painted rows from the slice glue-up (a row's slices share one transform; a
   row is turned when it is a half turn from its panel's first row) and words them as
   "Panel 2: rows 2, 3, 7, 8, with rows 3 and 8 turned 180° end for end." It also reads a chaotic
@@ -368,7 +371,8 @@ In [core/.../guide/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core
 - `StageDiagrams.kt` draws the glue-up cross-sections, the crosscut side view with one dashed line
   per slice, and the arrangement from above at the glue-up size, so shifted rows show ragged and
   rotated rows are hatched; a piece that is not a rectangle is drawn as a polygon. The stick-turn
-  diagram is panel 2's cross-section with the turned sticks hatched.
+  diagram is panel 2's cross-section with the turned sticks hatched. A face-grain board's end in
+  the glue-up, and in the opened book, carries its ring arc (`GuideStrip.heartUp`).
 - `StageDiagramSvgBuilder.kt` turns a `Diagram` into a self-contained SVG string, polygons as
   paths. Numbers are written by hand so the JVM and Wasm give identical text.
 - `DesignCompiler.kt` runs the whole pipeline. It adds the design's embedded custom woods and

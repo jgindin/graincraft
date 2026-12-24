@@ -199,7 +199,7 @@ internal class RecipeStages(private val run: RecipeRun) {
         val prev = columns.removeAt(columns.lastIndex)
         columns += prev.copy(millWidth = prev.millWidth + m.part.width)
       } else {
-        columns += GuideStrip(m.strip.speciesId, m.part.width)
+        columns += GuideStrip(m.strip.speciesId, m.part.width, m.strip.heartUp)
       }
     }
     val part = strips.first().part

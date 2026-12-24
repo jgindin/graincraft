@@ -121,6 +121,7 @@ private fun labelText(e: DiagramElement): String? =
     is DiagramElement.Polygon -> e.label
     is DiagramElement.Dimension -> e.label
     is DiagramElement.Text -> e.text
+    is DiagramElement.Arc,
     is DiagramElement.Line -> null
   }
 
@@ -275,6 +276,7 @@ private class DiagramPainter(
       is DiagramElement.Box -> box(element)
       is DiagramElement.Polygon -> polygon(element)
       is DiagramElement.Line -> line(element)
+      is DiagramElement.Arc -> arc(element)
       is DiagramElement.Dimension -> dimension(element)
       is DiagramElement.Text -> Unit
     }
@@ -352,6 +354,23 @@ private class DiagramPainter(
           d += HATCH_SPACING_PX
         }
       }
+    }
+
+  /** In the ink that shows on its wood, as a label on it would be. */
+  private fun arc(a: DiagramElement.Arc) =
+    with(scope) {
+      val curve = a.curve()
+      val path =
+        Path().apply {
+          moveTo(px(curve.start.first), px(curve.start.second))
+          quadraticTo(
+            px(curve.control.first),
+            px(curve.control.second),
+            px(curve.end.first),
+            px(curve.end.second),
+          )
+        }
+      drawPath(path, labelInk(a.fill), style = Stroke(width = 1f))
     }
 
   private fun line(l: DiagramElement.Line) =

@@ -55,6 +55,8 @@ class StepStagesTest {
           "seam, so both sawn faces are up and the figure mirrors across the seam.",
         "Glue the two halves with the 1/4\" Hard Maple seam strip between them: half, seam, " +
           "half, 11-1/4\" wide.",
+        "The arcs in the diagram show which way the growth rings curve on each end: lay the " +
+          "seam strip heart side up, with the face that was toward the tree's pith on top.",
         "Clamp with even pressure until glue beads along every joint, and let it cure as the " +
           "glue's label says.",
       ),

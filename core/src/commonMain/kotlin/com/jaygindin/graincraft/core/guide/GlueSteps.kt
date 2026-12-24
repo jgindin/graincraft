@@ -23,6 +23,23 @@ internal fun dryFitStep(steps: List<StageStep>): String? {
   return "Dry-fit $order, with the clamps set, before you spread any glue."
 }
 
+/** The most boards whose heart sides the ring step names one by one. */
+private const val NAMED_SIDES = 3
+
+/**
+ * How a face-grain glue-up's boards are laid: which way each heart side faces, from the left. Null
+ * for any other glue-up, and for a single board, which has nothing to alternate with.
+ */
+internal fun ringStep(panels: List<GuidePanel>): String? {
+  val boards = panels.flatMap { it.strips }.mapNotNull { it.heartUp }
+  if (boards.size < 2) return null
+  val named = boards.take(NAMED_SIDES).joinToString(", ") { if (it) "up" else "down" }
+  val sides = if (boards.size > NAMED_SIDES) "$named and so on" else named
+  return "Lay the boards side by side with the rings on their end grain alternating: heart side " +
+    "(the face that was toward the tree's pith) $sides from the left, as the arcs in the diagram " +
+    "show, so their cupping tends to cancel."
+}
+
 /**
  * One step per sub-panel of one panel, its strips numbered across the whole panel: a table of the
  * strips, or a sentence when the sub-panel is one strip.
