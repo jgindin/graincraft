@@ -3,7 +3,8 @@ package com.jaygindin.graincraft.app.ui.preview
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.MutatorMutex
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -34,7 +35,10 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.IntOffset
@@ -86,9 +90,10 @@ private const val BUTTON_ZOOM = 1.5f
 
 /**
  * The finished board as it will look, each piece textured with its species' grain in [finish], with
- * rounded corners and a juice groove from [edges]. Zoom with the scroll wheel or the buttons, pan
- * by dragging, and hover a piece to see where it came from. With [showDimensions], the actual size
- * shows under the board, and [target] beside it when they differ.
+ * rounded corners and a juice groove from [edges]. Zoom with the scroll wheel, two fingers or the
+ * buttons, pan by dragging, and hover a piece, or press and hold it, to see where it came from.
+ * With [showDimensions], the actual size shows under the board, and [target] beside it when they
+ * differ.
  */
 @OptIn(ExperimentalMaterial3Api::class) // TooltipBox is still experimental in Material 3
 @Composable
@@ -145,7 +150,8 @@ fun BoardPreview(
 
 /**
  * The board, on a layer of its own, and the [hovered] piece's highlight above it; pointer moves go
- * to [onPointer], null when the pointer leaves.
+ * to [onPointer], null when the pointer leaves. A finger counts as the pointer only while it is
+ * held still, so panning and zooming do not name every piece they pass.
  */
 @Composable
 private fun BoardCanvas(
@@ -177,12 +183,21 @@ private fun BoardCanvas(
                   change.consume()
                 }
                 PointerEventType.Exit -> onPointer(null)
+                // A finger that lifts never exits, so its last place must be forgotten here.
+                else if change.type == PointerType.Touch ->
+                  if (event.changes.none { it.pressed }) onPointer(null)
                 else -> onPointer(change.position)
               }
             }
           }
         }
-        .pointerInput(view) { detectDragGestures { _, drag -> view.pan(drag) } },
+        .pointerInput(view) {
+          detectTransformGestures { centroid, pan, zoom, _ ->
+            if (zoom != 1f) view.zoomAt(zoom, centroid)
+            view.pan(pan)
+          }
+        }
+        .pointerInput(view) { detectTapGestures(onLongPress = { onPointer(it) }) },
     ) {
       drawBoard(pieces, board, edges, view.transform, cache, colors)
     }
@@ -194,7 +209,8 @@ private fun BoardCanvas(
 
 /**
  * The band along the bottom with the zoom pill and, when [dimensions] (actual to target) is given,
- * the size label. It reports its height so the fitted board stays above it.
+ * the size label, which moves above the pill where the two do not fit side by side. It reports its
+ * height so the fitted board stays above it.
  */
 @Composable
 private fun ControlsBand(
@@ -202,13 +218,31 @@ private fun ControlsBand(
   dimensions: Pair<Dimensions, Dimensions>?,
   modifier: Modifier,
 ) {
-  Box(
-    modifier.fillMaxWidth().onSizeChanged { view.reservedBottom = it.height }.padding(Spacing.md),
-  ) {
-    dimensions?.let { (actual, target) ->
-      DimensionsLabel(actual, target, Modifier.align(Alignment.Center))
+  Layout(
+    content = {
+      ZoomButtons(view, Modifier)
+      dimensions?.let { (actual, target) -> DimensionsLabel(actual, target, Modifier) }
+    },
+    modifier =
+      modifier.fillMaxWidth().onSizeChanged { view.reservedBottom = it.height }.padding(Spacing.md),
+  ) { measurables, constraints ->
+    val loose = constraints.copy(minWidth = 0, minHeight = 0)
+    val pill = measurables.first().measure(loose)
+    val label = measurables.getOrNull(1)?.measure(loose)
+    val width = constraints.maxWidth
+    val gap = Spacing.sm.roundToPx()
+    val labelWidth = label?.width ?: 0
+    // The label stays in the middle of the band, so the pill needs its room on both sides.
+    val stacked = label != null && labelWidth + 2 * (pill.width + gap) > width
+    val labelHeight = label?.height ?: 0
+    val height = if (stacked) labelHeight + gap + pill.height else maxOf(labelHeight, pill.height)
+    val band = IntSize(width, height)
+    layout(width, height) {
+      fun Placeable.placeAt(alignment: Alignment) =
+        place(alignment.align(IntSize(this.width, this.height), band, layoutDirection))
+      pill.placeAt(if (stacked) Alignment.BottomEnd else Alignment.CenterEnd)
+      label?.placeAt(if (stacked) Alignment.TopCenter else Alignment.Center)
     }
-    ZoomButtons(view, Modifier.align(Alignment.CenterEnd))
   }
 }
 
