@@ -1,7 +1,9 @@
 import java.util.Properties
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
+  alias(libs.plugins.androidMultiplatformLibrary)
   alias(libs.plugins.kotlinMultiplatform)
   alias(libs.plugins.kotlinSerialization)
   alias(libs.plugins.jetbrainsCompose)
@@ -88,6 +90,21 @@ val generateCloudClients =
 kotlin {
   jvmToolchain(libs.versions.java.get().toInt())
   jvm("desktop")
+  android {
+    namespace = "com.jaygindin.graincraft.app"
+    compileSdk {
+      version =
+        release(libs.versions.android.compileSdk.get().toInt()) {
+          minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
+        }
+    }
+    // Without this, the icons in composeResources are left out of the Android app, which then
+    // crashes on the first one it draws.
+    androidResources { enable = true }
+    minSdk = libs.versions.android.minSdk.get().toInt()
+    // Android's tools do not read class files as new as the desktop's Java.
+    compilerOptions { jvmTarget = JvmTarget.JVM_17 }
+  }
 
   sourceSets {
     commonMain {
