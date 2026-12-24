@@ -107,6 +107,34 @@ class ShopPacketExporterTest {
     for (stage in compiled.stages) assertTrue(page.contains(escapeHtml(stage.title)), stage.title)
   }
 
+  private fun settings(shop: ShopProfile): String =
+    ShopPacketExporter.html(compile(Examples.b), woods, shop, fmt).substringAfter(">Shop settings<")
+
+  @Test
+  fun shopSettingsListTheBandsawToTheSixtyFourth() {
+    val table = settings(ShopProfile(resawMaxHeight = inch(6, 1, 32), bandsawKerf = inch(0, 3, 64)))
+    for (row in
+      listOf(
+        "<tr><th>Bandsaw resaw height</th><td>6-1/32\"</td></tr>",
+        "<tr><th>Bandsaw kerf</th><td>3/64\"</td></tr>",
+        "<tr><th>Resaw cleanup (per face)</th><td>1/32\"</td></tr>",
+      )) {
+      assertTrue(row.replace("\"", escapeHtml("\"")) in table, "$row in $table")
+    }
+  }
+
+  @Test
+  fun shopSettingsSayWhenThereIsNoBandsaw() {
+    val table = settings(ShopProfile(resawMaxHeight = null))
+    assertTrue("<tr><th>Bandsaw resaw height</th><td>no bandsaw</td></tr>" in table, table)
+  }
+
+  @Test
+  fun flattenAllowanceIsNamedForBothLongGrainBoards() {
+    val table = settings(profile)
+    assertTrue("<th>Edge- and face-grain flatten allowance</th>" in table, table)
+  }
+
   @Test
   fun boardDrawingIsInline() {
     val compiled = compile(Examples.a)

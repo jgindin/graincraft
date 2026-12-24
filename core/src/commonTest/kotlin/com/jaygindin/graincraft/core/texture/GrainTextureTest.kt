@@ -196,6 +196,33 @@ class GrainTextureTest {
     return sum.toDouble() / (a.size * 3)
   }
 
+  /**
+   * Across a narrow strip the figure hardly curves, so its rings would cross the strip as darker
+   * blocks that read as butt joints: a strip under 1/2" shows the straight lines of edge grain.
+   */
+  @Test
+  fun narrowFaceStripsReadAsStraightLongGrain() {
+    fun face(width: Double) = FaceFrame(nm(25.0 / 32), nm(width), nm(13.0 / 16), heartUp = true)
+    for (index in 0 until 8) {
+      val seed = textureSeed("hard-maple", index, 0)
+      for (width in listOf(1.0 / 4, 7.0 / 16)) {
+        val strip = faceSpec(face(width), seed)
+        val h = (width * 32).toInt()
+        assertContentEquals(
+          GrainTexture.render(strip.copy(face = null), 512, h),
+          GrainTexture.render(strip, 512, h),
+          "$width wide, strip $index",
+        )
+      }
+      val half = faceSpec(face(1.0 / 2), seed)
+      assertFalse(
+        GrainTexture.render(half.copy(face = null), 512, 16)
+          .contentEquals(GrainTexture.render(half, 512, 16)),
+        "a 1/2\" strip, $index, shows its figure",
+      )
+    }
+  }
+
   /** Each row's mean colour: the grain lines and the figure's place across, whatever its phase. */
   private fun rowMeans(pixels: IntArray, width: Int): IntArray =
     IntArray(pixels.size / width) { meanColour(pixels.copyOfRange(it * width, (it + 1) * width)) }

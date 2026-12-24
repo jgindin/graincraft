@@ -2,6 +2,16 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.92 (not yet released)
+
+- **Bandsaw in the shop packet.** The packet's shop settings list the bandsaw's resaw height (or
+  "no bandsaw"), its kerf and the resaw cleanup, to the 64th. The edge-grain flatten allowance is
+  now labelled "Edge- and face-grain flatten allowance", as it covers both.
+- **Narrow face-grain strips look like one piece.** A strip under 1/2" wide, such as a bookmatch's
+  seam, shows straight long grain; its cathedral figure used to look like a row of butt joints.
+- **Exact flattening sizes.** The build guide gives the sizes for flattening edge- and face-grain
+  boards to the 64th, so a 3/4" board made as sub-panels says to flatten them to 25/32", not 13/16".
+
 ## 0.91 (not yet released)
 
 - **Face-grain sizes that build.** With Face chosen, the new-design dialog offers 18 × 11 × 3/4",

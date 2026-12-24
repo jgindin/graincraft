@@ -213,6 +213,9 @@ private fun settingsRows(
   formatter: UnitFormatter,
 ): List<Pair<String, String>> {
   fun f(length: Length) = escapeHtml(formatter.format(length))
+  // The bandsaw's cuts are finer than the user's precision may show: a 1/32" cleanup would read
+  // 1/16".
+  fun fine(length: Length) = escapeHtml(formatter.formatFine(length))
   fun optional(length: Length?) = length?.let(::f) ?: "none"
   val flatten = profile.endGrainFlattening
   return listOf(
@@ -224,7 +227,10 @@ private fun settingsRows(
       "${flatten.name.lowercase().replace('_', ' ')}, " +
         "allowance ${f(profile.endGrainFlattenAllowance[flatten] ?: Length.ZERO)}",
     "Long-grain panel flatten allowance" to f(profile.panelFlattenAllowance),
-    "Edge-grain flatten allowance" to f(profile.edgeGrainFlattenAllowance),
+    "Edge- and face-grain flatten allowance" to f(profile.edgeGrainFlattenAllowance),
+    "Bandsaw resaw height" to (profile.resawMaxHeight?.let(::fine) ?: "no bandsaw"),
+    "Bandsaw kerf" to fine(profile.bandsawKerf),
+    "Resaw cleanup (per face)" to fine(profile.resawCleanup),
     "End trim (total)" to f(profile.endTrim),
     "Side trim (per side)" to f(profile.edgeTrimPerSide),
     "Milling waste" to percent(profile.millingWaste),
