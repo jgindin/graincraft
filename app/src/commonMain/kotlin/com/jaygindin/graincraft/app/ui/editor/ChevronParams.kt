@@ -11,17 +11,15 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.jaygindin.graincraft.app.ui.LocalUnitFormatter
 import com.jaygindin.graincraft.app.ui.components.LengthField
+import com.jaygindin.graincraft.app.ui.components.Typing
+import com.jaygindin.graincraft.app.ui.components.commitsTyping
 import com.jaygindin.graincraft.app.ui.theme.Spacing
 import com.jaygindin.graincraft.core.compile.message
 import com.jaygindin.graincraft.core.design.GrainMode
@@ -103,9 +101,9 @@ internal fun ChevronParams(
     AngleControls(
       pattern.angleDegrees,
       errors.firstNotNullOfOrNull { it as? CompileError.AngleOutOfRange }?.message(formatter),
-    ) { degrees ->
-      update.update("chevron-angle") { it.copy(angleDegrees = degrees) }
-    }
+      onType = { degrees -> update { it.copy(angleDegrees = degrees) } },
+      onSlide = { degrees -> update.update("chevron-angle") { it.copy(angleDegrees = degrees) } },
+    )
   }
 }
 
@@ -113,36 +111,41 @@ internal fun ChevronParams(
  * The angle as a whole number of degrees in a field and on a slider from 30° to 60°; each follows
  * the other. The field takes any whole number, so a value outside the range shows [problem] and the
  * slider rests at its nearest end.
+ *
+ * @param onType takes an angle from the field, once, when it is entered.
+ * @param onSlide takes each angle a drag of the slider passes.
  */
 @Composable
-private fun AngleControls(degrees: Int, problem: String?, onChange: (Int) -> Unit) {
-  // Non-null while the field holds text the user typed and has not left.
-  var typed by remember { mutableStateOf<String?>(null) }
-  // A change from the slider replaces text that no longer says the angle.
-  LaunchedEffect(degrees) { if (typed?.toIntOrNull() != degrees) typed = null }
-  val notNumber = typed != null && typed?.toIntOrNull() == null
+private fun AngleControls(
+  degrees: Int,
+  problem: String?,
+  onType: (Int) -> Unit,
+  onSlide: (Int) -> Unit,
+) {
+  val typing = remember { Typing() }
+  fun parse(text: String) = text.trim().toIntOrNull()
+  // An angle from the slider replaces one still being typed.
+  LaunchedEffect(degrees) { typing.text = null }
+  val notNumber = typing.text?.let { parse(it) == null } ?: false
   Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
     Row(
       horizontalArrangement = Arrangement.spacedBy(Spacing.md),
       verticalAlignment = Alignment.Top,
     ) {
       OutlinedTextField(
-        value = typed ?: degrees.toString(),
-        onValueChange = { text ->
-          typed = text
-          text.trim().toIntOrNull()?.let { if (it != degrees) onChange(it) }
-        },
+        value = typing.text ?: degrees.toString(),
+        onValueChange = { typing.text = it },
         label = { Text("Angle (°)") },
         singleLine = true,
         isError = problem != null || notNumber,
         modifier =
-          Modifier.width(ANGLE_FIELD).testTag("chevron-angle").onFocusChanged {
-            if (!it.isFocused) typed = null
-          },
+          Modifier.width(ANGLE_FIELD)
+            .testTag("chevron-angle")
+            .commitsTyping(typing, ::parse, onType),
       )
       Slider(
         value = degrees.coerceIn(MIN_ANGLE, MAX_ANGLE).toFloat(),
-        onValueChange = { onChange(sliderDegrees(it)) },
+        onValueChange = { onSlide(sliderDegrees(it)) },
         valueRange = MIN_ANGLE.toFloat()..MAX_ANGLE.toFloat(),
         steps = ANGLE_STEPS,
         modifier = Modifier.weight(1f).testTag("chevron-angle-slider"),

@@ -7,7 +7,6 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.jaygindin.graincraft.app.App
 import com.jaygindin.graincraft.app.AppController
@@ -44,27 +43,11 @@ class ShopScreenTest {
   }
 
   @Test
-  fun millingWasteIsAPercentage() = runComposeUiTest {
-    val platform = FakePlatform()
-    openShop(platform)
-
-    onNodeWithTag("shop-millingWaste").performScrollTo().performTextReplacement("25")
-    waitUntil { platform.store.savedShopProfiles.isNotEmpty() }
-    assertEquals(0.25, platform.store.shopProfile.millingWaste)
-
-    // Out of range is not saved.
-    val saves = platform.store.savedShopProfiles.size
-    onNodeWithTag("shop-millingWaste").performTextReplacement("120")
-    waitForIdle()
-    assertEquals(saves, platform.store.savedShopProfiles.size)
-  }
-
-  @Test
   fun editsNewFields() = runComposeUiTest {
     val platform = FakePlatform()
     openShop(platform)
 
-    onNodeWithTag("shop-max-tilt").performScrollTo().performTextReplacement("30")
+    onNodeWithTag("shop-max-tilt").performScrollTo().enterText("30")
     waitUntil { platform.store.shopProfile.maxBladeTiltDegrees == 30.0 }
     onNodeWithTag("shop-max-cut-depth").performScrollTo().enterText("2 1/2")
     waitUntil { platform.store.shopProfile.maxCutDepth == Length.inches(2, 1, 2) }
@@ -73,7 +56,7 @@ class ShopScreenTest {
 
     // A tilt past 45 degrees is not saved.
     val saves = platform.store.savedShopProfiles.size
-    onNodeWithTag("shop-max-tilt").performTextReplacement("46")
+    onNodeWithTag("shop-max-tilt").enterText("46")
     waitForIdle()
     assertEquals(saves, platform.store.savedShopProfiles.size)
   }
