@@ -128,7 +128,7 @@ data class Removal(val atMillis: Long, val reason: RemovalReason, val note: Stri
  * A piece of lumber in the rack. [id] never changes and is never shown; it is the piece's identity
  * for parent links and sync. [label] is what is pencilled on the board.
  */
-@Serializable
+@Serializable(with = StockPieceSerializer::class)
 data class StockPiece(
   val id: String,
   val label: PieceLabel,

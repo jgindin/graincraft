@@ -335,6 +335,8 @@ Bookmark `rack-check`.
 
 ## Task 4: The rack's JSON (core)
 
+**Status:** done (version 0.98), before Task 3, which waits for phase 2b's Task 1.
+
 Bookmark `rack-json`.
 
 **Files:**
