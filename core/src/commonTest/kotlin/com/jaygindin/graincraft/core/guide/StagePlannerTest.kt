@@ -278,7 +278,7 @@ class StagePlannerTest {
     val flatten = stages(Examples.b, splitB).of(StageKind.FLATTEN_PANELS)
     assertEquals(
       listOf(
-        "Flatten 1A and 1B with the thickness planer to 1-5/16\".",
+        "Flatten 1A and 1B with the thickness planer to 1-9/32\".",
         "Glue the sub-panels together edge to edge, in order.",
         "Level the joint to 1-1/4\" with a hand plane or sander.",
       ),

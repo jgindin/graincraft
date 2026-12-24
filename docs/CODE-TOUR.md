@@ -398,9 +398,10 @@ In [core/.../texture/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/co
   long grain also shows the rings its face cuts (`CathedralFigure.kt`): cylinders about a pith on
   the strip's heart side, 3" to 8" beyond its face and up to half its width off centre, tapering
   along the length, so the rings spread into arches over the pith and bunch into lines at the
-  edges. All but the depth and the heart side come from the seed, so a bookmatch's halves cut the
-  same rings. Everything is hand-written hash noise, so JVM and Wasm agree. A turned piece's turn
-  is applied by whoever draws the texture.
+  edges. A strip under 1/2" wide shows plain long grain instead, as rings crossing it would look
+  like butt joints. All but the depth and the heart side come from the seed, so a bookmatch's
+  halves cut the same rings. Everything is hand-written hash noise, so JVM and Wasm agree. A
+  turned piece's turn is applied by whoever draws the texture.
 
 ## 9a. Wood suggestions
 
@@ -429,7 +430,8 @@ In [core/.../packet/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/cor
   page (inline CSS with `@media print`, inline SVG): cover with a flat top-view board drawing in raw
   species colours (`BoardDrawing.kt`: a `<rect>` per rectangular piece, a `<polygon>` otherwise),
   issues, shopping list, cut list (from `cutListTable`), each stage with its diagram, and the shop
-  settings. `defaultFileName(name)` gives `"<name> - shop packet.html"`. All text is escaped.
+  settings, whose bandsaw rows are written to the 64th. `defaultFileName(name)` gives
+  `"<name> - shop packet.html"`. All text is escaped.
 
 ## 11. App theme
 

@@ -2,6 +2,7 @@ package com.jaygindin.graincraft.core.texture
 
 import com.jaygindin.graincraft.core.layout.FaceFrame
 import com.jaygindin.graincraft.core.layout.Fibre
+import com.jaygindin.graincraft.core.units.Length
 import com.jaygindin.graincraft.core.wood.PoreType
 import com.jaygindin.graincraft.core.wood.WoodTones
 import kotlin.math.PI
@@ -13,7 +14,8 @@ import kotlin.math.sqrt
 /**
  * What a texture looks like: the species' tones, its pore type, the fibre direction on the face, a
  * seed (see [textureSeed]) and the scale in pixels per inch. A face-grain part's [face] says where
- * its face lies in its strip, and its long grain shows the cathedral figure cut there.
+ * its face lies in its strip, and its long grain shows the cathedral figure cut there, unless the
+ * strip is too narrow for one.
  */
 data class TextureSpec(
   val tones: WoodTones,
@@ -74,8 +76,12 @@ object GrainTexture {
     val ringsPerInch = MIN_RINGS_PER_INCH + rng.nextDouble() * RINGS_PER_INCH_SPAN
     val lineAngle = rng.nextDouble()
     val face = spec.face
+    // Rings hardly curve across a narrow strip, so they would cross it as darker blocks that read
+    // as butt joints; it shows straight long grain instead.
     val figure =
-      if (face != null && spec.fibre == Fibre.X) CathedralFigure(face, seed, heightIn) else null
+      if (face != null && face.stripWidth >= MIN_FIGURED_STRIP && spec.fibre == Fibre.X) {
+        CathedralFigure(face, seed, heightIn)
+      } else null
 
     for (y in 0 until heightPx) {
       val yIn = (y + HALF) / ppi
@@ -316,6 +322,9 @@ object GrainTexture {
   private const val STREAK_WEIGHT = 0.15
   private const val LINE_BIAS = 0.25
   private const val LINE_STRENGTH = 0.9
+
+  /** The narrowest face-grain strip that shows its cathedral figure, in nanometres. */
+  private val MIN_FIGURED_STRIP = Length.inches(0, 1, 2).nanometres.toDouble()
 
   // Face grain: how strongly its rings show and where their latewood starts, how strongly its
   // long-grain lines show, the rings' wander (in rings, at a scale along the length and across)

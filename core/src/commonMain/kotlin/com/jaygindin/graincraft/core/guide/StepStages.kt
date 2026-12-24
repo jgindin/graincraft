@@ -153,19 +153,21 @@ internal fun flattenPanels(g: GuideContext, flattened: List<Flattened>, joined: 
   // A build with generations says which panels it flattens, as the stages after it use them up.
   val names =
     if (g.generations) g.labels(panel1.map { it.panel }) else joinAnd(panel1.map { it.panel.name })
+  // Long-grain boards print to the 64th: a split one is left 1/32" proud, which 1/16" precision
+  // would round back up to the thickness it was milled to.
   val steps =
     if (g.edgeGrain) {
       if (panel1.size == 1) {
         listOf(
-          "Flatten both faces of the board with the $tool, from ${g.f(first.panel.millHeight)} " +
-            "to ${g.f(t)}.",
+          "Flatten both faces of the board with the $tool, " +
+            "from ${g.fine(first.panel.millHeight)} to ${g.fine(t)}.",
         )
       } else {
-        listOf("Flatten $names with the $tool to ${g.f(first.to)}.") +
+        listOf("Flatten $names with the $tool to ${g.fine(first.to)}.") +
           if (joined) {
             listOf(
               "Glue the sub-panels together edge to edge, in order.",
-              "Level the joint to ${g.f(t)} with a hand plane or sander.",
+              "Level the joint to ${g.fine(t)} with a hand plane or sander.",
             )
           } else emptyList()
       }

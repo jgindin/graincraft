@@ -163,11 +163,43 @@ class StepStagesTest {
     val flatten = guide.of(StageKind.FLATTEN_PANELS)
     assertEquals(
       listOf(
-        "Flatten 1A and 1B with the thickness planer to 13/16\".",
+        "Flatten 1A and 1B with the thickness planer to 25/32\".",
         "Glue the sub-panels together edge to edge, in order.",
         "Level the joint to 3/4\" with a hand plane or sander.",
       ),
       flatten.stepTexts,
+    )
+  }
+
+  /** Split boards are flattened 1/32" proud, which 1/16" precision would round up to the next. */
+  @Test
+  fun splitEdgeAndFaceGrainBoardsAreFlattenedToTheSixtyFourth() {
+    val narrowPlaner = ShopProfile(planerMaxWidth = inch(6))
+    for ((design, target) in listOf(Examples.b to "1-9/32\"", Examples.exampleG to "25/32\"")) {
+      val flatten = stages(design, narrowPlaner).of(StageKind.FLATTEN_PANELS)
+      assertTrue(
+        flatten.stepTexts.first().endsWith("with the thickness planer to $target."),
+        flatten.stepTexts.first(),
+      )
+    }
+  }
+
+  @Test
+  fun flatteningAThicknessBetweenSixteenthsPrintsItInFull() {
+    val g = Examples.exampleG
+    val design = g.copy(finished = g.finished.copy(thickness = inch(0, 23, 32)))
+    assertEquals(
+      listOf(
+        "Flatten both faces of the board with the thickness planer, from 25/32\" to 23/32\".",
+      ),
+      stages(design).of(StageKind.FLATTEN_PANELS).stepTexts,
+    )
+    assertEquals(
+      "Level the joint to 23/32\" with a hand plane or sander.",
+      stages(design, ShopProfile(planerMaxWidth = inch(6)))
+        .of(StageKind.FLATTEN_PANELS)
+        .stepTexts
+        .last(),
     )
   }
 }

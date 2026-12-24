@@ -105,7 +105,8 @@ than the flattening tool, flattened, trimmed), with two differences: strips lie 
 `rowHeight` is unused, as in edge grain. Narrow strips are allowed (a 1/4" accent strip between
 wide boards is common). Every strip in a face-grain board lies flat, narrow ones included (for a
 narrow strip that is also the cheaper way to rip it), so every strip has a heart side, counts in
-the alternation and shows cathedral figure. *(Builder-check call: one rule for all strips.)*
+the alternation and, from 1/2" wide, shows cathedral figure. *(Builder-check call: one rule for
+all strips.)*
 
 ### Bookmatch
 
@@ -247,6 +248,8 @@ the recipe:
 - Where `√((x − px)² + d²)` changes slowly (straight over the pith) the rings spread into the
   cathedral's arches; towards the edges they bunch into near-straight lines, as on a real
   flat-sawn board.
+- A strip under 1/2" wide keeps its heart side but draws edge grain's straight lines: its rings
+  hardly curve across it, so they would look like butt joints.
 - Mirrored parts (the opened half) draw the same texture mirrored, as end-grain cells do today.
 - Each part's face depth is its own, except a bookmatch's halves: both are drawn at the resaw
   cut's centre line, so they are an exact mirror about the seam. Their real show faces end up
