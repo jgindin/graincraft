@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.jaygindin.graincraft.core.compile.CompileResult
 import com.jaygindin.graincraft.core.compile.DesignCompiler
 import com.jaygindin.graincraft.core.design.BoardDesign
+import com.jaygindin.graincraft.core.packet.ShopPacketExporter
 import com.jaygindin.graincraft.core.shop.ShopProfile
 import com.jaygindin.graincraft.core.units.UnitFormatter
 import com.jaygindin.graincraft.core.wood.Woods
@@ -41,9 +42,9 @@ sealed interface BoardUiState {
 class BoardViewModel(
   load: suspend () -> BoardDesign?,
   woods: StateFlow<Woods>,
-  profile: StateFlow<ShopProfile>,
-  formatter: StateFlow<UnitFormatter>,
-  compileDispatcher: CoroutineDispatcher = Dispatchers.Default,
+  private val profile: StateFlow<ShopProfile>,
+  private val formatter: StateFlow<UnitFormatter>,
+  private val compileDispatcher: CoroutineDispatcher = Dispatchers.Default,
   scope: CoroutineScope? = null,
   compile: (BoardDesign, Woods, ShopProfile, UnitFormatter) -> CompileResult =
     DesignCompiler::compile,
@@ -65,4 +66,17 @@ class BoardViewModel(
       }
     }
   }
+
+  /** The board's shop packet, or null while the design does not compile. */
+  internal suspend fun packet(): ShopPacket? {
+    val ready = state.value as? BoardUiState.Ready
+    val compiled = (ready?.compile as? CompileResult.Ok)?.compiled ?: return null
+    return withContext(compileDispatcher) {
+      val html = ShopPacketExporter.html(compiled, ready.woods, profile.value, formatter.value)
+      ShopPacket(ready.design.name, html)
+    }
+  }
 }
+
+/** A shop packet ready to print: the design's [name] and its pages as [html]. */
+internal class ShopPacket(val name: String, val html: String)
