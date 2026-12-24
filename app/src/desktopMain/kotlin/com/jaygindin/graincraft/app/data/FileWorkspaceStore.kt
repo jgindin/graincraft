@@ -4,6 +4,8 @@ import com.jaygindin.graincraft.core.design.BoardDesign
 import com.jaygindin.graincraft.core.design.DesignDecode
 import com.jaygindin.graincraft.core.design.DesignJson
 import com.jaygindin.graincraft.core.shop.ShopProfile
+import com.jaygindin.graincraft.core.stock.RACK_SCHEMA_VERSION
+import com.jaygindin.graincraft.core.stock.Rack
 import com.jaygindin.graincraft.core.wood.WoodSpecies
 import java.io.IOException
 import java.nio.file.Files
@@ -36,6 +38,8 @@ private val CUSTOM_WOODS =
   }
 private val SETTINGS =
   SettingsFile("settings", "settings", AppSettings.serializer()) { AppSettings() }
+private val RACK =
+  SettingsFile("rack", "rack", Rack.serializer(), version = RACK_SCHEMA_VERSION) { Rack() }
 
 /**
  * Stores everything as files under [root]. Writes go to a temp file in the same folder and are
@@ -126,6 +130,49 @@ class FileWorkspaceStore(root: Path, private val clock: () -> Long) : WorkspaceS
   override suspend fun loadSettings(): AppSettings = load(SETTINGS)
 
   override suspend fun saveSettings(s: AppSettings) = save(SETTINGS, s)
+
+  // The rack never goes through load(), which sets a bad file aside: an empty rack in its place
+  // would hand out labels already pencilled on boards.
+  override suspend fun loadRack(): RackLoad =
+    withContext(Dispatchers.IO) { lock.withLock { readRack() } }
+
+  override suspend fun saveRack(rack: Rack) {
+    withContext(Dispatchers.IO) {
+      lock.withLock {
+        val found = readRack()
+        check(found is RackLoad.Ready) { "${RACK.fileName} can't be read and is not overwritten" }
+        writeAtomically(root.resolve(RACK.fileName), RACK.encode(rack))
+      }
+    }
+  }
+
+  override suspend fun startNewRack(): String =
+    withContext(Dispatchers.IO) {
+      lock.withLock {
+        check(readRack() is RackLoad.Unreadable) { "${RACK.fileName} is not unreadable" }
+        val file = root.resolve(RACK.fileName)
+        val kept = file.resolveSibling("${RACK.stem}.unreadable-${clock()}.json")
+        Files.move(file, kept, ATOMIC_MOVE)
+        kept.fileName.toString()
+      }
+    }
+
+  private fun readRack(): RackLoad {
+    val file = root.resolve(RACK.fileName)
+    if (!Files.exists(file)) return RackLoad.Ready(Rack())
+    val text =
+      try {
+        Files.readString(file)
+      } catch (_: IOException) {
+        null
+      }
+    return when {
+      text != null && RACK.isNewer(text) -> RackLoad.Newer
+      else ->
+        text?.let { RACK.decode(it) }?.let { RackLoad.Ready(it) }
+          ?: RackLoad.Unreadable(RACK.fileName)
+    }
+  }
 
   /** Moves [from] to [to] unless [to] exists, then runs [after] on the moved file. */
   private suspend fun move(from: Path, to: Path, clash: String, after: (Path) -> Unit) {

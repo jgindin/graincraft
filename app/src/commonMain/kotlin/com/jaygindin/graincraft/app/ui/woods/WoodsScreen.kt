@@ -29,6 +29,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -102,29 +103,14 @@ fun WoodsScreen(
     )
   }
   deleting?.let { wood ->
-    AlertDialog(
-      onDismissRequest = { deleting = null },
-      title = { Text("Delete ${wood.name}?") },
-      text = { Text("Designs that use it keep their own copy, so they are not changed.") },
-      confirmButton = {
-        TextButton(
-          onClick = {
-            viewModel.deleteCustom(wood.id)
-            deleting = null
-          },
-          modifier = Modifier.testTag("wood-delete-confirm"),
-        ) {
-          Text("Delete")
-        }
+    DeleteWoodDialog(
+      wood = wood,
+      blockedReason = { viewModel.deleteBlockedReason(wood.id) },
+      onDelete = {
+        viewModel.deleteCustom(wood.id)
+        deleting = null
       },
-      dismissButton = {
-        TextButton(
-          onClick = { deleting = null },
-          modifier = Modifier.testTag("wood-delete-cancel"),
-        ) {
-          Text("Cancel")
-        }
-      },
+      onDismiss = { deleting = null },
     )
   }
 }
@@ -321,4 +307,46 @@ private fun SearchAndFilters(
       )
     }
   }
+}
+
+/**
+ * Asks before deleting a custom wood, or says why it can't be: pieces still in the rack use it. The
+ * check reads the rack, so Delete only appears once it has said yes.
+ */
+@Composable
+private fun DeleteWoodDialog(
+  wood: WoodSpecies,
+  blockedReason: suspend () -> String?,
+  onDelete: () -> Unit,
+  onDismiss: () -> Unit,
+) {
+  var checked by remember(wood.id) { mutableStateOf(false) }
+  var reason by remember(wood.id) { mutableStateOf<String?>(null) }
+  LaunchedEffect(wood.id) {
+    reason = blockedReason()
+    checked = true
+  }
+  val blocked = reason
+  AlertDialog(
+    onDismissRequest = onDismiss,
+    title = { Text(if (blocked == null) "Delete ${wood.name}?" else "Can't delete ${wood.name}") },
+    text = {
+      Text(
+        blocked?.let { "$it Remove those pieces from the rack first." }
+          ?: "Designs that use it keep their own copy, so they are not changed.",
+      )
+    },
+    confirmButton = {
+      if (checked && blocked == null) {
+        TextButton(onClick = onDelete, modifier = Modifier.testTag("wood-delete-confirm")) {
+          Text("Delete")
+        }
+      }
+    },
+    dismissButton = {
+      TextButton(onClick = onDismiss, modifier = Modifier.testTag("wood-delete-cancel")) {
+        Text(if (blocked == null) "Cancel" else "OK")
+      }
+    },
+  )
 }

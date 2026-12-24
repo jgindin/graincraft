@@ -503,6 +503,12 @@ In [app/.../data/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/dat
   woods list, is version 1. A file that cannot be read or was written by a newer version is
   renamed to `<name>.unreadable-<millis>.json` before defaults load, and a sentence for the user
   goes to the store's `StoreNotices`, which `App` shows once in a snackbar.
+- The rack (`RackStore`, which `WorkspaceStore` extends, and `RackLoad`) is `rack.json` and is
+  the exception to that rule: setting it aside would start an empty rack that hands out labels
+  already pencilled on boards. `loadRack` gives `Ready`, `Newer` (never written, renamed or set
+  aside) or `Unreadable` (left in place, so it stays locked across restarts); `saveRack` refuses
+  either, and only `startNewRack`, which the owner chooses, renames an unreadable file to
+  `rack.unreadable-<millis>.json`. `SettingsFile.isNewer` tells newer from unreadable.
 
 ## 13. App shell and Settings
 
@@ -576,7 +582,10 @@ In [ui/woods/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/wood
   feed the library and the editor, and the library refreshes when either
   changes so thumbnails follow.
 - `WoodsViewModel` loads the custom woods, keeps the search text and `WoodFilter` set, exposes the
-  narrowed `visible` list, and saves on `saveCustom` / `deleteCustom`.
+  narrowed `visible` list, and saves on `saveCustom` / `deleteCustom`. `deleteBlockedReason` refuses deleting
+  a custom wood that pieces still in the rack use (or when the rack can't be read), because a
+  piece keeps only its wood's id; the Woods screen's delete dialog shows the reason instead of
+  Delete.
 - `WoodsScreen` is a `LazyColumn` of expandable rows (swatches from `ui/preview/ColorSwatch`,
   rating chips in `LocalRatingColors`, flag icons with tooltips). `CustomWoodDialog` adds or edits a
   custom wood: hex fields with a live swatch, the rating computed by `rateCustomWood`, and an

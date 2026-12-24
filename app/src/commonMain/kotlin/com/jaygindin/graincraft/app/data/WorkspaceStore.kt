@@ -36,7 +36,7 @@ class StoreNotices {
 }
 
 /** Everything the app keeps on disk. Files that cannot be understood are left untouched. */
-interface WorkspaceStore {
+interface WorkspaceStore : RackStore {
   /** Where the data lives, for showing the user. */
   val rootDescription: String
 

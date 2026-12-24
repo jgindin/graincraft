@@ -2,6 +2,14 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.99 (not yet released)
+
+- **Lumber rack: its file.** The rack is kept in `rack.json` beside the shop profile. A rack saved
+  by a newer version is never written over or moved; a rack file that can't be read stays where it
+  is until the owner chooses to start a new rack, so labels never start again behind their back.
+- **A custom wood in the rack can't be deleted.** The Woods screen says how many pieces in the
+  rack use it, and offers OK instead of Delete. Phase 2c, task 5; there is no Rack screen yet.
+
 ## 0.98 (not yet released)
 
 - **Lumber rack, in core: its file format.** The rack is written as JSON, schema 1. A rack with
