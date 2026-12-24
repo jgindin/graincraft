@@ -14,14 +14,15 @@ step-by-step build guide based on the user's shop tools.
 - Kotlin Multiplatform + Compose Multiplatform. Package root `com.jaygindin.graincraft`.
 - The first app is a **native desktop app** for Linux and Windows (an unsigned per-user `.msi`,
   phase 9). Android and web come later from the same code; see [docs/roadmap.md](docs/roadmap.md).
-- **Current state:** phases 1, 2a and 9 are built: the domain in `:core` and the desktop app in
+- **Current state:** phases 1, 2a, 2b and 9 are built: the domain in `:core` and the desktop app in
   `:app` (designs library, editor with preview, build guide and lumber, Woods, Shop, Settings, shop
   packet export, keyboard shortcuts and a `.deb`, plus the pattern picker, wood suggestions and the
   basketweave, pixel grid, chaotic, chevron and tumbling cubes patterns, a build guide with
-  tables, placed diagram labels and results tabs Build, Lumber, Issues, and pixel grid pictures
-  and initials), and from phase 9 the Windows MSI and a GitHub release with both packages on every
-  version bump. See `README.md` for what it does and [docs/CODE-TOUR.md](docs/CODE-TOUR.md) for
-  where each part lives.
+  tables, placed diagram labels and results tabs Build, Lumber, Issues, pixel grid pictures and
+  initials, and face grain: face-grain stripes and a bookmatch, cathedral figure, bandsaw shop
+  settings, face-grain warnings and ring direction in the build guide), and from phase 9 the
+  Windows MSIs and a GitHub release with the packages on every version bump. See `README.md` for
+  what it does and [docs/CODE-TOUR.md](docs/CODE-TOUR.md) for where each part lives.
 
 ## Modules (phase 1)
 
@@ -35,7 +36,9 @@ Packages under `com.jaygindin.graincraft`:
 - `core.units` (`Length` in nanometres, parser, `UnitFormatter`, board feet), `core.geometry`
   (polygons and transforms), `core.recipe` (shop steps and the engine that runs them),
   `core.patterns` (each pattern's fitting and recipe, panel splitting), `core.wood` (catalog,
-  ratings, custom woods), `core.design` (`BoardDesign`, `PatternSpec`, JSON), `core.shop`
+  ratings, custom woods), `core.design` (`BoardDesign`, `PatternSpec`, JSON; `GrainMode` is
+  `EDGE_GRAIN`, `END_GRAIN` or `FACE_GRAIN`, and `PatternKind.modes` says which a pattern allows),
+  `core.shop`
   (`ShopProfile`, flattening tools), `core.fabrication` (validation, compile errors, cut list,
   lumber), `core.layout` (the board's pieces), `core.audit` (warnings), `core.guide` (build stages
   and diagrams), `core.compile` (`DesignCompiler`, the one entry point), `core.texture` (grain

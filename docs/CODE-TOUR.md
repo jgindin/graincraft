@@ -59,7 +59,8 @@ All in [core/.../units/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/
   user's default unit.
 - `UnitFormatter.kt` is the only way a `Length` becomes text: inches at 1/16 or 1/32, or
   millimetres with one decimal. `formatPrecise` is for lengths that come from angles: the nearest
-  1/64 plus three decimals (`55/64" (0.866")`), or millimetres as before.
+  1/64 plus three decimals (`55/64" (0.866")`), or millimetres as before. `formatFine` is for
+  settings finer than the user's precision, such as a resaw fence: the nearest 1/64.
 - `Nominal.kt` has the nominal thickness grades (4/4 to 8/4) and `boardFeet`, which prices on the
   nominal thickness.
 
@@ -194,6 +195,9 @@ In [core/.../design/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/cor
 [core/.../shop/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core/shop/).
 
 - `BoardDesign.kt` is a saved design: grain mode, finished size, a pattern and edge treatments.
+  `GrainMode` is `EDGE_GRAIN`, `END_GRAIN` or `FACE_GRAIN`, and `GrainMode.rating` picks a wood's
+  rating for it (face grain takes the edge-grain one). `PatternKind.kt` lists the pattern kinds and
+  the grains each allows (`PatternKind.modes`).
 - `PatternSpec.kt` is the sealed pattern type (`Stripes`, `Checkerboard`, `Brick`, `Basketweave`,
   `PixelGrid`, `Chaotic`, `Chevron`, `TumblingCubes`, `Bookmatch`), written to JSON with a `"type"`
   field. A pixel grid's `cells` are palette indices, row by row; a chaotic board saves its `seed`,
@@ -510,11 +514,13 @@ In [ui/library/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/li
   `AppGraph.compute`, off the main thread. `inputsChanged()` (called by `App` when the woods,
   profile or units change) waits 300 ms for the changes to stop and skips the rebuild when they end
   where they began.
-- `PatternKind` and `defaultPattern(kind, woods)` live in `core.design` (`PatternConversions.kt`,
-  with `convertPattern` and `PatternSpec.woodIds()`); `NewDesignDefaults.kt` has
-  `startingPattern(kind)`, which gives `defaultPattern` the woods a new design starts with (the
-  editor reuses it). Default tumbling cubes take the distinct woods from lightest to darkest by
-  their catalog colour, and a cubes band (one and a half edges) carries across as a row size.
+- `PatternKind` (`PatternKind.kt`) and `defaultPattern(kind, woods)` live in `core.design`
+  (`PatternConversions.kt`, with `convertPattern` and `PatternSpec.woodIds()`;
+  `BookmatchConversion.kt` makes stripes' first wood a bookmatch and a narrow accent its seam);
+  `NewDesignDefaults.kt` has `startingPattern(kind)`, which gives `defaultPattern` the woods a new
+  design starts with (the editor reuses it). Default tumbling cubes take the distinct woods from
+  lightest to darkest by their catalog colour, and a cubes band (one and a half edges) carries
+  across as a row size.
 - `LibraryScreen` is the card grid (`LazyVerticalGrid`) with the card menu, rename dialog, the empty
   state and the Undo snackbar; `NewDesignDialog` asks for name, grain (edge, face or
   end), pattern and size; a grain enables only the patterns whose `modes` include it, and picking

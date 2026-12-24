@@ -125,6 +125,9 @@ go in `core/src/commonTest/.../Examples.kt` beside A to F; the design gives ever
 
 ## Task 1: Face-grain mode and face-grain stripes (core)
 
+**Status:** done as version 0.83. The library and the shop packet also name a face-grain board
+"face grain".
+
 **Files:**
 - Modify: `design/BoardDesign.kt`, `design/PatternKind.kt`, `recipe/Recipe.kt`,
   `patterns/PanelRecipe.kt`, `patterns/StripesBuilder.kt`, `fabrication/PatternFitValidation.kt`
@@ -186,6 +189,9 @@ go in `core/src/commonTest/.../Examples.kt` beside A to F; the design gives ever
 
 ## Task 2: Cathedral texture
 
+**Status:** done as version 0.84. The figure's model is in `texture/CathedralFigure.kt`, beside
+`GrainTexture.kt`.
+
 **Files:**
 - Modify: `core/.../texture/GrainTexture.kt`, `app/.../ui/preview/PreparedBoard.kt` (and the
   texture cache it uses).
@@ -217,6 +223,9 @@ go in `core/src/commonTest/.../Examples.kt` beside A to F; the design gives ever
 - [ ] **Step 5: Commit** on bookmark `cathedral-texture`.
 
 ## Task 3: Bandsaw shop settings
+
+**Status:** done as version 0.85. `LengthField` takes `enabled`, for the resaw height with no
+bandsaw. No Shop golden changed.
 
 **Files:**
 - Modify: `core/.../shop/ShopProfile.kt`, `app/.../ui/shop/ShopScreen.kt`, `ShopFields.kt`,
@@ -304,6 +313,9 @@ out (`offeredPatterns`) until Task 7 offers face grain.
 
 ## Task 5: Face-grain warnings
 
+**Status:** done as version 0.87. The warnings are in `audit/FaceGrainAuditor.kt`. There is one
+cupping warning for each wood and width, with widths written to the 64th.
+
 **Files:**
 - Modify: `core/.../audit/WoodAuditor.kt` (or create `audit/FaceGrainAuditor.kt` wired where the
   other auditors are), `IssueCode`.
@@ -386,6 +398,11 @@ bookmatched.
 
 ## Task 8: Bookmatch parameters and face-grain goldens
 
+**Status:** done as version 0.90. The goldens are `editor_face_g_*`, `editor_face_h_*`,
+`preview_face_g_oiled` and `preview_face_h_oiled`, since `editor_g_*` is the pixel grid's. A seam
+width outside `SEAM_RANGE`, now public, is refused with its reason rather than clamped, through a
+new `check` on `LengthField`. The editor's screenshot test is `FaceGrainScreenshotTest`.
+
 **Files:**
 - Modify: `app/.../ui/editor/PatternParams.kt` (`BookmatchParams`),
   `app/.../ui/library/NewDesignDefaults.kt` (bookmatch default: walnut, no seam).
@@ -403,6 +420,10 @@ bookmatched.
 - [ ] **Step 3: Commit** on bookmark `bookmatch-ui`.
 
 ## Task 9: Docs and phase 2b status
+
+**Status:** done on bookmark `face-grain-docs`. It changes only docs, so the version stays 0.90.
+No code or golden changed, so the check run was `ktfmtCheck detekt`, not the whole of
+`./scripts/ci.sh`.
 
 **Files:** `docs/roadmap.md` (2b built), `AGENTS.md` (current state, `GrainMode` list),
 `README.md` (what it does now), `docs/CODE-TOUR.md`, this plan's Status lines.
