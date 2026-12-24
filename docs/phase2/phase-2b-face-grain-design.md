@@ -248,11 +248,11 @@ the recipe:
   cathedral's arches; towards the edges they bunch into near-straight lines, as on a real
   flat-sawn board.
 - Mirrored parts (the opened half) draw the same texture mirrored, as end-grain cells do today.
-- Each part's face depth is its own: the bookmatch's two show faces were touching before the resaw
-  but end up `k + 2c` plus flattening apart in depth, so the halves are a near mirror, as real
-  bookmatched boards are. Tests check that the halves are much more alike mirrored than two
-  separate boards are, not that they match pixel for pixel. *(Builder-check call: truthful depth
-  over an exact mirror.)*
+- Each part's face depth is its own, except a bookmatch's halves: both are drawn at the resaw
+  cut's centre line, so they are an exact mirror about the seam. Their real show faces end up
+  `k + 2c` plus flattening apart in depth, but that 1/16" or so of difference isn't visible on a
+  real board, and the user expects an open book. *(Builder-check call: an exact mirror over the
+  truthful depth.)*
 - The layout's pieces today keep only the across-the-board part of each transform; face-grain
   pieces also carry the face depth in strip coordinates and the heart side.
 - The texture cache key gains the face depth and the heart side.

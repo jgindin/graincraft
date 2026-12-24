@@ -117,6 +117,7 @@ private fun summary(design: BoardDesign, format: UnitFormatter): String {
       is PatternSpec.Chaotic -> "chaotic"
       is PatternSpec.Chevron -> "chevron"
       is PatternSpec.TumblingCubes -> "tumbling cubes"
+      is PatternSpec.Bookmatch -> "bookmatch"
     }
   val size = "${format.format(design.finished.length)} × ${format.format(design.finished.width)}"
   return "$size · $grain $pattern"

@@ -299,6 +299,7 @@ private fun arrangeSteps(g: GuideContext, a: Arrangement): List<StageStep> {
         )
       } else sameWay
     ArrangeRule.PANEL,
+    ArrangeRule.BOOK_OPENED,
     ArrangeRule.STICKS_ALTERNATE_TURNED,
     ArrangeRule.STAIRCASE,
     ArrangeRule.COLUMNS_MIRRORED_AND_SLID -> emptyList()

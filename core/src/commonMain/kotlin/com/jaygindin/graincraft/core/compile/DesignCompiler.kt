@@ -127,6 +127,7 @@ object DesignCompiler {
       is PatternSpec.Chaotic -> pattern.species
       is PatternSpec.Chevron -> pattern.strips.map { it.speciesId }
       is PatternSpec.TumblingCubes -> listOf(pattern.top, pattern.left, pattern.right)
+      is PatternSpec.Bookmatch -> listOfNotNull(pattern.speciesId, pattern.seam?.speciesId)
     }.distinct()
 }
 
@@ -135,9 +136,7 @@ fun CompileError.message(formatter: UnitFormatter): String =
   when (this) {
     is CompileError.OutOfRange ->
       "The ${fieldName(field)} must be between ${formatter.format(min)} and ${formatter.format(max)}."
-    is CompileError.PatternNotAllowedInGrain ->
-      "${grainName(mode)}-grain boards can only be striped; checkerboard and brick patterns need " +
-        "end grain."
+    is CompileError.PatternNotAllowedInGrain -> notAllowedMessage(mode)
     CompileError.NoStrips -> "Add at least one strip."
     is CompileError.NonPositiveWidth -> "Strip ${stripIndex + 1} needs a width greater than zero."
     is CompileError.StripOutOfRange ->
@@ -145,7 +144,8 @@ fun CompileError.message(formatter: UnitFormatter): String =
         "${formatter.format(max)} wide on the finished board."
     is CompileError.CellError,
     is CompileError.ChaoticError,
-    is CompileError.ChevronError -> patternMessage(formatter)
+    is CompileError.ChevronError,
+    is CompileError.BookmatchError -> patternMessage(formatter)
     is CompileError.NonPositiveDimension -> "The ${fieldName(field)} must be greater than zero."
     is CompileError.UnknownSpecies -> "The wood \"$id\" is not in your wood list."
     is CompileError.NoValidSplit ->
@@ -164,12 +164,16 @@ fun CompileError.message(formatter: UnitFormatter): String =
       "GrainCraft could not work out how to build this design. This is a bug; please report it."
   }
 
-/** The grain's name as it starts a sentence: "Edge", "End" or "Face". */
-private fun grainName(mode: GrainMode): String =
+/** What each grain can be built as: only a bookmatch is refused in end grain. */
+private fun notAllowedMessage(mode: GrainMode): String =
   when (mode) {
-    GrainMode.EDGE_GRAIN -> "Edge"
-    GrainMode.END_GRAIN -> "End"
-    GrainMode.FACE_GRAIN -> "Face"
+    GrainMode.EDGE_GRAIN ->
+      "Edge-grain boards can only be striped; a bookmatch needs face grain, and checkerboard " +
+        "and brick patterns need end grain."
+    GrainMode.FACE_GRAIN ->
+      "Face-grain boards can only be striped or bookmatched; checkerboard and brick patterns " +
+        "need end grain."
+    GrainMode.END_GRAIN -> "End-grain boards can't be bookmatched; a bookmatch needs face grain."
   }
 
 /** An angle to a tenth of a degree, a whole one without the decimal: `30°`, `22.5°`. */
@@ -187,6 +191,7 @@ private fun CompileError.patternMessage(formatter: UnitFormatter): String =
     is CompileError.CellError -> cellMessage(formatter)
     is CompileError.ChaoticError -> chaoticMessage(formatter)
     is CompileError.ChevronError -> chevronMessage()
+    is CompileError.BookmatchError -> bookmatchMessage(formatter)
     else -> message(formatter)
   }
 
@@ -220,6 +225,17 @@ private fun CompileError.ChevronError.chevronMessage(): String =
       "The stripe angle must be a whole number of degrees from $min° to $max°."
   }
 
+private fun CompileError.BookmatchError.bookmatchMessage(formatter: UnitFormatter): String =
+  when (this) {
+    is CompileError.ResawTooTall ->
+      "Each half would be ${formatter.format(half)} wide; your bandsaw resaws up to " +
+        "${formatter.format(capacity)}."
+    is CompileError.BookmatchBlankTooThick ->
+      "A bookmatched board ${formatter.format(thickness)} thick needs a blank " +
+        "${formatter.format(blank)} thick; your thickest stock is ${formatter.format(thickest)}."
+    CompileError.NoBandsaw -> "Bookmatching needs a bandsaw; add one in Shop."
+  }
+
 private fun fieldName(field: String): String =
   when (field) {
     "targetCell" -> "cell size"
@@ -233,5 +249,6 @@ private fun fieldName(field: String): String =
     "maxShift" -> "maximum row shift"
     "targetColumn" -> "column width"
     "targetEdge" -> "cube edge"
+    "seamWidth" -> "seam width"
     else -> field
   }

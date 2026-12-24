@@ -244,6 +244,14 @@ go in `core/src/commonTest/.../Examples.kt` beside A to F; the design gives ever
 
 ## Task 4: Resaw step and bookmatch (core)
 
+**Status:** done as version 0.86. Differences from the steps: a bookmatch's halves are drawn as an
+exact mirror (both at the resaw cut's centre line, `Part.sawnAt`), and the design says so; the
+guide's resaw and planing are two stages (`RESAW`, `PLANE_SAWN_FACES`) and the book glue-up is
+`OPEN_THE_BOOK`, in `guide/BookmatchStages.kt`; the fence, half and cleanup are shown to the 64th
+(`UnitFormatter.formatFine`), since 27/32" rounded to 7/8" would leave no cleanup; the split test
+uses a 6" planer (a 1-1/2" one fits no half: that is `NoValidSplit`); the pickers leave bookmatch
+out (`offeredPatterns`) until Task 7 offers face grain.
+
 **Files:**
 - Create: `core/.../patterns/BookmatchBuilder.kt`.
 - Modify: `design/PatternSpec.kt`, `design/PatternKind.kt`, `design/PatternConversions.kt`,

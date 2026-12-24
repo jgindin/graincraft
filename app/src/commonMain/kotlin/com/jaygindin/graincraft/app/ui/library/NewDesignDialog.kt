@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.jaygindin.graincraft.app.ui.LocalUnitFormatter
+import com.jaygindin.graincraft.app.ui.editor.offeredPatterns
 import com.jaygindin.graincraft.app.ui.editor.title
 import com.jaygindin.graincraft.app.ui.theme.Spacing
 import com.jaygindin.graincraft.core.design.Dimensions
@@ -194,7 +195,7 @@ private fun GrainPicker(mode: GrainMode, onPick: (GrainMode) -> Unit) {
 @Composable
 private fun PatternPicker(kind: PatternKind, mode: GrainMode, onPick: (PatternKind) -> Unit) {
   FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-    PatternKind.entries.forEach { k ->
+    offeredPatterns.forEach { k ->
       FilterChip(
         selected = kind == k,
         onClick = { onPick(k) },

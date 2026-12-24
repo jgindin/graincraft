@@ -70,17 +70,24 @@ private class LayoutReader(private val run: RecipeRun, private val finished: Dim
     }
   }
 
-  /** Where the board's top edge lies in the part's strip, through the inverse of `fromStrip`. */
+  /**
+   * Where the board's top edge lies in the part's strip, through the inverse of `fromStrip`; a
+   * resawn part's show face is drawn where it was sawn (see [Part.sawnAt]). A face-grain builder
+   * gives every strip a heart side, so one without is a bug.
+   */
   private fun faceFrame(part: Part): FaceFrame {
     val top = finished.thickness.nanometres.toDouble()
     val across = part.shape.bounds()
-    val depth = part.fromStrip.inverse().apply(Vec2((across.x0 + across.x1) / 2, top)).y
+    val depth =
+      part.sawnAt ?: part.fromStrip.inverse().apply(Vec2((across.x0 + across.x1) / 2, top)).y
     val strip = part.strip.profile.bounds()
+    val heartUp =
+      requireNotNull(part.strip.heartUp) { "face-grain strip ${part.strip.id} has no heart side" }
     return FaceFrame(
       depth = depth,
       stripWidth = strip.x1 - strip.x0,
       stripHeight = strip.y1 - strip.y0,
-      heartUp = part.strip.heartUp ?: false,
+      heartUp = heartUp,
     )
   }
 

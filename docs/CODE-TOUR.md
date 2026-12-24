@@ -81,11 +81,14 @@ All in [core/.../recipe/](../core/src/commonMain/kotlin/com/jaygindin/graincraft
   from its strip, kept so the preview can draw its rings), named `Assembly`s with a length along the
   fibres, and the `Step`s of the shop. Shop numbers are exact `Length`s. A recipe's `View` is the
   board's face: `END_GRAIN_FACE`, `EDGE_GRAIN_TOP` or `FACE_GRAIN_TOP`. A face-grain strip carries
-  `heartUp`, the side that faced the pith (null for other grains).
-- `RecipeEngine.kt` runs the steps over a map of named assemblies: glue-ups transform parts,
-  rips and flattening clip them, crosscuts copy them into slices. It fails on an overlap or a
-  length mismatch in a glue-up, a gap in the finished board, or a step with more than
-  `MAX_PARTS` parts. `RecipeError.kt` lists the failures, which are bugs caught by tests.
+  `heartUp`, the side that faced the pith (null for other grains). `Step.Resaw` saws an assembly
+  through its thickness at the middle, less the bandsaw kerf and the cleanup on each sawn face, and
+  `sawnHalf` gives each half off the saw (also the fence's distance from the blade); a resawn part
+  keeps `sawnAt`, the middle of the kerf in its strip, where both halves' faces are drawn.
+- `RecipeEngine.kt` runs the steps over a map of named assemblies: glue-ups transform parts, rips,
+  resaws and flattening clip them, crosscuts copy them into slices. It fails on an overlap or a
+  length mismatch in a glue-up, a gap in the finished board, or a step with more than `MAX_PARTS`
+  parts. `RecipeError.kt` lists the failures, which are bugs caught by tests.
 
 ## 2c. Pattern recipe builders
 
@@ -99,10 +102,14 @@ All in [core/.../patterns/](../core/src/commonMain/kotlin/com/jaygindin/graincra
   laminating strips thicker than the thickest stock. Face-grain stripes (`writeFaceGrain`) are built
   the same way with every strip lying flat, `T` plus the allowance thick from the stock and never
   laminated (`FaceGrainTooThick` when the stock is too thin), their heart sides alternating down,
-  up, down… from the first. Every end-grain board goes through `PanelRecipe.kt`, which mills, glues,
-  splits, flattens and crosscuts panel 1 (and brick's mortar panel) and glues the slices into rows.
-  A slice keeps panel 1's coordinates, so one transform places every sub-panel slice in a row,
-  turned 180° or shifted as the pattern says.
+  up, down… from the first. `BookmatchBuilder.kt` resaws one blank and opens it like a book
+  (`ArrangeRule.BOOK_OPENED`): halves `(W + 2e − s) / 2` wide rounded up to the 64th, a blank
+  `2(T + a) + k + 2c` thick, the top half turned 180° about the seam, then flattened and trimmed as
+  long-grain stripes are (`flattenJoinAndTrim` in `PanelRecipe.kt`). It fails with `NoBandsaw`,
+  `ResawTooTall` or `BookmatchBlankTooThick`. Every end-grain board goes through `PanelRecipe.kt`,
+  which mills, glues, splits, flattens and crosscuts panel 1 (and brick's mortar panel) and glues
+  the slices into rows. A slice keeps panel 1's coordinates, so one transform places every sub-panel
+  slice in a row, turned 180° or shifted as the pattern says.
 - `BasketweaveBuilder.kt` is the first two-generation recipe. Panel 1 is one group of the cell's
   strips per cell, `c + k` apart (a cell's edge strips milled `k/2` wider beside each rip), split
   only for the flattening tool at cell boundaries and flattened to `c`; each sub-panel is ripped
@@ -188,10 +195,11 @@ In [core/.../design/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/cor
 
 - `BoardDesign.kt` is a saved design: grain mode, finished size, a pattern and edge treatments.
 - `PatternSpec.kt` is the sealed pattern type (`Stripes`, `Checkerboard`, `Brick`, `Basketweave`,
-  `PixelGrid`, `Chaotic`, `Chevron`, `TumblingCubes`), written to JSON with a `"type"` field. A
-  pixel grid's `cells` are palette indices, row by row; a chaotic board saves its `seed`, from
-  which every strip and row is drawn; a chevron saves its stripe period, target column and
-  `angleDegrees`; tumbling cubes save their top, left and right woods and `targetEdge`.
+  `PixelGrid`, `Chaotic`, `Chevron`, `TumblingCubes`, `Bookmatch`), written to JSON with a `"type"`
+  field. A pixel grid's `cells` are palette indices, row by row; a chaotic board saves its `seed`,
+  from which every strip and row is drawn; a chevron saves its stripe period, target column and
+  `angleDegrees`; tumbling cubes save their top, left and right woods and `targetEdge`; a bookmatch
+  saves its wood and an optional `seam` strip (1/8" to 1", `SEAM_RANGE`).
 - `EdgeTreatments.kt` holds the edge details and the end-grain `FlatteningMethod`;
   `JuiceGroove.fitsOn(length, width)` says whether a groove leaves wood inside it.
 - `StripePresets.kt` fills a strip list (uniform, alternating, mirror, Fibonacci, pinstripe).
@@ -311,13 +319,15 @@ In [core/.../guide/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core
   per run of the recipe's shop steps, then edge details when chosen and the finish.
   `GuideContext` carries the design, the species and the shared wording (species names, panel
   names, tools).
-- `RecipeStages.kt` walks a recipe's steps after milling: consecutive panel glue-ups and splits
-  are one glue stage, consecutive flattens one flatten stage (a panel glue-up of nothing but
-  flattened sub-panels joins them there, with the levelling step), consecutive crosscuts one
-  crosscut stage and consecutive rips one rip stage; a glue-up of ripped sticks, a slice glue-up,
-  the final flatten and a trim are a stage each. Stage kinds can repeat (basketweave glues
-  panels twice), and the stages are numbered in order. It follows panels by name, and
-  draws the arrangement by placing the run's slices as the slice glue-up places them.
+- `RecipeStages.kt` walks a recipe's steps after milling: consecutive panel glue-ups and splits are
+  one glue stage, consecutive flattens one flatten stage (a panel glue-up of nothing but flattened
+  sub-panels joins them there, with the levelling step), consecutive crosscuts one crosscut stage
+  and consecutive rips one rip stage; a glue-up of ripped sticks, a slice glue-up, the final flatten
+  and a trim are a stage each. A resaw is two stages (resaw the blank, plane the sawn faces) and a
+  book glue-up with its split is one (`BookmatchStages.kt`, with the resaw and opened-book
+  diagrams). Stage kinds can repeat (basketweave glues panels twice), and the stages are numbered in
+  order. It follows panels by name, and draws the arrangement by placing the run's slices as the
+  slice glue-up places them.
 - `StepStages.kt` holds one stage template per kind of step, reading plain descriptions
   (`GuidePanel`, `Flattened`, `Cut`, `Arrangement`, `TrimCut`): glue-up, flatten, crosscut,
   arrange and glue (worded by its `ArrangeRule`), the final flatten (always with the

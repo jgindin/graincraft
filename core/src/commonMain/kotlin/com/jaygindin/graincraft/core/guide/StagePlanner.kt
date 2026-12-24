@@ -68,6 +68,9 @@ internal class GuideContext(
   /** A length that comes from an angle, to the 64th with its decimal: `55/64" (0.866")`. */
   fun fp(length: Length): String = formatter.formatPrecise(length)
 
+  /** A setting finer than the user's precision, such as a resaw fence: `27/32"`. */
+  fun fine(length: Length): String = formatter.formatFine(length)
+
   fun name(speciesId: String): String = woods.byId(speciesId)?.name ?: speciesId
 
   /** `"Teak and Wenge"` for the distinct species, in order. */

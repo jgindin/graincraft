@@ -47,4 +47,12 @@ class UnitFormatterTest {
   fun preciseMetricIsTenthsOfAMillimetre() {
     assertEquals("22.0 mm", metric.formatPrecise(Length(21_997_045)))
   }
+
+  @Test
+  fun fineImperialGivesSixtyFourthsWhateverThePrecision() {
+    assertEquals("27/32\"", sixteenths.formatFine(inch(0, 27, 32)))
+    assertEquals("1-3/64\"", sixteenths.formatFine(Length(26_600_000)))
+    assertEquals("1/32\"", sixteenths.formatFine(inch(0, 1, 32)))
+    assertEquals("22.0 mm", metric.formatFine(Length(21_997_045)))
+  }
 }

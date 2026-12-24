@@ -1,5 +1,6 @@
 package com.jaygindin.graincraft.core.patterns
 
+import com.jaygindin.graincraft.core.design.ACCENT_BELOW
 import com.jaygindin.graincraft.core.design.Dimensions
 import com.jaygindin.graincraft.core.design.GrainMode
 import com.jaygindin.graincraft.core.design.PatternSpec
@@ -7,11 +8,7 @@ import com.jaygindin.graincraft.core.fabrication.CompileError
 import com.jaygindin.graincraft.core.fabrication.STRIP_RANGE
 import com.jaygindin.graincraft.core.fabrication.stripOutOfRange
 import com.jaygindin.graincraft.core.fabrication.validate
-import com.jaygindin.graincraft.core.geometry.Affine2
-import com.jaygindin.graincraft.core.geometry.Rect2
 import com.jaygindin.graincraft.core.recipe.ArrangeRule
-import com.jaygindin.graincraft.core.recipe.Placement
-import com.jaygindin.graincraft.core.recipe.Step
 import com.jaygindin.graincraft.core.recipe.StripRole
 import com.jaygindin.graincraft.core.recipe.View
 import com.jaygindin.graincraft.core.shop.ShopProfile
@@ -21,14 +18,6 @@ import com.jaygindin.graincraft.core.units.Length
 import com.jaygindin.graincraft.core.units.UnitFormatter
 import com.jaygindin.graincraft.core.units.max
 import com.jaygindin.graincraft.core.units.sum
-
-/** A species whose strips are all narrower than this is an accent. */
-private val ACCENT_BELOW = Length.inches(0, 1, 2)
-
-/**
- * Split edge-grain boards are left this proud of `T`, so the joint between them can be levelled.
- */
-private val SPLIT_BOARD_PROUD = Length.inches(0, 1, 32)
 
 /**
  * Stripes scale to the width. Edge grain is one board of full-length strips on edge, face grain the
@@ -172,16 +161,6 @@ private fun writeLongGrain(
   val writer = RecipeWriter()
   val milled = columns.indices.map { i -> mill(writer, i, MillTarget(panelOf[i], height, length)) }
   writer.panel(PANEL_1, milled, groups, names)
-  val flattenTo = if (names.size == 1) t else t + SPLIT_BOARD_PROUD
-  for (name in names) {
-    writer.add(Step.FlattenLongGrain(name, flattenTo, height - flattenTo, flattening))
-  }
-  val board = if (names.size == 1) PANEL_1 else BOARD
-  if (names.size > 1) {
-    val joined = names.map { Placement(it, Affine2.IDENTITY) }
-    writer.add(Step.Glue(BOARD, joined, ArrangeRule.PANEL))
-  }
-  val e = profile.edgeTrimPerSide
-  writer.add(Step.Trim(board, Rect2(e.nm, 0.0, (e + target.width).nm, t.nm), ends = true))
+  val board = writer.flattenJoinAndTrim(names, target, height, flattening, profile.edgeTrimPerSide)
   return recipeWithinLimits(writer.recipe(board, view), profile)
 }

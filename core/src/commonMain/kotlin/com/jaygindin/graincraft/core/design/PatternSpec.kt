@@ -7,6 +7,9 @@ import kotlinx.serialization.Serializable
 /** A strip of one species; `width` is the finished, visible width. */
 @Serializable data class Strip(val speciesId: String, val width: Length)
 
+/** A wood whose strips are all narrower than this is an accent. */
+internal val ACCENT_BELOW = Length.inches(0, 1, 2)
+
 @Serializable
 sealed interface PatternSpec {
   /** `rowHeight` is the height of one row of an end-grain board and is unused for edge grain. */
@@ -97,4 +100,13 @@ sealed interface PatternSpec {
     val right: String,
     val targetEdge: Length,
   ) : PatternSpec
+
+  /**
+   * One board of `speciesId` resawn through its thickness and opened like a book, so the two
+   * halves' figure mirrors across the middle, with an optional `seam` strip glued between them (a
+   * finished width from 1/8" to 1"). Face grain only.
+   */
+  @Serializable
+  @SerialName("bookmatch")
+  data class Bookmatch(val speciesId: String, val seam: Strip? = null) : PatternSpec
 }

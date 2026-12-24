@@ -25,6 +25,16 @@ class UnitFormatter(val unit: LengthUnit, val precision: FractionPrecision) {
       LengthUnit.MILLIMETRE -> formatMillimetres(length)
     }
 
+  /**
+   * A setting the shop makes finer than the user's precision, such as a resaw fence, where a 32nd
+   * either way would leave one half too thin: inches to the 64th, millimetres as [format] gives.
+   */
+  fun formatFine(length: Length): String =
+    when (unit) {
+      LengthUnit.INCH -> formatFraction(length, PRECISE_DENOMINATOR)
+      LengthUnit.MILLIMETRE -> formatMillimetres(length)
+    }
+
   private fun decimalInches(length: Length): String {
     val inch = Length.NM_PER_INCH
     val thousandths = (2 * length.nanometres * THOUSAND + inch).floorDiv(2 * inch)
