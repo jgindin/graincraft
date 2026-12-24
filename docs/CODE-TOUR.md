@@ -436,7 +436,17 @@ do not read it yet.
   thickness for its grade, less the rough edge allowance on its width. `boardFeet` has no milling
   waste (rough from the grade, surfaced from the measured thickness); `valueOf` rounds half up to a
   hundredth; `errors` holds the entry bounds.
-- `PieceLabel.kt`: `PieceLabel`, a wood code and a number path.
+- `PieceLabel.kt`: `PieceLabel`, a wood code and a number path written `WAL 14.1`, sorted by code
+  then numerically; `WoodCodes`, the catalog's fixed three-letter codes (pinned by a test, since
+  they are pencilled on boards) and the two- or four-letter rule for custom woods, so a later
+  catalog code can't clash with one, with `propose` for a custom wood's first code.
+- `Rack.kt`: `Rack`, every piece ever entered plus custom codes and the settings. Pieces are never
+  deleted, only marked removed, and a new number is one more than the highest ever used, so no
+  label is handed out twice; there is no stored counter. `add` (several alike, consecutive labels),
+  `edit` (never the wood or label), `cut` (the marked piece keeps its label, leftovers become
+  children `WAL 14.n`, nothing bigger than its parent), `remove`, `restore`, `keepAnyway`;
+  `inRack`, `duplicateLabels` and `totals` (board feet and value per wood and in all, removed
+  pieces left out).
 
 ## 10. Shop packet
 
