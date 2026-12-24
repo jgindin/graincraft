@@ -49,7 +49,7 @@ fun ShopScreen(viewModel: ShopViewModel) {
 @Composable
 internal fun ShopContent(
   profile: ShopProfile,
-  onChange: (ShopProfile) -> Unit,
+  onChange: ((ShopProfile) -> ShopProfile) -> Unit,
   onReset: () -> Unit,
 ) {
   var confirmingReset by remember { mutableStateOf(false) }
@@ -128,7 +128,7 @@ private fun ResetDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun SawsCard(p: ShopProfile, onChange: (ShopProfile) -> Unit) {
+private fun SawsCard(p: ShopProfile, onChange: ((ShopProfile) -> ShopProfile) -> Unit) {
   ShopCard("Saws") {
     ShopLength(
       "Kerf",
@@ -137,7 +137,7 @@ private fun SawsCard(p: ShopProfile, onChange: (ShopProfile) -> Unit) {
       "Wood lost to each saw cut; strips are cut this much wider so they finish at size.",
       allowZero = false,
     ) {
-      onChange(p.copy(kerf = it))
+      onChange { s -> s.copy(kerf = it) }
     }
     ShopLength(
       "Crosscut capacity",
@@ -146,7 +146,7 @@ private fun SawsCard(p: ShopProfile, onChange: (ShopProfile) -> Unit) {
       "Widest panel your crosscut sled or miter saw can cut; wider panels are split first.",
       allowZero = false,
     ) {
-      onChange(p.copy(crosscutMaxWidth = it))
+      onChange { s -> s.copy(crosscutMaxWidth = it) }
     }
     DegreesField(
       "Blade tilt (degrees)",
@@ -154,7 +154,7 @@ private fun SawsCard(p: ShopProfile, onChange: (ShopProfile) -> Unit) {
       "shop-max-tilt",
       "Steepest angle your saw's blade tilts to; bevelled cuts steeper than this can't be built.",
     ) {
-      onChange(p.copy(maxBladeTiltDegrees = it))
+      onChange { s -> s.copy(maxBladeTiltDegrees = it) }
     }
     ShopLength(
       "Cut depth",
@@ -163,13 +163,13 @@ private fun SawsCard(p: ShopProfile, onChange: (ShopProfile) -> Unit) {
       "Deepest cut your saw makes with the blade square; a tilted blade cuts less deep.",
       allowZero = false,
     ) {
-      onChange(p.copy(maxCutDepth = it))
+      onChange { s -> s.copy(maxCutDepth = it) }
     }
   }
 }
 
 @Composable
-private fun MachinesCard(p: ShopProfile, onChange: (ShopProfile) -> Unit) {
+private fun MachinesCard(p: ShopProfile, onChange: ((ShopProfile) -> ShopProfile) -> Unit) {
   ShopCard("Planer and sander") {
     OptionalLength(
       "Planer width",
@@ -178,7 +178,7 @@ private fun MachinesCard(p: ShopProfile, onChange: (ShopProfile) -> Unit) {
       "Widest board your planer takes. Without one, the build assumes you flatten by other means.",
       Length.inches(PLANER_INCHES),
     ) {
-      onChange(p.copy(planerMaxWidth = it))
+      onChange { s -> s.copy(planerMaxWidth = it) }
     }
     OptionalLength(
       "Drum sander width",
@@ -187,7 +187,7 @@ private fun MachinesCard(p: ShopProfile, onChange: (ShopProfile) -> Unit) {
       "Widest panel your drum sander takes; it can flatten end-grain panels.",
       Length.inches(SANDER_INCHES),
     ) {
-      onChange(p.copy(drumSanderMaxWidth = it))
+      onChange { s -> s.copy(drumSanderMaxWidth = it) }
     }
   }
 }
@@ -204,7 +204,7 @@ private val FLATTENING_LABELS =
   )
 
 @Composable
-private fun FlatteningCard(p: ShopProfile, onChange: (ShopProfile) -> Unit) {
+private fun FlatteningCard(p: ShopProfile, onChange: ((ShopProfile) -> ShopProfile) -> Unit) {
   val method = p.endGrainFlattening
   val methodAllowance = p.endGrainFlattenAllowance[method] ?: Length.ZERO
   ShopCard("Flattening") {
@@ -215,7 +215,7 @@ private fun FlatteningCard(p: ShopProfile, onChange: (ShopProfile) -> Unit) {
       FlatteningMethod.entries.forEachIndexed { index, option ->
         SegmentedButton(
           selected = option == method,
-          onClick = { onChange(p.copy(endGrainFlattening = option)) },
+          onClick = { onChange { s -> s.copy(endGrainFlattening = option) } },
           shape = SegmentedButtonDefaults.itemShape(index, FlatteningMethod.entries.size),
           label = { Text(FLATTENING_LABELS.getValue(option)) },
           modifier = Modifier.testTag("shop-endGrainFlattening-${option.name.lowercase()}"),
@@ -229,7 +229,9 @@ private fun FlatteningCard(p: ShopProfile, onChange: (ShopProfile) -> Unit) {
       "shop-endGrainFlattenAllowance",
       "Extra thickness milled onto end-grain strips, then flattened away. Kept per method.",
     ) {
-      onChange(p.copy(endGrainFlattenAllowance = p.endGrainFlattenAllowance + (method to it)))
+      onChange { s ->
+        s.copy(endGrainFlattenAllowance = s.endGrainFlattenAllowance + (method to it))
+      }
     }
     ShopLength(
       "Panel flattening allowance",
@@ -237,7 +239,7 @@ private fun FlatteningCard(p: ShopProfile, onChange: (ShopProfile) -> Unit) {
       "shop-panelFlattenAllowance",
       "Removed from a long-grain panel's height when it is planed flat.",
     ) {
-      onChange(p.copy(panelFlattenAllowance = it))
+      onChange { s -> s.copy(panelFlattenAllowance = it) }
     }
     ShopLength(
       "Edge-grain flattening allowance",
@@ -245,7 +247,7 @@ private fun FlatteningCard(p: ShopProfile, onChange: (ShopProfile) -> Unit) {
       "shop-edgeGrainFlattenAllowance",
       "Extra thickness on edge-grain strips so the glued board can be planed flat.",
     ) {
-      onChange(p.copy(edgeGrainFlattenAllowance = it))
+      onChange { s -> s.copy(edgeGrainFlattenAllowance = it) }
     }
   }
 }
@@ -254,14 +256,14 @@ private fun FlatteningCard(p: ShopProfile, onChange: (ShopProfile) -> Unit) {
 private const val RESAW_INCHES = 6
 
 @Composable
-private fun BandsawCard(p: ShopProfile, onChange: (ShopProfile) -> Unit) {
+private fun BandsawCard(p: ShopProfile, onChange: ((ShopProfile) -> ShopProfile) -> Unit) {
   val height = p.resawMaxHeight
   ShopCard("Bandsaw") {
     Row(verticalAlignment = Alignment.CenterVertically) {
       Switch(
         checked = height != null,
         onCheckedChange = {
-          onChange(p.copy(resawMaxHeight = if (it) Length.inches(RESAW_INCHES) else null))
+          onChange { s -> s.copy(resawMaxHeight = if (it) Length.inches(RESAW_INCHES) else null) }
         },
         modifier = Modifier.testTag("shop-has-bandsaw"),
       )
@@ -278,7 +280,7 @@ private fun BandsawCard(p: ShopProfile, onChange: (ShopProfile) -> Unit) {
       allowZero = false,
       enabled = height != null,
     ) {
-      onChange(p.copy(resawMaxHeight = it))
+      onChange { s -> s.copy(resawMaxHeight = it) }
     }
     ShopLength(
       "Bandsaw kerf",
@@ -287,7 +289,7 @@ private fun BandsawCard(p: ShopProfile, onChange: (ShopProfile) -> Unit) {
       "Wood lost to the resaw cut that opens a bookmatch blank.",
       allowZero = false,
     ) {
-      onChange(p.copy(bandsawKerf = it))
+      onChange { s -> s.copy(bandsawKerf = it) }
     }
     ShopLength(
       "Resaw cleanup",
@@ -295,13 +297,13 @@ private fun BandsawCard(p: ShopProfile, onChange: (ShopProfile) -> Unit) {
       "shop-resaw-cleanup",
       "Left on each resawn face, planed off after the cut.",
     ) {
-      onChange(p.copy(resawCleanup = it))
+      onChange { s -> s.copy(resawCleanup = it) }
     }
   }
 }
 
 @Composable
-private fun AllowancesCard(p: ShopProfile, onChange: (ShopProfile) -> Unit) {
+private fun AllowancesCard(p: ShopProfile, onChange: ((ShopProfile) -> ShopProfile) -> Unit) {
   ShopCard("Allowances") {
     ShopLength(
       "End trim",
@@ -309,7 +311,7 @@ private fun AllowancesCard(p: ShopProfile, onChange: (ShopProfile) -> Unit) {
       "shop-endTrim",
       "Total length added to every strip for squaring the ends and planer snipe.",
     ) {
-      onChange(p.copy(endTrim = it))
+      onChange { s -> s.copy(endTrim = it) }
     }
     ShopLength(
       "Side trim (each side)",
@@ -317,7 +319,7 @@ private fun AllowancesCard(p: ShopProfile, onChange: (ShopProfile) -> Unit) {
       "shop-edgeTrimPerSide",
       "Removed from each side when squaring the glued board.",
     ) {
-      onChange(p.copy(edgeTrimPerSide = it))
+      onChange { s -> s.copy(edgeTrimPerSide = it) }
     }
     ShopLength(
       "Minimum panel length",
@@ -326,7 +328,7 @@ private fun AllowancesCard(p: ShopProfile, onChange: (ShopProfile) -> Unit) {
       "Shorter panels are milled this long so they can be held safely; the extra is offcut.",
       allowZero = false,
     ) {
-      onChange(p.copy(minPanelLength = it))
+      onChange { s -> s.copy(minPanelLength = it) }
     }
     PercentField(
       "Milling waste (%)",
@@ -334,13 +336,13 @@ private fun AllowancesCard(p: ShopProfile, onChange: (ShopProfile) -> Unit) {
       "shop-millingWaste",
       "Extra rough lumber for defects and milling; raises the board feet you shop for.",
     ) {
-      onChange(p.copy(millingWaste = it))
+      onChange { s -> s.copy(millingWaste = it) }
     }
   }
 }
 
 @Composable
-private fun LumberCard(p: ShopProfile, onChange: (ShopProfile) -> Unit) {
+private fun LumberCard(p: ShopProfile, onChange: ((ShopProfile) -> ShopProfile) -> Unit) {
   ShopCard("Lumber") {
     Help("Thickness each rough grade is surfaced to; strips are cut from the thinnest that fits.")
     Nominal.entries.forEach { grade ->
@@ -351,12 +353,12 @@ private fun LumberCard(p: ShopProfile, onChange: (ShopProfile) -> Unit) {
         null,
         allowZero = false,
       ) {
-        onChange(p.copy(surfacedThickness = p.surfacedThickness + (grade to it)))
+        onChange { s -> s.copy(surfacedThickness = s.surfacedThickness + (grade to it)) }
       }
     }
     OutlinedTextField(
       value = p.glue,
-      onValueChange = { onChange(p.copy(glue = it)) },
+      onValueChange = { onChange { s -> s.copy(glue = it) } },
       label = { Text("Glue") },
       supportingText = { Text("Named in the build guide's glue-up stage.") },
       singleLine = true,

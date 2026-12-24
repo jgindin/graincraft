@@ -19,6 +19,7 @@ import com.jaygindin.graincraft.app.ui.editor.EditorScreen
 import com.jaygindin.graincraft.app.ui.editor.EditorViewModel
 import com.jaygindin.graincraft.app.ui.editor.rememberPacketExport
 import com.jaygindin.graincraft.app.ui.settings.SettingsViewModel
+import com.jaygindin.graincraft.app.ui.shop.ShopViewModel
 import com.jaygindin.graincraft.core.compile.CompileResult
 import com.jaygindin.graincraft.core.design.BoardDesign
 import kotlinx.coroutines.CoroutineScope
@@ -70,6 +71,15 @@ class AppController {
   /** The settings the Settings screen edits; the window placement is written through them too. */
   internal var settings: SettingsViewModel? = null
 
+  /** The shop profile the Shop screen edits, whose last change is written before closing. */
+  internal var shop: ShopViewModel? = null
+
+  /**
+   * Takes the focus from the field being typed in, which commits it: a length is only in the design
+   * or the shop profile once its field is left.
+   */
+  internal var commitTyping: () -> Unit = {}
+
   // Later registrations win, so the editor's undo is used while it is open.
   private val handlers = mutableListOf<Map<AppAction, () -> Unit>>()
 
@@ -86,20 +96,28 @@ class AppController {
     return { handlers.removeAll { it === actions } }
   }
 
-  /** Writes any pending change of the open design; does nothing when none is open. */
+  /**
+   * Writes any pending change of the open design, with the length still being typed; does nothing
+   * when none is open.
+   */
   suspend fun flushOpenEditor() {
+    if (openEditor == null) return
+    commitTyping()
     openEditor?.flush()
   }
 
   /**
-   * Writes the open design and then [placement] before the window closes. Each write gets
-   * [CLOSE_TIMEOUT_MILLIS], so a disk that has stopped answering cannot keep the app open forever.
+   * Writes the open design, the shop profile and then [placement] before the window closes. Each
+   * write gets [CLOSE_TIMEOUT_MILLIS], so a disk that has stopped answering cannot keep the app
+   * open forever.
    */
   suspend fun prepareToClose(placement: WindowPlacement?) {
+    commitTyping()
     // The writes run apart from the caller, since a write that has started cannot be cancelled
     // and the caller must be able to stop waiting for it.
     val detached = CoroutineScope(currentCoroutineContext().minusKey(Job))
     awaitAtMost(detached.async { flushOpenEditor() })
+    awaitAtMost(detached.async { shop?.flush() ?: Unit })
     val settings = settings
     if (placement != null && settings != null) {
       awaitAtMost(detached.async { settings.saveWindow(placement) })
@@ -120,6 +138,24 @@ internal fun RegisterSettings(controller: AppController, settings: SettingsViewM
   DisposableEffect(controller, settings) {
     controller.settings = settings
     onDispose { if (controller.settings === settings) controller.settings = null }
+  }
+}
+
+/**
+ * Gives [controller] the app's [shop] profile and the way to commit the field being typed in, while
+ * this is in the composition.
+ */
+@Composable
+internal fun RegisterTyping(controller: AppController, shop: ShopViewModel) {
+  val focus = LocalFocusManager.current
+  DisposableEffect(controller, shop, focus) {
+    val commit = { focus.clearFocus() }
+    controller.shop = shop
+    controller.commitTyping = commit
+    onDispose {
+      if (controller.shop === shop) controller.shop = null
+      if (controller.commitTyping === commit) controller.commitTyping = {}
+    }
   }
 }
 
@@ -179,7 +215,11 @@ internal fun EditorRoute(
             focus.clearFocus()
             editor.redo()
           },
-        AppAction.EXPORT_PACKET to { if (editor.state.value.compile is CompileResult.Ok) export() },
+        AppAction.EXPORT_PACKET to
+          {
+            focus.clearFocus()
+            if (editor.state.value.compile is CompileResult.Ok) export()
+          },
       ),
     )
     EditorScreen(

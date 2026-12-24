@@ -91,7 +91,7 @@ internal fun ChevronParams(
     LengthField(
       label = "Column width",
       value = pattern.targetColumn,
-      onValueChange = { l -> update.update("chevron-column") { it.copy(targetColumn = l) } },
+      onValueChange = { l -> update { it.copy(targetColumn = l) } },
       testTag = "chevron-column",
       supportingText =
         errors

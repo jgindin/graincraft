@@ -27,7 +27,7 @@ class ShopViewModelTest {
     val vm = ShopViewModel(platform.store)
     assertEquals(Length.inches(0, 3, 32), vm.profile.value.kerf)
 
-    vm.update(vm.profile.value.copy(glue = "Hide glue"))
+    vm.update { vm.profile.value.copy(glue = "Hide glue") }
     assertEquals("Hide glue", platform.store.shopProfile.glue)
 
     vm.resetToDefaults()

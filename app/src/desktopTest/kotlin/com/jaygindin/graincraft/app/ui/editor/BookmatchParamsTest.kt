@@ -7,8 +7,10 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import com.jaygindin.graincraft.app.testutil.enterText
+import com.jaygindin.graincraft.app.testutil.typeText
 import com.jaygindin.graincraft.app.ui.preview.PreviewExamples
 import com.jaygindin.graincraft.app.ui.preview.PreviewExamples.inch
 import com.jaygindin.graincraft.core.compile.CompileResult
@@ -45,8 +47,8 @@ private fun ComposeUiTest.pick(tag: String, wood: String) {
 }
 
 @OptIn(ExperimentalTestApi::class)
-private fun ComposeUiTest.typeWidth(text: String) {
-  onNodeWithTag("bm-seam-width").performScrollTo().performTextReplacement(text)
+private fun ComposeUiTest.enterWidth(text: String) {
+  onNodeWithTag("bm-seam-width").performScrollTo().enterText(text)
   waitForIdle()
 }
 
@@ -94,30 +96,49 @@ class BookmatchParamsTest {
   @Test
   fun seamWidthClampsToRange() =
     edit(seamed) { editor ->
-      typeWidth("2")
+      enterWidth("2")
       assertTrue(allText().contains(RANGE_ERROR), allText())
       assertEquals(inch(0, 1, 4), editor.bookmatch().seam?.width)
-      typeWidth("1/2")
+      enterWidth("1/2")
       assertFalse(allText().contains(RANGE_ERROR), allText())
       assertEquals(inch(0, 1, 2), editor.bookmatch().seam?.width)
-      typeWidth("1/16")
+      enterWidth("1/16")
       assertTrue(allText().contains(RANGE_ERROR), allText())
       assertEquals(inch(0, 1, 2), editor.bookmatch().seam?.width)
       // The two ends of the range are both allowed.
-      typeWidth("1/8")
+      enterWidth("1/8")
       assertEquals(inch(0, 1, 8), editor.bookmatch().seam?.width)
-      typeWidth("1")
+      enterWidth("1")
       assertEquals(inch(1), editor.bookmatch().seam?.width)
     }
 
   @Test
-  fun seamWidthTypingIsOneUndoStep() =
+  fun eachSeamWidthEnteredIsOneUndoStep() =
     edit(seamed) { editor ->
-      typeWidth("1/2")
-      typeWidth("3/4")
+      enterWidth("1/2")
+      enterWidth("3/4")
+      editor.viewModel.undo()
+      assertEquals(inch(0, 1, 2), editor.bookmatch().seam?.width)
       editor.viewModel.undo()
       assertEquals(seamed.pattern, editor.viewModel.state.value.design.pattern)
       assertFalse(editor.viewModel.state.value.canUndo)
+    }
+
+  @Test
+  fun aSeamWidthOutOfRangeSaysSoWhileItIsTyped() =
+    edit(seamed) { editor ->
+      onNodeWithTag("bm-seam-width").performScrollTo().typeText("1")
+      waitForIdle()
+      // 1" is in range, but it can be the start of 1/2.
+      assertEquals(inch(0, 1, 4), editor.bookmatch().seam?.width)
+      onNodeWithTag("bm-seam-width").typeText("12")
+      waitForIdle()
+      assertTrue(allText().contains(RANGE_ERROR), allText())
+
+      onNodeWithTag("dim-width").requestFocus()
+      waitForIdle()
+      assertFalse(allText().contains(RANGE_ERROR), allText())
+      assertEquals(seamed.pattern, editor.bookmatch())
     }
 
   @Test

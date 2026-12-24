@@ -2,6 +2,14 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.93 (not yet released)
+
+- **A length is saved when you finish typing it, not while you type.** Every length field, in the
+  editor and on the Shop screen, takes its value when you press Enter or leave the field, so typing
+  `1/16` no longer sets 1" on the way. Escape goes back to the last value, and a length that can't
+  be used still says why as you type. Each length you enter is one undo step. Exporting a packet
+  with Ctrl+P, leaving the editor and closing the window all take the length still being typed.
+
 ## 0.92 (not yet released)
 
 - **Bandsaw in the shop packet.** The packet's shop settings list the bandsaw's resaw height (or

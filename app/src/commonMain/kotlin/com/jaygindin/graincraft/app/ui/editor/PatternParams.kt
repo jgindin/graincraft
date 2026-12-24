@@ -232,9 +232,7 @@ private fun SeamFields(
   LengthField(
     label = "Seam width",
     value = seam.width,
-    onValueChange = { l ->
-      update.update("bm-seam-width") { it.copy(seam = it.seam?.copy(width = l)) }
-    },
+    onValueChange = { l -> update { it.copy(seam = it.seam?.copy(width = l)) } },
     testTag = "bm-seam-width",
     allowZero = false,
     check = { width ->
@@ -269,7 +267,7 @@ private fun CheckerboardParams(
     LengthField(
       label = "Cell size",
       value = pattern.targetCell,
-      onValueChange = { l -> update.update("checker-cell") { it.copy(targetCell = l) } },
+      onValueChange = { l -> update { it.copy(targetCell = l) } },
       testTag = "checker-cell",
       supportingText = "Squares are adjusted slightly to fit the board",
       allowZero = false,
@@ -338,7 +336,7 @@ private fun BasketweaveParams(
     LengthField(
       label = "Cell size",
       value = pattern.targetCell,
-      onValueChange = { l -> update.update("bw-cell") { it.copy(targetCell = l) } },
+      onValueChange = { l -> update { it.copy(targetCell = l) } },
       testTag = "bw-cell",
       supportingText = "Cells are adjusted slightly to fit the board",
       allowZero = false,
@@ -373,7 +371,7 @@ private fun BrickParams(
     LengthField(
       label = "Brick width",
       value = pattern.targetBrickWidth,
-      onValueChange = { l -> update.update("brick-width") { it.copy(targetBrickWidth = l) } },
+      onValueChange = { l -> update { it.copy(targetBrickWidth = l) } },
       testTag = "brick-width",
       allowZero = false,
       modifier = Modifier.fillMaxWidth(),
@@ -381,7 +379,7 @@ private fun BrickParams(
     LengthField(
       label = "Brick height",
       value = pattern.targetBrickHeight,
-      onValueChange = { l -> update.update("brick-height") { it.copy(targetBrickHeight = l) } },
+      onValueChange = { l -> update { it.copy(targetBrickHeight = l) } },
       testTag = "brick-height",
       allowZero = false,
       modifier = Modifier.fillMaxWidth(),
@@ -389,7 +387,7 @@ private fun BrickParams(
     LengthField(
       label = "Mortar width",
       value = pattern.mortarWidth,
-      onValueChange = { l -> update.update("mortar-width") { it.copy(mortarWidth = l) } },
+      onValueChange = { l -> update { it.copy(mortarWidth = l) } },
       testTag = "mortar-width",
       allowZero = false,
       modifier = Modifier.fillMaxWidth(),

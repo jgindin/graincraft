@@ -158,7 +158,7 @@ private fun ChaoticLengths(
     LengthField(
       label = "Minimum strip width",
       value = pattern.minWidth,
-      onValueChange = { l -> update.update("chaos-min") { it.copy(minWidth = l) } },
+      onValueChange = { l -> update { it.copy(minWidth = l) } },
       testTag = "chaos-min",
       supportingText = problem("minWidth"),
       allowZero = false,
@@ -167,7 +167,7 @@ private fun ChaoticLengths(
     LengthField(
       label = "Maximum strip width",
       value = pattern.maxWidth,
-      onValueChange = { l -> update.update("chaos-max") { it.copy(maxWidth = l) } },
+      onValueChange = { l -> update { it.copy(maxWidth = l) } },
       testTag = "chaos-max",
       supportingText = problem("maxWidth") ?: emptyRange,
       allowZero = false,
@@ -176,7 +176,7 @@ private fun ChaoticLengths(
     LengthField(
       label = "Maximum row shift",
       value = pattern.maxShift,
-      onValueChange = { l -> update.update("chaos-shift") { it.copy(maxShift = l) } },
+      onValueChange = { l -> update { it.copy(maxShift = l) } },
       testTag = "chaos-shift",
       supportingText = problem("maxShift") ?: "Each row slides by up to this much, either way",
       modifier = Modifier.fillMaxWidth(),
@@ -184,7 +184,7 @@ private fun ChaoticLengths(
     LengthField(
       label = "Row height",
       value = pattern.rowHeight,
-      onValueChange = { l -> update.update("chaos-row") { it.copy(rowHeight = l) } },
+      onValueChange = { l -> update { it.copy(rowHeight = l) } },
       testTag = "chaos-row",
       supportingText = problem("rowHeight"),
       allowZero = false,

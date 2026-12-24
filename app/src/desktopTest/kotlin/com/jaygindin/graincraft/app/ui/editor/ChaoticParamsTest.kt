@@ -7,8 +7,8 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import com.jaygindin.graincraft.app.testutil.enterText
 import com.jaygindin.graincraft.app.ui.preview.PreviewExamples
 import com.jaygindin.graincraft.app.ui.preview.PreviewExamples.inch
 import com.jaygindin.graincraft.core.compile.CompileResult
@@ -62,7 +62,7 @@ class ChaoticParamsTest {
   fun minAboveMaxShowsError() =
     runDesktopComposeUiTest(WIDE, TALL) {
       withEditor(PreviewExamples.h) { editor ->
-        onNodeWithTag("chaos-min").performScrollTo().performTextReplacement("2")
+        onNodeWithTag("chaos-min").performScrollTo().enterText("2")
         awaitUntil {
           editor.viewModel.state.value.compile is CompileResult.Failed &&
             allText().contains("must be no more than the maximum")
@@ -76,9 +76,9 @@ class ChaoticParamsTest {
   fun editingWidthsShiftAndRowUpdatesThePattern() =
     runDesktopComposeUiTest(WIDE, TALL) {
       withEditor(PreviewExamples.h) { editor ->
-        onNodeWithTag("chaos-max").performScrollTo().performTextReplacement("1")
-        onNodeWithTag("chaos-shift").performScrollTo().performTextReplacement("1/2")
-        onNodeWithTag("chaos-row").performScrollTo().performTextReplacement("2")
+        onNodeWithTag("chaos-max").performScrollTo().enterText("1")
+        onNodeWithTag("chaos-shift").performScrollTo().enterText("1/2")
+        onNodeWithTag("chaos-row").performScrollTo().enterText("2")
         awaitUntil { editor.viewModel.chaos().rowHeight == inch(2) }
         assertEquals(inch(1), editor.viewModel.chaos().maxWidth)
         assertEquals(inch(0, 1, 2), editor.viewModel.chaos().maxShift)

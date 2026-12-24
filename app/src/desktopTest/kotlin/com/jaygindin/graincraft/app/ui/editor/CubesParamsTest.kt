@@ -5,8 +5,8 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import com.jaygindin.graincraft.app.testutil.enterText
 import com.jaygindin.graincraft.app.ui.preview.PreviewExamples
 import com.jaygindin.graincraft.app.ui.preview.PreviewExamples.inch
 import com.jaygindin.graincraft.core.compile.CompileResult
@@ -34,7 +34,7 @@ class CubesParamsTest {
     runDesktopComposeUiTest(WIDE, TALL) {
       withEditor(PreviewExamples.d) { editor ->
         val pieces = editor.pieceCount()
-        onNodeWithTag("cubes-edge").performScrollTo().performTextReplacement("1/2")
+        onNodeWithTag("cubes-edge").performScrollTo().enterText("1/2")
         awaitUntil { editor.cubes().targetEdge == inch(0, 1, 2) && editor.pieceCount() != pieces }
         // Smaller cubes: more pieces on the board.
         assertTrue(editor.pieceCount() > pieces, "$pieces pieces became ${editor.pieceCount()}")

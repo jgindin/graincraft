@@ -9,8 +9,8 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import com.jaygindin.graincraft.app.testutil.enterText
 import com.jaygindin.graincraft.app.ui.preview.PreviewExamples
 import com.jaygindin.graincraft.core.compile.CompileResult
 import com.jaygindin.graincraft.core.design.PatternSpec
@@ -84,7 +84,7 @@ class ChevronPresetsTest {
             )
           withEditor(design) { editor ->
             val opened = editor.viewModel.state.value.compile
-            onNodeWithTag("chevron-column").performScrollTo().performTextReplacement(column)
+            onNodeWithTag("chevron-column").performScrollTo().enterText(column)
             awaitCompileOfCurrent(editor, opened)
             assertTrue(editor.viewModel.state.value.compile is CompileResult.Ok, "column $column")
             onNodeWithTag("stripe-presets").performScrollTo().performClick()

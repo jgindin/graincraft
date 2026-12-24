@@ -16,16 +16,25 @@ import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.test.withKeyDown
 import androidx.compose.ui.test.withKeysDown
 import com.jaygindin.graincraft.app.testutil.FakePlatform
+import com.jaygindin.graincraft.app.testutil.typeText
 import com.jaygindin.graincraft.app.ui.editor.ShortcutHost
 import com.jaygindin.graincraft.app.ui.editor.awaitTag
 import com.jaygindin.graincraft.app.ui.editor.awaitUntil
+import com.jaygindin.graincraft.app.ui.editor.inchFormatter
 import com.jaygindin.graincraft.app.ui.editor.openInApp
 import com.jaygindin.graincraft.app.ui.editor.textOf
+import com.jaygindin.graincraft.app.ui.preview.PreviewExamples
 import com.jaygindin.graincraft.app.ui.preview.PreviewExamples.inch
+import com.jaygindin.graincraft.core.design.BoardDesign
+import com.jaygindin.graincraft.core.packet.ShopPacketExporter
+import com.jaygindin.graincraft.core.shop.ShopProfile
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 
 private const val WIDE = 1400
 private const val TALL = 900
@@ -133,6 +142,35 @@ class ShortcutsTest {
     }
 
   @Test
+  fun ctrlPExportsTheLengthStillBeingTyped() =
+    runDesktopComposeUiTest(WIDE, TALL) {
+      val platform = FakePlatform()
+      openInApp(platform, AppController())
+      onNodeWithTag("dim-width").typeText("14")
+
+      onNodeWithTag("dim-width").ctrl(Key.P)
+      awaitUntil { platform.dialogs.saves.isNotEmpty() }
+      val expected =
+        PreviewExamples.a.let { it.copy(finished = it.finished.copy(width = inch(14))) }
+      assertEquals(packetOf(expected), platform.dialogs.saves.single().contents)
+    }
+
+  @Test
+  fun closingTheWindowSavesTheLengthStillBeingTyped() =
+    runDesktopComposeUiTest(WIDE, TALL) {
+      val platform = FakePlatform()
+      val controller = AppController()
+      openInApp(platform, controller)
+      onNodeWithTag("dim-width").typeText("14")
+
+      val closing = runOnIdle {
+        CoroutineScope(Dispatchers.Unconfined).async { controller.prepareToClose(null) }
+      }
+      awaitUntil { closing.isCompleted }
+      assertEquals(inch(14), platform.store.designs.getValue("a").finished.width)
+    }
+
+  @Test
   fun ctrlFOpensWoodsWithTheSearchFocused() =
     runDesktopComposeUiTest(WIDE, TALL) {
       val platform = FakePlatform()
@@ -167,3 +205,11 @@ class ShortcutsTest {
 // Key presses in a test reach only the focused node, unlike the window, which sees them all.
 private fun SemanticsNodeInteraction.ctrl(key: Key) =
   requestFocus().performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(key) } }
+
+private fun packetOf(design: BoardDesign): String =
+  ShopPacketExporter.html(
+    PreviewExamples.compile(design),
+    PreviewExamples.woods,
+    ShopProfile(),
+    inchFormatter,
+  )

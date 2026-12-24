@@ -57,6 +57,7 @@ internal fun AppShell(
   // One of each for the whole app, so the library and the editor see the same woods and profile.
   val woodsViewModel = viewModel { WoodsViewModel(graph.store) }
   val shopViewModel = viewModel { ShopViewModel(graph.store) }
+  RegisterTyping(controller, shopViewModel)
   val woods by woodsViewModel.woods.collectAsState()
   val profile by shopViewModel.profile.collectAsState()
   val libraryViewModel = viewModel {
