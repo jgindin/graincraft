@@ -635,6 +635,14 @@ between Woods and Shop (`Destination.RACK`, the Material Symbols `ic_shelves` ic
   rack settings as `LengthField`s. `PieceDetails` is the selected piece's dialog: its fields,
   parent and leftovers, and the check's headline and lines. `RackText.kt` formats sizes, prices
   and verdict labels.
+- `PieceDialog` adds pieces (several alike at once, the button naming the labels it hands out;
+  **Add another** keeps the fields) or edits one, never its wood or label. A custom wood's first
+  piece asks for its code, proposed by `WoodCodes.propose`; `PieceEntry` checks the code, count,
+  price and sizes (`SizeError.bound` names the limit). `CheckPieceDialog` is the wood and size
+  fields with nothing added, and opens Add with what was typed. Both use `PieceSizeFields`
+  (rough or surfaced, grade or thickness, width, length and the live verdict) and the editor's
+  `SpeciesDropdown`, which marks nothing when given no grain. Every change goes through
+  `RackChanges`, the view model's `update`, clock and ids.
 
 ## 16. Editor view model
 

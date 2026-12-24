@@ -92,6 +92,16 @@ enum class SizeError {
   TOO_THICK,
 }
 
+/** The bound the error names: the smallest any dimension may be, or the most for its kind. */
+val SizeError.bound: Length
+  get() =
+    when (this) {
+      SizeError.TOO_SMALL -> SMALLEST
+      SizeError.TOO_LONG -> LONGEST
+      SizeError.TOO_WIDE -> WIDEST
+      SizeError.TOO_THICK -> THICKEST
+    }
+
 /**
  * The entry bounds, keyed `thickness`, `width` and `length`; empty when the size is fine. The
  * bounds keep a typo from making a nonsense piece; a file holding such a piece still loads.
