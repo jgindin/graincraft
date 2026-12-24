@@ -2,6 +2,16 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.116 (not yet released)
+
+- **The preview's zoom buttons never cover the board's size.** Where the two do not fit side by
+  side, as in a narrow preview or when the size also names the target, the size moves above the
+  buttons.
+- **The preview works by touch.** On a touchscreen, pinch to zoom, drag with a finger to pan, and
+  press and hold a piece to see its wood, strip and slice.
+- **The Android app's board screen, not yet reachable.** It shows a board's preview, build guide,
+  lumber and issues on a phone or tablet, and has no way to change the design.
+
 ## 0.115 (not yet released)
 
 - **Keep your boards in Google Drive.** Settings has a new Storage section. Choose Google Drive and

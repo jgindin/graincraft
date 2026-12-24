@@ -58,7 +58,7 @@ Every package, and the section that covers it:
 | `app.ui.editor` | 16, 18, 19 |
 | `app.ui.preview` | 17 |
 | `app.ui.diagram` | 18 |
-| `app.viewer` (the Android app's view-only shell) | not covered yet |
+| `app.viewer` (the Android app's view-only shell) | 20 |
 
 ## 2. Lengths and units
 
@@ -952,9 +952,10 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/edi
 
 In [ui/preview/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/preview/).
 
-- `BoardPreview` draws a `BoardLayout` with zoom buttons, wheel zoom, drag to pan, a hover
-  `PlainTooltip` (species, strip, slice) and an optional dimensions label. The zoom pill and the
-  label sit in a band along the bottom, and the fitted board stays above it. Chrome colours come
+- `BoardPreview` draws a `BoardLayout` with zoom buttons, wheel or pinch zoom, drag to
+  pan, a `PlainTooltip` on hover or on press and hold (species, strip, slice) and an optional
+  dimensions label. The zoom pill and the label sit in a band along the bottom, the label above the
+  pill where they do not fit side by side, and the fitted board stays above the band. Chrome colours come
   in as `BoardPreviewColors` (from the theme by default); the board is coloured by its woods.
   Only pieces on screen get their textures rendered.
 - `PreviewTransform` maps board inches to screen pixels: `fit` centres the board with a 5% margin,
@@ -1107,3 +1108,17 @@ and [desktopMain/.../Shortcuts.kt](../app/src/desktopMain/kotlin/com/jaygindin/g
   the design fails), `ShortcutsTest` (the key map, and each shortcut pressed in the app through
   `openInApp`'s key routing) and `AppControllerTest` (close writes the design and placement, keeps
   other settings, and gives up on a stuck disk).
+
+## 20. The Android app's board screen
+
+In [viewer/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/viewer/), in `commonMain` so
+that the desktop tests and goldens cover it.
+
+- `BoardViewModel` loads one design and compiles it again when the woods, shop profile or units
+  change. It is given no way to save, so looking at a board cannot change it. Its `BoardUiState` is
+  `Loading`, `Gone` (no such design, or an unreadable one) or `Ready`.
+- `BoardScreen` has a `TopAppBar` with back (left out when the list shows beside the board) and
+  print (disabled while the design does not compile), over the editor's own `ResultTabs`,
+  `ResultContent`, `FinishPicker`, `DimensionsChip` and `BoardPreview`.
+- `BoardScreenHost.kt` in the tests shows a design at 411 × 891, and `BoardScreenshotTest` records
+  all four tabs on a phone and the preview in a tablet's detail pane.
