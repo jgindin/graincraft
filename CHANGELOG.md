@@ -2,6 +2,16 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.102 (not yet released)
+
+- **Add, edit and check pieces in the rack.** **Add** enters a piece, or several alike at once, with
+  its wood, rough grade or surfaced thickness, width, length, location, price per board foot and a
+  note; the button says which labels it hands out ("Adds WAL 4 to WAL 7"), and **Add another** keeps
+  everything as typed for the next board. A custom wood's first piece asks for its two- or
+  four-letter code. The keep-or-toss verdict updates as each size is entered. **Edit** changes a
+  piece's size and the rest but never its wood or label. **Check a piece** answers "is this piece
+  worth keeping?" without adding it, and can open Add with what you typed. Phase 2c, task 7.
+
 ## 0.101 (not yet released)
 
 - **The Rack screen.** A new Rack destination, between Woods and Shop, lists every piece of lumber

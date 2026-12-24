@@ -43,9 +43,13 @@ sealed interface RackUiState {
   /**
    * @param rows the pieces the search, wood filter and Show removed leave, sorted by label.
    * @param keptFile the name the unreadable rack file was kept under, once a new rack is started.
+   * @param woods and [profile] are what the pieces were checked with, for the dialogs' live
+   *   verdicts.
    */
   data class Ready(
     val rack: Rack,
+    val woods: Woods,
+    val profile: ShopProfile,
     val rows: List<RackRow>,
     val totals: RackTotals,
     val reviewCount: Int,
@@ -183,6 +187,8 @@ private fun ready(
   val inRack = all.filter { it.piece.removed == null }
   return RackUiState.Ready(
     rack = rack,
+    woods = woods,
+    profile = profile,
     rows = all.filter { matches(it, filters) },
     totals = rack.totals(),
     reviewCount =

@@ -1,0 +1,64 @@
+package com.jaygindin.graincraft.app.ui.rack
+
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import com.jaygindin.graincraft.app.App
+import com.jaygindin.graincraft.app.data.RackLoad
+import com.jaygindin.graincraft.app.testutil.FakePlatform
+import com.jaygindin.graincraft.app.testutil.FakeWorkspaceStore
+import com.jaygindin.graincraft.app.testutil.enterText
+import com.jaygindin.graincraft.core.stock.Rack
+import kotlin.test.Test
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalTestApi::class)
+class CheckPieceDialogTest {
+  @Test
+  fun checksWithoutAdding() =
+    runDesktopComposeUiTest(1280, 1000) {
+      val platform = FakePlatform(FakeWorkspaceStore(rack = RackLoad.Ready(Rack())))
+      setContent { App(platform.graph) }
+      onNodeWithTag("rail-rack").performClick()
+      // Example O: a narrow walnut rip.
+      onNodeWithTag("rack-check").performClick()
+      onNodeWithTag("piece-wood").performClick()
+      onNodeWithTag("piece-wood-black-walnut").performClick()
+      onNodeWithTag("piece-surfaced").performClick()
+      onNodeWithTag("piece-thickness").enterText("13/16")
+      onNodeWithTag("piece-width").enterText("1/2")
+      onNodeWithTag("piece-length").enterText("24")
+      waitForIdle()
+      onNodeWithText("Worth keeping. Good for:").assertExists()
+      onNodeWithText(
+          """Face grain: boards up to 3/4" thick, strips up to 1/2" wide and 22" long.""",
+        )
+        .assertExists()
+      onNodeWithText("End grain: panel strips up to 13/16\" × 1/2\".").assertExists()
+      onNodeWithTag("piece-count").assertDoesNotExist()
+      assertTrue(platform.store.savedRacks.isEmpty())
+
+      onNodeWithTag("check-add-to-rack").performClick()
+      waitForIdle()
+      onNodeWithTag("piece-add").assertExists()
+      onNodeWithTag("piece-width").assertTextContains("1/2\"")
+      onNodeWithTag("piece-length").assertTextContains("24\"")
+      onNodeWithTag("piece-add").assertTextContains("Adds WAL 1")
+    }
+
+  @Test
+  fun emptyRackOffersAddAndCheck() =
+    runDesktopComposeUiTest(1280, 1000) {
+      val platform = FakePlatform(FakeWorkspaceStore(rack = RackLoad.Ready(Rack())))
+      setContent { App(platform.graph) }
+      onNodeWithTag("rail-rack").performClick()
+      onNodeWithTag("rack-empty-add").performClick()
+      onNodeWithTag("piece-add").assertExists()
+      onNodeWithText("Cancel").performClick()
+      onNodeWithTag("rack-empty-check").performClick()
+      onNodeWithTag("check-add-to-rack").assertExists()
+    }
+}

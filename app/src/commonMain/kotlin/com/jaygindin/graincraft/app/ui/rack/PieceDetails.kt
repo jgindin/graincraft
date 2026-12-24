@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -19,7 +20,7 @@ import com.jaygindin.graincraft.core.stock.lines
 
 /** One piece: its fields, what the check makes of it, and where it was cut from. */
 @Composable
-internal fun PieceDetails(row: RackRow, rack: Rack, onDismiss: () -> Unit) {
+internal fun PieceDetails(row: RackRow, rack: Rack, onEdit: () -> Unit, onDismiss: () -> Unit) {
   val piece = row.piece
   AlertDialog(
     onDismissRequest = onDismiss,
@@ -35,6 +36,13 @@ internal fun PieceDetails(row: RackRow, rack: Rack, onDismiss: () -> Unit) {
     },
     confirmButton = {
       TextButton(onClick = onDismiss, modifier = Modifier.testTag("piece-close")) { Text("Close") }
+    },
+    dismissButton = {
+      if (piece.removed == null) {
+        OutlinedButton(onClick = onEdit, modifier = Modifier.testTag("piece-edit")) {
+          Text("Edit")
+        }
+      }
     },
   )
 }

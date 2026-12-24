@@ -9,6 +9,11 @@ import com.jaygindin.graincraft.core.stock.RemovalReason
 import com.jaygindin.graincraft.core.stock.StockPiece
 import com.jaygindin.graincraft.core.units.Length
 import com.jaygindin.graincraft.core.units.Nominal
+import com.jaygindin.graincraft.core.wood.PoreType
+import com.jaygindin.graincraft.core.wood.Rgb
+import com.jaygindin.graincraft.core.wood.WoodSpecies
+import com.jaygindin.graincraft.core.wood.derivedTones
+import com.jaygindin.graincraft.core.wood.rateCustomWood
 
 private const val ADDED = 1_700_000_000_000L
 
@@ -83,3 +88,23 @@ fun mockupRack(): Rack =
         ),
       ),
   )
+
+/** A custom wood named [name], rated as the rules rate a diffuse-porous wood of 1200 lbf. */
+fun customWood(id: String, name: String): WoodSpecies {
+  val base = Rgb.hex("#8A5A3C")
+  return WoodSpecies(
+    id = id,
+    name = name,
+    botanicalName = "Custom",
+    jankaLbf = 1200,
+    raw = derivedTones(base),
+    oiled = derivedTones(base),
+    poreType = PoreType.DIFFUSE,
+    oily = false,
+    bleedsColor = false,
+    irritant = false,
+    suitability = rateCustomWood(1200, PoreType.DIFFUSE, oily = false, irritant = false),
+    notes = emptyList(),
+    custom = true,
+  )
+}

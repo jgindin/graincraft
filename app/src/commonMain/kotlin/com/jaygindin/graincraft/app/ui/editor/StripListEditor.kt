@@ -174,7 +174,7 @@ private fun StripRow(
         grainMode,
         "strip-$index-species",
         Modifier.weight(1f),
-        onSpecies,
+        onSelect = onSpecies,
       )
       LengthField(
         label = "Width",

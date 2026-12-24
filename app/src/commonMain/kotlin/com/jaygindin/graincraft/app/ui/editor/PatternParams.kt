@@ -397,8 +397,9 @@ private fun BrickParams(
 
 /**
  * A read-only field that opens a menu of every wood, built-in and custom, each with its swatch.
- * Woods not suited to [grainMode] can still be picked, but are marked in the rating colour. Option
- * tags are `<tag>-<species id>`.
+ * Woods not suited to [grainMode] can still be picked, but are marked in the rating colour; with no
+ * grain mode (a piece of lumber, not a board) nothing is marked. Option tags are `<tag>-<species
+ * id>`.
  */
 @OptIn(ExperimentalMaterial3Api::class) // ExposedDropdownMenuBox is still experimental
 @Composable
@@ -406,19 +407,25 @@ internal fun SpeciesDropdown(
   label: String,
   woods: Woods,
   selectedId: String,
-  grainMode: GrainMode,
+  grainMode: GrainMode?,
   tag: String,
   modifier: Modifier = Modifier,
+  enabled: Boolean = true,
   onSelect: (String) -> Unit,
 ) {
   var open by remember { mutableStateOf(false) }
   val selected = woods.byId(selectedId)
   val ratings = LocalRatingColors.current
-  ExposedDropdownMenuBox(expanded = open, onExpandedChange = { open = it }, modifier = modifier) {
+  ExposedDropdownMenuBox(
+    expanded = open,
+    onExpandedChange = { open = it && enabled },
+    modifier = modifier,
+  ) {
     OutlinedTextField(
       value = selected?.name ?: selectedId,
       onValueChange = {},
       readOnly = true,
+      enabled = enabled,
       singleLine = true,
       label = { Text(label) },
       leadingIcon = { ColorSwatch(selected?.raw?.base, size = SWATCH_SIZE) },
@@ -430,7 +437,7 @@ internal fun SpeciesDropdown(
     )
     ExposedDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
       speciesMenuOrder(woods).forEach { wood ->
-        val rating = grainMode.rating(wood.suitability).rating
+        val rating = grainMode?.rating(wood.suitability)?.rating
         DropdownMenuItem(
           text = { Text(wood.name) },
           leadingIcon = { ColorSwatch(wood.raw.base, size = SWATCH_SIZE) },

@@ -92,4 +92,12 @@ class StockPieceTest {
     assertTrue(surfaced(inch(4), inch(24), inch(240)).errors().isEmpty())
     assertTrue(surfaced(inch(0, 1, 16), inch(0, 1, 16), inch(0, 1, 16)).errors().isEmpty())
   }
+
+  @Test
+  fun eachErrorNamesItsBound() {
+    assertEquals(inch(0, 1, 16), SizeError.TOO_SMALL.bound)
+    assertEquals(inch(240), SizeError.TOO_LONG.bound)
+    assertEquals(inch(24), SizeError.TOO_WIDE.bound)
+    assertEquals(inch(4), SizeError.TOO_THICK.bound)
+  }
 }

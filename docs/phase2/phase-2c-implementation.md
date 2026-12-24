@@ -505,6 +505,14 @@ Bookmark `rack-screen`.
 
 ## Task 7: Add, edit and check a piece
 
+**Status:** done (version 0.102). Check a piece has the wood picker too, since the question is "a
+piece of walnut this big" and the verdict's ratings need the wood. A new entry starts with no wood
+(Add stays disabled until one is chosen) and rough 4/4, and empty size fields show no error until
+something is typed. Size bound messages ("At most 24\"") come from core's `SizeError.bound`.
+`SpeciesDropdown` takes a null grain mode and an `enabled` flag. The edit test is in
+`PieceDialogTest`, through the dialog, rather than in `RackViewModelTest`. The Add dialog has
+goldens, light and dark.
+
 Bookmark `rack-add`.
 
 **Files:**
