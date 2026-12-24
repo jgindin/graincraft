@@ -192,6 +192,9 @@ Bookmark `rack-pieces`.
 
 ## Task 2: Labels and the rack (core)
 
+**Status:** done (version 0.97). `inRack`, `duplicateLabels` and `totals` are extension
+functions beside `Rack` (detekt's function limit); callers read them the same way.
+
 Bookmark `rack-labels`.
 
 **Files:**

@@ -2,6 +2,14 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.97 (not yet released)
+
+- **Lumber rack, in core: labels.** The rack hands out pencil labels such as `WAL 14`, from a
+  fixed three-letter code for each catalog wood and a two- or four-letter code the owner picks for
+  a custom wood. A number is never handed out twice: removed pieces stay in the rack as history.
+  Cutting a piece records its leftovers as `WAL 14.1`, `WAL 14.2`, and the rack totals board feet
+  and value per wood. Phase 2c, task 2; nothing in the app shows it yet.
+
 ## 0.96 (not yet released)
 
 - **Lumber rack, in core: pieces.** A piece of lumber has a wood, a rough grade or a surfaced
