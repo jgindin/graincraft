@@ -4,10 +4,8 @@ import com.jaygindin.graincraft.core.compile.CompileResult
 import com.jaygindin.graincraft.core.compile.DesignCompiler
 import com.jaygindin.graincraft.core.compile.message
 import com.jaygindin.graincraft.core.design.BoardDesign
-import com.jaygindin.graincraft.core.design.GrainMode
 import com.jaygindin.graincraft.core.design.PatternKind
 import com.jaygindin.graincraft.core.design.convertPattern
-import com.jaygindin.graincraft.core.design.modes
 import com.jaygindin.graincraft.core.layout.BoardLayout
 import com.jaygindin.graincraft.core.shop.ShopProfile
 import com.jaygindin.graincraft.core.units.UnitFormatter
@@ -49,15 +47,15 @@ class PatternThumbnails(private val compute: CoroutineDispatcher) {
     cached?.let { (key, result) -> if (key == inputs) return result }
     val result =
       withContext(compute) {
-        offeredPatterns.associateWith { compileAs(it, design, woods, profile, formatter) }
+        PatternKind.entries.associateWith { compileAs(it, design, woods, profile, formatter) }
       }
     cached = inputs to result
     return result
   }
 }
 
-// An end-grain-only pattern is shown as it would be built: choosing it switches the board to end
-// grain, so an edge-grain design is compiled as end grain for it.
+// A pattern the board's grain can't make is shown as it would be built: choosing it switches the
+// board to the grain it needs, so the design is compiled in that grain for it.
 private fun compileAs(
   kind: PatternKind,
   design: BoardDesign,
@@ -68,7 +66,7 @@ private fun compileAs(
   val converted =
     design.copy(
       pattern = convertPattern(design.pattern, kind),
-      grainMode = if (design.grainMode in kind.modes) design.grainMode else GrainMode.END_GRAIN,
+      grainMode = kind.grainFor(design.grainMode),
     )
   return when (val result = DesignCompiler.compile(converted, woods, profile, formatter)) {
     is CompileResult.Ok -> PatternThumbnail.Board(result.compiled.layout)

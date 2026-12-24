@@ -24,13 +24,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.jaygindin.graincraft.app.ui.LocalUnitFormatter
-import com.jaygindin.graincraft.app.ui.editor.offeredPatterns
+import com.jaygindin.graincraft.app.ui.editor.GRAIN_SEGMENTS
 import com.jaygindin.graincraft.app.ui.editor.title
 import com.jaygindin.graincraft.app.ui.theme.Spacing
 import com.jaygindin.graincraft.core.design.Dimensions
 import com.jaygindin.graincraft.core.design.GrainMode
 import com.jaygindin.graincraft.core.design.PatternKind
 import com.jaygindin.graincraft.core.design.modes
+import com.jaygindin.graincraft.core.fabrication.thicknessRange
 import com.jaygindin.graincraft.core.units.Length
 import com.jaygindin.graincraft.core.units.LengthParse
 import com.jaygindin.graincraft.core.units.UnitFormatter
@@ -59,7 +60,6 @@ private val PRESETS =
 
 private val LENGTH_RANGE = Length.inches(6)..Length.inches(36)
 private val WIDTH_RANGE = Length.inches(4)..Length.inches(24)
-private val THICKNESS_RANGE = Length.inches(0, 3, 4)..Length.inches(3)
 
 private fun presetLabel(p: SizePreset, f: UnitFormatter): String =
   p.size?.let { "${f.format(it.length)} × ${f.format(it.width)} × ${f.format(it.thickness)}" }
@@ -95,7 +95,7 @@ internal fun NewDesignDialog(
 
   val l = check(length, LENGTH_RANGE, formatter)
   val w = check(width, WIDTH_RANGE, formatter)
-  val t = check(thickness, THICKNESS_RANGE, formatter)
+  val t = check(thickness, thicknessRange(mode), formatter)
   val chosen = preset.size ?: customSize(l.first, w.first, t.first)
 
   AlertDialog(
@@ -113,8 +113,8 @@ internal fun NewDesignDialog(
         Label("Grain")
         GrainPicker(mode) {
           mode = it
-          // Only stripes can be built from edge grain.
-          if (it == GrainMode.EDGE_GRAIN) kind = PatternKind.STRIPES
+          // Stripes can be built in every grain; a pattern the new grain can't make gives way.
+          if (it !in kind.modes) kind = PatternKind.STRIPES
         }
         Label("Pattern")
         PatternPicker(kind, mode) { kind = it }
@@ -174,17 +174,14 @@ private fun SizeField(
 @Composable
 private fun GrainPicker(mode: GrainMode, onPick: (GrainMode) -> Unit) {
   SingleChoiceSegmentedButtonRow {
-    listOf(GrainMode.EDGE_GRAIN to "Edge", GrainMode.END_GRAIN to "End").forEachIndexed {
-      i,
-      (m, text) ->
+    GRAIN_SEGMENTS.forEachIndexed { i, segment ->
       SegmentedButton(
-        selected = mode == m,
-        onClick = { onPick(m) },
-        shape = SegmentedButtonDefaults.itemShape(i, 2),
-        modifier =
-          Modifier.testTag(if (m == GrainMode.EDGE_GRAIN) "new-grain-edge" else "new-grain-end"),
+        selected = mode == segment.mode,
+        onClick = { onPick(segment.mode) },
+        shape = SegmentedButtonDefaults.itemShape(i, GRAIN_SEGMENTS.size),
+        modifier = Modifier.testTag("new-grain-${segment.tag}"),
       ) {
-        Text(text)
+        Text(segment.label)
       }
     }
   }
@@ -195,7 +192,7 @@ private fun GrainPicker(mode: GrainMode, onPick: (GrainMode) -> Unit) {
 @Composable
 private fun PatternPicker(kind: PatternKind, mode: GrainMode, onPick: (PatternKind) -> Unit) {
   FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-    offeredPatterns.forEach { k ->
+    PatternKind.entries.forEach { k ->
       FilterChip(
         selected = kind == k,
         onClick = { onPick(k) },

@@ -5,13 +5,15 @@ import androidx.lifecycle.viewModelScope
 import com.jaygindin.graincraft.app.data.WorkspaceStore
 import com.jaygindin.graincraft.app.platform.FileDialogs
 import com.jaygindin.graincraft.app.platform.SaveResult
-import com.jaygindin.graincraft.app.ui.library.startingPattern
 import com.jaygindin.graincraft.core.compile.CompileResult
 import com.jaygindin.graincraft.core.compile.DesignCompiler
 import com.jaygindin.graincraft.core.design.BoardDesign
 import com.jaygindin.graincraft.core.design.GrainMode
 import com.jaygindin.graincraft.core.design.PatternKind
 import com.jaygindin.graincraft.core.design.PatternSpec
+import com.jaygindin.graincraft.core.design.convertPattern
+import com.jaygindin.graincraft.core.design.kind
+import com.jaygindin.graincraft.core.design.modes
 import com.jaygindin.graincraft.core.shop.ShopProfile
 import com.jaygindin.graincraft.core.units.UnitFormatter
 import com.jaygindin.graincraft.core.wood.WoodSpecies
@@ -78,7 +80,7 @@ class EditorViewModel(
         finish = Finish.RAW,
         canUndo = false,
         canRedo = false,
-        pendingGrainSwitch = false,
+        pendingGrainSwitch = null,
         woods = woods.value.withExtra(initial.embeddedCustomWoods),
       ),
     )
@@ -174,28 +176,32 @@ class EditorViewModel(
     changed(next)
   }
 
-  /** Switches grain at once, unless edge grain would need the pattern replaced: then it asks. */
+  /**
+   * Switches grain at once, unless [mode] can't build the pattern and it would have to be replaced:
+   * then it asks, and [confirmGrainSwitch] makes the switch.
+   */
   fun requestGrainMode(mode: GrainMode) {
     val design = mutable.value.design
     if (mode == design.grainMode) return
-    if (mode == GrainMode.EDGE_GRAIN && design.pattern !is PatternSpec.Stripes) {
-      mutable.update { it.copy(pendingGrainSwitch = true) }
+    if (mode !in design.pattern.kind.modes) {
+      mutable.update { it.copy(pendingGrainSwitch = mode) }
     } else {
       edit { it.copy(grainMode = mode) }
     }
   }
 
-  /** Switches to edge grain with the default stripes, as one undo step. */
-  fun confirmGrainSwitch() {
-    if (!mutable.value.pendingGrainSwitch) return
-    mutable.update { it.copy(pendingGrainSwitch = false) }
-    edit {
-      it.copy(grainMode = GrainMode.EDGE_GRAIN, pattern = startingPattern(PatternKind.STRIPES))
-    }
+  /**
+   * Switches to [mode], which the switch asked about, with the pattern made stripes in the same
+   * woods, as one undo step.
+   */
+  fun confirmGrainSwitch(mode: GrainMode) {
+    if (mutable.value.pendingGrainSwitch != mode) return
+    mutable.update { it.copy(pendingGrainSwitch = null) }
+    edit { it.copy(grainMode = mode, pattern = convertPattern(it.pattern, PatternKind.STRIPES)) }
   }
 
   fun cancelGrainSwitch() {
-    mutable.update { it.copy(pendingGrainSwitch = false) }
+    mutable.update { it.copy(pendingGrainSwitch = null) }
   }
 
   fun undo() {

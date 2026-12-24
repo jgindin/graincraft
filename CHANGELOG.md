@@ -2,6 +2,16 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.89 (not yet released)
+
+- **Face-grain boards in the app.** This is the first version where you can make a face-grain
+  board. The grain picker in the editor and in the new-design dialog has three choices, Edge, Face
+  and End. Face grain offers stripes and a bookmatch; switching to a grain that can't make the
+  board's pattern asks first ("Switch to face grain?") and makes it stripes in the same woods, and
+  one undo brings back both. The pattern picker groups the patterns as "Any grain", "Face grain
+  only" and "End grain only", and choosing a bookmatch on an edge- or end-grain board asks to switch
+  it to face grain. A bookmatch has no settings of its own in the editor yet.
+
 ## 0.88 (not yet released)
 
 - **Ring direction in the face-grain build guide, in core.** The glue-up of face-grain stripes says
