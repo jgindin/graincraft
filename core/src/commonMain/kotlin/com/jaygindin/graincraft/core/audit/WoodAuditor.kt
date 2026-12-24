@@ -36,6 +36,8 @@ enum class IssueCode {
   TWO_GENERATION_CURE,
   MANY_PANELS,
   EDGE_SLIVER,
+  FACE_GRAIN_WIDE_BOARD,
+  FACE_GRAIN_KNIFE_MARKS,
 }
 
 data class Issue(
@@ -74,6 +76,7 @@ fun audit(
       colorBleed(species) +
       thinStrips(face.filter { it !in atSides }, formatter) +
       endGrainThickness(mode, finished, formatter) +
+      faceGrainIssues(mode, face, woods, formatter) +
       oily(species) +
       cure(run) +
       manyPanels(run) +

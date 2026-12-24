@@ -2,6 +2,15 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.87 (not yet released)
+
+- **Face-grain warnings, in core.** A face-grain board whose visible width is over 6" warns that
+  wide face-grain boards cup, naming the wood and the width; ripping it and gluing it back with the
+  rings alternating, or using narrower boards, avoids it. A bookmatch's halves are left out, since
+  ripping them would undo the match. Every face-grain board also carries a note that face grain
+  shows knife marks sooner than edge or end grain and suits serving and light cutting best. The app
+  does not offer face grain yet.
+
 ## 0.86 (not yet released)
 
 - **Bookmatch, in core: one board resawn and opened like a book.** A bookmatched board is face
