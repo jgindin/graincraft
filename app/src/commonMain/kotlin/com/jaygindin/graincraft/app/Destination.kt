@@ -5,12 +5,14 @@ import graincraft.app.generated.resources.ic_carpenter
 import graincraft.app.generated.resources.ic_forest
 import graincraft.app.generated.resources.ic_grid_view
 import graincraft.app.generated.resources.ic_settings
+import graincraft.app.generated.resources.ic_shelves
 import org.jetbrains.compose.resources.DrawableResource
 
-/** The four places the rail switches between, top to bottom. */
+/** The five places the rail switches between, top to bottom. */
 enum class Destination(val label: String) {
   DESIGNS("Designs"),
   WOODS("Woods"),
+  RACK("Rack"),
   SHOP("Shop"),
   SETTINGS("Settings"),
 }
@@ -24,6 +26,7 @@ internal val Destination.icon: DrawableResource
     when (this) {
       Destination.DESIGNS -> Res.drawable.ic_grid_view
       Destination.WOODS -> Res.drawable.ic_forest
+      Destination.RACK -> Res.drawable.ic_shelves
       Destination.SHOP -> Res.drawable.ic_carpenter
       Destination.SETTINGS -> Res.drawable.ic_settings
     }

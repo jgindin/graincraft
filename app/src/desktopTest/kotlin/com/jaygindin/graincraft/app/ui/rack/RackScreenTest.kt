@@ -1,0 +1,164 @@
+package com.jaygindin.graincraft.app.ui.rack
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.moveTo
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import com.jaygindin.graincraft.app.App
+import com.jaygindin.graincraft.app.data.RackLoad
+import com.jaygindin.graincraft.app.testutil.FakePlatform
+import com.jaygindin.graincraft.app.testutil.FakeWorkspaceStore
+import com.jaygindin.graincraft.app.testutil.enterText
+import com.jaygindin.graincraft.app.testutil.inch
+import com.jaygindin.graincraft.app.testutil.mockupRack
+import com.jaygindin.graincraft.app.testutil.stockPiece
+import com.jaygindin.graincraft.app.testutil.surfaced
+import com.jaygindin.graincraft.core.stock.Rack
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+
+@OptIn(ExperimentalTestApi::class)
+class RackScreenTest {
+  private fun open(rack: RackLoad, test: ComposeUiTest.(FakePlatform) -> Unit) =
+    runDesktopComposeUiTest(1280, 800) {
+      val platform = FakePlatform(FakeWorkspaceStore(rack = rack, clock = { 9L }))
+      setContent { App(platform.graph) }
+      onNodeWithTag("rail-rack").performClick()
+      waitForIdle()
+      test(platform)
+    }
+
+  @Test
+  fun rowsMarksAndTotals() =
+    open(RackLoad.Ready(mockupRack())) {
+      onNodeWithTag("rack-row-CHE_1").assertExists()
+      onNodeWithTag("rack-row-WAL_4").assertExists()
+      onNodeWithTag("rack-row-WAL_3").assertDoesNotExist()
+      onNodeWithText("4/4 × 6-1/4\" × 30\" rough · top shelf").assertExists()
+      onNodeWithText("12.37").assertExists()
+      onNodeWithTag("rack-mark-WAL_4.1", useUnmergedTree = true).assertExists()
+      onNodeWithTag("rack-mark-WAL_4", useUnmergedTree = true).assertDoesNotExist()
+      onNodeWithTag("rack-mark-WAL_4.1", useUnmergedTree = true).performMouseInput {
+        moveTo(Offset(4f, 4f))
+      }
+      waitForIdle()
+      onNode(hasText("Not worth keeping")).assertExists()
+
+      onNodeWithTag("rack-total-american-cherry")
+        .assertTextEquals("American Cherry 1 piece 1.3 BF 12.37")
+      onNodeWithTag("rack-total-black-walnut").assertTextEquals("Black Walnut 2 pieces 0.5 BF")
+      onNodeWithTag("rack-total-all").assertTextEquals("All 3 pieces 1.8 BF 12.37")
+    }
+
+  @Test
+  fun searchAndShowRemoved() =
+    open(RackLoad.Ready(mockupRack())) {
+      onNodeWithTag("rack-search").performTextReplacement("bin 2")
+      waitForIdle()
+      onNodeWithTag("rack-row-CHE_1").assertDoesNotExist()
+      onNodeWithTag("rack-row-WAL_4.1").assertExists()
+      onNodeWithTag("rack-search").performTextReplacement("")
+      onNodeWithTag("rack-show-removed").performClick()
+      waitForIdle()
+      onNodeWithTag("rack-row-WAL_3").assertTextContains("Used", substring = true)
+    }
+
+  @Test
+  fun selectingARowShowsItsDetails() =
+    open(RackLoad.Ready(mockupRack())) {
+      onNodeWithTag("rack-row-WAL_4.1").performClick()
+      waitForIdle()
+      onNodeWithText("Cut from WAL 4").assertExists()
+      onNodeWithText("Too short: parts are milled at least 12\" long.").assertExists()
+      onNodeWithTag("piece-close").performClick()
+      onNodeWithTag("rack-row-WAL_4").performClick()
+      waitForIdle()
+      onNodeWithText("Cut into WAL 4.1").assertExists()
+    }
+
+  @Test
+  fun settingsChangeVerdicts() =
+    open(RackLoad.Ready(mockupRack())) { platform ->
+      onNodeWithTag("rack-shortest-keep").enterText("8")
+      waitForIdle()
+      val saved = platform.store.savedRacks.last()
+      assertEquals(inch(8), saved.settings.shortestWorthKeeping)
+      // Still too short for the Shop's 12" parts, so still marked.
+      onNodeWithTag("rack-mark-WAL_4.1", useUnmergedTree = true).assertExists()
+    }
+
+  @Test
+  fun unknownWoodAndMarks() {
+    val size = surfaced(inch(1), inch(3), inch(20))
+    val rack =
+      Rack(
+        pieces =
+          listOf(
+            stockPiece("o", "OLIV 1", "custom-olive", size),
+            stockPiece("a", "WAL 3", "black-walnut", size),
+            stockPiece("b", "WAL 3", "black-walnut", size, parentId = "gone"),
+          ),
+        codes = mapOf("custom-olive" to "OLIV"),
+      )
+    open(RackLoad.Ready(rack)) {
+      onNodeWithText("Unknown wood (OLIV)").assertExists()
+      onNodeWithTag("rack-row-OLIV_1").performClick()
+      waitForIdle()
+      onNodeWithText("Wood unknown: rating not checked.").assertExists()
+      onNodeWithTag("piece-close").performClick()
+      onNode(
+          hasText(
+            """1" × 3" × 20" · Another piece has this label; relabel one · cut from a piece """ +
+              "no longer in the file",
+          ),
+        )
+        .assertExists()
+    }
+  }
+
+  @Test
+  fun emptyRack() =
+    open(RackLoad.Ready(Rack())) {
+      onNodeWithTag("rack-empty").assertExists()
+      onNodeWithTag("rack-list").assertDoesNotExist()
+    }
+
+  @Test
+  fun newerRackIsLocked() =
+    open(RackLoad.Newer) {
+      onNodeWithText(
+          "Your rack was saved by a newer version of GrainCraft Studio. Update the app to see " +
+            "and change it.",
+        )
+        .assertExists()
+      onNodeWithTag("rack-rough-allowance").assertDoesNotExist()
+    }
+
+  @Test
+  fun unreadableRackStartsNewOnlyWhenConfirmed() =
+    open(RackLoad.Unreadable("rack.json")) { platform ->
+      onNodeWithTag("rack-unreadable").assertTextContains("rack.json", substring = true)
+      onNodeWithTag("rack-start-new").performClick()
+      onNodeWithTag("rack-start-new-text")
+        .assertTextContains("may repeat labels already pencilled", substring = true)
+      onNodeWithText("Cancel").performClick()
+      assertIs<RackLoad.Unreadable>(platform.store.rack)
+      onNodeWithTag("rack-start-new").performClick()
+      onNodeWithTag("rack-start-new-confirm").performClick()
+      waitForIdle()
+      assertIs<RackLoad.Ready>(platform.store.rack)
+      onNodeWithTag("rack-kept-file")
+        .assertTextEquals("The unreadable rack file is kept as rack.unreadable-9.json.")
+      onNodeWithTag("rack-empty").assertExists()
+    }
+}

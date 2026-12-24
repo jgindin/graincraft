@@ -17,12 +17,14 @@ step-by-step build guide based on the user's shop tools.
 - **Current state:** phases 1, 2a, 2b and 9 are built: the domain in `:core` and the desktop app in
   `:app` (designs library, editor with preview, build guide and lumber, Woods, Shop, Settings, shop
   packet export, keyboard shortcuts and a `.deb`, plus the pattern picker, wood suggestions and the
-  basketweave, pixel grid, chaotic, chevron and tumbling cubes patterns, a build guide with
-  tables, placed diagram labels and results tabs Build, Lumber, Issues, pixel grid pictures and
-  initials, and face grain: face-grain stripes and a bookmatch, cathedral figure, bandsaw shop
-  settings, face-grain warnings and ring direction in the build guide), and from phase 9 the
-  Windows MSIs and a GitHub release with the packages on every version bump. See `README.md` for
-  what it does and [docs/CODE-TOUR.md](docs/CODE-TOUR.md) for where each part lives.
+  basketweave, pixel grid, chaotic, chevron and tumbling cubes patterns, a build guide with tables,
+  placed diagram labels and results tabs Build, Lumber, Issues, pixel grid pictures and initials,
+  and face grain: face-grain stripes and a bookmatch, cathedral figure, bandsaw shop settings,
+  face-grain warnings and ring direction in the build guide), and from phase 9 the Windows MSIs and
+  a GitHub release with the packages on every version bump. Phase 2c's lumber rack is being built:
+  its domain in `core.stock` and a Rack screen that lists every piece with its keep-or-toss verdict.
+  See `README.md` for what it does and [docs/CODE-TOUR.md](docs/CODE-TOUR.md) for where each part
+  lives.
 
 ## Modules (phase 1)
 

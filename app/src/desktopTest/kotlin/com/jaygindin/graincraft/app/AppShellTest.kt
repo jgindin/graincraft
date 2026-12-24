@@ -3,12 +3,14 @@ package com.jaygindin.graincraft.app
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.jaygindin.graincraft.app.testutil.FakePlatform
 import kotlin.test.Test
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class AppShellTest {
@@ -19,15 +21,23 @@ class AppShellTest {
     onNodeWithTag("rail-designs").assertIsSelected()
     onNodeWithTag("screen-designs").assertExists()
 
-    for (name in listOf("woods", "shop", "settings", "designs")) {
+    for (name in listOf("woods", "rack", "shop", "settings", "designs")) {
       onNodeWithTag("rail-$name").performClick()
       onNodeWithTag("rail-$name").assertIsSelected()
       onNodeWithTag("screen-$name").assertExists()
-      for (other in listOf("designs", "woods", "shop", "settings") - name) {
+      for (other in listOf("designs", "woods", "rack", "shop", "settings") - name) {
         onNodeWithTag("rail-$other").assertIsNotSelected()
         onNodeWithTag("screen-$other").assertDoesNotExist()
       }
     }
+  }
+
+  @Test
+  fun railHasRackBetweenWoodsAndShop() = runComposeUiTest {
+    setContent { App(FakePlatform().graph) }
+    val top = { name: String -> onNodeWithTag("rail-$name").getUnclippedBoundsInRoot().top }
+    assertTrue(top("woods") < top("rack"))
+    assertTrue(top("rack") < top("shop"))
   }
 
   @Test

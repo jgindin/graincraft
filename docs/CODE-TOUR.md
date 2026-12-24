@@ -47,6 +47,7 @@ Every package, and the section that covers it:
 | `app`, `app.platform`, `app.ui` (`LocalUnitFormatter`), `app.ui.settings` | 13, 19 |
 | `app.ui.library` | 14 |
 | `app.ui.woods`, `app.ui.shop`, `app.ui.components` | 15 |
+| `app.ui.rack` | 15a |
 | `app.ui.editor` | 16, 18, 19 |
 | `app.ui.preview` | 17 |
 | `app.ui.diagram` | 18 |
@@ -614,6 +615,26 @@ In [ui/woods/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/wood
   `AppController.commitTyping` does it for leaving the editor and closing the window.
 - `ShopViewModel.update` takes a change, not a profile: a click elsewhere commits the typed length
   just before the click's own change, and both must land.
+
+## 15a. Rack
+
+In [ui/rack/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/rack/), on the rail
+between Woods and Shop (`Destination.RACK`, the Material Symbols `ic_shelves` icon).
+
+- `RackViewModel` loads the rack once from `RackStore` and turns it into `RackUiState`: `Loading`,
+  `Newer` and `Unreadable` (both locked; only `startNewRack` leaves `Unreadable`, and the name the
+  old file was kept under shows as `keptFile`), or `Ready` with the rows the search, wood filter
+  and Show removed leave, the totals, the Review count and the woods in the rack. Each `RackRow`
+  carries the piece's `checkPiece` result against the app's shop profile, worked out on
+  `compute` whenever the rack, the woods or the profile change, and marks for a duplicate label or
+  a parent no longer in the file. A wood no longer known shows as "Unknown wood (‹code›)" from the
+  rack's codes. Every change goes through `update`, which saves in order and never writes a rack
+  that didn't load.
+- `RackScreen` lists the pieces as `ListItem` rows (swatch, label, wood, size and location, a
+  warning mark with the verdict as its tooltip, board feet and value), then the totals and the two
+  rack settings as `LengthField`s. `PieceDetails` is the selected piece's dialog: its fields,
+  parent and leftovers, and the check's headline and lines. `RackText.kt` formats sizes, prices
+  and verdict labels.
 
 ## 16. Editor view model
 
