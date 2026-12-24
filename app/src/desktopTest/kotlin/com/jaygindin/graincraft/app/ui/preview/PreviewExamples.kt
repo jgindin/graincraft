@@ -23,7 +23,10 @@ import com.jaygindin.graincraft.core.units.UnitFormatter
 import com.jaygindin.graincraft.core.wood.Woods
 import kotlinx.coroutines.Dispatchers
 
-/** The worked examples A, B, C, D, E, E2, F, G and H, compiled with the default shop profile. */
+/**
+ * The worked examples A, B, C, D, E, E2, F, G and H, and the face-grain [faceG] and [faceH],
+ * compiled with the default shop profile.
+ */
 object PreviewExamples {
   val woods = Woods(emptyList())
   private val fmt = UnitFormatter(LengthUnit.INCH, FractionPrecision.SIXTEENTH)
@@ -157,6 +160,34 @@ object PreviewExamples {
         rowHeight = inch(1, 1, 2),
         seed = 42,
       ),
+    )
+
+  /**
+   * Face-grain stripes, walnut 3", maple 5", walnut 3", 16 × 11 × 3/4: the face-grain design's
+   * example G (the core's `exampleG`).
+   */
+  val faceG =
+    design(
+      GrainMode.FACE_GRAIN,
+      Dimensions(inch(16), inch(11), inch(0, 3, 4)),
+      PatternSpec.Stripes(
+        listOf(
+          Strip("black-walnut", inch(3)),
+          Strip("hard-maple", inch(5)),
+          Strip("black-walnut", inch(3)),
+        ),
+      ),
+    )
+
+  /**
+   * Bookmatched walnut with a 1/4" maple seam, 16 × 11 × 3/4: the face-grain design's example H
+   * (the core's `exampleH`).
+   */
+  val faceH =
+    design(
+      GrainMode.FACE_GRAIN,
+      Dimensions(inch(16), inch(11), inch(0, 3, 4)),
+      PatternSpec.Bookmatch("black-walnut", Strip("hard-maple", inch(0, 1, 4))),
     )
 
   fun compile(design: BoardDesign): CompiledDesign {

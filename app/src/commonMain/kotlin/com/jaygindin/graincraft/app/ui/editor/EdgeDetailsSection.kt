@@ -121,8 +121,9 @@ private fun GrooveFields(
   }
 }
 
+/** A setting's name with its on/off switch at the end of the row. */
 @Composable
-private fun SwitchRow(label: String, tag: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun SwitchRow(label: String, tag: String, checked: Boolean, onChange: (Boolean) -> Unit) {
   Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
     Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
     Switch(checked = checked, onCheckedChange = onChange, modifier = Modifier.testTag(tag))

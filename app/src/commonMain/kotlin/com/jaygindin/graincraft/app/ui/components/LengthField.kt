@@ -22,6 +22,8 @@ import com.jaygindin.graincraft.core.units.parseLength
  *
  * @param supportingText help shown under the field when the text is valid.
  * @param allowZero false when the build math needs a length above zero.
+ * @param check why a length can't be used, or null. A typed length with a reason is not committed,
+ *   and a [value] with one shows it, so a saved value that can't be built says why here too.
  */
 @Composable
 fun LengthField(
@@ -33,11 +35,13 @@ fun LengthField(
   supportingText: String? = null,
   allowZero: Boolean = true,
   enabled: Boolean = true,
+  check: (Length) -> String? = { null },
 ) {
   val formatter = LocalUnitFormatter.current
   // Non-null only while the field has been edited and not yet left.
   var typed by remember { mutableStateOf<String?>(null) }
   var error by remember { mutableStateOf<String?>(null) }
+  val problem = error ?: if (typed == null) check(value) else null
   OutlinedTextField(
     value = typed ?: formatter.format(value),
     onValueChange = { text ->
@@ -48,16 +52,16 @@ fun LengthField(
           if (!allowZero && parsed.length <= Length.ZERO) {
             error = "Must be more than zero"
           } else {
-            error = null
-            if (parsed.length != value) onValueChange(parsed.length)
+            error = check(parsed.length)
+            if (error == null && parsed.length != value) onValueChange(parsed.length)
           }
       }
     },
     label = { Text(label) },
     enabled = enabled,
     singleLine = true,
-    isError = error != null,
-    supportingText = (error ?: supportingText)?.let { { Text(it) } },
+    isError = problem != null,
+    supportingText = (problem ?: supportingText)?.let { { Text(it) } },
     modifier =
       modifier.testTag(testTag).onFocusChanged {
         if (!it.isFocused) {
