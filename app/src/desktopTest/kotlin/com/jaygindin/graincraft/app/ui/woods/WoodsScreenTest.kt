@@ -5,13 +5,20 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.jaygindin.graincraft.app.App
+import com.jaygindin.graincraft.app.data.RackLoad
 import com.jaygindin.graincraft.app.testutil.FakePlatform
+import com.jaygindin.graincraft.core.stock.NewPiece
+import com.jaygindin.graincraft.core.stock.PieceSize
+import com.jaygindin.graincraft.core.stock.PieceThickness
+import com.jaygindin.graincraft.core.stock.Rack
+import com.jaygindin.graincraft.core.units.Length
 import com.jaygindin.graincraft.core.wood.Rating
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -122,5 +129,36 @@ class WoodsScreenTest {
 
     waitUntil { platform.store.customWoods.isEmpty() }
     onNodeWithTag("wood-row-$id").assertDoesNotExist()
+  }
+
+  @Test
+  fun aCustomWoodInTheRackIsNotDeleted() = runComposeUiTest {
+    val platform = FakePlatform()
+    openWoods(platform)
+    onNodeWithTag("woods-add-custom").performClick()
+    onNodeWithTag("custom-name").performTextReplacement("Pear")
+    onNodeWithTag("custom-save").performClick()
+    waitUntil { platform.store.customWoods.isNotEmpty() }
+    val id = platform.store.customWoods.single().id
+    val board =
+      PieceSize(PieceThickness.Surfaced(Length.inches(1)), Length.inches(3), Length.inches(20))
+    var n = 0
+    platform.store.rack =
+      RackLoad.Ready(
+        Rack().withCustomCode(id, "PEAR").add(NewPiece(id, board), 2, { "p${++n}" }, 1),
+      )
+    onNodeWithTag("woods-filter-custom").performClick()
+
+    onNodeWithTag("wood-row-$id").performClick()
+    onNodeWithTag("wood-delete-$id").performClick()
+
+    waitUntil {
+      onAllNodesWithText("2 pieces in your rack are this wood.", substring = true)
+        .fetchSemanticsNodes()
+        .isNotEmpty()
+    }
+    onNodeWithTag("wood-delete-confirm").assertDoesNotExist()
+    onNodeWithTag("wood-delete-cancel").performClick()
+    assertEquals(1, platform.store.customWoods.size)
   }
 }

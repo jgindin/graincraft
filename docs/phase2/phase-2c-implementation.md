@@ -363,6 +363,11 @@ Bookmark `rack-json`.
 
 ## Task 5: The rack file (app data)
 
+**Status:** done (version 0.99). The three rack functions are in their own `RackStore` interface
+(in `RackStore.kt`, beside `RackLoad`), which `WorkspaceStore` extends, to stay within detekt's
+function limit; the Woods guard tests are in `WoodsRackGuardTest`, plus
+`WoodsScreenTest.aCustomWoodInTheRackIsNotDeleted`.
+
 Bookmark `rack-file`.
 
 **Files:**

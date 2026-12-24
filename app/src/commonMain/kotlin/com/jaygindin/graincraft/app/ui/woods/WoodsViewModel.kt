@@ -2,6 +2,7 @@ package com.jaygindin.graincraft.app.ui.woods
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.jaygindin.graincraft.app.data.RackLoad
 import com.jaygindin.graincraft.app.data.WorkspaceStore
 import com.jaygindin.graincraft.core.wood.Rating
 import com.jaygindin.graincraft.core.wood.WoodSpecies
@@ -76,8 +77,28 @@ class WoodsViewModel(private val store: WorkspaceStore) : ViewModel() {
     change(if (replaced) kept.map { if (it.id == w.id) w else it } else kept + w)
   }
 
+  /**
+   * Why the custom wood [id] can't be deleted, or null when it can. Pieces still in the rack name
+   * it, and the rack keeps only the wood's id, so deleting it would leave them as an unknown wood.
+   */
+  suspend fun deleteBlockedReason(id: String): String? =
+    when (val rack = store.loadRack()) {
+      is RackLoad.Ready -> {
+        val count = rack.rack.pieces.count { it.woodId == id && it.removed == null }
+        when (count) {
+          0 -> null
+          1 -> "1 piece in your rack is this wood."
+          else -> "$count pieces in your rack are this wood."
+        }
+      }
+      else -> "Your rack can't be read, so this wood can't be checked."
+    }
+
+  /** Deletes the custom wood [id] unless [deleteBlockedReason] says it can't be. */
   fun deleteCustom(id: String) {
-    change(state.value.customs.filterNot { it.id == id })
+    viewModelScope.launch {
+      if (deleteBlockedReason(id) == null) change(state.value.customs.filterNot { it.id == id })
+    }
   }
 
   private fun change(customs: List<WoodSpecies>) {

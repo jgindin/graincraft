@@ -41,6 +41,15 @@ internal class SettingsFile<T>(
     )
   }
 
+  /** True when the text is a JSON object whose version is newer than this build's. */
+  fun isNewer(text: String): Boolean =
+    try {
+      val root = WorkspaceJson.json.parseToJsonElement(text)
+      root is JsonObject && versionOf(root) > version
+    } catch (_: IllegalArgumentException) {
+      false
+    }
+
   /** Null when the text is not this file or was written by a newer version. */
   fun decode(text: String): T? =
     try {

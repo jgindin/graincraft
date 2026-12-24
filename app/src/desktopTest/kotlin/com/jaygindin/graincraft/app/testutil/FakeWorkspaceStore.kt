@@ -1,11 +1,13 @@
 package com.jaygindin.graincraft.app.testutil
 
 import com.jaygindin.graincraft.app.data.AppSettings
+import com.jaygindin.graincraft.app.data.RackLoad
 import com.jaygindin.graincraft.app.data.StoreNotices
 import com.jaygindin.graincraft.app.data.StoredDesign
 import com.jaygindin.graincraft.app.data.WorkspaceStore
 import com.jaygindin.graincraft.core.design.BoardDesign
 import com.jaygindin.graincraft.core.shop.ShopProfile
+import com.jaygindin.graincraft.core.stock.Rack
 import com.jaygindin.graincraft.core.wood.WoodSpecies
 
 private const val TRASH_MILLIS = 30L * 24 * 60 * 60 * 1000
@@ -18,6 +20,7 @@ class FakeWorkspaceStore(
   var settings: AppSettings = AppSettings(),
   var shopProfile: ShopProfile = ShopProfile(),
   var customWoods: List<WoodSpecies> = emptyList(),
+  var rack: RackLoad = RackLoad.Ready(Rack()),
   private val clock: () -> Long = { 0L },
   override val rootDescription: String = "/home/maker/.local/share/graincraft-studio",
 ) : WorkspaceStore {
@@ -39,6 +42,7 @@ class FakeWorkspaceStore(
   val savedDesigns = mutableListOf<BoardDesign>()
   val savedShopProfiles = mutableListOf<ShopProfile>()
   val savedCustomWoods = mutableListOf<List<WoodSpecies>>()
+  val savedRacks = mutableListOf<Rack>()
 
   /** How many times the designs were listed, once for each library refresh. */
   var listCount = 0
@@ -96,5 +100,19 @@ class FakeWorkspaceStore(
   override suspend fun saveSettings(s: AppSettings) {
     savedSettings += s
     settings = s
+  }
+
+  override suspend fun loadRack(): RackLoad = rack
+
+  override suspend fun saveRack(rack: Rack) {
+    check(this.rack is RackLoad.Ready) { "rack.json can't be read and is not overwritten" }
+    savedRacks += rack
+    this.rack = RackLoad.Ready(rack)
+  }
+
+  override suspend fun startNewRack(): String {
+    check(rack is RackLoad.Unreadable) { "rack.json is not unreadable" }
+    rack = RackLoad.Ready(Rack())
+    return "rack.unreadable-${clock()}.json"
   }
 }
