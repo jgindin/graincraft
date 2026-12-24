@@ -1,11 +1,14 @@
 package com.jaygindin.graincraft.app.data
 
+import com.jaygindin.graincraft.app.ui.theme.ThemeChoice
 import com.jaygindin.graincraft.core.design.BoardDesign
 import com.jaygindin.graincraft.core.design.DesignDecode
 import com.jaygindin.graincraft.core.design.DesignJson
 import com.jaygindin.graincraft.core.shop.ShopProfile
 import com.jaygindin.graincraft.core.stock.RACK_SCHEMA_VERSION
 import com.jaygindin.graincraft.core.stock.Rack
+import com.jaygindin.graincraft.core.units.FractionPrecision
+import com.jaygindin.graincraft.core.units.LengthUnit
 import com.jaygindin.graincraft.core.wood.WoodSpecies
 import java.io.IOException
 import java.nio.file.Files
@@ -17,6 +20,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 
 private const val DESIGN_SUFFIX = ".graincraft.json"
@@ -37,9 +41,29 @@ private val CUSTOM_WOODS =
     emptyList()
   }
 private val SETTINGS =
+  SettingsFile("settings", "settings", SharedSettings.serializer()) { SharedSettings() }
+private val DEVICE =
+  SettingsFile("device", "device settings", DeviceSettings.serializer()) { DeviceSettings() }
+
+// The settings file as versions without a device file wrote it, with the theme and window in it.
+private val COMBINED_SETTINGS =
   SettingsFile("settings", "settings", AppSettings.serializer()) { AppSettings() }
 private val RACK =
   SettingsFile("rack", "rack", Rack.serializer(), version = RACK_SCHEMA_VERSION) { Rack() }
+
+/** The app settings that are the same on all of the owner's devices. */
+@Serializable
+private data class SharedSettings(
+  val units: LengthUnit = AppSettings().units,
+  val precision: FractionPrecision = AppSettings().precision,
+)
+
+/** The app settings that belong to this device alone. */
+@Serializable
+private data class DeviceSettings(
+  val theme: ThemeChoice = AppSettings().theme,
+  val window: WindowPlacement? = null,
+)
 
 /**
  * Stores everything as files under [root]. Writes go to a temp file in the same folder and are
@@ -127,9 +151,20 @@ class FileWorkspaceStore(root: Path, private val clock: () -> Long) : WorkspaceS
 
   override suspend fun saveCustomWoods(w: List<WoodSpecies>) = save(CUSTOM_WOODS, w)
 
-  override suspend fun loadSettings(): AppSettings = load(SETTINGS)
+  override suspend fun loadSettings(): AppSettings {
+    val split = withContext(Dispatchers.IO) { Files.exists(root.resolve(DEVICE.fileName)) }
+    if (!split) return load(COMBINED_SETTINGS)
+    val shared = load(SETTINGS)
+    val device = load(DEVICE)
+    return AppSettings(shared.units, shared.precision, device.theme, device.window)
+  }
 
-  override suspend fun saveSettings(s: AppSettings) = save(SETTINGS, s)
+  override suspend fun saveSettings(s: AppSettings) {
+    // The device file goes first: until it exists, the settings file may hold the only copy of the
+    // theme and window.
+    save(DEVICE, DeviceSettings(s.theme, s.window))
+    save(SETTINGS, SharedSettings(s.units, s.precision))
+  }
 
   // The rack never goes through load(), which sets a bad file aside: an empty rack in its place
   // would hand out labels already pencilled on boards.

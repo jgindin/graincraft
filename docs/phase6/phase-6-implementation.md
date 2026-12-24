@@ -79,6 +79,9 @@ The Android client type itself is confirmed in phase 5.
 
 ### Task 2: Theme and window placement move to `device.json` (bookmark `device-settings`)
 
+**Status:** done, in version 0.108. `AppSettings.kt` did not need to change: the split is private to
+`FileWorkspaceStore`.
+
 **Files:** modify `app/.../data/AppSettings.kt`, `app/src/desktopMain/.../data/FileWorkspaceStore.kt`;
 test `app/src/desktopTest/.../data/DeviceSettingsTest.kt`.
 
