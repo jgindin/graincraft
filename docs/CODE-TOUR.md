@@ -200,7 +200,8 @@ In [core/.../design/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/cor
   and reads 1 and 2 (a schema 1 file is saved as 2). `WorkspaceJson`
   holds the JSON settings every file shares.
 - `ShopProfile.kt` has the tools, allowances and stock thicknesses the build math reads, and the
-  saw's limits: blade tilt, cut depth and minimum panel length.
+  saw's limits: blade tilt, cut depth and minimum panel length, and the bandsaw's resaw height
+  (null means no bandsaw), kerf and resaw cleanup.
 - `Flattening.kt` picks the tool that flattens a long-grain panel (planer, drum sander, or the
   profile's end-grain method) with its allowance and width limit, and `splitLimit` gives the width
   a sub-panel may reach (end-grain panels are also capped by the crosscut). A recipe's
@@ -521,7 +522,8 @@ In [ui/woods/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/wood
   override switch that needs a reason.
 - `ShopViewModel` loads and saves the `ShopProfile` on every change; `ShopScreen` is a form of cards
   with help text under each field (`ShopFields.kt` has the percentage and degrees fields beside
-  `LengthField`) and an "I have one" switch for the optional machines. "Reset to
+  `LengthField`), an "I have one" switch for the optional machines, and a Bandsaw card whose
+  switch (`shop-has-bandsaw`) enables or disables the resaw height. "Reset to
   defaults" asks first.
 - `LengthField` keeps what the user types while editing, shows `parseLength`'s reason as an error,
   and commits on valid input; otherwise it shows the length with `LocalUnitFormatter`.

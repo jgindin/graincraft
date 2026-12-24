@@ -2,6 +2,13 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.85 (not yet released)
+
+- **The Shop screen has a Bandsaw section.** It has a switch for owning a bandsaw, the tallest
+  board it resaws (6" to start), its kerf (1/16") and the cleanup left on each resawn face
+  (1/32"). A bookmatched board, once the app offers one, will be resawn with these. Shop files
+  from an earlier version open with the defaults filled in.
+
 ## 0.84 (not yet released)
 
 - **Face grain has cathedral figure, in the texture.** When the app offers face grain, each

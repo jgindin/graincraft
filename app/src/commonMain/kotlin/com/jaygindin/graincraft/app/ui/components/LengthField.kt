@@ -32,6 +32,7 @@ fun LengthField(
   testTag: String,
   supportingText: String? = null,
   allowZero: Boolean = true,
+  enabled: Boolean = true,
 ) {
   val formatter = LocalUnitFormatter.current
   // Non-null only while the field has been edited and not yet left.
@@ -53,6 +54,7 @@ fun LengthField(
       }
     },
     label = { Text(label) },
+    enabled = enabled,
     singleLine = true,
     isError = error != null,
     supportingText = (error ?: supportingText)?.let { { Text(it) } },

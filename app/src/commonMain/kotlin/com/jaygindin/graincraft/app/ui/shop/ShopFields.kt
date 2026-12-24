@@ -62,6 +62,7 @@ internal fun ShopLength(
   tag: String,
   help: String?,
   allowZero: Boolean = true,
+  enabled: Boolean = true,
   onChange: (Length) -> Unit,
 ) {
   LengthField(
@@ -72,6 +73,7 @@ internal fun ShopLength(
     testTag = tag,
     supportingText = help,
     allowZero = allowZero,
+    enabled = enabled,
   )
 }
 

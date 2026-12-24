@@ -2,6 +2,7 @@ package com.jaygindin.graincraft.app.ui.shop
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,6 +18,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -27,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.jaygindin.graincraft.app.ui.theme.Spacing
@@ -83,6 +86,7 @@ internal fun ShopContent(
       SawsCard(profile, onChange)
       MachinesCard(profile, onChange)
       FlatteningCard(profile, onChange)
+      BandsawCard(profile, onChange)
       AllowancesCard(profile, onChange)
       LumberCard(profile, onChange)
     }
@@ -242,6 +246,56 @@ private fun FlatteningCard(p: ShopProfile, onChange: (ShopProfile) -> Unit) {
       "Extra thickness on edge-grain strips so the glued board can be planed flat.",
     ) {
       onChange(p.copy(edgeGrainFlattenAllowance = it))
+    }
+  }
+}
+
+// What the resaw height starts at when the bandsaw switch is turned on.
+private const val RESAW_INCHES = 6
+
+@Composable
+private fun BandsawCard(p: ShopProfile, onChange: (ShopProfile) -> Unit) {
+  val height = p.resawMaxHeight
+  ShopCard("Bandsaw") {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+      Switch(
+        checked = height != null,
+        onCheckedChange = {
+          onChange(p.copy(resawMaxHeight = if (it) Length.inches(RESAW_INCHES) else null))
+        },
+        modifier = Modifier.testTag("shop-has-bandsaw"),
+      )
+      Text("I have a bandsaw", modifier = Modifier.padding(start = Spacing.sm))
+    }
+    if (height == null) {
+      Help("Without one, a bookmatched board can't be built; it is resawn on a bandsaw.")
+    }
+    ShopLength(
+      "Resaw height",
+      height ?: Length.inches(RESAW_INCHES),
+      "shop-resaw-height",
+      "Tallest board your bandsaw resaws; a bookmatch blank can't be taller.",
+      allowZero = false,
+      enabled = height != null,
+    ) {
+      onChange(p.copy(resawMaxHeight = it))
+    }
+    ShopLength(
+      "Bandsaw kerf",
+      p.bandsawKerf,
+      "shop-bandsaw-kerf",
+      "Wood lost to the resaw cut that opens a bookmatch blank.",
+      allowZero = false,
+    ) {
+      onChange(p.copy(bandsawKerf = it))
+    }
+    ShopLength(
+      "Resaw cleanup",
+      p.resawCleanup,
+      "shop-resaw-cleanup",
+      "Left on each resawn face, planed off after the cut.",
+    ) {
+      onChange(p.copy(resawCleanup = it))
     }
   }
 }
