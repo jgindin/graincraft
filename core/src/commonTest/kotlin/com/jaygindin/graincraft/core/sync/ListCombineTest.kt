@@ -32,6 +32,14 @@ class ListCombineTest {
   }
 
   @Test
+  fun aListOnlyOneSideChangedKeepsThatSidesOrder() {
+    val agreed = listOf(wood("a"), wood("m"))
+    val changed = listOf(wood("m"), wood("z"), wood("b"), wood("a"))
+    assertEquals(changed, combined(agreed, agreed, changed).items)
+    assertEquals(changed, combined(agreed, changed, agreed).items)
+  }
+
+  @Test
   fun anItemDeletedOnOneSideAndUntouchedOnTheOtherIsRemoved() {
     val both = listOf(wood("a"), wood("b"))
     assertEquals(listOf(wood("b")), combined(both, listOf(wood("b")), both).items)

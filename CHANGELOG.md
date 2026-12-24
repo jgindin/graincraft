@@ -2,6 +2,12 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.110 (not yet released)
+
+- **The part that keeps two devices the same.** Nothing starts it yet; signing in and Google Drive
+  come next. It copies boards, the trash, shop setup, units and custom woods both ways, notices when
+  another device overwrote a change and repairs it, and stops to ask when the shared folder is gone.
+
 ## 0.109 (not yet released)
 
 - **The rules for combining changes from two devices, in core.** Nothing uses them yet; they are for

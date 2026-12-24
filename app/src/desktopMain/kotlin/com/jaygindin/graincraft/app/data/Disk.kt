@@ -1,0 +1,77 @@
+package com.jaygindin.graincraft.app.data
+
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.StandardCopyOption.ATOMIC_MOVE
+import java.nio.file.StandardCopyOption.REPLACE_EXISTING
+import java.nio.file.attribute.FileTime
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.sync.Mutex
+
+/** The data folder as the store and the sync engine share it. Callers of the rest hold [lock]. */
+internal class Disk(val root: Path) {
+  /** Serialises every write, so two saves never share a temp file or land inside a sync's check. */
+  val lock = Mutex()
+
+  /** What the sync engine remembers. The folder exists only once syncing has been set up. */
+  val syncDir: Path = root.resolve("sync")
+
+  private val mutableSaved =
+    MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+  val saved: SharedFlow<Unit> = mutableSaved.asSharedFlow()
+
+  /** Announces that the app itself changed a file. */
+  fun changed() {
+    mutableSaved.tryEmit(Unit)
+  }
+
+  /**
+   * Saves [text] for the app. A file that already says so is left alone, because its time tells the
+   * sync engine when the owner last changed it.
+   */
+  fun save(target: Path, text: String) {
+    if (readOrNull(target) == text) return
+    write(target, text)
+    changed()
+  }
+
+  /** Null when the file is missing or cannot be read. */
+  fun readOrNull(file: Path): String? =
+    try {
+      if (Files.exists(file)) Files.readString(file) else null
+    } catch (_: IOException) {
+      null
+    }
+
+  /** Writes through a temp file in the same folder, so [target] is never half written. */
+  fun write(target: Path, text: String, modifiedAtMillis: Long? = null) {
+    Files.createDirectories(target.parent)
+    val temp = target.resolveSibling("${target.fileName}.tmp")
+    try {
+      Files.writeString(temp, text)
+      modifiedAtMillis?.let { Files.setLastModifiedTime(temp, FileTime.fromMillis(it)) }
+      Files.move(temp, target, ATOMIC_MOVE, REPLACE_EXISTING)
+    } finally {
+      Files.deleteIfExists(temp)
+    }
+  }
+
+  private fun setAsideMark(fileName: String) = syncDir.resolve("$fileName.set-aside")
+
+  /**
+   * Remembers that [fileName] starts again from defaults, which must not win over a synced copy.
+   */
+  fun markSetAside(fileName: String) {
+    if (Files.isDirectory(syncDir)) write(setAsideMark(fileName), "")
+  }
+
+  fun isSetAside(fileName: String): Boolean = Files.exists(setAsideMark(fileName))
+
+  fun clearSetAside(fileName: String) {
+    Files.deleteIfExists(setAsideMark(fileName))
+  }
+}

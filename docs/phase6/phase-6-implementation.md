@@ -193,6 +193,13 @@ from two devices.
 
 ### Task 5: The sync engine and an in-memory provider (bookmark `sync-engine`)
 
+**Status:** Steps 1 to 3 are done, in version 0.88, and nothing in the app starts the engine yet.
+Steps 4 and 5 (the view models following outside changes, and the schedule) are a PR of their own.
+The interfaces differ from the outline below: files are text, every listing is whole, a missing
+history is null, and the store's files reach the engine as `FileWorkspaceStore.synced` and
+`syncState(account)`. The tests are in `SyncEngineTest.kt` (three classes), `SyncSettingsTest.kt`
+(with joining), `SyncRandomTest.kt` and `DiskSyncTest.kt`.
+
 **Files:** create in `app/src/commonMain/.../app/sync/`: `RemoteFiles.kt`, `SyncedFiles.kt`,
 `SyncState.kt`, `SyncEngine.kt`, `SyncSchedule.kt`; modify `WorkspaceStore`, `FileWorkspaceStore`, the
 fakes and the view models; tests with `testutil/InMemoryRemote.kt`.
