@@ -132,6 +132,9 @@ The design's examples K to U with the default shop profile and rack settings go 
 
 ## Task 1: Pieces, sizes, board feet and value (core)
 
+**Status:** done (version 0.96). Examples K, L and Q's sizes and board feet are tested in
+`StockPieceTest` rather than `Examples.kt`; `RackSettings` lives in `StockPiece.kt`.
+
 Bookmark `rack-pieces`.
 
 **Files:**

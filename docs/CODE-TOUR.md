@@ -40,6 +40,7 @@ Every package, and the section that covers it:
 | `core.guide`, `core.compile` | 8 |
 | `core.texture` | 9 |
 | `core.palette` | 9a |
+| `core.stock` | 9b |
 | `core.packet` | 10 |
 | `app.ui.theme` | 11 |
 | `app.data` | 12 |
@@ -421,6 +422,21 @@ In [core/.../palette/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/co
   finds nothing (low contrast, then pins only, which relaxes the rules only between two pinned
   roles), keeps suggestions apart by half the roles, and breaks ties by the joined wood ids, so it
   is deterministic.
+
+## 9b. The lumber rack
+
+In [core/.../stock/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core/stock/). The
+owner's lumber, as the [phase 2c design](phase2/phase-2c-lumber-rack-design.md) describes; designs
+do not read it yet.
+
+- `StockPiece.kt`: `StockPiece` (a never-changing `id`, its pencil `label`, wood, `PieceSize`,
+  location, price per board foot in hundredths, parent, removal), `PieceThickness` (`Rough` by
+  grade or `Surfaced` as measured) and `RackSettings` (rough edge allowance, shortest piece worth
+  keeping). `PieceSize.usable` gives what can be milled: a rough piece at the profile's surfaced
+  thickness for its grade, less the rough edge allowance on its width. `boardFeet` has no milling
+  waste (rough from the grade, surfaced from the measured thickness); `valueOf` rounds half up to a
+  hundredth; `errors` holds the entry bounds.
+- `PieceLabel.kt`: `PieceLabel`, a wood code and a number path.
 
 ## 10. Shop packet
 
