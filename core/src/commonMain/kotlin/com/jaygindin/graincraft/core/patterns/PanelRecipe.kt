@@ -14,6 +14,7 @@ import com.jaygindin.graincraft.core.recipe.SourceStrip
 import com.jaygindin.graincraft.core.recipe.Step
 import com.jaygindin.graincraft.core.recipe.StripRole
 import com.jaygindin.graincraft.core.recipe.View
+import com.jaygindin.graincraft.core.shop.LongGrainFlattening
 import com.jaygindin.graincraft.core.shop.ShopProfile
 import com.jaygindin.graincraft.core.shop.longGrainFlattening
 import com.jaygindin.graincraft.core.shop.splitLimit
@@ -167,6 +168,11 @@ internal class RecipeWriter {
     return Milled(strip, key.width)
   }
 
+  /** Records that `milled` also goes into `panel`, as a resawn blank's two halves can. */
+  fun alsoIn(milled: Milled, panel: String) {
+    groups.values.first { milled.strip in it.strips }.panels += panel
+  }
+
   fun add(step: Step) {
     steps += step
   }
@@ -214,6 +220,34 @@ internal class RecipeWriter {
     }
     return Recipe(listOf(Step.Mill(parts)) + steps, board, view)
   }
+}
+
+/**
+ * Split long-grain boards are left this proud of `T`, so the joint between them can be levelled.
+ */
+private val SPLIT_BOARD_PROUD = Length.inches(0, 1, 32)
+
+/**
+ * Flattens long-grain panel 1, made as the sub-panels `names` and milled `height` thick, to `T`,
+ * then trims it to the target's width and length from `left` across; returns the board's name.
+ * Split boards are flattened proud, joined, and levelled by trimming to `T`.
+ */
+internal fun RecipeWriter.flattenJoinAndTrim(
+  names: List<String>,
+  target: Dimensions,
+  height: Length,
+  flattening: LongGrainFlattening,
+  left: Length,
+): String {
+  val t = target.thickness
+  val flattenTo = if (names.size == 1) t else t + SPLIT_BOARD_PROUD
+  for (name in names) add(Step.FlattenLongGrain(name, flattenTo, height - flattenTo, flattening))
+  val board = if (names.size == 1) PANEL_1 else BOARD
+  if (names.size > 1) {
+    add(Step.Glue(BOARD, names.map { Placement(it, Affine2.IDENTITY) }, ArrangeRule.PANEL))
+  }
+  add(Step.Trim(board, Rect2(left.nm, 0.0, (left + target.width).nm, t.nm), ends = true))
+  return board
 }
 
 /** Sub-panel names for each of the strips grouped by `groups`. */

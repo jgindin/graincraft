@@ -108,8 +108,7 @@ private fun PatternGroup(
   thumbnails: Map<PatternKind, PatternThumbnail>?,
   onSelect: (PatternKind) -> Unit,
 ) {
-  val kinds =
-    PatternKind.entries.filter { (it.modes == setOf(GrainMode.END_GRAIN)) == endGrainOnly }
+  val kinds = offeredPatterns.filter { (it.modes == setOf(GrainMode.END_GRAIN)) == endGrainOnly }
   if (kinds.isEmpty()) return
   Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
     Text(

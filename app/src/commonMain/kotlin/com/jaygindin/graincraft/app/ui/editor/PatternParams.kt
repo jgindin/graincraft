@@ -115,6 +115,8 @@ internal fun PatternParams(
     is PatternSpec.Chevron,
     is PatternSpec.TumblingCubes ->
       LaterPatternParams(pattern, grainMode, woods, errors, shop, suggest, reshuffle, update)
+    // The app does not offer a bookmatch yet (see offeredPatterns), so it has no fields.
+    is PatternSpec.Bookmatch -> Unit
   }
 }
 
@@ -172,7 +174,8 @@ private fun LaterPatternParams(
     is PatternSpec.Checkerboard,
     is PatternSpec.Brick,
     is PatternSpec.Basketweave,
-    is PatternSpec.PixelGrid -> Unit
+    is PatternSpec.PixelGrid,
+    is PatternSpec.Bookmatch -> Unit
   }
 }
 

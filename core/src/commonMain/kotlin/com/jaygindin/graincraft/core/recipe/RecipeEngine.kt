@@ -80,6 +80,7 @@ private class StepRunner(private val assemblies: MutableMap<String, Assembly>) {
       is Step.FlattenLongGrain -> put(find(step.panel).flattenedLongGrain(step))
       is Step.Crosscut -> crosscut(step)
       is Step.RipAssembly -> rip(step)
+      is Step.Resaw -> find(step.from).resawn(step, index).forEach(::put)
       is Step.FlattenEndGrain -> flattenEndGrain(step)
       is Step.Trim -> put(find(step.assembly).trimmed(step.keep))
     }
@@ -233,6 +234,32 @@ private fun overlapArea(a: Polygon, boundsA: Rect2, b: Polygon, boundsB: Rect2):
   if (w <= 0.0 || h <= 0.0) return null
   val area = a.intersectionArea(b)
   return if (area > RecipeEngine.TOLERANCE_NM * max(w, h)) area else null
+}
+
+/**
+ * The top and bottom halves of a resaw through the middle of the assembly's thickness, the kerf and
+ * each sawn face's cleanup taken out between them. Each part keeps its transform and notes where in
+ * its strip the middle of the kerf ran.
+ */
+private fun Assembly.resawn(step: Step.Resaw, index: Int): List<Assembly> {
+  fun invalid(reason: String): Nothing = fail(RecipeError.InvalidStep(index, reason))
+  if (step.names.size != 2) invalid("a resaw makes two halves, so it needs two names")
+  val bounds = parts.map { it.shape.bounds() }
+  val y0 = bounds.minOf { it.y0 }
+  val y1 = bounds.maxOf { it.y1 }
+  val middle = (y0 + y1) / 2
+  val off = step.kerf.nanometres / 2.0 + step.cleanup.nanometres
+  if (middle - off <= y0) invalid("the kerf and cleanup take the whole of ${step.from}")
+  val top = HalfPlane(Vec2(0.0, -1.0), -(middle + off))
+  val bottom = HalfPlane(Vec2(0.0, 1.0), middle - off)
+  return step.names.zip(listOf(top, bottom)) { name, half ->
+    val kept = parts.mapNotNull { part ->
+      val centre = part.shape.bounds().let { (it.x0 + it.x1) / 2 }
+      val sawnAt = part.fromStrip.inverse().apply(Vec2(centre, middle)).y
+      part.shape.clip(half)?.let { part.copy(shape = it, sawnAt = sawnAt) }
+    }
+    Assembly(name, kept, length)
+  }
 }
 
 /** Clips to [allowance/2, allowance/2 + to] in y and shifts down, so the flat panel sits on 0. */

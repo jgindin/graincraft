@@ -13,8 +13,8 @@ import com.jaygindin.graincraft.core.units.UnitFormatter
 
 /**
  * The worked examples A to H, with E2, as whole designs, with catalog species ids. The face-grain
- * design names its own examples G and I, which are [exampleG] and [exampleI] here, since `g` and
- * `h` are the phase 2a examples.
+ * design names its own examples G to J, which are [exampleG] to [exampleJ] here, since `g` and `h`
+ * are the phase 2a examples.
  */
 object Examples {
   val fmt = UnitFormatter(LengthUnit.INCH, FractionPrecision.SIXTEENTH)
@@ -207,4 +207,20 @@ object Examples {
   /** Example G 1-3/4" thick: `T + a` is 1-13/16", thicker than the thickest stock. */
   val exampleI: BoardDesign =
     exampleG.copy(finished = exampleG.finished.copy(thickness = inch(1, 3, 4)))
+
+  /** Bookmatched walnut with a 1/4" maple seam, 16 × 11 × 3/4. */
+  val exampleH: BoardDesign =
+    design(
+      GrainMode.FACE_GRAIN,
+      Dimensions(inch(16), inch(11), inch(0, 3, 4)),
+      PatternSpec.Bookmatch("black-walnut", Strip("hard-maple", inch(0, 1, 4))),
+    )
+
+  /** Bookmatched cherry with no seam, 16 × 10 × 1/2. */
+  val exampleJ: BoardDesign =
+    design(
+      GrainMode.FACE_GRAIN,
+      Dimensions(inch(16), inch(10), inch(0, 1, 2)),
+      PatternSpec.Bookmatch("american-cherry"),
+    )
 }

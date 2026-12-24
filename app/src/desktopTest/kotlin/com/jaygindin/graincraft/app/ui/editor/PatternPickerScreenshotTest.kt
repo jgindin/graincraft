@@ -11,7 +11,6 @@ import com.jaygindin.graincraft.app.testutil.SCREENSHOT_WIDTH
 import com.jaygindin.graincraft.app.testutil.screenshotOptions
 import com.jaygindin.graincraft.app.ui.preview.PreviewExamples
 import com.jaygindin.graincraft.core.design.BoardDesign
-import com.jaygindin.graincraft.core.design.PatternKind
 import io.github.takahirom.roborazzi.captureRoboImage
 import kotlin.test.Test
 
@@ -23,7 +22,7 @@ class PatternPickerScreenshotTest {
       withEditor(design, dark = dark) {
         onNodeWithTag("pattern-change").performClick()
         awaitTag("pattern-dialog")
-        PatternKind.entries.forEach { kind ->
+        offeredPatterns.forEach { kind ->
           val tag = "pattern-thumbnail-${kind.name.lowercase()}"
           awaitUntil {
             onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()

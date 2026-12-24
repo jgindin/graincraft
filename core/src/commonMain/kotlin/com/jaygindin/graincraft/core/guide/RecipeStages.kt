@@ -61,6 +61,27 @@ internal class RecipeStages(private val run: RecipeRun) {
   /** The length and width of each glue-up a trim may cut down. */
   private val sizes = HashMap<String, Pair<Length, Length>>()
 
+  /** Records a panel a pattern's own stages make, so later stages find it and its size by name. */
+  private val register: (GuidePanel) -> Unit = { panel ->
+    panels[panel.name] = panel
+    sizes[panel.name] = panel.length to panel.width
+  }
+
+  /** The glue-ups that open a resawn board like a book. */
+  private val books =
+    recipe.steps
+      .filterIsInstance<Step.Glue>()
+      .filter { it.rule == ArrangeRule.BOOK_OPENED }
+      .map { it.into }
+      .toSet()
+
+  private val bookReader =
+    BookReader(
+      partOf = { milled[it]?.part },
+      toolOf = { checkNotNull(flattenings[it]) { "$it is never flattened" }.tool.tool },
+      register = register,
+    )
+
   fun stages(g: GuideContext): List<Stage> {
     val runs = mutableListOf<MutableList<Step>>()
     var last: StageKind? = null
@@ -69,35 +90,34 @@ internal class RecipeStages(private val run: RecipeRun) {
       if (kind == last && kind in GROUPED) runs.last() += step else runs += mutableListOf(step)
       last = kind
     }
-    // A chevron's and tumbling cubes' own steps read as their own stages; every other step as
-    // any pattern's.
-    return runs.mapNotNull {
-      chevron.stage(g, it.first(), slices::getValue)
-        ?: cubes.stage(g, it) { panel ->
-          panels[panel.name] = panel
-          sizes[panel.name] = panel.length to panel.width
-        }
-        ?: stage(g, it)
+    // A chevron's and tumbling cubes' own steps read as their own stages, a resaw as two; every
+    // other step as any pattern's.
+    return runs.flatMap {
+      val first = it.first()
+      when {
+        first is Step.Resaw -> bookReader.resawStages(g, first)
+        first is Step.Glue && first.rule == ArrangeRule.BOOK_OPENED ->
+          listOf(bookReader.openTheBook(g, it))
+        else ->
+          listOfNotNull(
+            chevron.stage(g, first, slices::getValue)
+              ?: cubes.stage(g, it, register)
+              ?: stage(g, it),
+          )
+      }
     }
   }
 
   /**
    * Null for the steps the build-and-mill stage covers, which is all of the milling unless blanks
-   * are bevel-ripped. A panel glue-up joins flattened panels edge to edge only when every one it
-   * places was flattened; glue-ups of milled strips, and of sticks (turned or not) ripped from a
-   * panel, are panels of their own.
+   * are bevel-ripped. A split of a book glue-up is part of it, as a split panel's is of its own.
    */
   private fun kindOf(step: Step): StageKind? =
     when (step) {
       is Step.Mill -> if (step.parts.any { it.bevel != null }) StageKind.RIP_BEVELS else null
-      is Step.Glue ->
-        when {
-          step.rule == ArrangeRule.STICKS_ALTERNATE_TURNED -> StageKind.GLUE_PANELS
-          step.rule != ArrangeRule.PANEL -> StageKind.ARRANGE_AND_GLUE
-          step.placements.all { it.assembly in flattenings } -> StageKind.FLATTEN_PANELS
-          else -> StageKind.GLUE_PANELS
-        }
-      is Step.Split -> StageKind.GLUE_PANELS
+      is Step.Glue -> glueKind(step, flattenings.keys)
+      is Step.Split -> if (step.panel in books) StageKind.OPEN_THE_BOOK else StageKind.GLUE_PANELS
+      is Step.Resaw -> StageKind.RESAW
       is Step.FlattenLongGrain -> StageKind.FLATTEN_PANELS
       is Step.Crosscut -> StageKind.CROSSCUT
       is Step.RipAssembly -> StageKind.RIP_ASSEMBLY
@@ -138,7 +158,8 @@ internal class RecipeStages(private val run: RecipeRun) {
             pieces.rip(it, panels.getValue(it.from))
           },
         )
-      is Step.Mill -> null
+      is Step.Mill,
+      is Step.Resaw -> null
     }
 
   /** The panels glued, after any splits, in order. */
@@ -297,12 +318,27 @@ internal class RecipeStages(private val run: RecipeRun) {
   private fun Part.moved(t: Affine2) = copy(shape = shape.transformed(t), fromStrip = t * fromStrip)
 
   private companion object {
+    /**
+     * A book glue-up opens resawn halves; a panel glue-up joins flattened panels edge to edge only
+     * when every one it places was flattened; glue-ups of milled strips, and of sticks (turned or
+     * not) ripped from a panel, are panels of their own.
+     */
+    fun glueKind(step: Step.Glue, flattened: Set<String>): StageKind =
+      when {
+        step.rule == ArrangeRule.BOOK_OPENED -> StageKind.OPEN_THE_BOOK
+        step.rule == ArrangeRule.STICKS_ALTERNATE_TURNED -> StageKind.GLUE_PANELS
+        step.rule != ArrangeRule.PANEL -> StageKind.ARRANGE_AND_GLUE
+        step.placements.all { it.assembly in flattened } -> StageKind.FLATTEN_PANELS
+        else -> StageKind.GLUE_PANELS
+      }
+
     val GROUPED =
       setOf(
         StageKind.GLUE_PANELS,
         StageKind.FLATTEN_PANELS,
         StageKind.CROSSCUT,
         StageKind.RIP_ASSEMBLY,
+        StageKind.OPEN_THE_BOOK,
       )
   }
 }

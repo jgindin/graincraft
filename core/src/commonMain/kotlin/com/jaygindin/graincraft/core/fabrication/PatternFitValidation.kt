@@ -39,6 +39,9 @@ val BASKETWEAVE_STRIPS = 2..5
  */
 internal val CUBE_EDGE = Length.inches(0, 1, 2)..Length.inches(2)
 
+/** A bookmatch's seam strip, wide enough to read as a line and narrow enough to stay one. */
+internal val SEAM_RANGE = Length.inches(0, 1, 8)..Length.inches(1)
+
 /**
  * A pixel grid's columns and rows are each capped so its cells stay few enough to compile quickly;
  * at the smallest cell the widest board takes 96 columns and the longest 144 rows.
@@ -72,6 +75,8 @@ private fun patternError(mode: GrainMode, pattern: PatternSpec): CompileError? =
     pattern is PatternSpec.Chaotic -> chaoticError(pattern)
     pattern is PatternSpec.Chevron -> chevronError(pattern)
     pattern is PatternSpec.TumblingCubes -> element("targetEdge", pattern.targetEdge, CUBE_EDGE)
+    pattern is PatternSpec.Bookmatch ->
+      pattern.seam?.let { element("seamWidth", it.width, SEAM_RANGE) }
     else -> null
   }
 

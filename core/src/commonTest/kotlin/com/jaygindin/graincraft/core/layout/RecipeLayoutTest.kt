@@ -24,6 +24,7 @@ import com.jaygindin.graincraft.core.shop.ShopProfile
 import com.jaygindin.graincraft.core.units.Length
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class RecipeLayoutTest {
@@ -403,5 +404,17 @@ class RecipeLayoutTest {
   @Test
   fun onlyFaceGrainPiecesHaveAFaceFrame() {
     assertTrue((layoutA.pieces + layoutB.pieces + layoutC.pieces).all { it.face == null })
+  }
+
+  @Test
+  fun faceGrainStripWithoutAHeartSideFailsLoudly() {
+    // strip() makes strips with no heart side, which a face-grain builder never writes.
+    val shape = Polygon.rect(0.0, 0.0, 1e6, 1e6)
+    val size = Dimensions(Length(5_000_000), Length(1_000_000), Length(1_000_000))
+    val error =
+      assertFailsWith<IllegalArgumentException> {
+        layoutOf(faceRun(shape, view = View.FACE_GRAIN_TOP), size)
+      }
+    assertEquals("face-grain strip 0 has no heart side", error.message)
   }
 }

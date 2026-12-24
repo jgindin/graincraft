@@ -2,6 +2,19 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.86 (not yet released)
+
+- **Bookmatch, in core: one board resawn and opened like a book.** A bookmatched board is face
+  grain: one blank is resawn on the bandsaw through its thickness, each half is planed on its sawn
+  face, and the top half is turned over so the two halves' figure mirrors across the middle, with
+  an optional seam strip 1/8" to 1" wide between them. The halves are each half the board's width
+  plus the edge trim, rounded up to the 64th, and the blank is twice the board's thickness plus
+  the flattening allowance, the kerf and the cleanup. A bookmatch fails with a message saying why
+  when the shop has no bandsaw, when a half is taller than the bandsaw resaws, or when the blank is
+  thicker than the thickest stock. The build guide resaws the blank (with the fence's distance from
+  the blade, to the 64th), planes the sawn faces and opens the book. The two halves draw as an
+  exact mirror of each other. The app does not offer bookmatching yet.
+
 ## 0.85 (not yet released)
 
 - **The Shop screen has a Bandsaw section.** It has a switch for owning a bandsaw, the tallest
@@ -16,7 +29,7 @@ Newest first. The version matches `version.properties`.
   spreading into arches over the pith and bunching into near-straight lines towards the edges,
   with the long-grain lines and pores on top. The figure follows the recipe: it depends on how
   deep in its strip the face lies and which side faced the heart, and the two halves of a
-  bookmatch show nearly mirrored arches. Edge and end grain look exactly as before.
+  bookmatch show mirrored arches. Edge and end grain look exactly as before.
 
 ## 0.83 (not yet released)
 

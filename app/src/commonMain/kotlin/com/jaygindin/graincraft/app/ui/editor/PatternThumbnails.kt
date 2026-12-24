@@ -49,7 +49,7 @@ class PatternThumbnails(private val compute: CoroutineDispatcher) {
     cached?.let { (key, result) -> if (key == inputs) return result }
     val result =
       withContext(compute) {
-        PatternKind.entries.associateWith { compileAs(it, design, woods, profile, formatter) }
+        offeredPatterns.associateWith { compileAs(it, design, woods, profile, formatter) }
       }
     cached = inputs to result
     return result

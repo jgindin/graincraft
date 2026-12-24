@@ -42,7 +42,8 @@ class PatternFitValidationTest {
   fun patternKindsByMode() {
     assertEquals(GrainMode.entries.toSet(), PatternKind.STRIPES.modes)
     assertEquals(setOf(GrainMode.END_GRAIN), PatternKind.CHECKERBOARD.modes)
-    for (kind in PatternKind.entries - PatternKind.STRIPES) {
+    assertEquals(setOf(GrainMode.FACE_GRAIN), PatternKind.BOOKMATCH.modes)
+    for (kind in PatternKind.entries - PatternKind.STRIPES - PatternKind.BOOKMATCH) {
       assertEquals(setOf(GrainMode.END_GRAIN), kind.modes, "$kind")
     }
     val checker = PatternSpec.Checkerboard("black-walnut", "hard-maple", inch(1, 1, 2))
@@ -60,12 +61,19 @@ class PatternFitValidationTest {
   fun patternNotAllowedNamesTheGrain() {
     val fmt = Examples.fmt
     assertEquals(
-      "Edge-grain boards can only be striped; checkerboard and brick patterns need end grain.",
+      "Edge-grain boards can only be striped; a bookmatch needs face grain, and checkerboard " +
+        "and brick patterns need end grain.",
       CompileError.PatternNotAllowedInGrain(GrainMode.EDGE_GRAIN).message(fmt),
     )
     assertEquals(
-      "Face-grain boards can only be striped; checkerboard and brick patterns need end grain.",
+      "Face-grain boards can only be striped or bookmatched; checkerboard and brick patterns " +
+        "need end grain.",
       CompileError.PatternNotAllowedInGrain(GrainMode.FACE_GRAIN).message(fmt),
+    )
+    // Only a bookmatch is refused in end grain.
+    assertEquals(
+      "End-grain boards can't be bookmatched; a bookmatch needs face grain.",
+      CompileError.PatternNotAllowedInGrain(GrainMode.END_GRAIN).message(fmt),
     )
   }
 }

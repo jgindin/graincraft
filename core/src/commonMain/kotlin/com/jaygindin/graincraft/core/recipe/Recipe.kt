@@ -30,12 +30,17 @@ data class SourceStrip(
   val heartUp: Boolean? = null,
 )
 
-/** `fromStrip` maps strip coordinates to this assembly's coordinates. */
+/**
+ * `fromStrip` maps strip coordinates to this assembly's coordinates. `sawnAt` is set on a part cut
+ * by a resaw: the strip's `y` at the middle of the kerf. Both halves of a resawn board show their
+ * sawn faces, and the face is drawn there for both, so the halves draw as an exact mirror.
+ */
 data class Part(
   val strip: SourceStrip,
   val shape: Polygon,
   val fromStrip: Affine2,
   val sliceIndex: Int? = null,
+  val sawnAt: Double? = null,
 )
 
 /** A named set of parts in the plane across the fibres, with its length along them. */
@@ -56,6 +61,7 @@ enum class ArrangeRule {
   PAINTED_ROWS,
   RANDOM_FLIPS_AND_SHIFTS,
   BANDS_SHIFTED_HALF,
+  BOOK_OPENED,
 }
 
 /**
@@ -137,6 +143,22 @@ sealed interface Step {
     val allowance: Length,
     val bothFaces: Boolean = false,
   ) : Step
+
+  /**
+   * Saws an assembly through its thickness at the middle, on a bandsaw with the assembly on edge,
+   * taking out `kerf` and then planing `cleanup` off each sawn face. `names` are the top half, then
+   * the bottom half; both keep their blank's coordinates, so the top half's sawn face is its
+   * bottom.
+   */
+  data class Resaw(
+    val from: String,
+    val names: List<String>,
+    val kerf: Length,
+    val cleanup: Length,
+  ) : Step {
+    /** Each half's thickness off the saw from a `blank` this thick: the fence's distance too. */
+    fun sawnHalf(blank: Length): Length = (blank - kerf) / 2
+  }
 
   /** Clips to `keep` and moves its corner to the origin. */
   data class Trim(val assembly: String, val keep: Rect2, val ends: Boolean) : Step

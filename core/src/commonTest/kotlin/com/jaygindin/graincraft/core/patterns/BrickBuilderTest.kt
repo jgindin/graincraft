@@ -144,6 +144,7 @@ class BrickBuilderTest {
         is Step.FlattenEndGrain -> "flatten end grain"
         is Step.Trim -> "trim"
         is Step.RipAssembly -> "rip $from"
+        is Step.Resaw -> "resaw $from"
       }
     assertEquals(
       listOf("mill", "glue 1", "split 1", "glue M", "split M") +

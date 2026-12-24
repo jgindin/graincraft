@@ -19,13 +19,15 @@ val PatternSpec.kind: PatternKind
       is PatternSpec.Chaotic -> PatternKind.CHAOTIC
       is PatternSpec.Chevron -> PatternKind.CHEVRON
       is PatternSpec.TumblingCubes -> PatternKind.TUMBLING_CUBES
+      is PatternSpec.Bookmatch -> PatternKind.BOOKMATCH
     }
 
 /**
  * The woods the pattern uses, each once, in role order: strips from first to last, the two
  * checkerboard woods, the brick then the mortar, a basketweave cell's strips from first to last, a
  * pixel grid's palette in order (used or not), a chaotic board's species in order, a chevron's
- * strips from first to last, and the cubes' top, left and right.
+ * strips from first to last, the cubes' top, left and right, and a bookmatch's wood then its
+ * seam's.
  */
 fun PatternSpec.woodIds(): List<String> =
   when (this) {
@@ -37,6 +39,7 @@ fun PatternSpec.woodIds(): List<String> =
     is PatternSpec.Chaotic -> species
     is PatternSpec.Chevron -> strips.map { it.speciesId }
     is PatternSpec.TumblingCubes -> listOf(top, left, right)
+    is PatternSpec.Bookmatch -> roleWoods()
   }.distinct()
 
 /**
@@ -72,6 +75,11 @@ fun PatternSpec.withWoods(woods: List<String>): PatternSpec =
         left = woods.getOrElse(1) { left },
         right = woods.getOrElse(2) { right },
       )
+    is PatternSpec.Bookmatch ->
+      copy(
+        speciesId = woods.getOrElse(0) { speciesId },
+        seam = seam?.let { s -> s.copy(speciesId = woods.getOrElse(1) { s.speciesId }) },
+      )
   }
 
 /** Each of the pattern's distinct woods, mapped to the wood that takes its role in [woods]. */
@@ -85,8 +93,8 @@ private fun PatternSpec.replacementOf(woods: List<String>): (String) -> String {
  * One wood per wood role of the pattern's build, in role order, repeats kept: the two checkerboard
  * woods, the brick then the mortar (which may be the same wood), for stripes, basketweave and
  * chevron each species once in strip order, a pixel grid's palette and a chaotic board's species
- * entry by entry, and the cubes' top, left and right (repeats kept), as their builders declare
- * their roles.
+ * entry by entry, the cubes' top, left and right (repeats kept), and a bookmatch's wood then its
+ * seam's when it has one (repeats kept), as their builders declare their roles.
  */
 fun PatternSpec.roleWoods(): List<String> =
   when (this) {
@@ -98,6 +106,7 @@ fun PatternSpec.roleWoods(): List<String> =
     is PatternSpec.Chaotic -> species
     is PatternSpec.Chevron -> woodIds()
     is PatternSpec.TumblingCubes -> listOf(top, left, right)
+    is PatternSpec.Bookmatch -> listOfNotNull(speciesId, seam?.speciesId)
   }
 
 private const val DEFAULT_STRIPS = 7
@@ -115,8 +124,9 @@ internal val FALLBACK_WOODS = listOf("black-walnut", "hard-maple")
  * takes the first two, a brick takes the brick then the mortar, a basketweave cell is the first
  * wood either side of the second, a pixel grid is a diamond of the second wood on the first, and a
  * chaotic board takes up to four of the distinct woods (the one wood twice when there is only one),
- * a chevron alternates 1/2" stripes of the first two in 1-1/2" columns at 45°, and cubes with a 1"
- * edge take the distinct woods from lightest to darkest (see [cubes]).
+ * a chevron alternates 1/2" stripes of the first two in 1-1/2" columns at 45°, cubes with a 1" edge
+ * take the distinct woods from lightest to darkest (see [cubes]), and a bookmatch is the first wood
+ * with no seam.
  */
 fun defaultPattern(kind: PatternKind, woods: List<String>): PatternSpec {
   require(woods.isNotEmpty()) { "a pattern needs at least one wood" }
@@ -143,6 +153,7 @@ fun defaultPattern(kind: PatternKind, woods: List<String>): PatternSpec {
         DEFAULT_CELL,
       )
     PatternKind.TUMBLING_CUBES -> cubes(woods.distinct())
+    PatternKind.BOOKMATCH -> PatternSpec.Bookmatch(wood(0))
   }
 }
 
@@ -219,6 +230,8 @@ private fun diamond(palette: List<String>): PatternSpec.PixelGrid {
  *   column width means nothing to the other patterns.
  * - A tumbling cubes band is a row one and a half cube edges tall, so the row size carries across
  *   as that, the edge kept within its bounds.
+ * - Stripes become a bookmatch of their first wood, with a seam of their first narrow accent strip
+ *   (a wood only in strips under 1/2") when they have one, its width kept within a seam's bounds.
  * - A pixel grid has no cell size of its own (its cells are the board's width over its columns), so
  *   it gives and takes none: converting to one gives the default grid in the source's woods.
  * - Converting to the pattern's own kind returns it unchanged.
@@ -240,6 +253,7 @@ fun convertPattern(from: PatternSpec, to: PatternKind): PatternSpec {
       else made
     is PatternSpec.TumblingCubes ->
       made.copy(targetEdge = (row * 2 / BAND_EDGES).coerceIn(CUBE_EDGE))
+    is PatternSpec.Bookmatch -> bookmatchFrom(from, made)
   }
 }
 
@@ -256,4 +270,5 @@ private fun rowSizeOf(pattern: PatternSpec): Length =
     is PatternSpec.Chaotic -> pattern.rowHeight
     is PatternSpec.Chevron -> DEFAULT_CELL
     is PatternSpec.TumblingCubes -> pattern.targetEdge * BAND_EDGES / 2
+    is PatternSpec.Bookmatch -> DEFAULT_CELL
   }

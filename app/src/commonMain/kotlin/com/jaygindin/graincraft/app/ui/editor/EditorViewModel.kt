@@ -321,6 +321,7 @@ private fun speciesIds(pattern: PatternSpec): List<String> =
     is PatternSpec.Chaotic -> pattern.species
     is PatternSpec.Chevron -> pattern.strips.map { it.speciesId }
     is PatternSpec.TumblingCubes -> listOf(pattern.top, pattern.left, pattern.right)
+    is PatternSpec.Bookmatch -> listOfNotNull(pattern.speciesId, pattern.seam?.speciesId)
   }.distinct()
 
 /**

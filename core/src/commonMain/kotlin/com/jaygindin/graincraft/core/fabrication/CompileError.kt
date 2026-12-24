@@ -66,6 +66,25 @@ sealed interface CompileError {
    */
   data class FaceGrainTooThick(val thickness: Length, val thickest: Length) : CompileError
 
+  /** The shop can't resaw a bookmatch's blank. */
+  sealed interface BookmatchError : CompileError
+
+  /** A bookmatch's halves, each `half` wide, stand taller on edge than the bandsaw resaws. */
+  data class ResawTooTall(val half: Length, val capacity: Length) : BookmatchError
+
+  /**
+   * A bookmatch `thickness` thick is resawn from a blank `blank` thick, thicker than the `thickest`
+   * surfaced stock.
+   */
+  data class BookmatchBlankTooThick(
+    val thickness: Length,
+    val blank: Length,
+    val thickest: Length,
+  ) : BookmatchError
+
+  /** A bookmatch is resawn on a bandsaw, and the shop has none. */
+  data object NoBandsaw : BookmatchError
+
   /** A cut in `step` needs the blade tilted more than the saw does. */
   data class BladeTiltTooSteep(val step: String, val needed: Double, val max: Double) : CompileError
 

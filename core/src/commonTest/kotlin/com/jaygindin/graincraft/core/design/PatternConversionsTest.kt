@@ -20,14 +20,23 @@ class PatternConversionsTest {
   private val half = Length.inches(1, 1, 2)
   private val formatter = UnitFormatter(LengthUnit.INCH, FractionPrecision.SIXTEENTH)
 
+  /** A bookmatch is face grain, 11" wide and 3/4" thick so its halves resaw from 8/4 stock. */
   private fun board(kind: PatternKind, pattern: PatternSpec) =
     BoardDesign(
       id = "d",
       name = "Test",
       revision = 1,
       updatedAtMillis = 0,
-      grainMode = if (kind == PatternKind.STRIPES) GrainMode.EDGE_GRAIN else GrainMode.END_GRAIN,
-      finished = Dimensions(Length.inches(16), Length.inches(12), half),
+      grainMode =
+        when (kind) {
+          PatternKind.STRIPES -> GrainMode.EDGE_GRAIN
+          PatternKind.BOOKMATCH -> GrainMode.FACE_GRAIN
+          else -> GrainMode.END_GRAIN
+        },
+      finished =
+        if (kind == PatternKind.BOOKMATCH) {
+          Dimensions(Length.inches(16), Length.inches(11), Length.inches(0, 3, 4))
+        } else Dimensions(Length.inches(16), Length.inches(12), half),
       pattern = pattern,
       edges = EdgeTreatments(),
     )
@@ -62,6 +71,8 @@ class PatternConversionsTest {
         angleDegrees = 37,
       ),
       PatternSpec.TumblingCubes(cherry, maple, walnut, Length.inches(1, 1, 4)),
+      PatternSpec.Bookmatch(cherry, Strip(walnut, Length.inches(0, 3, 8))),
+      PatternSpec.Bookmatch(maple),
     )
 
   @Test
@@ -330,5 +341,54 @@ class PatternConversionsTest {
       assertIs<PatternSpec.TumblingCubes>(convertPattern(small, PatternKind.TUMBLING_CUBES))
         .targetEdge,
     )
+  }
+
+  @Test
+  fun stripesToBookmatchKeepTheFirstWoodAndANarrowAccentAsTheSeam() {
+    val accent =
+      PatternSpec.Stripes(
+        listOf(
+          Strip(walnut, Length.inches(3)),
+          Strip(maple, Length.inches(0, 1, 4)),
+          Strip(walnut, Length.inches(3)),
+        ),
+      )
+    assertEquals(
+      PatternSpec.Bookmatch(walnut, Strip(maple, Length.inches(0, 1, 4))),
+      convertPattern(accent, PatternKind.BOOKMATCH),
+    )
+    // No narrow accent: one wood and no seam.
+    val wide =
+      PatternSpec.Stripes(listOf(Strip(cherry, Length.inches(2)), Strip(maple, Length.inches(2))))
+    assertEquals(PatternSpec.Bookmatch(cherry), convertPattern(wide, PatternKind.BOOKMATCH))
+    // An accent narrower than a seam can be is widened to the narrowest seam.
+    val hairline =
+      PatternSpec.Stripes(
+        listOf(Strip(walnut, Length.inches(3)), Strip(maple, Length.inches(0, 1, 16))),
+      )
+    assertEquals(
+      PatternSpec.Bookmatch(walnut, Strip(maple, Length.inches(0, 1, 8))),
+      convertPattern(hairline, PatternKind.BOOKMATCH),
+    )
+    // Back to stripes, the wood and the seam's wood alternate.
+    val back =
+      convertPattern(PatternSpec.Bookmatch(walnut, Strip(maple, half)), PatternKind.STRIPES)
+    assertEquals(listOf(walnut, maple), back.woodIds())
+  }
+
+  @Test
+  fun bookmatchWoodsAreTheWoodThenTheSeam() {
+    val book = PatternSpec.Bookmatch(walnut, Strip(walnut, Length.inches(0, 1, 4)))
+    assertEquals(listOf(walnut), book.woodIds())
+    assertEquals(listOf(walnut, walnut), book.roleWoods())
+    assertEquals(
+      PatternSpec.Bookmatch(cherry, Strip(maple, Length.inches(0, 1, 4))),
+      book.withWoods(listOf(cherry, maple)),
+    )
+    assertEquals(
+      PatternSpec.Bookmatch(cherry),
+      PatternSpec.Bookmatch(walnut).withWoods(listOf(cherry, maple)),
+    )
+    assertEquals(listOf(walnut), PatternSpec.Bookmatch(walnut).roleWoods())
   }
 }

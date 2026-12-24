@@ -445,4 +445,52 @@ class RecipeEngineTest {
       failure(flatten(true, Length.inches(0, 1, 8))),
     )
   }
+
+  @Test
+  fun resawSplitsThroughThicknessAndCleansSawnFaces() {
+    // A 5-1/2" × 1-3/4" blank, moved 1" right and 1/4" up, so its transform has to carry through
+    // and the cut's place in the strip differs from its place in the assembly.
+    val blank = strip(1, 0.0, 0.0, 5.5, 1.75)
+    val moved = Affine2.translate(inches(1.0), inches(0.25))
+    val steps =
+      listOf(
+        Step.Mill(listOf(mill(Length.inches(18), blank))),
+        Step.Glue("blank", listOf(place("s1", moved)), ArrangeRule.PANEL),
+        Step.Resaw(
+          from = "blank",
+          names = listOf("top", "bottom"),
+          kerf = Length.inches(0, 1, 16),
+          cleanup = Length.inches(0, 1, 32),
+        ),
+      )
+    val result = ok(run(steps, board = "bottom", finished = rect(1.0, 0.25, 6.5, 1.0625)))
+
+    // (1-3/4 − 1/16) / 2 = 27/32 each, less 1/32 off each sawn face: 13/16.
+    val top = result.assemblies.getValue("top").parts.single()
+    val bottom = result.assemblies.getValue("bottom").parts.single()
+    assertRect(rect(1.0, 1.1875, 6.5, 2.0), top.shape.bounds())
+    assertRect(rect(1.0, 0.25, 6.5, 1.0625), bottom.shape.bounds())
+    for (half in listOf(top, bottom)) {
+      assertEquals(blank, half.strip)
+      assertEquals(moved, half.fromStrip)
+      // Both halves are drawn at the middle of the kerf, 7/8" up the blank's own strip.
+      assertEquals(inches(0.875), checkNotNull(half.sawnAt), 1e-3)
+    }
+    assertEquals(Length.inches(18), result.assemblies.getValue("top").length)
+    // The top half's sawn face is its bottom: the blank's own top face is left as it was.
+    assertEquals(inches(2.0), top.shape.bounds().y1, 1e-3)
+  }
+
+  @Test
+  fun resawNeedsTwoNamesAndRoomForTheKerf() {
+    fun resaw(names: List<String>, kerf: Length) =
+      run(
+        listOf(
+          Step.Mill(listOf(mill(Length.inches(18), boardStrip))),
+          Step.Resaw("s99", names, kerf, Length.inches(0, 1, 32)),
+        ),
+      )
+    assertIs<RecipeError.InvalidStep>(failure(resaw(listOf("top"), Length.inches(0, 1, 16))))
+    assertIs<RecipeError.InvalidStep>(failure(resaw(listOf("top", "bottom"), Length.inches(1))))
+  }
 }

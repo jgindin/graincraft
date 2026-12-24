@@ -134,6 +134,39 @@ class DesignCompilerTest {
   }
 
   @Test
+  fun bookmatchExampleHIsResawnAndOpenedLikeABook() {
+    val compiled = ok(Examples.exampleH)
+    assertMatchesBuildSteps(Examples.exampleH, compiled)
+    assertEquals(listOf("1"), compiled.panels())
+    assertEquals(
+      listOf(
+        StageKind.BUY_AND_MILL,
+        StageKind.PREPARE,
+        StageKind.RESAW,
+        StageKind.PLANE_SAWN_FACES,
+        StageKind.OPEN_THE_BOOK,
+        StageKind.FLATTEN_PANELS,
+        StageKind.TRIM,
+        StageKind.FINISH,
+      ),
+      compiled.kinds(),
+    )
+  }
+
+  @Test
+  fun removingBandsawMakesBookmatchUnbuildable() {
+    val design = Examples.exampleH
+    ok(design)
+    val noBandsaw = profile.copy(resawMaxHeight = null)
+    assertEquals(
+      CompileResult.Failed(listOf(CompileError.NoBandsaw)),
+      DesignCompiler.compile(design, woods, noBandsaw, Examples.fmt),
+    )
+    val bandsawBack = noBandsaw.copy(resawMaxHeight = Length.inches(6))
+    assertTrue(DesignCompiler.compile(design, woods, bandsawBack, Examples.fmt) is CompileResult.Ok)
+  }
+
+  @Test
   fun exampleC() {
     val compiled = ok(Examples.c)
     assertMatchesBuildSteps(Examples.c, compiled)

@@ -46,10 +46,12 @@ class PatternPickerTest {
         assertTrue(text.contains("Parallel strips along the board"), text)
         assertTrue(text.contains("Alternating squares"), text)
         assertTrue(text.contains("Offset bricks with mortar lines"), text)
-        PatternKind.entries.forEach {
+        offeredPatterns.forEach {
           onNodeWithTag("pattern-option-${it.name.lowercase()}").assertExists()
         }
         onNodeWithTag("pattern-option-checkerboard").assertIsSelected()
+        // A bookmatch needs face grain, which the picker does not offer yet.
+        onNodeWithTag("pattern-option-bookmatch").assertDoesNotExist()
         onNodeWithTag("pattern-cancel").performClick()
         onNodeWithTag("pattern-dialog").assertDoesNotExist()
       }
@@ -149,7 +151,7 @@ class PatternPickerTest {
         onNodeWithTag("pattern-change").performClick()
         awaitTag("pattern-dialog")
         // The cards merge their contents, so the boards are looked up in the unmerged tree.
-        PatternKind.entries.forEach { kind ->
+        offeredPatterns.forEach { kind ->
           val tag = "pattern-thumbnail-${kind.name.lowercase()}"
           awaitUntil {
             onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()

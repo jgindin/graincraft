@@ -30,6 +30,12 @@ import com.jaygindin.graincraft.core.wood.Woods
 private val CARD_THUMBNAIL_WIDTH = 96.dp
 private val CARD_THUMBNAIL_HEIGHT = 64.dp
 
+/**
+ * The patterns the pickers offer, in order. A bookmatch is face grain only, and the pickers do not
+ * offer face grain yet, so they leave it out.
+ */
+internal val offeredPatterns: List<PatternKind> = PatternKind.entries - PatternKind.BOOKMATCH
+
 /** What the picker calls the pattern. */
 internal val PatternKind.title: String
   get() =
@@ -42,6 +48,7 @@ internal val PatternKind.title: String
       PatternKind.CHAOTIC -> "Chaotic"
       PatternKind.CHEVRON -> "Chevron"
       PatternKind.TUMBLING_CUBES -> "Tumbling cubes"
+      PatternKind.BOOKMATCH -> "Bookmatch"
     }
 
 /** One line on what the pattern looks like. */
@@ -56,6 +63,7 @@ internal val PatternKind.description: String
       PatternKind.CHAOTIC -> "Random strips, rows turned and shifted"
       PatternKind.CHEVRON -> "Diagonal stripes meeting in V's"
       PatternKind.TUMBLING_CUBES -> "Three woods that read as stacked cubes"
+      PatternKind.BOOKMATCH -> "One board opened like a book"
     }
 
 /** The tag suffix of a kind, as in `pattern-option-checkerboard`. */
