@@ -36,7 +36,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.jaygindin.graincraft.app.ui.theme.Spacing
 import com.jaygindin.graincraft.core.design.GrainMode
 import com.jaygindin.graincraft.core.design.PatternKind
-import com.jaygindin.graincraft.core.design.endGrainOnly
+import com.jaygindin.graincraft.core.design.modes
 import com.jaygindin.graincraft.core.wood.Woods
 
 private val DIALOG_WIDTH = 720.dp
@@ -108,7 +108,8 @@ private fun PatternGroup(
   thumbnails: Map<PatternKind, PatternThumbnail>?,
   onSelect: (PatternKind) -> Unit,
 ) {
-  val kinds = PatternKind.entries.filter { it.endGrainOnly == endGrainOnly }
+  val kinds =
+    PatternKind.entries.filter { (it.modes == setOf(GrainMode.END_GRAIN)) == endGrainOnly }
   if (kinds.isEmpty()) return
   Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
     Text(
@@ -124,7 +125,7 @@ private fun PatternGroup(
         PatternOption(
           kind = kind,
           isSelected = kind == selected,
-          heldBack = kind.endGrainOnly && grainMode == GrainMode.EDGE_GRAIN,
+          heldBack = grainMode !in kind.modes,
           thumbnail = thumbnails?.get(kind),
           woods = woods,
           onClick = { onSelect(kind) },

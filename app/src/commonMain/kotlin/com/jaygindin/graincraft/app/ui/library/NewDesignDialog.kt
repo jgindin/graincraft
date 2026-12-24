@@ -29,7 +29,7 @@ import com.jaygindin.graincraft.app.ui.theme.Spacing
 import com.jaygindin.graincraft.core.design.Dimensions
 import com.jaygindin.graincraft.core.design.GrainMode
 import com.jaygindin.graincraft.core.design.PatternKind
-import com.jaygindin.graincraft.core.design.endGrainOnly
+import com.jaygindin.graincraft.core.design.modes
 import com.jaygindin.graincraft.core.units.Length
 import com.jaygindin.graincraft.core.units.LengthParse
 import com.jaygindin.graincraft.core.units.UnitFormatter
@@ -198,7 +198,7 @@ private fun PatternPicker(kind: PatternKind, mode: GrainMode, onPick: (PatternKi
       FilterChip(
         selected = kind == k,
         onClick = { onPick(k) },
-        enabled = mode == GrainMode.END_GRAIN || !k.endGrainOnly,
+        enabled = mode in k.modes,
         label = { Text(k.title) },
         modifier = Modifier.testTag("new-pattern-${k.name.lowercase()}"),
       )

@@ -87,13 +87,14 @@ internal fun withSideTrim(widths: List<Length>, e: Length): List<Length> =
     w + (if (i == 0) e else Length.ZERO) + (if (i == widths.lastIndex) e else Length.ZERO)
   }
 
-/** What one strip is, apart from its size. */
+/** What one strip is, apart from its size; `heartUp` as [SourceStrip.heartUp]. */
 internal data class StripSpec(
   val speciesId: String,
   val role: StripRole,
   val woodRole: Int,
   val seedIndex: Int,
   val laminationIndex: Int = 0,
+  val heartUp: Boolean? = null,
 )
 
 /** The panel a milled strip goes into, and the height and length it is milled to. */
@@ -158,6 +159,7 @@ internal class RecipeWriter {
         woodRole = spec.woodRole,
         seedIndex = spec.seedIndex,
         laminationIndex = spec.laminationIndex,
+        heartUp = spec.heartUp,
       )
     val group = groups.getOrPut(key) { Group() }
     group.strips += strip

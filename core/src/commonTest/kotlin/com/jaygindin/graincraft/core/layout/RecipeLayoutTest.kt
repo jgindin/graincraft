@@ -379,4 +379,29 @@ class RecipeLayoutTest {
       layout.pieces.single().polygon,
     )
   }
+
+  @Test
+  fun faceGrainPiecesCarryFaceFrame() {
+    val layout = recipeLayout(Examples.exampleG)
+    val across = layout.pieces.sortedBy { it.minY }
+    assertEquals(
+      listOf(Length.ZERO to inch(3), inch(3) to inch(8), inch(8) to inch(11)),
+      across.map { it.minY to it.maxY },
+    )
+    assertTrue(across.all { it.minX == Length.ZERO && it.maxX == inch(16) })
+    assertTrue(across.all { it.fibre == Fibre.X })
+    // Milled 13/16" and planed 1/32" off each face, so the top is 25/32" up the strip.
+    val top = inch(0, 25, 32).nanometres.toDouble()
+    val height = inch(0, 13, 16).nanometres.toDouble()
+    val widths = listOf(inch(3, 1, 8), inch(5), inch(3, 1, 8)).map { it.nanometres.toDouble() }
+    assertEquals(
+      widths.zip(listOf(false, true, false)) { w, up -> FaceFrame(top, w, height, up) },
+      across.map { it.face },
+    )
+  }
+
+  @Test
+  fun onlyFaceGrainPiecesHaveAFaceFrame() {
+    assertTrue((layoutA.pieces + layoutB.pieces + layoutC.pieces).all { it.face == null })
+  }
 }

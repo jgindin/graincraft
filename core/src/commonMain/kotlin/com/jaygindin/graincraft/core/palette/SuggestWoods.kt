@@ -1,6 +1,7 @@
 package com.jaygindin.graincraft.core.palette
 
 import com.jaygindin.graincraft.core.design.GrainMode
+import com.jaygindin.graincraft.core.design.rating
 import com.jaygindin.graincraft.core.patterns.WoodRole
 import com.jaygindin.graincraft.core.wood.Rating
 import com.jaygindin.graincraft.core.wood.WoodSpecies
@@ -113,9 +114,7 @@ private class Search(val request: SuggestRequest) {
   private val significant = rules.significant
   private val swaps = Interchangeable(kinds, pinned.keys, request.weights, pool.map { it.id })
 
-  private fun rating(s: WoodSpecies): Rating =
-    if (request.mode == GrainMode.END_GRAIN) s.suitability.endGrain.rating
-    else s.suitability.edgeGrain.rating
+  private fun rating(s: WoodSpecies): Rating = request.mode.rating(s.suitability).rating
 
   /** How many roles two suggestions must differ in: half the roles, rounded up, that are free. */
   private fun requiredDifferences(): Int {

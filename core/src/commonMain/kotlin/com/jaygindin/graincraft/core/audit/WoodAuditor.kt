@@ -2,6 +2,7 @@ package com.jaygindin.graincraft.core.audit
 
 import com.jaygindin.graincraft.core.design.Dimensions
 import com.jaygindin.graincraft.core.design.GrainMode
+import com.jaygindin.graincraft.core.design.rating
 import com.jaygindin.graincraft.core.recipe.ArrangeRule
 import com.jaygindin.graincraft.core.recipe.Part
 import com.jaygindin.graincraft.core.recipe.RecipeEngine
@@ -82,9 +83,13 @@ fun audit(
 
 private fun speciesIssues(mode: GrainMode, species: List<WoodSpecies>): List<Issue> =
   species.mapNotNull { wood ->
-    val rating =
-      if (mode == GrainMode.END_GRAIN) wood.suitability.endGrain else wood.suitability.edgeGrain
-    val grain = if (mode == GrainMode.END_GRAIN) "end grain" else "edge grain"
+    val rating = mode.rating(wood.suitability)
+    val grain =
+      when (mode) {
+        GrainMode.EDGE_GRAIN -> "edge grain"
+        GrainMode.END_GRAIN -> "end grain"
+        GrainMode.FACE_GRAIN -> "a face-grain board"
+      }
     when (rating.rating) {
       Rating.NOT_SUITABLE ->
         Issue(

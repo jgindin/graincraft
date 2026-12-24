@@ -25,7 +25,7 @@ data class Point(val x: Length, val y: Length)
  * mortar-panel board has `-1 - subPanelIndex`. A wide edge-grain strip is laminated from two
  * boards, numbered by `laminationIndex`. `sliceIndex` counts the rows of the same kind (null for
  * edge grain, which is not sliced). `role` and `woodRole` say what the strip is in the pattern and
- * which of its woods.
+ * which of its woods. A face-grain piece's `face` says where its visible face lies in its strip.
  */
 data class Piece(
   val polygon: List<Point>,
@@ -39,6 +39,19 @@ data class Piece(
   val woodRole: Int,
   val transform: Affine2,
   val panelName: String,
+  val face: FaceFrame? = null,
+)
+
+/**
+ * The visible face of a face-grain piece, in its source strip's coordinates (nm): `depth` is the
+ * strip's `y` at the board's top, in a strip `stripWidth` by `stripHeight` as milled, whose heart
+ * side is toward +y when `heartUp`.
+ */
+data class FaceFrame(
+  val depth: Double,
+  val stripWidth: Double,
+  val stripHeight: Double,
+  val heartUp: Boolean,
 )
 
 /** The finished board: its size and the pieces that tile `[0, L] × [0, W]`. */

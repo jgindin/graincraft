@@ -4,6 +4,7 @@ import com.jaygindin.graincraft.core.audit.Issue
 import com.jaygindin.graincraft.core.audit.audit
 import com.jaygindin.graincraft.core.audit.auditEdges
 import com.jaygindin.graincraft.core.design.BoardDesign
+import com.jaygindin.graincraft.core.design.GrainMode
 import com.jaygindin.graincraft.core.design.PatternSpec
 import com.jaygindin.graincraft.core.fabrication.CompileError
 import com.jaygindin.graincraft.core.fabrication.CutPart
@@ -111,7 +112,8 @@ object DesignCompiler {
     val a = build.actual
     return when (build.recipe.view) {
       View.END_GRAIN_FACE -> Rect2(0.0, 0.0, a.length.nm, a.width.nm)
-      View.EDGE_GRAIN_TOP -> Rect2(0.0, 0.0, a.width.nm, a.thickness.nm)
+      View.EDGE_GRAIN_TOP,
+      View.FACE_GRAIN_TOP -> Rect2(0.0, 0.0, a.width.nm, a.thickness.nm)
     }
   }
 
@@ -133,8 +135,9 @@ fun CompileError.message(formatter: UnitFormatter): String =
   when (this) {
     is CompileError.OutOfRange ->
       "The ${fieldName(field)} must be between ${formatter.format(min)} and ${formatter.format(max)}."
-    CompileError.PatternNotAllowedInEdgeGrain ->
-      "Edge-grain boards can only be striped; checkerboard and brick patterns need end grain."
+    is CompileError.PatternNotAllowedInGrain ->
+      "${grainName(mode)}-grain boards can only be striped; checkerboard and brick patterns need " +
+        "end grain."
     CompileError.NoStrips -> "Add at least one strip."
     is CompileError.NonPositiveWidth -> "Strip ${stripIndex + 1} needs a width greater than zero."
     is CompileError.StripOutOfRange ->
@@ -148,6 +151,9 @@ fun CompileError.message(formatter: UnitFormatter): String =
     is CompileError.NoValidSplit ->
       "Panel $panel can't be split into sub-panels ${formatter.format(limit)} wide or less, " +
         "because a single strip is wider than that; use narrower strips or a wider tool."
+    is CompileError.FaceGrainTooThick ->
+      "A face-grain board this thick needs stock ${formatter.format(thickness)} thick, " +
+        "thicker than your thickest, ${formatter.format(thickest)}."
     is CompileError.BladeTiltTooSteep ->
       "Step \"$step\" needs the blade tilted ${degrees(needed)}, but your saw tilts only " +
         "${degrees(max)}; change the design or raise the blade tilt in Shop."
@@ -156,6 +162,14 @@ fun CompileError.message(formatter: UnitFormatter): String =
         "${formatter.format(max)}; change the design or raise the cut depth in Shop."
     is CompileError.RecipeFailed ->
       "GrainCraft could not work out how to build this design. This is a bug; please report it."
+  }
+
+/** The grain's name as it starts a sentence: "Edge", "End" or "Face". */
+private fun grainName(mode: GrainMode): String =
+  when (mode) {
+    GrainMode.EDGE_GRAIN -> "Edge"
+    GrainMode.END_GRAIN -> "End"
+    GrainMode.FACE_GRAIN -> "Face"
   }
 
 /** An angle to a tenth of a degree, a whole one without the decimal: `30°`, `22.5°`. */

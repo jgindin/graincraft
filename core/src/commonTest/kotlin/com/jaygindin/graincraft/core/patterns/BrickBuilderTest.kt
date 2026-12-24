@@ -198,7 +198,7 @@ class BrickBuilderTest {
   @Test
   fun brickInEdgeGrainFails() {
     assertEquals(
-      CompileError.PatternNotAllowedInEdgeGrain,
+      CompileError.PatternNotAllowedInGrain(GrainMode.EDGE_GRAIN),
       buildError(GrainMode.EDGE_GRAIN, dims(inch(16), inch(8)), brick(brick, inch(1), mortar)),
     )
   }

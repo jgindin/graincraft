@@ -2,6 +2,29 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.83 (not yet released)
+
+- **Face grain, in core: a third kind of board, built as stripes.** `GrainMode.FACE_GRAIN` builds
+  stripes with every strip lying flat, milled to the board's thickness plus the flattening
+  allowance from the stock and never laminated, with heart sides alternating down, up, down
+  across the board. A face-grain board can be 1/2" to 3" thick, and one too thick for the
+  thickest stock fails with a message saying so. Face grain takes each wood's edge-grain rating,
+  and the cut list lays its strips flat. `PatternKind.modes` says which grains a pattern allows,
+  stripes all three and every other pattern end grain only, and a pattern a grain does not allow
+  says which grain in its error. The shop packet and the library call a face-grain board face
+  grain. The app does not offer face grain yet.
+
+## 0.82 (not yet released)
+
+- **The Windows installer is a wizard.** It asks where to install, a per-user folder under
+  `%LOCALAPPDATA%` by default, and whether to add the desktop and Start menu shortcuts, and its
+  Finish page has a ticked Open GrainCraft Studio checkbox.
+
+## 0.81 (not yet released)
+
+- **An ARM64 Windows installer.** Each release carries an ARM64 Windows MSI beside the x64 one,
+  with `-x64` or `-arm64` in each MSI's name.
+
 ## 0.80 (not yet released)
 
 - **A Star of David and diamonds.** "Start from a picture" drops the five-pointed star: Stars

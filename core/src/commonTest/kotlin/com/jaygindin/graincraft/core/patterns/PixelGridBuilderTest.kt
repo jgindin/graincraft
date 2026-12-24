@@ -381,7 +381,7 @@ class PixelGridBuilderTest {
   @Test
   fun pixelGridInEdgeGrainFails() {
     assertEquals(
-      CompileError.PatternNotAllowedInEdgeGrain,
+      CompileError.PatternNotAllowedInGrain(GrainMode.EDGE_GRAIN),
       buildError(GrainMode.EDGE_GRAIN, gTarget, gPattern),
     )
   }

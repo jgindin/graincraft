@@ -77,9 +77,11 @@ All in [core/.../geometry/](../core/src/commonMain/kotlin/com/jaygindin/graincra
 
 All in [core/.../recipe/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core/recipe/).
 
-- `Recipe.kt` is the model: milled `SourceStrip`s, `Part`s (a shape plus `fromStrip`, the
-  transform from its strip, kept so the preview can draw its rings), named `Assembly`s with a
-  length along the fibres, and the `Step`s of the shop. Shop numbers are exact `Length`s.
+- `Recipe.kt` is the model: milled `SourceStrip`s, `Part`s (a shape plus `fromStrip`, the transform
+  from its strip, kept so the preview can draw its rings), named `Assembly`s with a length along the
+  fibres, and the `Step`s of the shop. Shop numbers are exact `Length`s. A recipe's `View` is the
+  board's face: `END_GRAIN_FACE`, `EDGE_GRAIN_TOP` or `FACE_GRAIN_TOP`. A face-grain strip carries
+  `heartUp`, the side that faced the pith (null for other grains).
 - `RecipeEngine.kt` runs the steps over a map of named assemblies: glue-ups transform parts,
   rips and flattening clip them, crosscuts copy them into slices. It fails on an overlap or a
   length mismatch in a glue-up, a gap in the finished board, or a step with more than
@@ -94,10 +96,13 @@ All in [core/.../patterns/](../core/src/commonMain/kotlin/com/jaygindin/graincra
   the pattern asks for, as `WoodRole`s), or the `CompileError` that stops it.
 - `StripesBuilder.kt`, `CheckerboardBuilder.kt` and `BrickBuilder.kt` hold each pattern's fitting
   and recipe, with phase 1's numbers. Edge-grain stripes are written in `StripesBuilder.kt`,
-  laminating strips thicker than the thickest stock; every end-grain board goes through
-  `PanelRecipe.kt`, which mills, glues, splits, flattens and crosscuts panel 1 (and brick's mortar
-  panel) and glues the slices into rows. A slice keeps panel 1's coordinates, so one transform
-  places every sub-panel slice in a row, turned 180° or shifted as the pattern says.
+  laminating strips thicker than the thickest stock. Face-grain stripes (`writeFaceGrain`) are built
+  the same way with every strip lying flat, `T` plus the allowance thick from the stock and never
+  laminated (`FaceGrainTooThick` when the stock is too thin), their heart sides alternating down,
+  up, down… from the first. Every end-grain board goes through `PanelRecipe.kt`, which mills, glues,
+  splits, flattens and crosscuts panel 1 (and brick's mortar panel) and glues the slices into rows.
+  A slice keeps panel 1's coordinates, so one transform places every sub-panel slice in a row,
+  turned 180° or shifted as the pattern says.
 - `BasketweaveBuilder.kt` is the first two-generation recipe. Panel 1 is one group of the cell's
   strips per cell, `c + k` apart (a cell's edge strips milled `k/2` wider beside each rip), split
   only for the flattening tool at cell boundaries and flattened to `c`; each sub-panel is ripped
@@ -205,12 +210,13 @@ In [core/.../design/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/cor
 
 In [core/.../fabrication/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core/fabrication/).
 
-- `PatternFitValidation.kt` checks the size ranges and bounds every pattern element before a
-  builder fits it (strips and mortar 1/32" to 36", cells, bricks and row heights 1/4" to 36"), so
-  a typo cannot build a board of millions of pieces or overflow the fitting arithmetic; a strip
-  that scales below 1/32" fails too (`StripOutOfRange`). A pixel grid has 1 to 144 columns and
-  rows, 1 to 8 woods, one palette index per cell, and cells of at least 1/4" (`CellError`s);
-  the length its rows make is held to the 6"–36" board range (`OutOfRange("gridLength")`).
+- `PatternFitValidation.kt` checks the size ranges and bounds every pattern element before a builder
+  fits it (a board 3/4" to 3" thick, a face-grain one 1/2" to 3"; strips and mortar 1/32" to 36",
+  cells, bricks and row heights 1/4" to 36"; a pattern only in the grains its `PatternKind.modes`
+  allow), so a typo cannot build a board of millions of pieces or overflow the fitting arithmetic; a
+  strip that scales below 1/32" fails too (`StripOutOfRange`). A pixel grid has 1 to 144 columns and
+  rows, 1 to 8 woods, one palette index per cell, and cells of at least 1/4" (`CellError`s); the
+  length its rows make is held to the 6"–36" board range (`OutOfRange("gridLength")`).
 - `ChaoticValidation.kt` holds a chaotic board's bounds: 2 to 4 species (`SpeciesCount`), strip
   widths 1/4" to 2" with at least one whole sixteenth from the minimum to the maximum
   (`WidthRangeEmpty`), a shift of 0 to 2" and a row height as for stripes, and the width and shift
@@ -223,10 +229,11 @@ In [core/.../fabrication/](../core/src/commonMain/kotlin/com/jaygindin/graincraf
 - `CompileError.kt` lists the reasons a design cannot be compiled. `RecipeFailed` wraps a
   `RecipeError` from a builder's recipe that did not run: a bug the tests catch, never a fault in
   the design.
-- `RecipeCutList.kt` has `cutListOf(recipe, profile)`, the parts to mill read from a recipe's
-  `Mill` step: each counted `MilledPart` is one row. On an edge-grain top every strip's width is
-  the stock thickness (a lamination's two boards are separate parts); any other part takes
-  whichever orientation needs fewer board feet (`cutPart` in `CutList.kt`).
+- `RecipeCutList.kt` has `cutListOf(recipe, profile)`, the parts to mill read from a recipe's `Mill`
+  step: each counted `MilledPart` is one row. On an edge-grain top every strip's width is the stock
+  thickness (a lamination's two boards are separate parts); on a face-grain top every strip lies
+  flat, so its height is; any other part takes whichever orientation needs fewer board feet
+  (`PartOrientation` and `cutPart` in `CutList.kt`).
 - `CutList.kt` has `CutPart`, `lumber`, which sums board feet per species with kerf and milling
   waste (a part no stock fits is priced at its thickness rounded up to a quarter inch), and
   `formatBoardFeet`, which shows them to 0.1 BF.
@@ -241,17 +248,18 @@ In [core/.../fabrication/](../core/src/commonMain/kotlin/com/jaygindin/graincraf
 In [core/.../layout/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core/layout/).
 
 - `Layout.kt` holds the finished board's face: `BoardLayout` and its `Piece`s, each a polygon in
-  board coordinates (`x` along the length, `y` across the width) with species, `Fibre`, the
-  milled strip it came from (`sourceStrip`), its texture seed (the panel-1 position), its slice
-  row, its role and wood, and the transform from the strip to the board. `halfTurns` says which
-  pieces lie a half turn from the first piece of their strip (a turned row), for the hatching in
-  the arrangement diagram.
+  board coordinates (`x` along the length, `y` across the width) with species, `Fibre`, the milled
+  strip it came from (`sourceStrip`), its texture seed (the panel-1 position), its slice row, its
+  role and wood, and the transform from the strip to the board. A face-grain piece also has a
+  `FaceFrame`: where the board's top lies in its strip (`depth`), the strip's milled size and its
+  heart side, for the texture. `halfTurns` says which pieces lie a half turn from the first piece of
+  their strip (a turned row), for the hatching in the arrangement diagram.
 - `RecipeLayout.kt` has `layoutOf(run, finished)`, the layout read from a recipe run's board
   assembly, its pieces listed along the length, then across. An end-grain face shows each part's
-  shape; an edge-grain top shows each part reaching the top of the cross-section as a full-length
-  piece across its x-range. Vertices snap to nanometres through one function (`snap`), so shared
-  corners still meet, and slivers under a square micron are dropped. Each piece's panel is the
-  sub-panel its strip was glued and split into.
+  shape; an edge-grain or face-grain top shows each part reaching the top of the cross-section as a
+  full-length piece across its x-range. Vertices snap to nanometres through one function (`snap`),
+  so shared corners still meet, and slivers under a square micron are dropped. Each piece's panel is
+  the sub-panel its strip was glued and split into.
 
 ## 7. Woodworking warnings
 
@@ -259,16 +267,18 @@ In [core/.../audit/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core
 
 - `WoodAuditor.kt` holds `audit(mode, finished, run, woods, formatter)`, which returns `Issue`s
   sorted AVOID, WARNING, INFO. It reads the species from the recipe's milled strips and checks
-  species suitability for the grain mode, Janka spread, colour bleed, end-grain thickness and oily
-  woods. A part on the board's face narrower than 1/8" across its whole shape (so a triangle's
-  tips do not count) is a thin strip, or a thin mortar line when it is mortar; a part turned at an
-  angle (a chevron's stripe, cut on the bias) is measured across its strip's profile instead,
-  since glue lines and the trim cut it into slivers far narrower than the stripe; `stripIndices` are
-  the parts' source strip ids. A part no wider than the engine's 1 µm tolerance is not counted,
-  and on a board whose rows are shifted against its sides (brick, basketweave, chaotic, cubes) a
-  part the side trim cut is left to the edge-sliver check. Unknown species ids are skipped. A recipe that rips a glued panel
-  (`RipAssembly`) is built in two generations and gets the `TWO_GENERATION_CURE` Info. Painted
-  rows from more than 10 distinct panels get the `MANY_PANELS` Info.
+  species suitability for the grain mode (`GrainMode.rating`: face grain takes the edge-grain
+  rating, and the warning says "a face-grain board"), Janka spread, colour bleed, end-grain
+  thickness and oily woods. A part on the board's face narrower than 1/8" across its whole shape (so
+  a triangle's tips do not count) is a thin strip, or a thin mortar line when it is mortar; a part
+  turned at an angle (a chevron's stripe, cut on the bias) is measured across its strip's profile
+  instead, since glue lines and the trim cut it into slivers far narrower than the stripe;
+  `stripIndices` are the parts' source strip ids. A part no wider than the engine's 1 µm tolerance
+  is not counted, and on a board whose rows are shifted against its sides (brick, basketweave,
+  chaotic, cubes) a part the side trim cut is left to the edge-sliver check. Unknown species ids are
+  skipped. A recipe that rips a glued panel (`RipAssembly`) is built in two generations and gets the
+  `TWO_GENERATION_CURE` Info. Painted rows from more than 10 distinct panels get the `MANY_PANELS`
+  Info.
 - `EdgeSliverAuditor.kt` finds those trimmed side parts (`trimmedSideParts`: a part along a side
   that its strip, placed whole, would reach past) and gives the `EDGE_SLIVER` Info once for each
   kind: a chaotic board names the rows whose shift leaves less than 1/4" of a strip at a trimmed
@@ -535,12 +545,12 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/edi
   grain?" dialog, tags `grain-switch-confirm` and `-cancel`) when an end-grain-only kind is chosen
   on an edge-grain board; cancelling changes nothing.
 - The design pane shows a `PatternCard` (thumbnail, name, Change). Change opens
-  `PatternPickerDialog`: a card per `PatternKind` grouped by `endGrainOnly`, each with a thumbnail
-  from `PatternThumbnails`, which compiles the design converted to every kind on the compile
-  dispatcher (an end-grain-only kind is compiled as end grain) and keeps the last result while the
-  design, woods, profile and units are unchanged. A kind that does not compile shows its first
-  error's message instead of a board. Adding a pattern means adding its title, description and
-  group in `PatternCard.kt`.
+  `PatternPickerDialog`: a card per `PatternKind` grouped by whether its `modes` are end grain only,
+  each with a thumbnail from `PatternThumbnails`, which compiles the design converted to every kind
+  on the compile dispatcher (an end-grain-only kind is compiled as end grain) and keeps the last
+  result while the design, woods, profile and units are unchanged. A kind that does not compile
+  shows its first error's message instead of a board. Adding a pattern means adding its title,
+  description and group in `PatternCard.kt`.
 - Pictures for the pixel grid: `core.design.PixelPictures.kt` has `Motif` (a hand-drawn `X` and `.`
   picture, tiled or single), the `PixelPicture` entries (heart, hearts, Star of David, diamonds,
   anchor; the star also has a `finer` motif) and the

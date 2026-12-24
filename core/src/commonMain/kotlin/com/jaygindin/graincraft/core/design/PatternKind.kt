@@ -13,17 +13,18 @@ enum class PatternKind {
 }
 
 /**
- * True for the patterns that need end-to-end glue joints, so they are offered only in end grain.
+ * The grains a pattern can be built in. Stripes are long strips glued side by side, which any grain
+ * can be; the rest need end-to-end glue joints, so they are end grain only.
  */
-val PatternKind.endGrainOnly: Boolean
+val PatternKind.modes: Set<GrainMode>
   get() =
     when (this) {
-      PatternKind.STRIPES -> false
+      PatternKind.STRIPES -> GrainMode.entries.toSet()
       PatternKind.CHECKERBOARD,
       PatternKind.BRICK,
       PatternKind.BASKETWEAVE,
       PatternKind.PIXEL_GRID,
       PatternKind.CHAOTIC,
       PatternKind.CHEVRON,
-      PatternKind.TUMBLING_CUBES -> true
+      PatternKind.TUMBLING_CUBES -> setOf(GrainMode.END_GRAIN)
     }

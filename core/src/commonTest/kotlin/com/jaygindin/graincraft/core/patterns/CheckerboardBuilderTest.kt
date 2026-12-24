@@ -211,7 +211,7 @@ class CheckerboardBuilderTest {
   @Test
   fun checkerboardInEdgeGrainFails() {
     assertEquals(
-      CompileError.PatternNotAllowedInEdgeGrain,
+      CompileError.PatternNotAllowedInGrain(GrainMode.EDGE_GRAIN),
       buildError(GrainMode.EDGE_GRAIN, dims(inch(16), inch(8)), checker(inch(1))),
     )
   }

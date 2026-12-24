@@ -1,10 +1,12 @@
 package com.jaygindin.graincraft.core.patterns
 
 import com.jaygindin.graincraft.core.Examples
+import com.jaygindin.graincraft.core.compile.message
 import com.jaygindin.graincraft.core.design.GrainMode
 import com.jaygindin.graincraft.core.design.PatternSpec
 import com.jaygindin.graincraft.core.design.Strip
 import com.jaygindin.graincraft.core.fabrication.CompileError
+import com.jaygindin.graincraft.core.fabrication.cutListOf
 import com.jaygindin.graincraft.core.geometry.Rect2
 import com.jaygindin.graincraft.core.recipe.ArrangeRule
 import com.jaygindin.graincraft.core.recipe.RecipeEngine
@@ -14,6 +16,7 @@ import com.jaygindin.graincraft.core.recipe.View
 import com.jaygindin.graincraft.core.shop.FlatteningTool
 import com.jaygindin.graincraft.core.shop.ShopProfile
 import com.jaygindin.graincraft.core.units.Length
+import com.jaygindin.graincraft.core.units.Nominal
 import com.jaygindin.graincraft.core.units.sum
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -447,5 +450,72 @@ class StripesBuilderTest {
         stripes(listOf(inch(36), inch(0, 1, 32), inch(36))),
       ),
     )
+  }
+
+  @Test
+  fun exampleG_faceGrainStripes() {
+    val g = Examples.exampleG
+    val r = build(g.grainMode, g.finished, g.pattern)
+    val recipe = r.recipe
+    assertEquals(View.FACE_GRAIN_TOP, recipe.view)
+    val parts = recipe.mill().parts
+    assertEquals(listOf("black-walnut", "hard-maple"), parts.map { it.speciesId })
+    assertEquals(listOf(2, 1), parts.map { it.count })
+    assertEquals(listOf(inch(3, 1, 8), inch(5)), parts.map { it.width })
+    assertTrue(parts.all { it.height == inch(0, 13, 16) })
+    assertTrue(parts.all { it.length == inch(18) })
+    assertTrue(parts.none { it.laminated })
+    val cut = cutListOf(recipe, ShopProfile())
+    assertEquals(listOf(Nominal.FOUR_QUARTER, Nominal.FOUR_QUARTER), cut.map { it.stock })
+
+    val strips = recipe.panelStrips("1")
+    assertEquals(listOf(inch(3, 1, 8), inch(5), inch(3, 1, 8)), strips.map { it.width })
+    assertEquals(listOf(false, true, false), strips.map { it.heartUp })
+    assertTrue(recipe.stepsOf<Step.Split>().isEmpty())
+    assertEquals(ArrangeRule.PANEL, recipe.glue("1").rule)
+    val flatten = recipe.flatten("1")
+    assertEquals(inch(0, 3, 4), flatten.to)
+    assertEquals(inch(0, 1, 16), flatten.allowance)
+    assertEquals(FlatteningTool.PLANER, flatten.tool.tool)
+    assertEquals("1", recipe.board)
+    val trim = recipe.stepsOf<Step.Trim>().single()
+    assertEquals(Rect2(nm(inch(0, 1, 8)), 0.0, nm(inch(11, 1, 8)), nm(inch(0, 3, 4))), trim.keep)
+    assertTrue(trim.ends)
+    assertEquals(g.finished, r.actual)
+    assertEquals(listOf(inch(3), inch(5), inch(3)), r.faceWidths())
+  }
+
+  @Test
+  fun exampleI_faceGrainTooThick() {
+    val i = Examples.exampleI
+    val error = buildError(i.grainMode, i.finished, i.pattern)
+    assertEquals(CompileError.FaceGrainTooThick(inch(1, 13, 16), inch(1, 3, 4)), error)
+    assertEquals(
+      "A face-grain board this thick needs stock 1-13/16\" thick, thicker than your thickest, " +
+        "1-3/4\".",
+      error.message(Examples.fmt),
+    )
+    // At 1-11/16" it fits the 8/4 stock exactly.
+    val fits = i.finished.copy(thickness = inch(1, 11, 16))
+    assertEquals(View.FACE_GRAIN_TOP, build(i.grainMode, fits, i.pattern).recipe.view)
+  }
+
+  @Test
+  fun faceGrainNarrowStripsLieFlatAndAlternate() {
+    val face = GrainMode.FACE_GRAIN
+    val pattern = stripes(listOf(inch(4), inch(0, 1, 4), inch(4), inch(0, 1, 4)))
+    val r = build(face, dims(inch(16), inch(8, 1, 2), inch(0, 3, 4)), pattern)
+    val strips = r.recipe.panelStrips("1")
+    assertEquals(listOf(false, true, false, true), strips.map { it.heartUp })
+    assertTrue(strips.all { it.height == inch(0, 13, 16) })
+  }
+
+  @Test
+  fun edgeAndEndGrainStripsHaveNoHeartSide() {
+    val p = stripes(listOf(inch(2), inch(1)))
+    for (mode in listOf(edge, end)) {
+      val r = build(mode, dims(inch(16), inch(10)), p)
+      assertTrue(r.recipe.mill().parts.flatMap { it.strips }.all { it.heartUp == null })
+    }
   }
 }

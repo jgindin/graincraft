@@ -1,5 +1,6 @@
 package com.jaygindin.graincraft.core.fabrication
 
+import com.jaygindin.graincraft.core.design.GrainMode
 import com.jaygindin.graincraft.core.recipe.RecipeError
 import com.jaygindin.graincraft.core.units.Length
 
@@ -7,7 +8,8 @@ import com.jaygindin.graincraft.core.units.Length
 sealed interface CompileError {
   data class OutOfRange(val field: String, val min: Length, val max: Length) : CompileError
 
-  data object PatternNotAllowedInEdgeGrain : CompileError
+  /** The pattern can't be built in `mode`; only stripes are built in every grain. */
+  data class PatternNotAllowedInGrain(val mode: GrainMode) : CompileError
 
   data object NoStrips : CompileError
 
@@ -57,6 +59,12 @@ sealed interface CompileError {
   data class UnknownSpecies(val id: String) : CompileError
 
   data class NoValidSplit(val panel: String, val limit: Length) : CompileError
+
+  /**
+   * A face-grain board's strips, milled `thickness` thick (`T` plus the flatten allowance), are
+   * thicker than the `thickest` surfaced stock; face-grain strips are never laminated.
+   */
+  data class FaceGrainTooThick(val thickness: Length, val thickest: Length) : CompileError
 
   /** A cut in `step` needs the blade tilted more than the saw does. */
   data class BladeTiltTooSteep(val step: String, val needed: Double, val max: Double) : CompileError

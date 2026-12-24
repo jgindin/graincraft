@@ -118,7 +118,12 @@ private class PacketContext(
   fun cover(): String {
     val d = compiled.design
     val size = compiled.build.actual
-    val mode = if (d.grainMode == GrainMode.END_GRAIN) "End grain" else "Edge grain"
+    val mode =
+      when (d.grainMode) {
+        GrainMode.EDGE_GRAIN -> "Edge grain"
+        GrainMode.END_GRAIN -> "End grain"
+        GrainMode.FACE_GRAIN -> "Face grain"
+      }
     val species = compiled.layout.pieces.map { it.speciesId }.distinct()
     return buildString {
       append("<header>\n<h1>${escapeHtml(d.name)}</h1>\n")

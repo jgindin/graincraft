@@ -114,6 +114,26 @@ class DesignCompilerTest {
   }
 
   @Test
+  fun faceGrainExampleGIsGuidedAsOneLongGrainBoard() {
+    val compiled = ok(Examples.exampleG)
+    assertMatchesBuildSteps(Examples.exampleG, compiled)
+    assertEquals(listOf("1"), compiled.panels())
+    assertEquals(
+      listOf(
+        StageKind.BUY_AND_MILL,
+        StageKind.PREPARE,
+        StageKind.GLUE_PANELS,
+        StageKind.FLATTEN_PANELS,
+        StageKind.TRIM,
+        StageKind.FINISH,
+      ),
+      compiled.kinds(),
+    )
+    val flatten = compiled.stages.single { it.kind == StageKind.FLATTEN_PANELS }
+    assertEquals("Flatten the board", flatten.title)
+  }
+
+  @Test
   fun exampleC() {
     val compiled = ok(Examples.c)
     assertMatchesBuildSteps(Examples.c, compiled)
@@ -372,7 +392,7 @@ class DesignCompilerTest {
     val errors =
       listOf(
         CompileError.OutOfRange("length", inch(6), inch(36)),
-        CompileError.PatternNotAllowedInEdgeGrain,
+        CompileError.PatternNotAllowedInGrain(GrainMode.EDGE_GRAIN),
         CompileError.NoStrips,
         CompileError.NonPositiveWidth(2),
         CompileError.NonPositiveDimension("targetCell"),

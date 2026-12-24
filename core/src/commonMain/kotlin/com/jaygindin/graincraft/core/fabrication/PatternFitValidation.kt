@@ -3,11 +3,16 @@ package com.jaygindin.graincraft.core.fabrication
 import com.jaygindin.graincraft.core.design.Dimensions
 import com.jaygindin.graincraft.core.design.GrainMode
 import com.jaygindin.graincraft.core.design.PatternSpec
+import com.jaygindin.graincraft.core.design.kind
+import com.jaygindin.graincraft.core.design.modes
 import com.jaygindin.graincraft.core.units.Length
 
 internal val LENGTH_RANGE = Length.inches(6)..Length.inches(36)
 internal val WIDTH_RANGE = Length.inches(4)..Length.inches(24)
 private val THICKNESS_RANGE = Length.inches(0, 3, 4)..Length.inches(3)
+
+/** Serving and cheese boards are often 1/2" to 5/8" thick, and a face-grain board can be. */
+private val FACE_GRAIN_THICKNESS_RANGE = Length.inches(0, 1, 2)..Length.inches(3)
 
 /**
  * Bounds on every pattern element. The lower bounds keep the piece count (and the memory a layout
@@ -48,14 +53,17 @@ internal val MIN_PIXEL_CELL = Length.inches(0, 1, 4)
 internal fun validate(mode: GrainMode, target: Dimensions, pattern: PatternSpec): CompileError? =
   rangeError("length", target.length, LENGTH_RANGE)
     ?: rangeError("width", target.width, WIDTH_RANGE)
-    ?: rangeError("thickness", target.thickness, THICKNESS_RANGE)
+    ?: rangeError(
+      "thickness",
+      target.thickness,
+      if (mode == GrainMode.FACE_GRAIN) FACE_GRAIN_THICKNESS_RANGE else THICKNESS_RANGE,
+    )
     ?: patternError(mode, pattern)
     ?: (pattern as? PatternSpec.PixelGrid)?.let { pixelCellError(target, it) }
 
 private fun patternError(mode: GrainMode, pattern: PatternSpec): CompileError? =
   when {
-    mode == GrainMode.EDGE_GRAIN && pattern !is PatternSpec.Stripes ->
-      CompileError.PatternNotAllowedInEdgeGrain
+    mode !in pattern.kind.modes -> CompileError.PatternNotAllowedInGrain(mode)
     pattern is PatternSpec.Stripes -> stripesError(mode, pattern)
     pattern is PatternSpec.Checkerboard -> element("targetCell", pattern.targetCell, BLOCK_RANGE)
     pattern is PatternSpec.Brick -> brickError(pattern)

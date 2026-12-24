@@ -53,6 +53,13 @@ class LibraryViewModelTest {
   }
 
   @Test
+  fun faceGrainBoardIsSummarisedAsFaceGrain() = runTest {
+    val vm = libraryViewModel(FakePlatform())
+    vm.create("Serving board", GrainMode.FACE_GRAIN, PatternKind.STRIPES, size)
+    assertEquals("18\" × 12\" · Face-grain stripes", vm.state.value.items.single().summary)
+  }
+
+  @Test
   fun defaultPatternsMatchTheBrief() {
     val stripes = startingPattern(PatternKind.STRIPES) as PatternSpec.Stripes
     assertEquals(7, stripes.strips.size)
