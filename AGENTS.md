@@ -160,7 +160,7 @@ Always use the Gradle wrapper from the repository root (`./gradlew`). Versions l
   ```
 - When `main` has moved and your branch is "out-of-date": `jj git fetch`,
   `jj rebase -b my-change -d main`, push.
-- **Never commit credentials, keystores or API keys** (Dropbox app keys included, in later phases).
+- **Never commit credentials, keystores or API keys** (Google and Dropbox client ids included).
   `.gitignore` covers the usual files. If a secret is committed by mistake, stop and treat it as
   compromised; deleting it in a follow-up commit is not enough because the repository is public.
 - Dependabot opens PRs weekly (Gradle and the workflow actions). Check CI before merging.
@@ -188,7 +188,7 @@ If `publish` fails, delete any draft release `v<version>` on GitHub and re-run t
 ## Planning documents
 
 - `docs/roadmap.md`: the phases (1 core and Linux desktop, 2 more patterns, 3 3D viewer, 4 photo
-  import, 5 Android, 6 Dropbox sync, 7 web, 8 prompts, 9 Windows).
+  import, 5 Android, 6 choice of storage, 7 web, 8 prompts, 9 Windows).
 - `docs/phase1/phase-1-design.md` and `phase-1-implementation.md`: the phase 1 design and its
   task-by-task plan, with a status note on each task once it is done. Each phase gets its own design and
   implementation plan under `docs/phaseN/`; keep status notes current when you finish work.
