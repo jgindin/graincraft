@@ -547,7 +547,9 @@ In [ui/woods/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/wood
   switch (`shop-has-bandsaw`) enables or disables the resaw height. "Reset to
   defaults" asks first.
 - `LengthField` keeps what the user types while editing, shows `parseLength`'s reason as an error,
-  and commits on valid input; otherwise it shows the length with `LocalUnitFormatter`.
+  and commits on valid input; otherwise it shows the length with `LocalUnitFormatter`. Its
+  optional `check` gives the reason a length can't be used: such a length is not committed, and a
+  saved value with one shows it.
 
 ## 16. Editor view model
 
@@ -692,6 +694,11 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/edi
   `cubes-left` and `cubes-right` (with swatches), Suggest woods, and `cubes-edge` (an edge the
   compiler refuses shows under it). The woods are in role order, so a suggestion applies through
   `withWoods` and keeps the cubes' tops lightest and right faces darkest.
+- A bookmatch's fields are `BookmatchParams` in `PatternParams.kt`: the wood dropdown `bm-wood`,
+  the Seam strip switch `bm-seam` and, while it is on, `bm-seam-wood` and `bm-seam-width`, then
+  Suggest woods (the wood is a main role, the seam an accent). Switching the seam on makes a 1/4"
+  maple strip, or walnut on a maple board. A width outside core's `SEAM_RANGE` (1/8" to 1") shows
+  why under the field and is not saved.
 
 - `roleWoods()` (one wood per build role, repeats kept) and `withWoods(woods)` (in `core.design`,
   beside `woodIds`) sets a pattern's woods in role order and replaces a role's wood in every strip
@@ -751,8 +758,8 @@ In [ui/preview/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/pr
   `desktopMain/.../platform/SkiaArgbImageFactory.kt` copies the pixels into a Skia bitmap once.
   `AppShell` provides it as `LocalArgbImageFactory` from the `AppGraph`.
 - `BoardPreviewScreenshotTest` records examples A, B and C (rebuilt with F in `PreviewExamples.kt`
-  from the worked examples) in both finishes, stripes with a corner radius and groove, and A with
-  dimensions.
+  from the worked examples) in both finishes, stripes with a corner radius and groove, A with
+  dimensions, and the face-grain `faceG` and `faceH` oiled.
 
 ## 18. Design editor
 
@@ -814,7 +821,9 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/edi
   diagram of A, B and C. `EditorScreenshotTest` records A, B and C in both themes at 1400 × 900,
   the collapsed layout at 1100 × 800, A's Build and Lumber tabs and an Issues tab with issues
   (each through `editorShot`); `PatternParamsScreenshotTest` records example F's editor in both
-  themes;
+  themes; `BookmatchParamsTest` drives a bookmatch's fields and `FaceGrainScreenshotTest` records
+  face-grain stripes and the bookmatch (`PreviewExamples.faceG` and `faceH`, the face-grain
+  design's examples G and H) in both themes;
   `DiagramScreenshotTest` records A's stage diagrams alone.
 
 ## 19. Shop packet export, shortcuts and closing

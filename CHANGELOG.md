@@ -2,6 +2,13 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.90 (not yet released)
+
+- **Bookmatch settings in the editor.** A bookmatched board now has its own fields: the wood, a
+  Seam strip switch and, when it is on, the seam's wood and width (1/8" to 1"; a width outside
+  that says so and is not saved). Turning the seam on adds a 1/4" maple strip, or walnut on a maple
+  board. Suggest woods works for a bookmatch too.
+
 ## 0.89 (not yet released)
 
 - **Face-grain boards in the app.** This is the first version where you can make a face-grain

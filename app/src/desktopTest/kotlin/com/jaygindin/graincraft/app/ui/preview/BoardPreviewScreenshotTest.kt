@@ -46,6 +46,13 @@ class BoardPreviewScreenshotTest {
   private val b = PreviewExamples.compile(PreviewExamples.b)
   private val c = PreviewExamples.compile(PreviewExamples.c)
 
+  private val faceG = PreviewExamples.compile(PreviewExamples.faceG)
+  private val faceH = PreviewExamples.compile(PreviewExamples.faceH)
+
+  @Test fun faceStripesOiled() = shot("preview_face_g_oiled", faceG, Finish.OILED)
+
+  @Test fun bookmatchOiled() = shot("preview_face_h_oiled", faceH, Finish.OILED)
+
   @Test fun checkerboardRaw() = shot("preview_a_raw", a, Finish.RAW)
 
   @Test fun checkerboardOiled() = shot("preview_a_oiled", a, Finish.OILED)

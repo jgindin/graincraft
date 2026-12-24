@@ -26,15 +26,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.jaygindin.graincraft.app.ui.LocalUnitFormatter
 import com.jaygindin.graincraft.app.ui.components.LengthField
 import com.jaygindin.graincraft.app.ui.preview.ColorSwatch
 import com.jaygindin.graincraft.app.ui.theme.LocalRatingColors
 import com.jaygindin.graincraft.app.ui.theme.Spacing
+import com.jaygindin.graincraft.core.compile.message
 import com.jaygindin.graincraft.core.design.GrainMode
 import com.jaygindin.graincraft.core.design.PatternSpec
+import com.jaygindin.graincraft.core.design.Strip
 import com.jaygindin.graincraft.core.design.rating
 import com.jaygindin.graincraft.core.fabrication.BASKETWEAVE_STRIPS
 import com.jaygindin.graincraft.core.fabrication.CompileError
+import com.jaygindin.graincraft.core.fabrication.SEAM_RANGE
 import com.jaygindin.graincraft.core.shop.ShopProfile
 import com.jaygindin.graincraft.core.units.Length
 import com.jaygindin.graincraft.core.wood.Rating
@@ -48,6 +52,9 @@ import org.jetbrains.compose.resources.painterResource
 private val SWATCH_SIZE = 20.dp
 private val ROW_ICON = 20.dp
 private const val FALLBACK_CELL_STRIP = "black-walnut"
+private const val SEAM_WOOD = "hard-maple"
+private const val SEAM_WOOD_ON_MAPLE = "black-walnut"
+private val SEAM_WIDTH = Length.inches(0, 1, 4)
 
 /**
  * The fields of whichever pattern the design has. A pixel grid's ([pixelGrid]) resize and remove
@@ -115,8 +122,16 @@ internal fun PatternParams(
     is PatternSpec.Chevron,
     is PatternSpec.TumblingCubes ->
       LaterPatternParams(pattern, grainMode, woods, errors, shop, suggest, reshuffle, update)
-    // A bookmatch keeps the woods it was chosen with and has no fields of its own here.
-    is PatternSpec.Bookmatch -> Unit
+    is PatternSpec.Bookmatch ->
+      BookmatchParams(
+        pattern,
+        grainMode,
+        woods,
+        suggest,
+        update.part<PatternSpec, PatternSpec.Bookmatch> { p, f ->
+          if (p is PatternSpec.Bookmatch) f(p) else p
+        },
+      )
   }
 }
 
@@ -178,6 +193,62 @@ private fun LaterPatternParams(
     is PatternSpec.Bookmatch -> Unit
   }
 }
+
+/**
+ * A bookmatch's wood, and its seam strip: a switch, and while it is on the seam's wood and finished
+ * width. A width outside what a seam can be says so and is not saved.
+ */
+@Composable
+private fun BookmatchParams(
+  pattern: PatternSpec.Bookmatch,
+  grainMode: GrainMode,
+  woods: Woods,
+  suggest: @Composable () -> Unit,
+  update: PartUpdate<PatternSpec.Bookmatch>,
+) {
+  Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+    SpeciesDropdown("Wood", woods, pattern.speciesId, grainMode, "bm-wood") { id ->
+      update { it.copy(speciesId = id) }
+    }
+    SwitchRow("Seam strip", "bm-seam", pattern.seam != null) { on ->
+      update { it.copy(seam = if (on) newSeam(it.speciesId) else null) }
+    }
+    pattern.seam?.let { SeamFields(it, grainMode, woods, update) }
+    suggest()
+  }
+}
+
+@Composable
+private fun SeamFields(
+  seam: Strip,
+  grainMode: GrainMode,
+  woods: Woods,
+  update: PartUpdate<PatternSpec.Bookmatch>,
+) {
+  val formatter = LocalUnitFormatter.current
+  SpeciesDropdown("Seam wood", woods, seam.speciesId, grainMode, "bm-seam-wood") { id ->
+    update { it.copy(seam = it.seam?.copy(speciesId = id)) }
+  }
+  LengthField(
+    label = "Seam width",
+    value = seam.width,
+    onValueChange = { l ->
+      update.update("bm-seam-width") { it.copy(seam = it.seam?.copy(width = l)) }
+    },
+    testTag = "bm-seam-width",
+    allowZero = false,
+    check = { width ->
+      CompileError.OutOfRange("seamWidth", SEAM_RANGE.start, SEAM_RANGE.endInclusive)
+        .takeUnless { width in SEAM_RANGE }
+        ?.message(formatter)
+    },
+    modifier = Modifier.fillMaxWidth(),
+  )
+}
+
+/** A new seam is a 1/4" accent: maple, or walnut where the board itself is maple. */
+private fun newSeam(boardWood: String): Strip =
+  Strip(if (boardWood == SEAM_WOOD) SEAM_WOOD_ON_MAPLE else SEAM_WOOD, SEAM_WIDTH)
 
 @Composable
 private fun CheckerboardParams(
