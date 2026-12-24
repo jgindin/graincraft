@@ -21,10 +21,10 @@ step-by-step build guide based on the user's shop tools.
   placed diagram labels and results tabs Build, Lumber, Issues, pixel grid pictures and initials,
   and face grain: face-grain stripes and a bookmatch, cathedral figure, bandsaw shop settings,
   face-grain warnings and ring direction in the build guide), and from phase 9 the Windows MSIs and
-  a GitHub release with the packages on every version bump. Phase 2c's lumber rack is being built:
-  its domain in `core.stock` and a Rack screen that lists every piece with its keep-or-toss verdict.
-  See `README.md` for what it does and [docs/CODE-TOUR.md](docs/CODE-TOUR.md) for where each part
-  lives.
+  a GitHub release with the packages on every version bump, and phase 2c's lumber rack: its domain
+  in `core.stock` and a Rack screen to add, edit, check, cut, remove and review pieces, each with
+  its keep-or-toss verdict. See `README.md` for what it does and
+  [docs/CODE-TOUR.md](docs/CODE-TOUR.md) for where each part lives.
 
 ## Modules (phase 1)
 

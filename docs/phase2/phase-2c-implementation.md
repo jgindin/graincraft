@@ -551,6 +551,12 @@ Bookmark `rack-add`.
 
 ## Task 8: Cut, remove, restore and review
 
+**Status:** done (version 0.103). Keep anyway is a checkbox in a piece's details, shown when the
+check doesn't call the piece worth keeping or it is already kept anyway. Cut's leftovers start at
+the piece's own size, and Save stays disabled until something changes. `fitsIn` is public in
+`core.stock` so the dialog refuses an oversized leftover by the same rule `Rack.cut` enforces.
+The Cut dialog has goldens too, and the top bar's Review count changes the Rack goldens.
+
 Bookmark `rack-review`.
 
 **Files:**

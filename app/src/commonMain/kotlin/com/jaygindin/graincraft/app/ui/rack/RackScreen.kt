@@ -57,6 +57,7 @@ fun RackScreen(viewModel: RackViewModel) {
   RackScaffold(
     actions = {
       if (ready != null) {
+        ReviewButton(ready.reviewCount) { dialog = RackDialog.Review }
         RackActions(onCheck = { dialog = RackDialog.Check }, onAdd = { dialog = RackDialog.Add() })
       }
     },
@@ -81,10 +82,7 @@ fun RackScreen(viewModel: RackViewModel) {
         PieceDetails(
           row,
           ready.rack,
-          onEdit = {
-            selected = null
-            dialog = RackDialog.Edit(row.piece)
-          },
+          detailActions(row, viewModel, { selected = null }, { dialog = it }),
           onDismiss = { selected = null },
         )
       }
@@ -99,6 +97,32 @@ private sealed interface RackDialog {
   data class Edit(val piece: StockPiece) : RackDialog
 
   data object Check : RackDialog
+
+  data class Cut(val piece: StockPiece) : RackDialog
+
+  data class Remove(val piece: StockPiece) : RackDialog
+
+  data object Review : RackDialog
+}
+
+/** A piece's details close for the dialog they open, and stay open to restore or keep anyway. */
+private fun detailActions(
+  row: RackRow,
+  viewModel: RackViewModel,
+  close: () -> Unit,
+  open: (RackDialog) -> Unit,
+): PieceActions {
+  fun closeFor(dialog: RackDialog): () -> Unit = {
+    close()
+    open(dialog)
+  }
+  return PieceActions(
+    onEdit = closeFor(RackDialog.Edit(row.piece)),
+    onCut = closeFor(RackDialog.Cut(row.piece)),
+    onRemove = closeFor(RackDialog.Remove(row.piece)),
+    onRestore = { viewModel.update { it.restore(row.piece.id) } },
+    onKeepAnyway = { kept -> viewModel.update { it.keepAnyway(row.piece.id, kept) } },
+  )
 }
 
 @Composable
@@ -128,6 +152,20 @@ private fun RackDialogs(
         onAddToRack = { onDialog(RackDialog.Add(it)) },
         onDismiss = { onDialog(null) },
       )
+    is RackDialog.Cut -> CutDialog(dialog.piece, changes, onDismiss = { onDialog(null) })
+    is RackDialog.Remove -> RemoveDialog(dialog.piece, changes, onDismiss = { onDialog(null) })
+    RackDialog.Review -> ReviewDialog(state.review, changes, onDismiss = { onDialog(null) })
+  }
+}
+
+@Composable
+private fun ReviewButton(count: Int, onClick: () -> Unit) {
+  TextButton(
+    onClick = onClick,
+    enabled = count > 0,
+    modifier = Modifier.padding(end = Spacing.sm).testTag("rack-review"),
+  ) {
+    Text("Review ($count)")
   }
 }
 

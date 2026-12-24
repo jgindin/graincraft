@@ -41,6 +41,15 @@ internal class RackChanges(
   val newId: () -> String,
 )
 
+/** What a piece's details can do with it. */
+internal class PieceActions(
+  val onEdit: () -> Unit,
+  val onCut: () -> Unit,
+  val onRemove: () -> Unit,
+  val onRestore: () -> Unit,
+  val onKeepAnyway: (Boolean) -> Unit,
+)
+
 /**
  * Adds one or more pieces alike, or edits one. A custom wood's first piece asks for its code,
  * proposed from its name; **Add another** adds and keeps every field as typed.
@@ -189,7 +198,10 @@ private fun PieceFields(
     if (adding && entry.needsCode) {
       TextEntry("Code", entry.code, "piece-code", entry.codeError) { form.code = it }
     }
-    PieceSizeFields(form, state.woods.byId(form.woodId), state.profile, state.settings)
+    PieceSizeFields(
+      form,
+      VerdictInputs(state.woods.byId(form.woodId), state.profile, state.settings),
+    )
     if (adding)
       TextEntry("How many", form.count, "piece-count", form.countError) { form.count = it }
     TextEntry("Location", form.location, "piece-location") { form.location = it }

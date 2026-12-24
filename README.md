@@ -63,6 +63,13 @@ Phases 1, 2a, 2b and 9 (see [the roadmap](docs/roadmap.md),
 - **Woods:** 26 built-in species rated for edge- and end-grain boards (face grain uses the
   edge-grain rating), plus your own custom woods.
 - **Shop:** your saws, bandsaw, planer, sander and allowances, which the build math follows.
+- **Rack:** every piece of lumber you have, offcuts included: wood, rough grade or surfaced
+  size, location, price and a note, with board feet and value per wood. Each piece gets a short
+  label to pencil on it (`WAL 14`), never handed out again. Each piece shows what it could still
+  become with your shop (edge, face or end grain, and how big), or why no board can or should use
+  it; Check a piece asks that without adding it. Cut a piece to record its leftovers as `WAL 14.1`
+  and so on, remove it as used, discarded or a mistake (and restore it), and Review the pieces not
+  worth keeping, to remove them or keep them anyway.
 - **Shop packet:** Export packet saves one HTML page (cover, issues, shopping and cut lists, every
   stage with its diagram, and the shop settings) that you open in a browser to print or save as
   PDF.
