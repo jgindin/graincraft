@@ -162,7 +162,11 @@ fun Rack.totals(): RackTotals {
   return RackTotals(byWood, total(null, present))
 }
 
-private fun PieceSize.fitsIn(parent: PieceSize): Boolean =
+/**
+ * True when a piece of this size could come from [parent]: no dimension is bigger, since a cut
+ * never adds wood. A rough grade counts as its nominal thickness.
+ */
+fun PieceSize.fitsIn(parent: PieceSize): Boolean =
   thicknessLength() <= parent.thicknessLength() && width <= parent.width && length <= parent.length
 
 private fun total(woodId: String?, pieces: List<StockPiece>): WoodTotal {

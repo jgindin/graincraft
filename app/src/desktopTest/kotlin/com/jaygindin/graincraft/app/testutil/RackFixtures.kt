@@ -108,3 +108,31 @@ fun customWood(id: String, name: String): WoodSpecies {
     custom = true,
   )
 }
+
+/**
+ * One piece of each verdict, from the design's examples: K (worth keeping), M (not worth keeping),
+ * P (no board can use it), pine L (not for cutting boards), and an M-sized piece kept anyway.
+ */
+fun reviewRack(): Rack {
+  val m = surfaced(inch(0, 13, 16), inch(3), inch(10))
+  return Rack(
+    pieces =
+      listOf(
+        stockPiece(
+          "k",
+          "WAL 1",
+          "black-walnut",
+          surfaced(inch(0, 13, 16), inch(2, 1, 2), inch(20)),
+        ),
+        stockPiece("m", "WAL 2", "black-walnut", m),
+        stockPiece("p", "WAL 3", "black-walnut", surfaced(inch(0, 1, 8), inch(0, 1, 8), inch(30))),
+        stockPiece(
+          "pine",
+          "PIN 1",
+          "eastern-white-pine",
+          PieceSize(PieceThickness.Rough(Nominal.FOUR_QUARTER), inch(6, 1, 4), inch(30)),
+        ),
+        stockPiece("kept", "WAL 5", "black-walnut", m, keptAnyway = true),
+      ),
+  )
+}

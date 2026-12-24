@@ -2,6 +2,16 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.103 (not yet released)
+
+- **Cut, remove and review pieces in the rack.** **Cut** records what is left after you cut a
+  piece: the piece with the pencil mark keeps its label at its new size (or is marked used up),
+  and each other leftover becomes a new piece labelled from it, `WAL 4.1`, `WAL 4.2`. **Remove**
+  takes a piece out as used, discarded or entered by mistake, with a note; its label is never
+  handed out again, and **Restore** brings it back. **Review** lists the pieces not worth keeping,
+  no board can use or no cutting board should use, to remove or keep anyway; Keep anyway is undone
+  from the piece's details. Phase 2c, task 8, which completes the lumber rack.
+
 ## 0.102 (not yet released)
 
 - **Add, edit and check pieces in the rack.** **Add** enters a piece, or several alike at once, with

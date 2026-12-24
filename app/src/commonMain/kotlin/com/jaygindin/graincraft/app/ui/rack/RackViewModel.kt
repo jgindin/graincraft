@@ -42,6 +42,8 @@ sealed interface RackUiState {
 
   /**
    * @param rows the pieces the search, wood filter and Show removed leave, sorted by label.
+   * @param review the pieces in the rack whose verdict is not Worth keeping and that the owner has
+   *   not chosen to keep anyway, whatever the filters, sorted by label.
    * @param keptFile the name the unreadable rack file was kept under, once a new rack is started.
    * @param woods and [profile] are what the pieces were checked with, for the dialogs' live
    *   verdicts.
@@ -52,12 +54,15 @@ sealed interface RackUiState {
     val profile: ShopProfile,
     val rows: List<RackRow>,
     val totals: RackTotals,
-    val reviewCount: Int,
+    val review: List<RackRow>,
     val woodsInRack: List<WoodChoice>,
     val keptFile: String? = null,
   ) : RackUiState {
     val settings: RackSettings
       get() = rack.settings
+
+    val reviewCount: Int
+      get() = review.size
   }
 }
 
@@ -191,8 +196,7 @@ private fun ready(
     profile = profile,
     rows = all.filter { matches(it, filters) },
     totals = rack.totals(),
-    reviewCount =
-      inRack.count { it.check.verdict != Verdict.WORTH_KEEPING && !it.piece.keptAnyway },
+    review = inRack.filter { it.check.verdict != Verdict.WORTH_KEEPING && !it.piece.keptAnyway },
     woodsInRack =
       rack
         .inRack()

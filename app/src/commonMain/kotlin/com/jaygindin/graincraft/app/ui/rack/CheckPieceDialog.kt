@@ -43,7 +43,10 @@ internal fun CheckPieceDialog(
         ) {
           form.woodId = it
         }
-        PieceSizeFields(form, state.woods.byId(form.woodId), state.profile, state.settings)
+        PieceSizeFields(
+          form,
+          VerdictInputs(state.woods.byId(form.woodId), state.profile, state.settings),
+        )
       }
     },
     confirmButton = {

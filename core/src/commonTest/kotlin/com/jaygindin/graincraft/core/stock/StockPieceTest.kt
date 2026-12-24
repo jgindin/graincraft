@@ -5,6 +5,7 @@ import com.jaygindin.graincraft.core.units.Length
 import com.jaygindin.graincraft.core.units.Nominal
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class StockPieceTest {
@@ -99,5 +100,14 @@ class StockPieceTest {
     assertEquals(inch(240), SizeError.TOO_LONG.bound)
     assertEquals(inch(24), SizeError.TOO_WIDE.bound)
     assertEquals(inch(4), SizeError.TOO_THICK.bound)
+  }
+
+  @Test
+  fun aLeftoverFitsOnlyWithinItsParent() {
+    val parent = rough(Nominal.FOUR_QUARTER, inch(6), inch(30))
+    assertTrue(surfaced(inch(1), inch(6), inch(30)).fitsIn(parent))
+    assertFalse(surfaced(inch(1, 1, 16), inch(6), inch(30)).fitsIn(parent))
+    assertFalse(surfaced(inch(1), inch(6, 1, 16), inch(30)).fitsIn(parent))
+    assertFalse(surfaced(inch(1), inch(6), inch(31)).fitsIn(parent))
   }
 }

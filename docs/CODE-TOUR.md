@@ -643,6 +643,13 @@ between Woods and Shop (`Destination.RACK`, the Material Symbols `ic_shelves` ic
   (rough or surfaced, grade or thickness, width, length and the live verdict) and the editor's
   `SpeciesDropdown`, which marks nothing when given no grain. Every change goes through
   `RackChanges`, the view model's `update`, clock and ids.
+- A piece's details (`PieceActions`) open **Edit**, **Cut** and **Remove**, toggle **Keep
+  anyway** for a piece the check doesn't call worth keeping, and **Restore** a removed piece.
+  `CutDialog` keeps the pencil-marked piece (its new size, or used up) and adds leftovers as its
+  children through `Rack.cut`; a leftover bigger than the piece in any dimension (`fitsIn`) can't
+  be saved. `RemoveDialog` asks the reason and a note. `ReviewDialog` lists `Ready.review`, the
+  pieces in the rack not worth keeping and not kept anyway, whatever the filters, each with
+  **Remove** (as discarded) and **Keep anyway**; the top bar's Review button counts them.
 
 ## 16. Editor view model
 

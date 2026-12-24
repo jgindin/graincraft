@@ -105,32 +105,40 @@ private fun hundredths(text: String): Long {
   return whole.toLong() * CENTS + fraction.padEnd(2, '0').toLong()
 }
 
+/** The live verdict's inputs, for the fields that show one. */
+internal class VerdictInputs(
+  val wood: WoodSpecies?,
+  val profile: ShopProfile,
+  val settings: RackSettings,
+)
+
 /**
- * Rough or surfaced, the grade or thickness, width and length, and the live keep-or-toss verdict,
- * as Add, Edit and Check a piece share them.
+ * Rough or surfaced, the grade or thickness, width and length, and the live keep-or-toss verdict
+ * when [verdict] is given, as Add, Edit, Check a piece and Cut share them. Test tags are
+ * `<tags>-rough`, `<tags>-thickness` and so on.
  */
 @Composable
 internal fun PieceSizeFields(
   form: PieceForm,
-  wood: WoodSpecies?,
-  profile: ShopProfile,
-  settings: RackSettings,
+  verdict: VerdictInputs?,
+  tags: String = "piece",
+  showHint: Boolean = true,
 ) {
   val f = LocalUnitFormatter.current
   val errors = form.sizeErrors
   Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-    RoughOrSurfaced(form)
+    RoughOrSurfaced(form, tags)
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
       val third = Modifier.weight(1f)
       if (form.rough) {
-        GradeDropdown(form.grade, { form.grade = it }, third)
+        GradeDropdown(form.grade, { form.grade = it }, third, tags)
       } else {
         LengthField(
           "Thickness",
           form.thickness,
           { form.thickness = it },
           modifier = third,
-          testTag = "piece-thickness",
+          testTag = "$tags-thickness",
           supportingText = errorText(errors["thickness"], form.thickness, f),
         )
       }
@@ -139,7 +147,7 @@ internal fun PieceSizeFields(
         form.width,
         { form.width = it },
         modifier = third,
-        testTag = "piece-width",
+        testTag = "$tags-width",
         supportingText = errorText(errors["width"], form.width, f),
       )
       LengthField(
@@ -147,17 +155,26 @@ internal fun PieceSizeFields(
         form.length,
         { form.length = it },
         modifier = third,
-        testTag = "piece-length",
+        testTag = "$tags-length",
         supportingText = errorText(errors["length"], form.length, f),
       )
     }
-    Text(
-      "Thickness is between the wide faces, width between the edges.",
-      style = MaterialTheme.typography.bodySmall,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    if (errors.isEmpty()) LiveVerdict(checkPiece(form.size, wood, profile, settings), wood, f)
+    if (showHint) SizeHint()
+    if (verdict != null && errors.isEmpty()) {
+      val check = checkPiece(form.size, verdict.wood, verdict.profile, verdict.settings)
+      LiveVerdict(check, verdict.wood, f)
+    }
   }
+}
+
+/** Which side is which, since that decides edge grain from face grain. */
+@Composable
+internal fun SizeHint() {
+  Text(
+    "Thickness is between the wide faces, width between the edges.",
+    style = MaterialTheme.typography.bodySmall,
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+  )
 }
 
 /** A bound the value breaks, unless the field is still empty. */
@@ -169,7 +186,7 @@ private fun errorText(error: SizeError?, value: Length, f: UnitFormatter): Strin
   }
 
 @Composable
-private fun RoughOrSurfaced(form: PieceForm) {
+private fun RoughOrSurfaced(form: PieceForm, tags: String) {
   val options = listOf(true to "Rough", false to "Surfaced")
   SingleChoiceSegmentedButtonRow {
     options.forEachIndexed { index, (rough, text) ->
@@ -178,7 +195,7 @@ private fun RoughOrSurfaced(form: PieceForm) {
         onClick = { form.rough = rough },
         shape = SegmentedButtonDefaults.itemShape(index, options.size),
         label = { Text(text) },
-        modifier = Modifier.testTag(if (rough) "piece-rough" else "piece-surfaced"),
+        modifier = Modifier.testTag(if (rough) "$tags-rough" else "$tags-surfaced"),
       )
     }
   }
@@ -186,7 +203,12 @@ private fun RoughOrSurfaced(form: PieceForm) {
 
 @OptIn(ExperimentalMaterial3Api::class) // ExposedDropdownMenuBox is still experimental
 @Composable
-private fun GradeDropdown(selected: Nominal, onSelect: (Nominal) -> Unit, modifier: Modifier) {
+private fun GradeDropdown(
+  selected: Nominal,
+  onSelect: (Nominal) -> Unit,
+  modifier: Modifier,
+  tags: String,
+) {
   var open by remember { mutableStateOf(false) }
   fun text(n: Nominal) = "${n.quarters}/4"
   ExposedDropdownMenuBox(expanded = open, onExpandedChange = { open = it }, modifier = modifier) {
@@ -199,7 +221,7 @@ private fun GradeDropdown(selected: Nominal, onSelect: (Nominal) -> Unit, modifi
       modifier =
         Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
           .fillMaxWidth()
-          .testTag("piece-grade"),
+          .testTag("$tags-grade"),
     )
     ExposedDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
       Nominal.entries.forEach { n ->
@@ -209,7 +231,7 @@ private fun GradeDropdown(selected: Nominal, onSelect: (Nominal) -> Unit, modifi
             onSelect(n)
             open = false
           },
-          modifier = Modifier.testTag("piece-grade-${n.name}"),
+          modifier = Modifier.testTag("$tags-grade-${n.name}"),
         )
       }
     }
