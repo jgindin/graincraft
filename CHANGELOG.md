@@ -2,6 +2,14 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.96 (not yet released)
+
+- **Lumber rack, in core: pieces.** A piece of lumber has a wood, a rough grade or a surfaced
+  thickness, a width and a sound length, and core works out what can be milled from it (a rough
+  piece at the shop's surfaced thickness for its grade, less 1/4" off its width for jointing and
+  ripping), its board feet without milling waste, and its value from a price per board foot. Phase
+  2c, task 1; nothing in the app shows it yet.
+
 ## 0.95 (not yet released)
 
 - **Dark mode is a little lighter and warmer.** The browns behind the page, side rail, cards and
