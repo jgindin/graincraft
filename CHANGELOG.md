@@ -2,6 +2,13 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.98 (not yet released)
+
+- **Lumber rack, in core: its file format.** The rack is written as JSON, schema 1. A rack with
+  two pieces sharing an id is refused; duplicate labels, a piece cut from one no longer in the file
+  and sizes outside the entry limits all load, so nothing in a rack is lost to a hand edit. Phase
+  2c, task 4; nothing in the app shows it yet.
+
 ## 0.97 (not yet released)
 
 - **Lumber rack, in core: labels.** The rack hands out pencil labels such as `WAL 14`, from a

@@ -447,6 +447,11 @@ do not read it yet.
   children `WAL 14.n`, nothing bigger than its parent), `remove`, `restore`, `keepAnyway`;
   `inRack`, `duplicateLabels` and `totals` (board feet and value per wood and in all, removed
   pieces left out).
+- `RackJson.kt`: `RACK_SCHEMA_VERSION` (bumped by every field change, so an older app refuses a
+  newer rack instead of saving it back without the new fields) and `StockPieceSerializer`, which
+  writes a piece's size fields flat beside the others. `Rack` refuses two pieces with one id, the
+  only thing that makes a rack file unreadable; duplicate labels, missing parents and sizes outside
+  the entry bounds all load.
 
 ## 10. Shop packet
 

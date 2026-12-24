@@ -32,6 +32,11 @@ data class Rack(
   val codes: Map<String, String> = emptyMap(),
   val settings: RackSettings = RackSettings(),
 ) {
+  init {
+    // Ids are identity: two pieces with one id can't be told apart, so such a file is unreadable.
+    require(pieces.map { it.id }.toSet().size == pieces.size) { "two pieces share an id" }
+  }
+
   fun codeFor(woodId: String): String? = WoodCodes.catalog[woodId] ?: codes[woodId]
 
   /** Sets a custom wood's code. A code is fixed once any piece uses it. */
