@@ -33,11 +33,13 @@ Each phase ends with a usable app.
 | **1. Core and Linux desktop** | Wood catalog with cutting-board ratings, units, shop tool profile; stripes (edge grain and end grain), checkerboard and brick (end grain); build math and step-by-step build guide; 2D preview; HTML shop packet; local saving; Material 3 desktop app. Designed below. |
 | **2a. More end-grain patterns** | Built: the shop-step recipe engine (phase 1 moved onto it), design schema 2, the pattern picker, wood suggestions, and basketweave, pixel grid (with a paint canvas and identical-row sharing), chaotic, chevron (30° to 60°) and tumbling cubes. See [phase2/phase-2a-implementation.md](phase2/phase-2a-implementation.md). |
 | 2b. Face grain | Face-grain boards and their patterns. |
-| 2c. Scrap bin | Scrap-bin inventory and nesting strips onto offcuts. |
+| 2c. Lumber rack | Every piece of lumber in the shop, scraps included: pencil labels that are never reused, cutting a piece into labelled leftovers, totals, and a keep-or-toss check that says what a piece is good for. Designed in [phase2/phase-2c-lumber-rack-design.md](phase2/phase-2c-lumber-rack-design.md), planned in [phase2/phase-2c-implementation.md](phase2/phase-2c-implementation.md). |
+| 2d. Stock in designs | Plan parts from the rack before buying (nesting strips onto offcuts), a cutting diagram per piece, a shopping-trip list of minimum board sizes, "what can I build now", and suggestions that favour woods in the rack. |
+| 2e. Built | "Mark as built": a design's pieces leave the rack and its predicted leftovers go back in, labelled from their parent. |
 | 3. 3D viewer | Orbitable 3D board in shared Compose code: pre-generated grain textures per face, edge profiles, juice groove, finger grips, feet, exploded glue-up view, raw / oiled / aged finishes. Finger grips and rubber feet wait for it: they need dimensions, a way to see them, and real routing steps. |
 | 4. Photo and sketch import | Load a photo or sketch, crop and 4-corner deskew, ink thresholding, CIELAB colour matching to species, a ghost overlay under the editor. |
 | 5. Android | Phone and tablet layouts, the system file picker for import and export, camera capture for phase 4, printing through Android's print system. |
-| 6. Dropbox sync | Sync designs, shop profile, custom woods and scrap bin through an app folder (`/Apps/GrainCraft Studio/`) on desktop and Android. Conflicts keep both copies. |
+| 6. Dropbox sync | Sync designs, shop profile, custom woods and the lumber rack through an app folder (`/Apps/GrainCraft Studio/`) on desktop and Android. Conflicts keep both copies. |
 | 7. Web | Kotlin/Wasm build of the same app; IndexedDB storage; Dropbox sync in the browser. |
 | 8. Plain-English prompts | Offline rule-based prompt parser, plus optional LLM and vision AI (Gemini, Ollama, OpenAI-compatible) that return a structured design. |
 | 9. Windows | Done: an unsigned per-user `.msi` for x64 and one for ARM64, each built on a Windows CI runner of that processor, and attached to each GitHub release, with the data folder in `%APPDATA%`. |
