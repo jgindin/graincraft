@@ -1,5 +1,6 @@
 package com.jaygindin.graincraft.core.fabrication
 
+import com.jaygindin.graincraft.core.design.GrainMode
 import com.jaygindin.graincraft.core.recipe.Recipe
 import com.jaygindin.graincraft.core.recipe.Step
 import com.jaygindin.graincraft.core.recipe.View
@@ -31,7 +32,7 @@ fun cutListOf(recipe: Recipe, profile: ShopProfile): List<CutPart> =
 
 private fun orientation(view: View): PartOrientation =
   when (view) {
-    View.EDGE_GRAIN_TOP -> PartOrientation.EDGE_ON
-    View.FACE_GRAIN_TOP -> PartOrientation.FLAT
-    View.END_GRAIN_FACE -> PartOrientation.CHEAPEST
-  }
+    View.EDGE_GRAIN_TOP -> GrainMode.EDGE_GRAIN
+    View.FACE_GRAIN_TOP -> GrainMode.FACE_GRAIN
+    View.END_GRAIN_FACE -> GrainMode.END_GRAIN
+  }.partOrientation()

@@ -268,6 +268,14 @@ Bookmark `rack-labels`.
 
 ## Task 3: The keep-or-toss check (core)
 
+**Status:** done (version 0.100), after Tasks 4 and 5, once phase 2b's Task 1 was on `main`. The
+orientation rule's one copy is `GrainMode.partOrientation()` in `CutList.kt`, beside
+`PartOrientation`, and the thickness ranges by grain are `GrainMode.thicknessRange`; the check's
+size fields are `boardThickness` and `boardLength`. `lengthIsOnlyReason` is worked out from `fits`,
+`headline` needs no wood name, and `KindFit.text` gives one kind's line on its own, so a piece's
+details can say why a kind can't use it even when another kind can (`lines` lists only usable kinds
+then, as the design says).
+
 Bookmark `rack-check`.
 
 **Files:**
