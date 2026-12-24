@@ -11,8 +11,8 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import com.jaygindin.graincraft.app.testutil.enterText
 import com.jaygindin.graincraft.app.ui.preview.PreviewExamples
 import com.jaygindin.graincraft.app.ui.preview.PreviewExamples.inch
 import com.jaygindin.graincraft.core.design.Dimensions
@@ -57,7 +57,7 @@ class IssuesBadgeTest {
       withEditor(endGrainRedOak) {
         awaitUntil { badge().fetchSemanticsNodes().isNotEmpty() }
         // A length the board cannot be built at: the stale red oak warning must not count.
-        onNodeWithTag("dim-length").performTextReplacement("40")
+        onNodeWithTag("dim-length").enterText("40")
         onNodeWithTag("tab-issues").performClick()
         awaitTag("issue-error-0")
         val listed =

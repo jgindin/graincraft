@@ -91,7 +91,7 @@ class EditorNavigationTest {
 
       onNodeWithTag("editor-name").performTextReplacement("Gift board")
       onNodeWithTag("dim-length").performTextReplacement("20")
-      // The length field still has focus: its valid text is already in the design.
+      // The length field still has focus: leaving it for the rail commits its text.
       onNodeWithTag("rail-woods").performClick()
       awaitTag("screen-woods")
       val saved = platform.store.designs.getValue("a")

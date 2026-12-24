@@ -10,6 +10,7 @@ import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import com.jaygindin.graincraft.app.platform.SaveResult
 import com.jaygindin.graincraft.app.testutil.FakeFileDialogs
 import com.jaygindin.graincraft.app.testutil.FakePlatform
+import com.jaygindin.graincraft.app.testutil.enterText
 import com.jaygindin.graincraft.app.ui.preview.PreviewExamples
 import com.jaygindin.graincraft.app.ui.preview.PreviewExamples.inch
 import com.jaygindin.graincraft.core.packet.ShopPacketExporter
@@ -99,7 +100,7 @@ class ExportPacketTest {
       assertTrue(platform.browser.openedFiles.isEmpty())
 
       awaitUntil { platform.store.designs.getValue("a").finished.width == inch(14) }
-      onNodeWithTag("dim-length").performTextReplacement("20")
+      onNodeWithTag("dim-length").enterText("20")
       awaitUntil { platform.store.designs.getValue("a").finished.length == inch(20) }
     }
 
@@ -108,7 +109,7 @@ class ExportPacketTest {
     runDesktopComposeUiTest(WIDE, TALL) {
       openInApp(FakePlatform())
       // A 40" board is over the 36" limit.
-      onNodeWithTag("dim-length").performTextReplacement("40")
+      onNodeWithTag("dim-length").enterText("40")
       awaitTag("compile-error")
       onNodeWithTag("editor-export").assertIsNotEnabled()
     }

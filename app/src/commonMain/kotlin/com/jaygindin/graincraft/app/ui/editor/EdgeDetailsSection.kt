@@ -47,7 +47,7 @@ internal fun EdgeDetailsSection(
     LengthField(
       label = "Corner radius",
       value = edges.cornerRadius,
-      onValueChange = { r -> update.update("edge-corner") { it.copy(cornerRadius = r) } },
+      onValueChange = { r -> update { it.copy(cornerRadius = r) } },
       testTag = "edge-corner",
       supportingText = "0 for square corners",
       modifier = Modifier.fillMaxWidth(),
@@ -68,7 +68,7 @@ internal fun EdgeDetailsSection(
         label = "Profile size",
         value = edges.edgeProfileSize,
         onValueChange = { s ->
-          update.update("edge-profile-size") { it.copy(edgeProfileSize = s) }
+          update { it.copy(edgeProfileSize = s) }
         },
         testTag = "edge-profile-size",
         allowZero = false,
@@ -91,13 +91,14 @@ private fun GrooveFields(
   groove: JuiceGroove,
   update: PartUpdate<EdgeTreatments>,
 ) {
-  fun groove(key: String, f: (JuiceGroove) -> JuiceGroove) =
-    update.update(key) { e -> e.copy(juiceGroove = e.juiceGroove?.let(f)) }
+  fun groove(f: (JuiceGroove) -> JuiceGroove) = update { e ->
+    e.copy(juiceGroove = e.juiceGroove?.let(f))
+  }
   Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
     LengthField(
       label = "Width",
       value = groove.width,
-      onValueChange = { w -> groove("edge-groove-width") { it.copy(width = w) } },
+      onValueChange = { w -> groove { it.copy(width = w) } },
       testTag = "edge-groove-width",
       allowZero = false,
       modifier = Modifier.weight(1f),
@@ -105,7 +106,7 @@ private fun GrooveFields(
     LengthField(
       label = "Depth",
       value = groove.depth,
-      onValueChange = { d -> groove("edge-groove-depth") { it.copy(depth = d) } },
+      onValueChange = { d -> groove { it.copy(depth = d) } },
       testTag = "edge-groove-depth",
       allowZero = false,
       modifier = Modifier.weight(1f),
@@ -113,7 +114,7 @@ private fun GrooveFields(
     LengthField(
       label = "Inset",
       value = groove.inset,
-      onValueChange = { i -> groove("edge-groove-inset") { it.copy(inset = i) } },
+      onValueChange = { i -> groove { it.copy(inset = i) } },
       testTag = "edge-groove-inset",
       allowZero = false,
       modifier = Modifier.weight(1f),

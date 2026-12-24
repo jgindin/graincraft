@@ -2,6 +2,7 @@ package com.jaygindin.graincraft.app
 
 import com.jaygindin.graincraft.app.data.AppSettings
 import com.jaygindin.graincraft.app.data.WindowPlacement
+import com.jaygindin.graincraft.app.data.WorkspaceStore
 import com.jaygindin.graincraft.app.testutil.FakeWorkspaceStore
 import com.jaygindin.graincraft.app.ui.editor.EditorInputs
 import com.jaygindin.graincraft.app.ui.editor.GatedStore
@@ -9,7 +10,9 @@ import com.jaygindin.graincraft.app.ui.editor.editor
 import com.jaygindin.graincraft.app.ui.preview.PreviewExamples
 import com.jaygindin.graincraft.app.ui.preview.PreviewExamples.inch
 import com.jaygindin.graincraft.app.ui.settings.SettingsViewModel
+import com.jaygindin.graincraft.app.ui.shop.ShopViewModel
 import com.jaygindin.graincraft.app.ui.theme.ThemeChoice
+import com.jaygindin.graincraft.core.shop.ShopProfile
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -17,6 +20,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.resetMain
@@ -76,6 +80,27 @@ class AppControllerTest {
     assertTrue(gated.inner.designs.isEmpty())
     // The placement is still written, so the window opens where it was.
     assertEquals(placement, gated.inner.settings.window)
+  }
+
+  @Test
+  fun closeWaitsForTheShopProfileToBeWritten() = runTest {
+    val inner = FakeWorkspaceStore()
+    val slow =
+      object : WorkspaceStore by inner {
+        override suspend fun saveShopProfile(p: ShopProfile) {
+          delay(100)
+          inner.saveShopProfile(p)
+        }
+      }
+    val shop = ShopViewModel(slow)
+    val controller = AppController()
+    controller.shop = shop
+    // The typing is committed as the window closes.
+    controller.commitTyping = { shop.update { it.copy(kerf = inch(0, 3, 32)) } }
+
+    controller.prepareToClose(null)
+
+    assertEquals(inch(0, 3, 32), inner.shopProfile.kerf)
   }
 
   @Test

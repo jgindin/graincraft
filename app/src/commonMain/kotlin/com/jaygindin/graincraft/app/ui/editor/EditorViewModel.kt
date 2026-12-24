@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -127,6 +128,9 @@ class EditorViewModel(
   // Bumped on every change to the design's content, so a save's new revision does not recompile.
   private val contentVersion = MutableStateFlow(0)
 
+  // The content version [EditorState.compile] was built from.
+  private val compiledVersion = MutableStateFlow(-1)
+
   private val saving = Mutex()
   private var dirty = false
   private var saveDelay: Job? = null
@@ -153,6 +157,7 @@ class EditorViewModel(
             }
           compiled = inputs
           mutable.update { it.copy(compile = result) }
+          compiledVersion.value = inputs.version
         }
     }
   }
@@ -231,10 +236,12 @@ class EditorViewModel(
   }
 
   /**
-   * Saves the shop packet of the latest successful compile, built with the woods, profile and units
-   * the editor follows. A design that cannot be built saves nothing, as if cancelled.
+   * Saves the shop packet of the design as it is now, waiting for it to compile if it has just
+   * changed, built with the woods, profile and units the editor follows. A design that cannot be
+   * built saves nothing, as if cancelled.
    */
   suspend fun exportPacket(dialogs: FileDialogs): SaveResult {
+    compiledVersion.first { it == contentVersion.value }
     val current = mutable.value
     val compiled = (current.compile as? CompileResult.Ok)?.compiled ?: return SaveResult.Cancelled
     return exportPacket(compiled, current.woods, profile.value, formatter.value, dialogs)

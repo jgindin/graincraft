@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jaygindin.graincraft.app.data.WorkspaceStore
 import com.jaygindin.graincraft.core.shop.ShopProfile
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,6 +20,7 @@ class ShopViewModel(private val store: WorkspaceStore) : ViewModel() {
   // Saves queue in order, so a slow save never lands after a newer one.
   private val saving = Mutex()
   private var changed = false
+  private var lastSave: Job? = null
 
   init {
     viewModelScope.launch {
@@ -28,11 +30,20 @@ class ShopViewModel(private val store: WorkspaceStore) : ViewModel() {
     }
   }
 
-  fun update(p: ShopProfile) {
+  /**
+   * Applies [change] to the profile as it is now, which can be newer than the one on screen: a
+   * click on one control first commits the length still being typed in another.
+   */
+  fun update(change: (ShopProfile) -> ShopProfile) {
     changed = true
-    state.value = p
-    viewModelScope.launch { saving.withLock { store.saveShopProfile(state.value) } }
+    state.value = change(state.value)
+    lastSave = viewModelScope.launch { saving.withLock { store.saveShopProfile(state.value) } }
   }
 
-  fun resetToDefaults() = update(ShopProfile())
+  fun resetToDefaults() = update { ShopProfile() }
+
+  /** Waits for the last change to be written; the window calls this before it closes. */
+  suspend fun flush() {
+    lastSave?.join()
+  }
 }

@@ -43,7 +43,7 @@ internal fun CubesParams(
     LengthField(
       label = "Cube edge",
       value = pattern.targetEdge,
-      onValueChange = { l -> update.update("cubes-edge") { it.copy(targetEdge = l) } },
+      onValueChange = { l -> update { it.copy(targetEdge = l) } },
       testTag = "cubes-edge",
       supportingText =
         errors

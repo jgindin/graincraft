@@ -555,10 +555,15 @@ In [ui/woods/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/wood
   `LengthField`), an "I have one" switch for the optional machines, and a Bandsaw card whose
   switch (`shop-has-bandsaw`) enables or disables the resaw height. "Reset to
   defaults" asks first.
-- `LengthField` keeps what the user types while editing, shows `parseLength`'s reason as an error,
-  and commits on valid input; otherwise it shows the length with `LocalUnitFormatter`. Its
-  optional `check` gives the reason a length can't be used: such a length is not committed, and a
-  saved value with one shows it.
+- `LengthField` keeps what the user types while editing and shows `parseLength`'s reason as an
+  error; otherwise it shows the length with `LocalUnitFormatter`. It commits once, on losing focus
+  or on Enter, never while typing ("1/16" passes through 1"). Escape, or leaving with text that is
+  not a length, goes back to the value. Its optional `check` gives the reason a length can't be
+  used: such a length is not committed, and a saved value with one shows it. So anything that reads
+  the design or the profile without a click must clear focus first: the shortcuts do, and
+  `AppController.commitTyping` does it for leaving the editor and closing the window.
+- `ShopViewModel.update` takes a change, not a profile: a click elsewhere commits the typed length
+  just before the click's own change, and both must land.
 
 ## 16. Editor view model
 
@@ -568,8 +573,8 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/edi
   `CompileResult`, the woods the compiler sees (the user's plus the design's embedded customs),
   `SaveStatus`, the `Finish` (raw or oiled), undo and redo availability, and the grain a switch
   is waiting to be confirmed for (`pendingGrainSwitch`, null when none is).
-- `edit` is one undo step (history of 100); edits in a row with the same `coalesceKey` (a text
-  field's keystrokes) share one step; undo and redo carry the current revision forward so a
+- `edit` is one undo step (history of 100); edits in a row with the same `coalesceKey` (the
+  name's keystrokes) share one step; undo and redo carry the current revision forward so a
   save never counts back. Compiling runs on `Dispatchers.Default` 150 ms after the last change, at
   once on open, and again when the shared `woods`, `profile` or formatter flows change.
 - Autosave writes 1 s after the last change, bumping `revision` and `updatedAtMillis` and setting
@@ -778,7 +783,7 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/edi
 
 - `EditorScreen(viewModel, onBack, onExport, snackbars)` is a `Scaffold` whose top bar has back, the
   name (renamed as it is typed, so leaving never loses it), the save status, undo and redo (which
-  clear focus first, so a field being typed in shows the restored value), the Raw / Oiled segmented
+  clear focus first, which commits a length being typed, so undo takes that back), the Raw / Oiled segmented
   button and Export packet. Below it the layout follows the window's width (`LocalWindowInfo`, so
   the rail does not count): from 1200 dp, the design pane (360 dp), the preview and the results pane
   (380 dp); narrower, the design pane and a `PrimaryTabRow` of Preview, Build, Lumber and Issues
@@ -789,8 +794,8 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/edi
   the pattern card (it opens the picker dialog; edge grain allows only stripes, face grain stripes
   and a bookmatch), `PatternParams`
   and `EdgeDetailsSection`. Every control applies a transform to the design as it is when the edit
-  lands, through a `PartUpdate`, as one undo step; a text field passes its tag as a coalescing key,
-  so typing into it is one step.
+  lands, through a `PartUpdate`, as one undo step. A length field commits once per entry; the
+  chevron angle commits as it is typed, so it passes a coalescing key that makes that one step.
   `PatternParams` holds `SpeciesDropdown` (every wood with its swatch, unsuitable ones marked in the
   rating colour), checkerboard and brick fields, and `BasketweaveParams` (the cell's strips as
   `bw-strip-<i>` dropdowns with `bw-remove-<i>`, `bw-add-strip`, which copies the strip before the
@@ -845,7 +850,8 @@ and [desktopMain/.../Shortcuts.kt](../app/src/desktopMain/kotlin/com/jaygindin/g
 - `exportPacket(compiled, woods, profile, formatter, dialogs)` builds the packet with
   `ShopPacketExporter` and saves it through `FileDialogs.saveFile` as `<name> - shop packet` with
   extension `html` (the dialog adds the extension). `EditorViewModel.exportPacket(dialogs)` calls
-  it with the latest successful compile and the inputs the editor follows.
+  it with the design as it is now, waiting for the compile of a change just made, and the inputs
+  the editor follows.
   `rememberPacketExport` is the button's action: the dialog, then a "Packet saved" snackbar whose
   "Open in browser" (`snackbar-open-packet`) hands the file to `ExternalBrowser.openFile`. A
   write that fails (`SaveResult.Failed`, from `writeFile` in `DesktopPlatform.kt` catching the
@@ -857,11 +863,12 @@ and [desktopMain/.../Shortcuts.kt](../app/src/desktopMain/kotlin/com/jaygindin/g
   takes), and `AppController.onKeyEvent` is what
   `Window(onPreviewKeyEvent = ...)` calls, so a shortcut works wherever the focus is. Screens
   register what each action does with `RegisterActions` while they are shown: the shell registers
-  new design and find wood (through `ShellNavigation`), `EditorRoute` registers undo, redo (both
-  clear focus first, like the buttons) and export. An action nobody registered returns false, so
+  new design and find wood (through `ShellNavigation`), `EditorRoute` registers undo, redo
+  and export (each clears focus first, as clicking the button does). An action nobody registered returns false, so
   the key goes on to the focused field.
-- Closing: `AppController.prepareToClose(placement)` awaits the open editor's `flush()` and then
-  writes the window placement through `SettingsViewModel.saveWindow`, the same queue the Settings
+- Closing: `AppController.prepareToClose(placement)` commits the field being typed in, awaits
+  the open editor's `flush()` and `ShopViewModel.flush()` (`RegisterTyping` hands both over), and
+  then writes the window placement through `SettingsViewModel.saveWindow`, the same queue the Settings
   screen writes through (`RegisterSettings` hands it over). Each write gets 5 s
   (`CLOSE_TIMEOUT_MILLIS`) and runs apart from the caller, so a stuck disk delays the exit but
   cannot block it.

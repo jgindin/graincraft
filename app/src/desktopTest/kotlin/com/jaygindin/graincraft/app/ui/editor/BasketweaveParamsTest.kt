@@ -7,8 +7,8 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import com.jaygindin.graincraft.app.testutil.enterText
 import com.jaygindin.graincraft.app.ui.preview.PreviewExamples
 import com.jaygindin.graincraft.app.ui.preview.PreviewExamples.inch
 import com.jaygindin.graincraft.core.compile.CompileResult
@@ -43,7 +43,7 @@ class BasketweaveParamsTest {
         val lumber = textOf("lumber-total")
         val pieces = editor.pieceCount()
 
-        onNodeWithTag("bw-cell").performScrollTo().performTextReplacement("2")
+        onNodeWithTag("bw-cell").performScrollTo().enterText("2")
         awaitUntil { textOf("lumber-total") != lumber && editor.pieceCount() != pieces }
         assertEquals(inch(2), editor.weave().targetCell)
         assertNotEquals(lumber, textOf("lumber-total"))

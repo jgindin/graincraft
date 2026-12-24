@@ -79,7 +79,7 @@ internal fun StripListEditor(
       LengthField(
         label = "Row height",
         value = pattern.rowHeight,
-        onValueChange = { h -> update.update("row-height") { it.copy(rowHeight = h) } },
+        onValueChange = { h -> update { it.copy(rowHeight = h) } },
         testTag = "row-height",
         supportingText = "How far each row of end grain runs along the board",
         allowZero = false,
@@ -103,7 +103,7 @@ internal fun StripListBody(
   update: PartUpdate<List<Strip>>,
   presetsFit: (List<Strip>) -> Boolean = { true },
 ) {
-  fun change(key: String? = null, f: (List<Strip>) -> List<Strip>) = update.update(key, f)
+  fun change(f: (List<Strip>) -> List<Strip>) = update(f)
   strips.forEachIndexed { i, strip ->
     StripRow(
       index = i,
@@ -112,7 +112,7 @@ internal fun StripListBody(
       grainMode = grainMode,
       woods = woods,
       onSpecies = { id -> change { it.replaced(i) { s -> s.copy(speciesId = id) } } },
-      onWidth = { w -> change("strip-$i-width") { it.replaced(i) { s -> s.copy(width = w) } } },
+      onWidth = { w -> change { it.replaced(i) { s -> s.copy(width = w) } } },
       onMove = { by -> change { it.moved(i, by) } },
       onRemove = { change { it.filterIndexed { j, _ -> j != i } } },
     )

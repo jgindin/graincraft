@@ -88,8 +88,8 @@ internal fun DesignPane(
 }
 
 /**
- * Changes one part of the design, [T], as an undo step. A text field passes its own key, so its
- * keystrokes share one step; other controls pass none.
+ * Changes one part of the design, [T], as an undo step. A field that commits every keystroke passes
+ * its own key, so they share one step; other controls, length fields included, pass none.
  */
 internal fun interface PartUpdate<T> {
   fun update(key: String?, change: (T) -> T)
@@ -146,7 +146,7 @@ private fun SizeFields(
     LengthField(
       label = label,
       value = value,
-      onValueChange = { l -> update.update("dim-$field") { set(it, l) } },
+      onValueChange = { l -> update { set(it, l) } },
       testTag = "dim-$field",
       supportingText = problem(field),
       allowZero = false,

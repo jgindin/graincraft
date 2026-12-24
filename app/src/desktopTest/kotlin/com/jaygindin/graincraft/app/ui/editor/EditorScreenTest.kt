@@ -1,13 +1,17 @@
 package com.jaygindin.graincraft.app.ui.editor
 
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import com.jaygindin.graincraft.app.testutil.enterText
+import com.jaygindin.graincraft.app.testutil.press
+import com.jaygindin.graincraft.app.testutil.typeText
 import com.jaygindin.graincraft.app.ui.library.startingPattern
 import com.jaygindin.graincraft.app.ui.preview.PreviewExamples
 import com.jaygindin.graincraft.app.ui.preview.PreviewExamples.inch
@@ -38,7 +42,7 @@ class EditorScreenTest {
         val before = textOf("lumber-total")
         assertTrue(before.contains("5.5 BF"), before)
 
-        onNodeWithTag("dim-width").performTextReplacement("14")
+        onNodeWithTag("dim-width").enterText("14")
         awaitUntil { textOf("lumber-total") != before }
         assertNotEquals(before, textOf("lumber-total"))
       }
@@ -81,7 +85,7 @@ class EditorScreenTest {
   fun undoRestoresWidth() =
     runDesktopComposeUiTest(WIDE, TALL) {
       withEditor(PreviewExamples.a) {
-        onNodeWithTag("dim-width").performTextReplacement("14")
+        onNodeWithTag("dim-width").enterText("14")
         assertEquals(inch(14), it.viewModel.state.value.design.finished.width)
 
         onNodeWithTag("editor-undo").performClick()
@@ -101,8 +105,7 @@ class EditorScreenTest {
       withEditor(PreviewExamples.a) {
         onNodeWithTag("editor-name").performTextClearance()
         "Walnut".forEach { c -> onNodeWithTag("editor-name").performTextInput(c.toString()) }
-        onNodeWithTag("dim-width").performTextReplacement("1")
-        onNodeWithTag("dim-width").performTextInput("4")
+        onNodeWithTag("dim-width").enterText("14")
         assertEquals("Walnut", it.viewModel.state.value.design.name)
         assertEquals(inch(14), it.viewModel.state.value.design.finished.width)
 
@@ -167,7 +170,7 @@ class EditorScreenTest {
     runDesktopComposeUiTest(WIDE, TALL) {
       withEditor(PreviewExamples.a) {
         onNodeWithTag("compile-error").assertDoesNotExist()
-        onNodeWithTag("dim-length").performTextReplacement("40")
+        onNodeWithTag("dim-length").enterText("40")
         awaitTag("compile-error")
         assertEquals(
           "The length must be between 6\" and 36\".",
@@ -190,6 +193,29 @@ class EditorScreenTest {
         assertEquals(9, strips.size)
         assertEquals("hard-maple", strips.first().speciesId)
         assertNotEquals("hard-maple", strips[1].speciesId)
+      }
+    }
+
+  @Test
+  fun eachLengthEnteredIsOneUndoStep() =
+    runDesktopComposeUiTest(WIDE, TALL) {
+      withEditor(PreviewExamples.a) {
+        fun width() = it.viewModel.state.value.design.finished.width
+        onNodeWithTag("dim-width").typeText("14")
+        assertEquals(inch(12), width())
+        onNodeWithTag("dim-width").press(Key.Enter)
+        assertEquals(inch(14), width())
+        onNodeWithTag("dim-width").typeText("16")
+        assertEquals(inch(14), width())
+
+        // Clicking Undo leaves the field, which commits the 16 that is then undone.
+        onNodeWithTag("editor-undo").performClick()
+        waitForIdle()
+        assertEquals(inch(14), width())
+        onNodeWithTag("editor-undo").performClick()
+        waitForIdle()
+        assertEquals(inch(12), width())
+        onNodeWithTag("editor-undo").assertIsNotEnabled()
       }
     }
 }

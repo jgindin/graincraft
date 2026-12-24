@@ -10,6 +10,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import com.jaygindin.graincraft.app.testutil.enterText
 import com.jaygindin.graincraft.app.ui.preview.PreviewExamples
 import com.jaygindin.graincraft.app.ui.preview.PreviewExamples.inch
 import com.jaygindin.graincraft.core.compile.CompileResult
@@ -106,7 +107,7 @@ class ChevronParamsTest {
   fun columnAndStripsEditThePattern() =
     runDesktopComposeUiTest(WIDE, TALL) {
       withEditor(PreviewExamples.e) { editor ->
-        onNodeWithTag("chevron-column").performScrollTo().performTextReplacement("2")
+        onNodeWithTag("chevron-column").performScrollTo().enterText("2")
         awaitUntil { editor.chevron().targetColumn == inch(2) }
         onNodeWithTag("strip-add").performScrollTo().performClick()
         awaitUntil { editor.chevron().strips.size == 3 }
