@@ -1,6 +1,5 @@
 package com.jaygindin.graincraft.app.viewer
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -8,7 +7,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
@@ -36,7 +34,6 @@ import androidx.navigation3.ui.NavDisplay
 import com.jaygindin.graincraft.app.AppGraph
 import com.jaygindin.graincraft.app.AppInfo
 import com.jaygindin.graincraft.app.Destination
-import com.jaygindin.graincraft.app.PlaceholderScreen
 import com.jaygindin.graincraft.app.RailScreen
 import com.jaygindin.graincraft.app.appLocals
 import com.jaygindin.graincraft.app.icon
@@ -52,14 +49,6 @@ import org.jetbrains.compose.resources.painterResource
 @Composable
 fun ViewerApp(graph: AppGraph, printer: PacketPrinter) =
   ViewerShell(graph, printer, AppInfo.VERSION)
-
-/** Stands in for [ViewerApp] while Android has no file store to build an [AppGraph] from. */
-@Composable
-fun ViewerPlaceholder() {
-  GrainCraftTheme(dark = isSystemInDarkTheme()) {
-    Surface(color = MaterialTheme.colorScheme.background) { PlaceholderScreen(Destination.DESIGNS) }
-  }
-}
 
 /** [ViewerApp] with the version passed in, so screenshots do not change with every release. */
 @Composable
@@ -163,6 +152,7 @@ private fun ViewerScreens(
             graph,
             version,
             woodSearch,
+            onDesktop = false,
           )
         }
     }

@@ -16,6 +16,14 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 
+/**
+ * The text of [file]. `Files.readString` does the same but only from Android 13.
+ *
+ * @throws IOException if it cannot be read or is not UTF-8.
+ */
+internal fun readText(file: Path): String =
+  Files.readAllBytes(file).decodeToString(throwOnInvalidSequence = true)
+
 /** The data folder as the store and the sync engine share it. Callers of the rest hold [lock]. */
 internal class Disk(val root: Path) {
   /** Serialises every write, so two saves never share a temp file or land inside a sync's check. */
@@ -52,7 +60,7 @@ internal class Disk(val root: Path) {
   /** Null when the file is missing or cannot be read. */
   fun readOrNull(file: Path): String? =
     try {
-      if (Files.exists(file)) Files.readString(file) else null
+      if (Files.exists(file)) readText(file) else null
     } catch (_: IOException) {
       null
     }
@@ -62,7 +70,7 @@ internal class Disk(val root: Path) {
     Files.createDirectories(target.parent)
     val temp = target.resolveSibling("${target.fileName}.tmp")
     try {
-      Files.writeString(temp, text)
+      Files.write(temp, text.encodeToByteArray())
       modifiedAtMillis?.let { Files.setLastModifiedTime(temp, FileTime.fromMillis(it)) }
       Files.move(temp, target, ATOMIC_MOVE, REPLACE_EXISTING)
     } finally {
