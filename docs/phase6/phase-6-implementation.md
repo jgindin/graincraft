@@ -282,8 +282,8 @@ val isSystemStore: Boolean }`; `interface SignIn { suspend fun signIn(): SignInR
 
 ### Task 7: The Google Drive provider (bookmark `google-drive`)
 
-**Status:** done, in version 0.92, except the check against a real account, which is
-`RealDriveContractTest` and needs the owner's sign-in. The mock is `FakeDrive`, which follows Google's
+**Status:** done, in version 0.92. `RealDriveContractTest` passed against a real account on
+24 December 2026, including the sign-in of Task 6 and renewing its token. The mock is `FakeDrive`, which follows Google's
 documentation, and the long random mixes of `SyncRandomTest` run through it too.
 
 **Files:** create `app/src/commonMain/.../app/sync/drive/GoogleDriveFiles.kt` and its API types.
