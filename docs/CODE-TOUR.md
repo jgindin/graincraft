@@ -623,15 +623,20 @@ between Woods and Shop (`Destination.RACK`, the Material Symbols `ic_shelves` ic
 
 - `RackViewModel` loads the rack once from `RackStore` and turns it into `RackUiState`: `Loading`,
   `Newer` and `Unreadable` (both locked; only `startNewRack` leaves `Unreadable`, and the name the
-  old file was kept under shows as `keptFile`), or `Ready` with the rows the search, wood filter
-  and Show removed leave, the totals, the Review count and the woods in the rack. Each `RackRow`
+  old file was kept under shows as `keptFile`), or `Ready` with the rows the search and Show
+  removed leave, those rows as `WoodGroup`s (one per wood, with its total and Review count), the
+  totals and the Review list. Each `RackRow`
   carries the piece's `checkPiece` result against the app's shop profile, worked out on
   `compute` whenever the rack, the woods or the profile change, and marks for a duplicate label or
   a parent no longer in the file. A wood no longer known shows as "Unknown wood (‹code›)" from the
   rack's codes. Every change goes through `update`, which saves in order and never writes a rack
   that didn't load.
-- `RackScreen` lists the pieces as `ListItem` rows (swatch, label, wood, size and location, a
-  warning mark with the verdict as its tooltip, board feet and value), then the totals. The top
+- `RackScreen` lists one `WoodRow` per wood (swatch, name, pieces, board feet and value, a warning
+  mark when Review lists any of its pieces), which opens in place to show its pieces as
+  `PieceRow`s (label, size and location, a warning mark with the verdict as its tooltip, board
+  feet and value); several can be open, and a search opens every wood it leaves. The grand total
+  is under the list. `LocationField` offers the rack's earlier locations as the location is typed,
+  and the size fields start blank (`LengthField`'s `blankWhenZero`). The top
   bar has Review, Check a piece and Add. `PieceDetails` is the selected piece's dialog: its fields,
   parent and leftovers, and the check's headline and lines. `RackText.kt` formats sizes, prices
   and verdict labels.

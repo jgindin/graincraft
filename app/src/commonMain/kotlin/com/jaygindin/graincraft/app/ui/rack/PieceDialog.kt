@@ -204,7 +204,7 @@ private fun PieceFields(
     )
     if (adding)
       TextEntry("How many", form.count, "piece-count", form.countError) { form.count = it }
-    TextEntry("Location", form.location, "piece-location") { form.location = it }
+    LocationField(form.location, state.rack.locations()) { form.location = it }
     TextEntry("Price per BF", form.price, "piece-price", form.priceError) { form.price = it }
     TextEntry("Note", form.note, "piece-note") { form.note = it }
   }

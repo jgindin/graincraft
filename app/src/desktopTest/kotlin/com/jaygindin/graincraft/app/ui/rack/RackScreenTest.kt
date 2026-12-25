@@ -19,6 +19,7 @@ import com.jaygindin.graincraft.app.testutil.FakePlatform
 import com.jaygindin.graincraft.app.testutil.FakeWorkspaceStore
 import com.jaygindin.graincraft.app.testutil.inch
 import com.jaygindin.graincraft.app.testutil.mockupRack
+import com.jaygindin.graincraft.app.testutil.openWood
 import com.jaygindin.graincraft.app.testutil.stockPiece
 import com.jaygindin.graincraft.app.testutil.surfaced
 import com.jaygindin.graincraft.core.stock.Rack
@@ -37,9 +38,25 @@ class RackScreenTest {
     }
 
   @Test
-  fun rowsMarksAndTotals() =
+  fun woodRowsOpenInPlace() =
     open(RackLoad.Ready(mockupRack())) {
       onNodeWithText("Lumber Rack").assertExists()
+      // Each wood is one row until it is opened.
+      onNodeWithTag("rack-row-CHE_1").assertDoesNotExist()
+      onNodeWithTag("rack-total-american-cherry", useUnmergedTree = true)
+        .assertTextEquals("1.3 BF 12.37")
+      onNodeWithTag("rack-total-black-walnut", useUnmergedTree = true).assertTextEquals("0.5 BF")
+      onNodeWithText("2 pieces").assertExists()
+      onNodeWithTag("rack-wood-mark-american-cherry", useUnmergedTree = true).assertDoesNotExist()
+      onNodeWithTag("rack-wood-mark-black-walnut", useUnmergedTree = true).performMouseInput {
+        moveTo(Offset(4f, 4f))
+      }
+      waitForIdle()
+      onNode(hasText("1 piece to review")).assertExists()
+      onNodeWithTag("rack-total-all").assertTextEquals("All 3 pieces 1.8 BF 12.37")
+      openWood("black-walnut")
+      onNodeWithTag("rack-row-CHE_1").assertDoesNotExist()
+      openWood("american-cherry")
       onNodeWithTag("rack-row-CHE_1").assertExists()
       onNodeWithTag("rack-row-WAL_4").assertExists()
       onNodeWithTag("rack-row-WAL_3").assertDoesNotExist()
@@ -52,11 +69,9 @@ class RackScreenTest {
       }
       waitForIdle()
       onNode(hasText("Not worth keeping")).assertExists()
-
-      onNodeWithTag("rack-total-american-cherry")
-        .assertTextEquals("American Cherry 1 piece 1.3 BF 12.37")
-      onNodeWithTag("rack-total-black-walnut").assertTextEquals("Black Walnut 2 pieces 0.5 BF")
-      onNodeWithTag("rack-total-all").assertTextEquals("All 3 pieces 1.8 BF 12.37")
+      // Clicking an open wood closes it.
+      openWood("black-walnut")
+      onNodeWithTag("rack-row-WAL_4").assertDoesNotExist()
     }
 
   @Test
@@ -64,17 +79,20 @@ class RackScreenTest {
     open(RackLoad.Ready(mockupRack())) {
       onNodeWithTag("rack-search").performTextReplacement("bin 2")
       waitForIdle()
-      onNodeWithTag("rack-row-CHE_1").assertDoesNotExist()
+      onNodeWithTag("rack-wood-american-cherry").assertDoesNotExist()
       onNodeWithTag("rack-row-WAL_4.1").assertExists()
       onNodeWithTag("rack-search").performTextReplacement("")
-      onNodeWithTag("rack-show-removed").performClick()
       waitForIdle()
+      onNodeWithTag("rack-row-WAL_4.1").assertDoesNotExist()
+      onNodeWithTag("rack-show-removed").performClick()
+      openWood("black-walnut")
       onNodeWithTag("rack-row-WAL_3").assertTextContains("Used", substring = true)
     }
 
   @Test
   fun selectingARowShowsItsDetails() =
     open(RackLoad.Ready(mockupRack())) {
+      openWood("black-walnut")
       onNodeWithTag("rack-row-WAL_4.1").performClick()
       waitForIdle()
       onNodeWithText("Cut from WAL 4").assertExists()
@@ -107,6 +125,8 @@ class RackScreenTest {
       )
     open(RackLoad.Ready(rack)) {
       onNodeWithText("Unknown wood (OLIV)").assertExists()
+      openWood("custom-olive")
+      openWood("black-walnut")
       onNodeWithTag("rack-row-OLIV_1").performClick()
       waitForIdle()
       onNodeWithText("Wood unknown: rating not checked.").assertExists()

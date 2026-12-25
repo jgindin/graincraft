@@ -1,5 +1,9 @@
 package com.jaygindin.graincraft.app.testutil
 
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import com.jaygindin.graincraft.core.stock.PieceLabel
 import com.jaygindin.graincraft.core.stock.PieceSize
 import com.jaygindin.graincraft.core.stock.PieceThickness
@@ -135,4 +139,11 @@ fun reviewRack(): Rack {
         stockPiece("kept", "WAL 5", "black-walnut", m, keptAnyway = true),
       ),
   )
+}
+
+/** Opens a wood's row on the Rack screen, so its pieces' rows show. */
+@OptIn(ExperimentalTestApi::class)
+fun ComposeUiTest.openWood(woodId: String) {
+  onNodeWithTag("rack-wood-$woodId").performClick()
+  waitForIdle()
 }

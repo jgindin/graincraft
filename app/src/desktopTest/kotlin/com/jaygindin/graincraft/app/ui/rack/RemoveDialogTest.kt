@@ -12,6 +12,7 @@ import com.jaygindin.graincraft.app.data.RackLoad
 import com.jaygindin.graincraft.app.testutil.FakePlatform
 import com.jaygindin.graincraft.app.testutil.FakeWorkspaceStore
 import com.jaygindin.graincraft.app.testutil.mockupRack
+import com.jaygindin.graincraft.app.testutil.openWood
 import com.jaygindin.graincraft.core.stock.Removal
 import com.jaygindin.graincraft.core.stock.RemovalReason
 import kotlin.test.Test
@@ -32,6 +33,7 @@ class RemoveDialogTest {
 
   @Test
   fun removeSaysLabelRetired() = rack { platform ->
+    openWood("american-cherry")
     onNodeWithTag("rack-row-CHE_1").performClick()
     onNodeWithTag("piece-remove").performClick()
     onNodeWithTag("remove-text").assertTextContains("CHE 1", substring = true)
@@ -47,6 +49,7 @@ class RemoveDialogTest {
 
   @Test
   fun usedIsTheDefaultReason() = rack { platform ->
+    openWood("black-walnut")
     onNodeWithTag("rack-row-WAL_4.1").performClick()
     onNodeWithTag("piece-remove").performClick()
     onNodeWithTag("remove-confirm").performClick()
@@ -58,6 +61,7 @@ class RemoveDialogTest {
   @Test
   fun restore() = rack { platform ->
     onNodeWithTag("rack-show-removed").performClick()
+    openWood("black-walnut")
     onNodeWithTag("rack-row-WAL_3").performClick()
     onNodeWithTag("piece-remove").assertDoesNotExist()
     onNodeWithTag("piece-restore").performClick()

@@ -12,6 +12,7 @@ import com.jaygindin.graincraft.app.data.RackLoad
 import com.jaygindin.graincraft.app.testutil.FakePlatform
 import com.jaygindin.graincraft.app.testutil.FakeWorkspaceStore
 import com.jaygindin.graincraft.app.testutil.inch
+import com.jaygindin.graincraft.app.testutil.openWood
 import com.jaygindin.graincraft.app.testutil.reviewRack
 import com.jaygindin.graincraft.core.stock.RemovalReason
 import kotlin.test.Test
@@ -53,6 +54,7 @@ class ReviewDialogTest {
       onNodeWithTag("rack-review").assertTextEquals("Review (0)").assertIsNotEnabled()
 
       // Keep anyway is undone from the piece's details.
+      openWood("black-walnut")
       onNodeWithTag("rack-row-WAL_3").performClick()
       onNodeWithTag("piece-keep-anyway").performClick()
       waitForIdle()

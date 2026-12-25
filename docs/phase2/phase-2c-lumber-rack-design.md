@@ -467,19 +467,18 @@ tag like the others.
 
 ```
  Lumber Rack                            [Review (1)] [Check a piece] [+ Add]
- ┌──────────────────────────────────────────────────────────────────────────┐
- │ Search label, wood, location…     Wood [All ▾]    [ ] Show removed        │
- ├────────┬─────────────┬───────────────────┬───────┬─────────┬──────┬───────┤
- │ Label  │ Wood        │ Size              │       │ Where   │ BF   │ Value │
- │ CHE 1  │ ■ Cherry    │ 4/4 × 6-1/4 × 30  │ rough │ top     │ 1.3  │ 12.37 │
- │ WAL 4  │ ■ Walnut    │ 13/16 × 2-1/2 × 20│       │ bin 2   │ 0.3  │       │
- │ WAL 4.1│ ■ Walnut    │ 13/16 × 3 × 10    │  ⚠    │ bin 2   │ 0.2  │       │
- └────────┴─────────────┴───────────────────┴───────┴─────────┴──────┴───────┘
- Totals   Cherry 1 piece 1.3 BF 12.37 · Walnut 2 pieces 0.5 BF · All 3 pieces 1.8 BF 12.37
+ [Search label, wood, location…]    [ ] Show removed
+ ■ American Cherry   1 piece              1.3 BF 12.37   ▸
+ ■ Black Walnut      2 pieces          ⚠  0.5 BF         ▾
+     WAL 4    13/16" × 2-1/2" × 20" · offcut bin 2       0.3 BF
+     WAL 4.1  13/16" × 3" × 10" · offcut bin 2        ⚠  0.2 BF
+ Totals   All 3 pieces 1.8 BF 12.37
 ```
 
-- Rows sorted by label. The search matches label, wood name, location and note; the wood filter
-  lists woods with pieces. Removed pieces are hidden unless **Show removed** is on; then they show
+- One row per wood, by name, with its pieces in the rack, board feet and value, and a mark when
+  Review lists any of its pieces. A wood row opens in place to show its pieces, sorted by label;
+  several can be open. The search matches label, wood name, location and note, and leaves only
+  the woods with matching pieces, all open. Removed pieces are hidden unless **Show removed** is on; then they show
   greyed with the reason and date.
 - A row whose verdict is not "Worth keeping" shows a small mark with the verdict as its tooltip
   (and, unless `keptAnyway`, counts in Review). Selecting a row opens the piece: its fields, the
@@ -526,7 +525,7 @@ the label stays retired. Removed pieces can be **Restored** from their details w
 - App data: rack file version 1 round trip; a newer file left untouched and the screen locked; an
   unreadable file renamed and the new rack started only on confirmation; a mistaken piece's label
   never reused across a save and reload.
-- App UI: the Rack screen's list, search, filter and totals; add with a count and Add another;
+- App UI: the Rack screen's wood rows, search and totals; add with a count and Add another;
   the live verdict; Check a piece and Add to rack; Cut; Remove and Restore; Review's Remove and
   Keep anyway; screenshot goldens of the Rack screen with pieces, light and dark.
 - Every new test is mutation-checked, as AGENTS.md requires.

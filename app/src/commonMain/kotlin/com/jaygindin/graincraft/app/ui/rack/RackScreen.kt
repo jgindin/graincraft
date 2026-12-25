@@ -14,11 +14,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuAnchorType
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -231,21 +227,33 @@ private fun ColumnScope.ReadyRack(
       modifier = Modifier.testTag("rack-empty"),
     )
   } else {
-    SearchBar(s, viewModel)
+    SearchBar(viewModel)
+    var open by remember { mutableStateOf(emptySet<String>()) }
     LazyColumn(
       verticalArrangement = Arrangement.spacedBy(Spacing.xs),
       modifier = Modifier.weight(1f).fillMaxWidth().testTag("rack-list"),
     ) {
-      items(s.rows, key = { it.piece.id }) { row -> PieceRow(row) { onSelect(row.piece.id) } }
+      s.groups.forEach { group ->
+        val isOpen = s.searching || group.woodId in open
+        item(key = "wood-${group.woodId}") {
+          WoodRow(group, isOpen) {
+            open = if (group.woodId in open) open - group.woodId else open + group.woodId
+          }
+        }
+        if (isOpen) {
+          items(group.rows, key = { it.piece.id }) { row ->
+            PieceRow(row) { onSelect(row.piece.id) }
+          }
+        }
+      }
     }
-    Totals(s.totals, s.woodsInRack)
+    Totals(s.totals)
   }
 }
 
 @Composable
-private fun SearchBar(s: RackUiState.Ready, viewModel: RackViewModel) {
+private fun SearchBar(viewModel: RackViewModel) {
   var query by remember { mutableStateOf("") }
-  var woodId by remember { mutableStateOf<String?>(null) }
   var removed by remember { mutableStateOf(false) }
   Row(
     horizontalArrangement = Arrangement.spacedBy(Spacing.md),
@@ -262,10 +270,6 @@ private fun SearchBar(s: RackUiState.Ready, viewModel: RackViewModel) {
       singleLine = true,
       modifier = Modifier.width(320.dp).testTag("rack-search"),
     )
-    WoodFilter(s.woodsInRack, woodId) {
-      woodId = it
-      viewModel.filterWood(it)
-    }
     Row(verticalAlignment = Alignment.CenterVertically) {
       Checkbox(
         checked = removed,
@@ -276,43 +280,6 @@ private fun SearchBar(s: RackUiState.Ready, viewModel: RackViewModel) {
         modifier = Modifier.testTag("rack-show-removed"),
       )
       Text("Show removed")
-    }
-  }
-}
-
-@OptIn(ExperimentalMaterial3Api::class) // ExposedDropdownMenuBox is still experimental
-@Composable
-private fun WoodFilter(woods: List<WoodChoice>, selected: String?, onSelect: (String?) -> Unit) {
-  var open by remember { mutableStateOf(false) }
-  val options = listOf<WoodChoice?>(null) + woods
-  fun name(w: WoodChoice?) = w?.name ?: "All"
-  ExposedDropdownMenuBox(
-    expanded = open,
-    onExpandedChange = { open = it },
-    modifier = Modifier.width(240.dp),
-  ) {
-    OutlinedTextField(
-      value = name(woods.firstOrNull { it.id == selected }),
-      onValueChange = {},
-      readOnly = true,
-      label = { Text("Wood") },
-      trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = open) },
-      modifier =
-        Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-          .fillMaxWidth()
-          .testTag("rack-wood-filter"),
-    )
-    ExposedDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-      options.forEach { option ->
-        DropdownMenuItem(
-          text = { Text(name(option)) },
-          onClick = {
-            onSelect(option?.id)
-            open = false
-          },
-          modifier = Modifier.testTag("rack-wood-filter-${option?.id ?: "all"}"),
-        )
-      }
     }
   }
 }

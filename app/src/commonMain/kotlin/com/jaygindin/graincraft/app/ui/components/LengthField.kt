@@ -24,6 +24,8 @@ import com.jaygindin.graincraft.core.units.parseLength
  * @param allowZero false when the build math needs a length above zero.
  * @param check why a length can't be used, or null. A typed length with a reason is not committed,
  *   and a [value] with one shows it, so a saved value that can't be built says why here too.
+ * @param blankWhenZero shows a zero as an empty field with "0" as its placeholder, so a new entry
+ *   is typed without clearing it first; an empty field is then zero.
  */
 @Composable
 fun LengthField(
@@ -36,16 +38,19 @@ fun LengthField(
   allowZero: Boolean = true,
   enabled: Boolean = true,
   check: (Length) -> String? = { null },
+  blankWhenZero: Boolean = false,
 ) {
   val formatter = LocalUnitFormatter.current
   val typing = remember { Typing() }
-  fun read(text: String) = readLength(text, formatter.unit, allowZero, check)
+  fun read(text: String) = readLength(text, formatter.unit, allowZero, blankWhenZero, check)
   val error = (typing.text?.let(::read) as? LengthParse.Error)?.reason
   val problem = error ?: if (typing.text == null) check(value) else null
   OutlinedTextField(
-    value = typing.text ?: formatter.format(value),
+    value =
+      typing.text ?: if (blankWhenZero && value == Length.ZERO) "" else formatter.format(value),
     onValueChange = { typing.text = it },
     label = { Text(label) },
+    placeholder = if (blankWhenZero) ({ Text(formatter.format(Length.ZERO)) }) else null,
     enabled = enabled,
     singleLine = true,
     isError = problem != null,
@@ -65,9 +70,11 @@ private fun readLength(
   text: String,
   unit: LengthUnit,
   allowZero: Boolean,
+  blankWhenZero: Boolean,
   check: (Length) -> String?,
 ): LengthParse {
-  val parsed = parseLength(text, unit)
+  val parsed =
+    if (blankWhenZero && text.isBlank()) LengthParse.Ok(Length.ZERO) else parseLength(text, unit)
   if (parsed !is LengthParse.Ok) return parsed
   val reason =
     if (!allowZero && parsed.length <= Length.ZERO) "Must be more than zero"

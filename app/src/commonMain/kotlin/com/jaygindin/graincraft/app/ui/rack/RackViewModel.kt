@@ -11,9 +11,9 @@ import com.jaygindin.graincraft.core.stock.Rack
 import com.jaygindin.graincraft.core.stock.RackTotals
 import com.jaygindin.graincraft.core.stock.StockPiece
 import com.jaygindin.graincraft.core.stock.Verdict
+import com.jaygindin.graincraft.core.stock.WoodTotal
 import com.jaygindin.graincraft.core.stock.checkPiece
 import com.jaygindin.graincraft.core.stock.duplicateLabels
-import com.jaygindin.graincraft.core.stock.inRack
 import com.jaygindin.graincraft.core.stock.totals
 import com.jaygindin.graincraft.core.wood.WoodSpecies
 import com.jaygindin.graincraft.core.wood.Woods
@@ -40,7 +40,10 @@ sealed interface RackUiState {
   data class Unreadable(val fileName: String) : RackUiState
 
   /**
-   * @param rows the pieces the search, wood filter and Show removed leave, sorted by label.
+   * @param rows the pieces the search and Show removed leave, sorted by label.
+   * @param groups those pieces by wood, in the order of the woods' names. A wood shows when it has
+   *   a piece left; searching leaves only the woods with matching pieces.
+   * @param searching true while a search is typed, when every wood shown is open.
    * @param review the pieces in the rack whose verdict is not Worth keeping and that the owner has
    *   not chosen to keep anyway, whatever the filters, sorted by label.
    * @param keptFile the name the unreadable rack file was kept under, once a new rack is started.
@@ -52,9 +55,10 @@ sealed interface RackUiState {
     val woods: Woods,
     val profile: ShopProfile,
     val rows: List<RackRow>,
+    val groups: List<WoodGroup>,
+    val searching: Boolean,
     val totals: RackTotals,
     val review: List<RackRow>,
-    val woodsInRack: List<WoodChoice>,
     val keptFile: String? = null,
   ) : RackUiState {
     val reviewCount: Int
@@ -62,8 +66,21 @@ sealed interface RackUiState {
   }
 }
 
-/** A wood the filter offers: one that pieces in the rack are. */
-data class WoodChoice(val id: String, val name: String)
+/**
+ * One wood's row on the Rack screen.
+ *
+ * @param total the wood's pieces in the rack, whatever the search or Show removed.
+ * @param rows the wood's pieces the search and Show removed leave.
+ * @param reviewCount the wood's pieces that Review lists.
+ */
+data class WoodGroup(
+  val woodId: String,
+  val woodName: String,
+  val wood: WoodSpecies?,
+  val total: WoodTotal,
+  val rows: List<RackRow>,
+  val reviewCount: Int,
+)
 
 /**
  * One piece as the list shows it. `woodName` is "Unknown wood (‹code›)" when the wood is gone, so
@@ -78,7 +95,7 @@ data class RackRow(
   val missingParent: Boolean,
 )
 
-private data class Filters(val query: String, val woodId: String?, val showRemoved: Boolean)
+private data class Filters(val query: String, val showRemoved: Boolean)
 
 /**
  * The lumber rack: loaded once, checked against the shop profile whenever it or the rack changes,
@@ -96,7 +113,7 @@ class RackViewModel(
 ) : ViewModel() {
   // Null while loading.
   private val load = MutableStateFlow<RackLoad?>(null)
-  private val filters = MutableStateFlow(Filters("", null, false))
+  private val filters = MutableStateFlow(Filters("", false))
   private val keptFile = MutableStateFlow<String?>(null)
 
   // Saves queue in order, so a slow save never lands after a newer one.
@@ -122,11 +139,6 @@ class RackViewModel(
   /** Narrows the list to pieces whose label, wood, location or note contains [q]. */
   fun search(q: String) {
     filters.value = filters.value.copy(query = q)
-  }
-
-  /** Narrows the list to one wood, or shows every wood when null. */
-  fun filterWood(id: String?) {
-    filters.value = filters.value.copy(woodId = id)
   }
 
   fun showRemoved(on: Boolean) {
@@ -183,23 +195,35 @@ private fun ready(
           missingParent = piece.parentId != null && piece.parentId !in ids,
         )
       }
-  val inRack = all.filter { it.piece.removed == null }
+  val totals = rack.totals()
+  val review = all.filter {
+    it.piece.removed == null && it.check.verdict != Verdict.WORTH_KEEPING && !it.piece.keptAnyway
+  }
+  val rows = all.filter { matches(it, filters) }
+  val groups =
+    rows
+      .groupBy { it.piece.woodId }
+      .map { (woodId, woodRows) ->
+        WoodGroup(
+          woodId = woodId,
+          woodName = woodRows.first().woodName,
+          wood = woodRows.first().wood,
+          total =
+            totals.byWood.firstOrNull { it.woodId == woodId } ?: WoodTotal(woodId, 0, 0.0, null),
+          rows = woodRows,
+          reviewCount = review.count { it.piece.woodId == woodId },
+        )
+      }
+      .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.woodName })
   return RackUiState.Ready(
     rack = rack,
     woods = woods,
     profile = profile,
-    rows = all.filter { matches(it, filters) },
-    totals = rack.totals(),
-    review = inRack.filter { it.check.verdict != Verdict.WORTH_KEEPING && !it.piece.keptAnyway },
-    woodsInRack =
-      rack
-        .inRack()
-        .map { it.woodId }
-        .distinct()
-        .map { id ->
-          WoodChoice(id, inRack.first { it.piece.woodId == id }.woodName)
-        }
-        .sortedBy { it.name },
+    rows = rows,
+    groups = groups,
+    searching = filters.query.isNotBlank(),
+    totals = totals,
+    review = review,
     keptFile = keptFile,
   )
 }
@@ -208,7 +232,6 @@ private fun matches(row: RackRow, filters: Filters): Boolean {
   val piece = row.piece
   val needle = filters.query.trim()
   return (filters.showRemoved || piece.removed == null) &&
-    (filters.woodId == null || piece.woodId == filters.woodId) &&
     (needle.isEmpty() ||
       listOf(piece.label.toString(), row.woodName, piece.location, piece.note).any {
         it.contains(needle, ignoreCase = true)

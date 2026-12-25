@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -32,7 +33,10 @@ import com.jaygindin.graincraft.core.stock.boardFeet
 import com.jaygindin.graincraft.core.stock.valueOf
 import com.jaygindin.graincraft.core.units.UnitFormatter
 import graincraft.app.generated.resources.Res
+import graincraft.app.generated.resources.ic_expand_less
+import graincraft.app.generated.resources.ic_expand_more
 import graincraft.app.generated.resources.ic_warning
+import org.jetbrains.compose.resources.painterResource
 
 @Composable
 internal fun PieceRow(row: RackRow, onClick: () -> Unit) {
@@ -43,12 +47,11 @@ internal fun PieceRow(row: RackRow, onClick: () -> Unit) {
   Card(
     colors =
       CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-    modifier = Modifier.fillMaxWidth(),
+    // A piece sits under its wood's row, indented so the two read as one group.
+    modifier = Modifier.fillMaxWidth().padding(start = Spacing.xl),
   ) {
     ListItem(
-      leadingContent = { ColorSwatch(row.wood?.raw?.base) },
-      overlineContent = { Text(piece.label.toString()) },
-      headlineContent = { Text(row.woodName) },
+      headlineContent = { Text(piece.label.toString()) },
       supportingContent = { Text(rowDetails(row, f)) },
       trailingContent = { RowTrailing(row) },
       colors =
@@ -57,7 +60,6 @@ internal fun PieceRow(row: RackRow, onClick: () -> Unit) {
           ListItemDefaults.colors(
             containerColor = Color.Transparent,
             headlineColor = dim,
-            overlineColor = dim,
             supportingColor = dim,
             trailingIconColor = dim,
           ),
@@ -99,21 +101,64 @@ private fun RowTrailing(row: RackRow) {
   }
 }
 
+/**
+ * One wood: its swatch, name, how many pieces of it are in the rack and their board feet and value,
+ * a mark when Review lists any of them, and whether its pieces are shown.
+ */
 @Composable
-internal fun Totals(totals: RackTotals, woods: List<WoodChoice>) {
-  fun text(label: String, t: WoodTotal) =
-    "$label ${pieces(t.pieces)} ${formatBoardFeet(t.boardFeet)}" +
-      (t.value?.let { " ${formatMoney(it)}" } ?: "")
+internal fun WoodRow(group: WoodGroup, open: Boolean, onClick: () -> Unit) {
+  Card(
+    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+    modifier = Modifier.fillMaxWidth(),
+  ) {
+    ListItem(
+      leadingContent = { ColorSwatch(group.wood?.raw?.base) },
+      headlineContent = { Text(group.woodName) },
+      supportingContent = { Text(pieces(group.total.pieces)) },
+      trailingContent = {
+        Row(
+          horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          if (group.reviewCount > 0) {
+            FlagIcon(
+              Res.drawable.ic_warning,
+              "${pieces(group.reviewCount)} to review",
+              "rack-wood-mark-${group.woodId}",
+            )
+          }
+          Text(
+            amount(group.total),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.testTag("rack-total-${group.woodId}"),
+          )
+          Icon(
+            painterResource(if (open) Res.drawable.ic_expand_less else Res.drawable.ic_expand_more),
+            contentDescription = if (open) "Hide pieces" else "Show pieces",
+          )
+        }
+      },
+      colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+      modifier = Modifier.clickable(onClick = onClick).testTag("rack-wood-${group.woodId}"),
+    )
+  }
+}
+
+/** Board feet, and the value when any piece has a price. */
+private fun amount(t: WoodTotal): String =
+  formatBoardFeet(t.boardFeet) + (t.value?.let { " ${formatMoney(it)}" } ?: "")
+
+@Composable
+internal fun Totals(totals: RackTotals) {
   Row(
     horizontalArrangement = Arrangement.spacedBy(Spacing.lg),
     verticalAlignment = Alignment.CenterVertically,
     modifier = Modifier.padding(bottom = Spacing.lg),
   ) {
     Text("Totals", style = MaterialTheme.typography.titleSmall)
-    totals.byWood.forEach { t ->
-      val name = woods.firstOrNull { it.id == t.woodId }?.name ?: t.woodId.orEmpty()
-      Text(text(name, t), modifier = Modifier.testTag("rack-total-${t.woodId}"))
-    }
-    Text(text("All", totals.all), modifier = Modifier.testTag("rack-total-all"))
+    Text(
+      "All ${pieces(totals.all.pieces)} ${amount(totals.all)}",
+      modifier = Modifier.testTag("rack-total-all"),
+    )
   }
 }

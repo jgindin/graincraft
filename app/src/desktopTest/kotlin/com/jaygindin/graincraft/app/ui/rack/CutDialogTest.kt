@@ -15,6 +15,7 @@ import com.jaygindin.graincraft.app.testutil.FakeWorkspaceStore
 import com.jaygindin.graincraft.app.testutil.enterText
 import com.jaygindin.graincraft.app.testutil.inch
 import com.jaygindin.graincraft.app.testutil.mockupRack
+import com.jaygindin.graincraft.app.testutil.openWood
 import com.jaygindin.graincraft.app.testutil.surfaced
 import com.jaygindin.graincraft.core.stock.RemovalReason
 import kotlin.test.Test
@@ -27,6 +28,7 @@ class CutDialogTest {
       val platform = FakePlatform(FakeWorkspaceStore(rack = RackLoad.Ready(mockupRack())))
       setContent { App(platform.graph) }
       onNodeWithTag("rail-rack").performClick()
+      openWood("black-walnut")
       onNodeWithTag("rack-row-WAL_4").performClick()
       onNodeWithTag("piece-cut").performClick()
       waitForIdle()

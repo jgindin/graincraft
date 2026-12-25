@@ -2,6 +2,15 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.105 (not yet released)
+
+- **The Lumber Rack lists woods.** Each wood is one row with its swatch, how many pieces you have,
+  their board feet and value, and a warning mark when any of them needs review. Click a wood to
+  open its pieces under it, and again to close them; a search opens every wood with a match. The
+  grand total sits under the list, and the Wood filter is gone, since the rows do its job.
+- **Faster entry.** A new piece's thickness, width and length start blank, so you type the size
+  without clearing a 0 first, and Location offers the places you've used before as you type.
+
 ## 0.104 (not yet released)
 
 - **The Lumber Rack's settings are in Shop.** The rough edge allowance and the shortest piece
