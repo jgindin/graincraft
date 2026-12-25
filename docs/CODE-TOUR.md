@@ -615,6 +615,16 @@ In [ui/woods/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/wood
   `AppController.commitTyping` does it for leaving the editor and closing the window.
 - `ShopViewModel.update` takes a change, not a profile: a click elsewhere commits the typed length
   just before the click's own change, and both must land.
+- Everything that scrolls up and down shows a scrollbar beside it, from
+  `ui/components/ScrollIndicators.kt`: `ScrollingColumn` (a scrolling column with its bar, tagged
+  `<name>-scrollbar`, and an optional `contentPadding` inside the scroll so a screen's bar sits at
+  its edge) for Shop, Settings, the editor's design pane and Build, Lumber and Issues tabs, and the
+  custom wood, pattern, pictures and suggest dialogs; `VerticalScrollIndicator` for a
+  `ScrollState`, `LazyListState` (Woods, the rack) or `LazyGridState` (the library). The bar is
+  sized to its column with `matchParentSize().wrapContentWidth(Alignment.End)`, never
+  `fillMaxHeight`, which would stretch a dialog to the whole window. The pattern picker is 12 dp
+  wider for the bar, so three options still fit a row. `ScreenScrollbarsTest` and
+  `EditorScrollbarsTest` check each one.
 
 ## 15a. Rack
 

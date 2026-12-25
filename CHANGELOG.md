@@ -2,6 +2,12 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.107 (not yet released)
+
+- **Scrollbars everywhere.** The designs library, Woods, Shop, Settings, the editor's design pane
+  and its Build, Lumber and Issues tabs, and the custom wood, pattern, pictures and suggest woods
+  dialogs show a scrollbar when there is more than fits, so it's plain you can scroll.
+
 ## 0.106 (not yet released)
 
 - **Shorter Add dialog.** Adding or editing a piece shows the keep-or-toss verdict only when the

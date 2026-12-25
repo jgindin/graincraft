@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -37,6 +35,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import com.jaygindin.graincraft.app.ui.components.ScrollingColumn
 import com.jaygindin.graincraft.app.ui.theme.Spacing
 import com.jaygindin.graincraft.core.design.Dimensions
 import com.jaygindin.graincraft.core.design.Motif
@@ -128,8 +127,8 @@ internal fun PicturesDialog(
     modifier = Modifier.width(DIALOG_WIDTH).testTag("pictures-dialog"),
     title = { Text("Start from a picture") },
     text = {
-      Column(
-        Modifier.verticalScroll(rememberScrollState()),
+      ScrollingColumn(
+        "pictures-scrollbar",
         verticalArrangement = Arrangement.spacedBy(Spacing.lg),
       ) {
         Text(

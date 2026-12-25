@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -31,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import com.jaygindin.graincraft.app.ui.components.ScrollingColumn
 import com.jaygindin.graincraft.app.ui.preview.ColorSwatch
 import com.jaygindin.graincraft.app.ui.theme.Spacing
 import com.jaygindin.graincraft.core.wood.GrainRating
@@ -169,10 +168,7 @@ private fun CustomWoodFields(
   shown: Suitability?,
   computed: Suitability?,
 ) {
-  Column(
-    verticalArrangement = Arrangement.spacedBy(Spacing.md),
-    modifier = Modifier.verticalScroll(rememberScrollState()),
-  ) {
+  ScrollingColumn("custom-wood-scrollbar", verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
     OutlinedTextField(
       value = form.name,
       onValueChange = { form.name = it },
