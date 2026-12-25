@@ -2,6 +2,12 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.114 (not yet released)
+
+- **The connection to Google Drive, ready but not yet offered.** Boards and settings will be kept in a
+  "GrainCraft Studio" folder in your Drive, which you can rename or move. Files the app deletes go to
+  Drive's trash. Nothing in the app connects yet.
+
 ## 0.113 (not yet released)
 
 - **Signing in to Google, ready but not yet offered.** The app will ask in your own browser, for access
