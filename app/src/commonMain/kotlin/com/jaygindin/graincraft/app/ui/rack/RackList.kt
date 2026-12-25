@@ -19,7 +19,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
 import com.jaygindin.graincraft.app.ui.LocalUnitFormatter
+import com.jaygindin.graincraft.app.ui.components.isNarrow
 import com.jaygindin.graincraft.app.ui.library.formatDate
 import com.jaygindin.graincraft.app.ui.preview.ColorSwatch
 import com.jaygindin.graincraft.app.ui.theme.Spacing
@@ -37,6 +39,9 @@ import graincraft.app.generated.resources.ic_expand_less
 import graincraft.app.generated.resources.ic_expand_more
 import graincraft.app.generated.resources.ic_warning
 import org.jetbrains.compose.resources.painterResource
+
+// The floating Add button and the gap beside it.
+private val FLOATING_BUTTON_ROOM = 72.dp
 
 @Composable
 internal fun PieceRow(row: RackRow, onClick: () -> Unit) {
@@ -153,7 +158,8 @@ internal fun Totals(totals: RackTotals) {
   Row(
     horizontalArrangement = Arrangement.spacedBy(Spacing.lg),
     verticalAlignment = Alignment.CenterVertically,
-    modifier = Modifier.padding(bottom = Spacing.lg),
+    modifier =
+      Modifier.padding(bottom = Spacing.lg, end = if (isNarrow()) FLOATING_BUTTON_ROOM else 0.dp),
   ) {
     Text("Totals", style = MaterialTheme.typography.titleSmall)
     Text(

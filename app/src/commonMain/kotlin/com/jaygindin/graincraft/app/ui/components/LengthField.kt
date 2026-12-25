@@ -43,6 +43,7 @@ fun LengthField(
   val formatter = LocalUnitFormatter.current
   val typing = remember { Typing() }
   fun read(text: String) = readLength(text, formatter.unit, allowZero, blankWhenZero, check)
+  fun usable(text: String) = (read(text) as? LengthParse.Ok)?.length
   val error = (typing.text?.let(::read) as? LengthParse.Error)?.reason
   val problem = error ?: if (typing.text == null) check(value) else null
   OutlinedTextField(
@@ -53,12 +54,14 @@ fun LengthField(
     placeholder = if (blankWhenZero) ({ Text(formatter.format(Length.ZERO)) }) else null,
     enabled = enabled,
     singleLine = true,
+    keyboardOptions = DoneKey,
+    keyboardActions = commitsOnDone(typing, ::usable),
     isError = problem != null,
     supportingText = (problem ?: supportingText)?.let { { Text(it) } },
     modifier =
       modifier.testTag(testTag).commitsTyping(
         typing,
-        read = { (read(it) as? LengthParse.Ok)?.length },
+        read = ::usable,
       ) {
         if (it != value) onValueChange(it)
       },
