@@ -1,5 +1,6 @@
 package com.jaygindin.graincraft.app.ui.rack
 
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsEnabled
@@ -9,6 +10,7 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import com.jaygindin.graincraft.app.App
@@ -19,6 +21,8 @@ import com.jaygindin.graincraft.app.testutil.customWood
 import com.jaygindin.graincraft.app.testutil.enterText
 import com.jaygindin.graincraft.app.testutil.inch
 import com.jaygindin.graincraft.app.testutil.mockupRack
+import com.jaygindin.graincraft.app.testutil.openWood
+import com.jaygindin.graincraft.app.testutil.press
 import com.jaygindin.graincraft.app.testutil.stockPiece
 import com.jaygindin.graincraft.app.testutil.surfaced
 import com.jaygindin.graincraft.core.stock.PieceThickness
@@ -58,9 +62,19 @@ class PieceDialogTest {
     onNodeWithTag("piece-wood").performClick()
     onNodeWithTag("piece-wood-black-walnut").performClick()
     onNodeWithTag("piece-surfaced").performClick()
-    onNodeWithTag("piece-thickness").enterText("13/16")
-    onNodeWithTag("piece-width").enterText(width)
-    onNodeWithTag("piece-length").enterText(length)
+    // A new piece's sizes start blank, so typing needs no clearing first.
+    onNodeWithTag("piece-thickness").run {
+      performTextInput("13/16")
+      press(Key.Enter)
+    }
+    onNodeWithTag("piece-width").run {
+      performTextInput(width)
+      press(Key.Enter)
+    }
+    onNodeWithTag("piece-length").run {
+      performTextInput(length)
+      press(Key.Enter)
+    }
     waitForIdle()
   }
 
@@ -78,6 +92,7 @@ class PieceDialogTest {
       assertTrue(added.all { it.location == "offcut bin 2" && it.pricePerBoardFoot == 1450L })
       assertEquals(surfaced(inch(0, 13, 16), inch(3), inch(20)), added[0].size)
       onNodeWithTag("piece-add").assertDoesNotExist()
+      openWood("black-walnut")
       onNodeWithTag("rack-row-WAL_7").assertExists()
     }
 
@@ -99,6 +114,18 @@ class PieceDialogTest {
       // The search starts empty the next time the menu opens.
       onNodeWithTag("piece-wood").performClick()
       onNodeWithTag("piece-wood-american-cherry").assertExists()
+    }
+
+  @Test
+  fun locationSuggestsEarlierOnes() =
+    open(mockupRack()) {
+      onNodeWithTag("rack-add").performClick()
+      onNodeWithTag("piece-location").performTextInput("BIN")
+      waitForIdle()
+      onNodeWithText("top shelf").assertDoesNotExist()
+      onNodeWithText("offcut bin 2").performClick()
+      waitForIdle()
+      onNodeWithTag("piece-location").assertTextContains("offcut bin 2")
     }
 
   @Test
@@ -173,6 +200,7 @@ class PieceDialogTest {
   @Test
   fun editingSizeRechecksAndKeepsLabel() =
     open(mockupRack()) { platform ->
+      openWood("american-cherry")
       onNodeWithTag("rack-row-CHE_1").performClick()
       onNodeWithTag("piece-edit").performClick()
       onNodeWithTag("piece-wood").assertIsNotEnabled()

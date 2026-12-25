@@ -137,6 +137,10 @@ screen's Allowances, not a `RackSettings` in the rack file, so the task code bel
 `RackSettings` describes the first cut. The Rack screen's title is "Lumber Rack", the empty rack
 no longer repeats the top bar's buttons, and every wood menu has a search field.
 
+**Status:** done (version 0.105). The Rack screen lists one row per wood that opens in place to
+show its pieces, replacing the flat list, the wood filter and the per-wood totals line. A new
+piece's sizes start blank with a "0" placeholder, and the location offers earlier ones.
+
 ## Task 1: Pieces, sizes, board feet and value (core)
 
 **Status:** done (version 0.96). Examples K, L and Q's sizes and board feet are tested in

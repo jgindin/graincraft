@@ -7,12 +7,16 @@ import com.jaygindin.graincraft.app.testutil.stockPiece
 import com.jaygindin.graincraft.app.testutil.surfaced
 import com.jaygindin.graincraft.core.shop.ShopProfile
 import com.jaygindin.graincraft.core.stock.Rack
+import com.jaygindin.graincraft.core.stock.Removal
+import com.jaygindin.graincraft.core.stock.RemovalReason
 import com.jaygindin.graincraft.core.stock.Verdict
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,7 +41,14 @@ class RackRowsTest {
     assertEquals(Verdict.NOT_WORTH_KEEPING, ready.row("WAL 4.1").check.verdict)
     assertEquals(Verdict.WORTH_KEEPING, ready.row("WAL 4").check.verdict)
     assertEquals(1, ready.reviewCount)
-    assertEquals(listOf("american-cherry", "black-walnut"), ready.woodsInRack.map { it.id })
+    assertEquals(listOf("american-cherry", "black-walnut"), ready.groups.map { it.woodId })
+    val walnut = ready.groups[1]
+    assertEquals("Black Walnut", walnut.woodName)
+    assertEquals(listOf("WAL 4", "WAL 4.1"), walnut.rows.map { it.piece.label.toString() })
+    assertEquals(2, walnut.total.pieces)
+    assertEquals(1, walnut.reviewCount)
+    assertEquals(0, ready.groups[0].reviewCount)
+    assertFalse(ready.searching)
   }
 
   @Test
@@ -61,18 +72,32 @@ class RackRowsTest {
     val vm = rackViewModel(mockupStore(), profile)
     vm.search("BIN 2")
     assertEquals(listOf("WAL 4", "WAL 4.1"), vm.ready().labels())
+    // Searching leaves only the woods with matching pieces, and opens them.
+    assertEquals(listOf("black-walnut"), vm.ready().groups.map { it.woodId })
+    assertTrue(vm.ready().searching)
     vm.search("cherry")
     assertEquals(listOf("CHE 1"), vm.ready().labels())
     vm.search("wal 4.1")
     assertEquals(listOf("WAL 4.1"), vm.ready().labels())
     vm.search("")
-    vm.filterWood("american-cherry")
-    assertEquals(listOf("CHE 1"), vm.ready().labels())
-    vm.filterWood(null)
     vm.showRemoved(true)
     assertEquals(listOf("CHE 1", "WAL 3", "WAL 4", "WAL 4.1"), vm.ready().labels())
     // Removed pieces are not in the totals, whether shown or not.
     assertEquals(3, vm.ready().totals.all.pieces)
+    assertEquals(2, vm.ready().groups[1].total.pieces)
+  }
+
+  @Test
+  fun woodWithOnlyRemovedPiecesShowsOnlyWithRemoved() {
+    val size = surfaced(inch(1), inch(3), inch(20))
+    val gone = Removal(1L, RemovalReason.USED)
+    val rack = Rack(listOf(stockPiece("m", "MAP 1", "hard-maple", size, removed = gone)))
+    val vm = rackViewModel(FakeWorkspaceStore(rack = RackLoad.Ready(rack)))
+    assertEquals(emptyList(), vm.ready().groups)
+    vm.showRemoved(true)
+    val maple = vm.ready().groups.single()
+    assertEquals(0, maple.total.pieces)
+    assertEquals(listOf("MAP 1"), maple.rows.map { it.piece.label.toString() })
   }
 
   @Test

@@ -5,6 +5,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import com.jaygindin.graincraft.app.testutil.enterText
+import com.jaygindin.graincraft.app.testutil.openWood
 import com.jaygindin.graincraft.app.testutil.reviewRack
 import com.jaygindin.graincraft.app.ui.theme.ThemeChoice
 import kotlin.test.Test
@@ -30,6 +31,7 @@ class RackDialogScreenshotTest {
 
   private fun cut(theme: ThemeChoice, name: String) =
     rackShot(theme, name, dialog = true) {
+      openWood("american-cherry")
       onNodeWithTag("rack-row-CHE_1").performClick()
       onNodeWithTag("piece-cut").performClick()
       onNodeWithTag("cut-marked-length").enterText("18")

@@ -134,6 +134,7 @@ internal fun PieceSizeFields(
           { form.thickness = it },
           modifier = third,
           testTag = "$tags-thickness",
+          blankWhenZero = true,
           supportingText = errorText(errors["thickness"], form.thickness, f),
         )
       }
@@ -143,6 +144,7 @@ internal fun PieceSizeFields(
         { form.width = it },
         modifier = third,
         testTag = "$tags-width",
+        blankWhenZero = true,
         supportingText = errorText(errors["width"], form.width, f),
       )
       LengthField(
@@ -151,6 +153,7 @@ internal fun PieceSizeFields(
         { form.length = it },
         modifier = third,
         testTag = "$tags-length",
+        blankWhenZero = true,
         supportingText = errorText(errors["length"], form.length, f),
       )
     }

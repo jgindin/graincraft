@@ -15,6 +15,7 @@ import com.jaygindin.graincraft.app.testutil.SCREENSHOT_HEIGHT
 import com.jaygindin.graincraft.app.testutil.SCREENSHOT_VERSION
 import com.jaygindin.graincraft.app.testutil.SCREENSHOT_WIDTH
 import com.jaygindin.graincraft.app.testutil.mockupRack
+import com.jaygindin.graincraft.app.testutil.openWood
 import com.jaygindin.graincraft.app.testutil.screenshotOptions
 import com.jaygindin.graincraft.app.ui.theme.ThemeChoice
 import com.jaygindin.graincraft.core.stock.Rack
@@ -45,7 +46,10 @@ internal fun rackShot(
 
 class RackScreenshotTest {
   private fun details(theme: ThemeChoice, name: String) =
-    rackShot(theme, name, dialog = true) { onNodeWithTag("rack-row-WAL_4.1").performClick() }
+    rackShot(theme, name, dialog = true) {
+      openWood("black-walnut")
+      onNodeWithTag("rack-row-WAL_4.1").performClick()
+    }
 
   @Test fun rackLight() = rackShot(ThemeChoice.LIGHT, "rack_light")
 
