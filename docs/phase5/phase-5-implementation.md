@@ -161,6 +161,11 @@ String) }`.
 
 ### Task 4: One file store for desktop and Android (bookmark `shared-store`; needs phase 2c)
 
+**Status:** Done, in jgindin/graincraft#141. The source set is `jvmSharedMain`; it also took
+`Disk.kt`, `DiskSyncedFiles.kt`, `FolderClaim.kt` and `WorkspaceFiles.kt`, which arrived with phase 6.
+The activity now shows `ViewerApp`, and `DeviceOnlyHost` stands in for Google Drive until Task 8.
+Android lint does not look inside `jvmSharedMain`, so `AGENTS.md` says to check new Java calls there.
+
 **Files:** move `FileWorkspaceStore.kt` and `SettingsFile.kt` from `app/src/desktopMain` to a source
 set shared by the desktop and Android targets; create `AndroidFileDialogs.kt` in `androidMain`.
 
@@ -172,12 +177,11 @@ set shared by the desktop and Android targets; create `AndroidFileDialogs.kt` in
 
 ### Task 5: The shell and the shared screens (bookmark `viewer-shell`)
 
-**Status:** Partly done, in jgindin/graincraft#140: the navigation, Designs, the open board beside
-them, and saving the field being typed in when the app is left (steps 1, 2 and 4). It did not need
-Task 4, as `ViewerApp` takes an `AppGraph`; the activity shows a placeholder until Task 4 gives
-Android a file store. Left for after the rack and storage stacks, which change the same screens:
-step 3, fitting Woods to a phone (Shop and Settings already fit) and leaving out Open folder, and
-the goldens of those screens. `ViewerLifecycleTest` became a test in `ViewerShellTest`.
+**Status:** Done, in jgindin/graincraft#140 (the navigation, Designs, the open board beside them, and
+saving the field being typed in when the app is left), jgindin/graincraft#141 (Settings without Open
+folder) and jgindin/graincraft#142 (Woods and Settings on a phone). `ViewerLifecycleTest` became a
+test in `ViewerShellTest`. Trying it with an on-screen keyboard found two faults the plan missed: the
+Done key did not commit a number, and the wide dialogs' buttons were under the keyboard.
 
 **Files:** create `app/src/commonMain/.../app/viewer/ViewerApp.kt`, `ViewerNavigation.kt`,
 `DesignsScreen.kt`; modify `WoodsScreen.kt`, `ShopScreen.kt`, `ShopFields.kt`, `SettingsScreen.kt`,
@@ -197,6 +201,10 @@ the goldens of those screens. `ViewerLifecycleTest` became a test in `ViewerShel
   not change. Try it on an emulator. Commit.
 
 ### Task 6: The rack on a phone (bookmark `rack-narrow`)
+
+**Status:** Partly done, in jgindin/graincraft#142: the list and its actions fit a phone (step 1),
+with the desktop's dialogs. Left: Add, Edit, Cut and Check a piece as screens, and a piece's details
+beside the list (steps 2 and 3).
 
 **Files:** modify `ui/rack/*.kt`, separating each dialog's fields from its `AlertDialog`; create
 `app/src/commonMain/.../app/viewer/RackRoutes.kt`.
