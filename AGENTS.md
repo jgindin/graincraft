@@ -52,7 +52,8 @@ Packages under `com.jaygindin.graincraft`:
   or cut-list code, add a builder. Designs are written as schema 2 and schema 1 is still read.
 - `app` (shell: `App`, `AppController`, `ShellNavigation`, `AppGraph`; `Main.kt` and
   `Shortcuts.kt` in `desktopMain`), `app.data` (`WorkspaceStore`, `AppSettings`;
-  `FileWorkspaceStore` in `desktopMain`), `app.sync` (the sync engine and the provider interface),
+  `FileWorkspaceStore` in `desktopMain`), `app.sync` (the sync engine and the provider interface;
+  signing in is in `app.sync.auth`),
   `app.platform` (dialogs, browser, clock), and `app.ui.*`: `theme`, `components`, `library`, `editor`, `preview`, `diagram`, `woods`, `shop`,
   `settings`.
 

@@ -2,6 +2,12 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.113 (not yet released)
+
+- **Signing in to Google, ready but not yet offered.** The app will ask in your own browser, for access
+  only to the files GrainCraft makes, and keep the sign-in in your system's password store, or in a
+  file only you can read on a Linux system without one. Nothing in the app opens it yet.
+
 ## 0.112 (not yet released)
 
 - **When syncs run.** Nothing starts them yet. They will run when the app starts, five seconds after

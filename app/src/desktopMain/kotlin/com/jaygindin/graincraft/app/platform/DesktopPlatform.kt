@@ -7,6 +7,7 @@ import io.github.vinceglb.filekit.dialogs.openFileSaver
 import java.awt.Desktop
 import java.io.File
 import java.io.IOException
+import java.net.URI
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -54,35 +55,37 @@ internal fun openCommand(osName: String, path: String): List<String>? =
  */
 class DesktopExternalBrowser(private val osName: String = System.getProperty("os.name").orEmpty()) :
   ExternalBrowser {
-  override fun openFile(path: String) = open(path)
+  override fun openFile(path: String) = open(path) { it.open(File(path)) }
+
+  override fun openPage(url: String) = open(url) { it.browse(URI(url)) }
 
   override fun openFolder(path: String) {
     // The folder may not exist until the first save; create it so the file manager can show it.
     File(path).mkdirs()
-    open(path)
+    openFile(path)
   }
 
-  private fun open(path: String) {
-    val command = openCommand(osName, path)
+  private fun open(target: String, withAwt: (Desktop) -> Unit) {
+    val command = openCommand(osName, target)
     if (command == null) {
-      openWithAwt(path)
+      openWithAwt(withAwt)
       return
     }
     try {
       ProcessBuilder(command).start()
     } catch (_: IOException) {
-      openWithAwt(path)
+      openWithAwt(withAwt)
     }
   }
 
-  private fun openWithAwt(path: String) {
-    // Desktop.open blocks until the handler starts, so it runs off the UI thread.
+  private fun openWithAwt(action: (Desktop) -> Unit) {
+    // AWT blocks until the handler starts, so it runs off the UI thread.
     if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.OPEN)) {
       Thread {
         try {
-          Desktop.getDesktop().open(File(path))
+          action(Desktop.getDesktop())
         } catch (_: IOException) {
-          // No app on this desktop opens it; the user still has the path the app showed them.
+          // No app on this desktop opens it; the user still has what the app showed them.
         }
       }
         .apply { isDaemon = true }

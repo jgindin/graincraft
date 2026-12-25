@@ -45,6 +45,7 @@ class FakeFileDialogs : FileDialogs {
 class FakeExternalBrowser : ExternalBrowser {
   val openedFiles = mutableListOf<String>()
   val openedFolders = mutableListOf<String>()
+  val openedPages = mutableListOf<String>()
 
   override fun openFile(path: String) {
     openedFiles += path
@@ -52,6 +53,10 @@ class FakeExternalBrowser : ExternalBrowser {
 
   override fun openFolder(path: String) {
     openedFolders += path
+  }
+
+  override fun openPage(url: String) {
+    openedPages += url
   }
 }
 

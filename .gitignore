@@ -34,3 +34,4 @@ keystore.properties
 *.p12
 *.pfx
 dropbox-app.properties
+client_secret*.json
