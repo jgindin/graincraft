@@ -1120,5 +1120,9 @@ that the desktop tests and goldens cover it.
 - `BoardScreen` has a `TopAppBar` with back (left out when the list shows beside the board) and
   print (disabled while the design does not compile), over the editor's own `ResultTabs`,
   `ResultContent`, `FinishPicker`, `DimensionsChip` and `BoardPreview`.
+- `rememberPacketPrint` hands the board's shop packet, the same HTML the desktop exports, to a
+  `PacketPrinter` (in `app.platform`), one job at a time, and says why in a snackbar when it fails.
+  `AndroidPacketPrinter` lays the packet out in a `WebView` that is never shown and opens Android's
+  print screen, which also saves PDFs. It adds the half-inch page margins that a browser would.
 - `BoardScreenHost.kt` in the tests shows a design at 411 × 891, and `BoardScreenshotTest` records
   all four tabs on a phone and the preview in a tablet's detail pane.
