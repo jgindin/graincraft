@@ -2,6 +2,7 @@ package com.jaygindin.graincraft.app.ui.woods
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -9,8 +10,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -43,6 +46,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.jaygindin.graincraft.app.ui.components.VerticalScrollIndicator
 import com.jaygindin.graincraft.app.ui.preview.ColorSwatch
 import com.jaygindin.graincraft.app.ui.theme.Spacing
 import com.jaygindin.graincraft.core.wood.GrainRating
@@ -157,20 +161,28 @@ private fun WoodsContent(
       modifier = Modifier.padding(padding).padding(horizontal = Spacing.xl),
     ) {
       SearchAndFilters(query, filters, onQuery, onFilter, searchFocus)
-      LazyColumn(
-        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-        modifier = Modifier.fillMaxSize().testTag("woods-list"),
-      ) {
-        items(woods, key = { it.id }) { wood ->
-          val open = wood.id in expanded
-          WoodRow(
-            wood = wood,
-            expanded = open,
-            onToggle = { expanded = if (open) expanded - wood.id else expanded + wood.id },
-            onEdit = { onEdit(wood) },
-            onDelete = { onDelete(wood) },
-          )
+      val listState = rememberLazyListState()
+      Box(Modifier.fillMaxSize()) {
+        LazyColumn(
+          state = listState,
+          verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+          modifier = Modifier.fillMaxSize().padding(end = Spacing.md).testTag("woods-list"),
+        ) {
+          items(woods, key = { it.id }) { wood ->
+            val open = wood.id in expanded
+            WoodRow(
+              wood = wood,
+              expanded = open,
+              onToggle = { expanded = if (open) expanded - wood.id else expanded + wood.id },
+              onEdit = { onEdit(wood) },
+              onDelete = { onDelete(wood) },
+            )
+          }
         }
+        VerticalScrollIndicator(
+          listState,
+          Modifier.matchParentSize().wrapContentWidth(Alignment.End).testTag("woods-scrollbar"),
+        )
       }
     }
   }

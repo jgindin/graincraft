@@ -2,12 +2,11 @@ package com.jaygindin.graincraft.app.ui.editor
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -18,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.jaygindin.graincraft.app.ui.components.ScrollingColumn
 import com.jaygindin.graincraft.app.ui.diagram.DiagramCanvas
 import com.jaygindin.graincraft.app.ui.diagram.DiagramLegend
 import com.jaygindin.graincraft.app.ui.theme.LocalRatingColors
@@ -37,9 +37,11 @@ private val CALLOUT_ICON = 20.dp
 /** The build guide: one card per stage, with its steps, callouts and diagram. */
 @Composable
 internal fun BuildTab(compiled: CompiledDesign, modifier: Modifier) {
-  Column(
-    modifier.verticalScroll(rememberScrollState()).padding(Spacing.lg),
+  ScrollingColumn(
+    "build-scrollbar",
+    modifier,
     verticalArrangement = Arrangement.spacedBy(Spacing.md),
+    contentPadding = PaddingValues(Spacing.lg),
   ) {
     compiled.stages.forEach { StageCard(it) }
   }

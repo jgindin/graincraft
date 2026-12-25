@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
@@ -45,6 +43,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import com.jaygindin.graincraft.app.ui.components.ScrollingColumn
 import com.jaygindin.graincraft.app.ui.preview.ColorSwatch
 import com.jaygindin.graincraft.app.ui.theme.Spacing
 import com.jaygindin.graincraft.core.design.roleWoods
@@ -180,10 +179,7 @@ internal fun SuggestWoodsDialog(
     modifier = Modifier.width(DIALOG_WIDTH).testTag("suggest-dialog"),
     title = { Text("Suggest woods") },
     text = {
-      Column(
-        Modifier.verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(Spacing.md),
-      ) {
+      ScrollingColumn("suggest-scrollbar", verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
         RoleRows(roles, model, woods)
         CautionSwitch(model)
         Suggestions(model, woods, preview)

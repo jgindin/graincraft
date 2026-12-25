@@ -5,9 +5,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -24,22 +26,28 @@ internal expect fun VerticalScrollIndicator(state: ScrollState, modifier: Modifi
 @Composable
 internal expect fun VerticalScrollIndicator(state: LazyListState, modifier: Modifier = Modifier)
 
+/** A scrollbar for [state] along the side of a lazy grid. */
+@Composable
+internal expect fun VerticalScrollIndicator(state: LazyGridState, modifier: Modifier = Modifier)
+
 /**
  * A column that scrolls when it is taller than its room, with a scrollbar beside it so that it is
- * plain there is more to see. The content leaves room on the right for the bar.
+ * plain there is more to see. The content leaves room on the right for the bar, or is inset by
+ * [contentPadding] inside the scrolling area, so a screen's bar sits at its edge.
  */
 @Composable
 internal fun ScrollingColumn(
   scrollbarTag: String,
   modifier: Modifier = Modifier,
   verticalArrangement: Arrangement.Vertical = Arrangement.Top,
+  contentPadding: PaddingValues = PaddingValues(end = Spacing.md),
   content: @Composable ColumnScope.() -> Unit,
 ) {
   val scroll = rememberScrollState()
   Box(modifier) {
     Column(
       verticalArrangement = verticalArrangement,
-      modifier = Modifier.verticalScroll(scroll).padding(end = Spacing.md),
+      modifier = Modifier.verticalScroll(scroll).padding(contentPadding),
       content = content,
     )
     // Sized to the column, so the bar never makes a dialog taller than its fields.

@@ -2,12 +2,11 @@ package com.jaygindin.graincraft.app.ui.editor
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -20,6 +19,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.jaygindin.graincraft.app.ui.LocalUnitFormatter
+import com.jaygindin.graincraft.app.ui.components.ScrollingColumn
 import com.jaygindin.graincraft.app.ui.preview.ColorSwatch
 import com.jaygindin.graincraft.app.ui.theme.Spacing
 import com.jaygindin.graincraft.core.compile.CompiledDesign
@@ -38,9 +38,11 @@ private const val MILL_WEIGHT = 1.4f
 /** What to buy, per species with milling waste, and the cut list of every milled part. */
 @Composable
 internal fun LumberTab(compiled: CompiledDesign, woods: Woods, modifier: Modifier) {
-  Column(
-    modifier.verticalScroll(rememberScrollState()).padding(Spacing.lg),
+  ScrollingColumn(
+    "lumber-scrollbar",
+    modifier,
     verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+    contentPadding = PaddingValues(Spacing.lg),
   ) {
     Text("Shopping list", style = MaterialTheme.typography.titleSmall)
     compiled.lumber.bySpecies.forEach { species ->

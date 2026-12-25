@@ -13,9 +13,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -52,6 +54,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jaygindin.graincraft.app.data.StoredDesign
+import com.jaygindin.graincraft.app.ui.components.VerticalScrollIndicator
 import com.jaygindin.graincraft.app.ui.theme.Spacing
 import com.jaygindin.graincraft.core.wood.Woods
 import graincraft.app.generated.resources.Res
@@ -156,7 +159,9 @@ internal fun LibraryContent(
       if (state.loaded && state.items.isEmpty() && state.unreadable.isEmpty()) {
         EmptyLibrary(onNew)
       } else {
+        val gridState = rememberLazyGridState()
         LazyVerticalGrid(
+          state = gridState,
           columns = GridCells.Adaptive(CARD_MIN_WIDTH),
           contentPadding = PaddingValues(Spacing.xl),
           horizontalArrangement = Arrangement.spacedBy(Spacing.lg),
@@ -168,6 +173,10 @@ internal fun LibraryContent(
           }
           items(state.unreadable, key = { it.fileName }) { UnreadableCard(it) }
         }
+        VerticalScrollIndicator(
+          gridState,
+          Modifier.matchParentSize().wrapContentWidth(Alignment.End).testTag("library-scrollbar"),
+        )
       }
     }
   }
