@@ -2,6 +2,12 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.95 (not yet released)
+
+- **Dark mode is a little lighter and warmer.** The browns behind the page, side rail, cards and
+  selected buttons are all lightened by the same step, so they stay as distinct from each other as
+  before. Text and the caramel buttons keep their colors.
+
 ## 0.94 (not yet released)
 
 - **Percentages and angles are saved when you finish typing them too.** Milling waste and blade
