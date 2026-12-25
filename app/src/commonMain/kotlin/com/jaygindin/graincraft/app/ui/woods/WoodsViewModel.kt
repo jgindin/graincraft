@@ -3,6 +3,7 @@ package com.jaygindin.graincraft.app.ui.woods
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jaygindin.graincraft.app.data.RackLoad
+import com.jaygindin.graincraft.app.data.StoredValue
 import com.jaygindin.graincraft.app.data.WorkspaceStore
 import com.jaygindin.graincraft.core.wood.Rating
 import com.jaygindin.graincraft.core.wood.WoodSpecies
@@ -12,10 +13,9 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 
 /** The filter chips above the woods list; several can be on at once. */
 enum class WoodFilter {
@@ -30,12 +30,22 @@ enum class WoodFilter {
 }
 
 /**
- * The species the app knows: built-ins plus the user's custom woods, which are loaded once and
+ * The species the app knows: built-ins plus the user's custom woods, which follow the store and are
  * saved on every change. The editor and the library read [woods] too.
  */
 class WoodsViewModel(private val store: WorkspaceStore) : ViewModel() {
-  private val state = MutableStateFlow(Woods(emptyList()))
-  val woods: StateFlow<Woods> = state.asStateFlow()
+  private val stored =
+    StoredValue(
+      emptyList(),
+      viewModelScope,
+      store.outsideChanges,
+      store::loadCustomWoods,
+      store::saveCustomWoods,
+    )
+  val woods: StateFlow<Woods> =
+    stored.value
+      .map { Woods(it) }
+      .stateIn(viewModelScope, SharingStarted.Eagerly, Woods(stored.value.value))
 
   private val queryState = MutableStateFlow("")
   val query: StateFlow<String> = queryState.asStateFlow()
@@ -45,22 +55,10 @@ class WoodsViewModel(private val store: WorkspaceStore) : ViewModel() {
 
   /** [woods] narrowed by the search text and filters. */
   val visible: StateFlow<List<WoodSpecies>> =
-    combine(state, queryState, filterState) { woods, query, filters ->
+    combine(woods, queryState, filterState) { woods, query, filters ->
         woods.all.filter { matches(it, query, filters) }
       }
-      .stateIn(viewModelScope, SharingStarted.Eagerly, state.value.all)
-
-  // Saves queue in order, so a slow save never lands after a newer one.
-  private val saving = Mutex()
-  private var changed = false
-
-  init {
-    viewModelScope.launch {
-      val loaded = store.loadCustomWoods()
-      // A change made while loading is newer than what is on disk.
-      if (!changed) state.value = Woods(loaded)
-    }
-  }
+      .stateIn(viewModelScope, SharingStarted.Eagerly, woods.value.all)
 
   fun setQuery(q: String) {
     queryState.value = q
@@ -72,7 +70,7 @@ class WoodsViewModel(private val store: WorkspaceStore) : ViewModel() {
 
   /** Adds [w], or replaces the custom wood with the same id. */
   fun saveCustom(w: WoodSpecies) {
-    val kept = state.value.customs
+    val kept = stored.value.value
     val replaced = kept.any { it.id == w.id }
     change(if (replaced) kept.map { if (it.id == w.id) w else it } else kept + w)
   }
@@ -97,14 +95,12 @@ class WoodsViewModel(private val store: WorkspaceStore) : ViewModel() {
   /** Deletes the custom wood [id] unless [deleteBlockedReason] says it can't be. */
   fun deleteCustom(id: String) {
     viewModelScope.launch {
-      if (deleteBlockedReason(id) == null) change(state.value.customs.filterNot { it.id == id })
+      if (deleteBlockedReason(id) == null) change(stored.value.value.filterNot { it.id == id })
     }
   }
 
   private fun change(customs: List<WoodSpecies>) {
-    changed = true
-    state.value = Woods(customs)
-    viewModelScope.launch { saving.withLock { store.saveCustomWoods(state.value.customs) } }
+    stored.update(customs)
   }
 }
 

@@ -87,9 +87,9 @@ class AppControllerTest {
     val inner = FakeWorkspaceStore()
     val slow =
       object : WorkspaceStore by inner {
-        override suspend fun saveShopProfile(p: ShopProfile) {
+        override suspend fun saveShopProfile(p: ShopProfile, basedOn: ShopProfile?): ShopProfile {
           delay(100)
-          inner.saveShopProfile(p)
+          return inner.saveShopProfile(p, basedOn)
         }
       }
     val shop = ShopViewModel(slow)

@@ -1,14 +1,20 @@
 package com.jaygindin.graincraft.app.data
 
+import com.jaygindin.graincraft.app.sync.SettingsKind
+import com.jaygindin.graincraft.app.sync.combine
+import com.jaygindin.graincraft.app.sync.parse
 import com.jaygindin.graincraft.app.ui.theme.ThemeChoice
+import com.jaygindin.graincraft.core.design.WorkspaceJson
 import com.jaygindin.graincraft.core.shop.ShopProfile
 import com.jaygindin.graincraft.core.stock.RACK_SCHEMA_VERSION
 import com.jaygindin.graincraft.core.stock.Rack
+import com.jaygindin.graincraft.core.sync.Side
 import com.jaygindin.graincraft.core.units.FractionPrecision
 import com.jaygindin.graincraft.core.units.LengthUnit
 import com.jaygindin.graincraft.core.wood.WoodSpecies
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.JsonObject
 
 // Version 2 added the saw's tilt and depth limits and the minimum panel length.
 internal val SHOP_PROFILE =
@@ -48,3 +54,18 @@ internal data class DeviceSettings(
   val theme: ThemeChoice = AppSettings().theme,
   val window: WindowPlacement? = null,
 )
+
+/**
+ * The file with [value], which was changed from [basedOn], and the change that [current] has made
+ * since. Null when there is nothing to combine.
+ */
+internal fun <T> SettingsFile<T>.combine(value: T, basedOn: T, current: String?): String? {
+  val kind = SettingsKind.entries.firstOrNull { it.path == fileName }
+  val changed = current?.let(::decode)
+  if (kind == null || changed == null || changed == basedOn) return null
+  // The edit being saved is the newest change there is.
+  val mine = Side(kind.parse(encode(value)), changedAtMillis = 1)
+  val theirs = Side(kind.parse(current), changedAtMillis = 0)
+  val result = kind.combine(kind.parse(encode(basedOn)), mine, theirs).value
+  return WorkspaceJson.json.encodeToString(JsonObject.serializer(), result)
+}

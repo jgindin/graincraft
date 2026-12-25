@@ -8,7 +8,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.jaygindin.graincraft.core.design.GrainMode
 import com.jaygindin.graincraft.core.design.PatternKind
+import com.jaygindin.graincraft.core.design.convertPattern
+import com.jaygindin.graincraft.core.design.kind
 import com.jaygindin.graincraft.core.design.modes
+import kotlinx.coroutines.flow.update
 
 /** The grain as a sentence names it, as in "Switch to face grain". */
 internal val GrainMode.grainName: String
@@ -86,4 +89,32 @@ internal fun GrainSwitchDialog(
       }
     },
   )
+}
+
+/**
+ * Switches grain at once, unless [mode] can't build the pattern and it would have to be replaced:
+ * then it asks, and [confirmGrainSwitch] makes the switch.
+ */
+fun EditorViewModel.requestGrainMode(mode: GrainMode) {
+  val design = mutable.value.design
+  if (mode == design.grainMode) return
+  if (mode !in design.pattern.kind.modes) {
+    mutable.update { it.copy(pendingGrainSwitch = mode) }
+  } else {
+    edit { it.copy(grainMode = mode) }
+  }
+}
+
+/**
+ * Switches to [mode], which the switch asked about, with the pattern made stripes in the same
+ * woods, as one undo step.
+ */
+fun EditorViewModel.confirmGrainSwitch(mode: GrainMode) {
+  if (mutable.value.pendingGrainSwitch != mode) return
+  mutable.update { it.copy(pendingGrainSwitch = null) }
+  edit { it.copy(grainMode = mode, pattern = convertPattern(it.pattern, PatternKind.STRIPES)) }
+}
+
+fun EditorViewModel.cancelGrainSwitch() {
+  mutable.update { it.copy(pendingGrainSwitch = null) }
 }

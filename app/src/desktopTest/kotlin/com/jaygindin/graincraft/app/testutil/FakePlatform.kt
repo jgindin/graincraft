@@ -73,6 +73,7 @@ class FakePlatform(
       clock = { nowMillis },
       newId = { "id-${++nextId}" },
       images = SkiaArgbImageFactory,
+      deviceName = "Laptop",
       compute = Dispatchers.Unconfined,
     )
 }

@@ -32,6 +32,7 @@ enum class Finish {
  *   them.
  * @property pendingGrainSwitch the grain the user asked for, which cannot make the pattern, while a
  *   confirmation is showing; null when none is.
+ * @property deleted another device deleted the design, so the editor should close.
  */
 data class EditorState(
   val design: BoardDesign,
@@ -42,4 +43,5 @@ data class EditorState(
   val canRedo: Boolean,
   val pendingGrainSwitch: GrainMode?,
   val woods: Woods,
+  val deleted: Boolean = false,
 )

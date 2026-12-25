@@ -2,6 +2,12 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.111 (not yet released)
+
+- **Open screens keep up with changes from another device.** Nothing syncs yet, so nothing looks
+  different. An open board shows the newer version, or carries on as a copy when it was changed on
+  both devices, and Shop, Woods and Settings keep changes made on both sides.
+
 ## 0.110 (not yet released)
 
 - **The part that keeps two devices the same.** Nothing starts it yet; signing in and Google Drive

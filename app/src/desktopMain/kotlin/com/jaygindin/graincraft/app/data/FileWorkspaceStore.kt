@@ -2,11 +2,13 @@ package com.jaygindin.graincraft.app.data
 
 import com.jaygindin.graincraft.app.sync.SyncStateStore
 import com.jaygindin.graincraft.app.sync.SyncedFiles
+import com.jaygindin.graincraft.app.sync.conflictCopyId
 import com.jaygindin.graincraft.core.design.BoardDesign
 import com.jaygindin.graincraft.core.design.DesignDecode
 import com.jaygindin.graincraft.core.design.DesignJson
 import com.jaygindin.graincraft.core.shop.ShopProfile
 import com.jaygindin.graincraft.core.stock.Rack
+import com.jaygindin.graincraft.core.sync.sameBoard
 import com.jaygindin.graincraft.core.wood.WoodSpecies
 import java.io.IOException
 import java.nio.file.Files
@@ -14,6 +16,7 @@ import java.nio.file.Path
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.attribute.FileTime
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
@@ -39,6 +42,8 @@ class FileWorkspaceStore(root: Path, private val clock: () -> Long) : WorkspaceS
 
   override val notices = StoreNotices()
 
+  override val outsideChanges: StateFlow<Int> = disk.outsideChanges
+
   /** The same files as the sync engine sees them. */
   val synced: SyncedFiles = DiskSyncedFiles(disk)
 
@@ -60,22 +65,41 @@ class FileWorkspaceStore(root: Path, private val clock: () -> Long) : WorkspaceS
       readable + unreadable
     }
 
-  override suspend fun saveDesign(design: BoardDesign) {
+  override suspend fun saveDesign(design: BoardDesign, basedOn: BoardDesign?): Boolean {
     val target = designsDir.resolve(designFileName(design.id))
-    withContext(Dispatchers.IO) {
+    return withContext(Dispatchers.IO) {
       lock.withLock {
-        if (Files.exists(target)) {
-          val existing = decodeOrNull(target)
-          check(existing !is DesignDecode.NewerSchema) {
-            "${target.fileName} was made by a newer GrainCraft Studio and is not overwritten"
-          }
-          check(existing !is DesignDecode.Ok || existing.design.id == design.id) {
-            "${target.fileName} holds another design and is not overwritten"
-          }
+        val existing = if (Files.exists(target)) decodeOrNull(target) else null
+        check(existing !is DesignDecode.NewerSchema) {
+          "${target.fileName} was made by a newer GrainCraft Studio and is not overwritten"
         }
-        disk.save(target, DesignJson.encode(design))
+        val current = (existing as? DesignDecode.Ok)?.design
+        check(current == null || current.id == design.id) {
+          "${target.fileName} holds another design and is not overwritten"
+        }
+        val expected = basedOn == null || current == null || current.sameBoard(basedOn)
+        if (expected) {
+          disk.save(target, DesignJson.encode(design))
+          if (basedOn != null && current == null) replaceTrashed(basedOn)
+        }
+        expected
       }
     }
+  }
+
+  /**
+   * Clears the trash of a design that is in the library again, because an edit outlived its
+   * deletion. A version nobody has seen since [known] stays there under an id of its own.
+   */
+  private fun replaceTrashed(known: BoardDesign) {
+    val file = trashDir.resolve(designFileName(known.id))
+    val trashed = (decodeOrNull(file) as? DesignDecode.Ok)?.design ?: return
+    if (!trashed.sameBoard(known)) {
+      val copy = trashed.copy(id = conflictCopyId(trashed))
+      val trashedAt = Files.getLastModifiedTime(file).toMillis()
+      disk.write(trashDir.resolve(designFileName(copy.id)), DesignJson.encode(copy), trashedAt)
+    }
+    Files.deleteIfExists(file)
   }
 
   override suspend fun trashDesign(id: String) {
@@ -106,11 +130,15 @@ class FileWorkspaceStore(root: Path, private val clock: () -> Long) : WorkspaceS
 
   override suspend fun loadShopProfile(): ShopProfile = load(SHOP_PROFILE)
 
-  override suspend fun saveShopProfile(p: ShopProfile) = save(SHOP_PROFILE, p)
+  override suspend fun saveShopProfile(p: ShopProfile, basedOn: ShopProfile?): ShopProfile =
+    save(SHOP_PROFILE, p, basedOn)
 
   override suspend fun loadCustomWoods(): List<WoodSpecies> = load(CUSTOM_WOODS)
 
-  override suspend fun saveCustomWoods(w: List<WoodSpecies>) = save(CUSTOM_WOODS, w)
+  override suspend fun saveCustomWoods(
+    w: List<WoodSpecies>,
+    basedOn: List<WoodSpecies>?,
+  ): List<WoodSpecies> = save(CUSTOM_WOODS, w, basedOn)
 
   override suspend fun loadSettings(): AppSettings {
     val split = withContext(Dispatchers.IO) { Files.exists(root.resolve(DEVICE.fileName)) }
@@ -120,11 +148,13 @@ class FileWorkspaceStore(root: Path, private val clock: () -> Long) : WorkspaceS
     return AppSettings(shared.units, shared.precision, device.theme, device.window)
   }
 
-  override suspend fun saveSettings(s: AppSettings) {
+  override suspend fun saveSettings(s: AppSettings, basedOn: AppSettings?): AppSettings {
     // The device file goes first: until it exists, the settings file may hold the only copy of the
     // theme and window.
-    save(DEVICE, DeviceSettings(s.theme, s.window))
-    save(SETTINGS, SharedSettings(s.units, s.precision))
+    save(DEVICE, DeviceSettings(s.theme, s.window), basedOn = null)
+    val before = basedOn?.let { SharedSettings(it.units, it.precision) }
+    val shared = save(SETTINGS, SharedSettings(s.units, s.precision), before)
+    return s.copy(units = shared.units, precision = shared.precision)
   }
 
   // The rack never goes through load(), which sets a bad file aside: an empty rack in its place
@@ -221,14 +251,17 @@ class FileWorkspaceStore(root: Path, private val clock: () -> Long) : WorkspaceS
     notices.add(notice)
   }
 
-  private suspend fun <T> save(kind: SettingsFile<T>, value: T) {
+  /** Returns what was written, which is [value] unless the file no longer held [basedOn]. */
+  private suspend fun <T> save(kind: SettingsFile<T>, value: T, basedOn: T?): T =
     withContext(Dispatchers.IO) {
       lock.withLock {
-        if (kind.fileName in blocked) return@withLock
-        disk.save(root.resolve(kind.fileName), kind.encode(value))
+        if (kind.fileName in blocked) return@withLock value
+        val file = root.resolve(kind.fileName)
+        val combined = basedOn?.let { kind.combine(value, it, disk.readOrNull(file)) }
+        disk.save(file, combined ?: kind.encode(value))
+        combined?.let(kind::decode) ?: value
       }
     }
-  }
 
   private fun readDesign(file: Path): StoredDesign {
     val name = file.fileName.toString()

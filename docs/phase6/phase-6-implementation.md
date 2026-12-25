@@ -193,8 +193,9 @@ from two devices.
 
 ### Task 5: The sync engine and an in-memory provider (bookmark `sync-engine`)
 
-**Status:** Steps 1 to 3 are done, in version 0.88, and nothing in the app starts the engine yet.
-Steps 4 and 5 (the view models following outside changes, and the schedule) are a PR of their own.
+**Status:** Steps 1 to 3 are done, in version 0.88, and Step 4, in version 0.89 (bookmark
+`follow-changes`). Nothing in the app starts the engine yet. Step 5 (the schedule) is a PR of its own.
+`outsideChanges` is a count rather than a list of what changed: each screen reads its own file again.
 The interfaces differ from the outline below: files are text, every listing is whole, a missing
 history is null, and the store's files reach the engine as `FileWorkspaceStore.synced` and
 `syncState(account)`. The tests are in `SyncEngineTest.kt` (three classes), `SyncSettingsTest.kt`

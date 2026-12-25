@@ -19,12 +19,14 @@ import com.jaygindin.graincraft.app.data.appDataRoot
 import com.jaygindin.graincraft.app.platform.DesktopExternalBrowser
 import com.jaygindin.graincraft.app.platform.DesktopFileDialogs
 import com.jaygindin.graincraft.app.platform.SkiaArgbImageFactory
+import com.jaygindin.graincraft.app.platform.computerName
 import graincraft.app.generated.resources.Res
 import graincraft.app.generated.resources.graincraft_studio
 import java.awt.Dimension
 import java.awt.GraphicsEnvironment
 import java.awt.Rectangle
 import java.util.UUID
+import kotlin.io.path.Path
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -48,6 +50,7 @@ fun main() {
       clock = clock,
       newId = { UUID.randomUUID().toString() },
       images = SkiaArgbImageFactory,
+      deviceName = computerName(System.getenv(), Path("/etc/hostname")),
     )
   val saved = runBlocking { store.loadSettings().window }
   val placement = restorablePlacement(saved, screenBounds())

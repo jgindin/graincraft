@@ -87,6 +87,7 @@ internal class DiskSyncedFiles(private val disk: Disk) : SyncedFiles {
       if (same) {
         if (text == null) Files.deleteIfExists(file) else disk.write(file, text, changedAtMillis)
         disk.clearSetAside(path)
+        disk.changedOutside()
       }
       same
     }

@@ -145,6 +145,7 @@ private fun editorFactory(
     shop.profile,
     formatter,
     graph.clock,
+    graph.deviceName,
     compileDispatcher = graph.compute,
   )
 }

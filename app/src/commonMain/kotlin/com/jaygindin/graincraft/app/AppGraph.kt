@@ -14,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
  *
  * @param newId a fresh design id, safe to use as a file name.
  * @param images turns grain texture pixels into bitmaps for the board preview.
+ * @param deviceName names this device's version of a board that another device changed too.
  * @param compute where the library compiles its designs and build diagrams place their labels, off
  *   the main thread; tests pass an immediate dispatcher so both are ready when the UI is idle.
  */
@@ -24,5 +25,6 @@ class AppGraph(
   val clock: Clock,
   val newId: () -> String,
   val images: ArgbImageFactory,
+  val deviceName: String,
   val compute: CoroutineDispatcher = Dispatchers.Default,
 )

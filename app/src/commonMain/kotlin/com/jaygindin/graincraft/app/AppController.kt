@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -198,6 +199,8 @@ internal fun EditorRoute(
       controller.openEditor = editor
       onDispose { if (controller.openEditor === editor) controller.openEditor = null }
     }
+    val deleted = editor.state.collectAsState().value.deleted
+    LaunchedEffect(deleted) { if (deleted) onBack() }
     val focus = LocalFocusManager.current
     val snackbars = remember { SnackbarHostState() }
     val export = rememberPacketExport(editor, graph.dialogs, graph.browser, snackbars)

@@ -8,7 +8,9 @@ import com.jaygindin.graincraft.app.data.WorkspaceStore
 import com.jaygindin.graincraft.core.design.BoardDesign
 import com.jaygindin.graincraft.core.shop.ShopProfile
 import com.jaygindin.graincraft.core.stock.Rack
+import com.jaygindin.graincraft.core.sync.sameBoard
 import com.jaygindin.graincraft.core.wood.WoodSpecies
+import kotlinx.coroutines.flow.MutableStateFlow
 
 private const val TRASH_MILLIS = 30L * 24 * 60 * 60 * 1000
 
@@ -25,6 +27,16 @@ class FakeWorkspaceStore(
   override val rootDescription: String = "/home/maker/.local/share/graincraft-studio",
 ) : WorkspaceStore {
   override val notices = StoreNotices()
+  override val outsideChanges = MutableStateFlow(0)
+
+  /** Runs once, just before the next design save, as a sync ending at that moment would. */
+  var beforeSave: (() -> Unit)? = null
+
+  /** Changes what is stored as a sync would, and announces it. */
+  fun changeOutside(change: FakeWorkspaceStore.() -> Unit) {
+    change()
+    outsideChanges.value++
+  }
 
   /** Designs by id. */
   val designs = linkedMapOf<String, BoardDesign>()
@@ -56,10 +68,14 @@ class FakeWorkspaceStore(
       .map { StoredDesign.Readable("${it.id}.graincraft.json", it) } +
       unreadable.sortedBy { it.fileName }
 
-  override suspend fun saveDesign(design: BoardDesign) {
+  override suspend fun saveDesign(design: BoardDesign, basedOn: BoardDesign?): Boolean {
     writeFailure?.let { throw it }
+    beforeSave?.also { beforeSave = null }?.invoke()
+    val current = designs[design.id]
+    if (basedOn != null && current != null && !current.sameBoard(basedOn)) return false
     savedDesigns += design
     designs[design.id] = design
+    return true
   }
 
   override suspend fun trashDesign(id: String) {
@@ -83,23 +99,29 @@ class FakeWorkspaceStore(
 
   override suspend fun loadShopProfile(): ShopProfile = shopProfile
 
-  override suspend fun saveShopProfile(p: ShopProfile) {
+  override suspend fun saveShopProfile(p: ShopProfile, basedOn: ShopProfile?): ShopProfile {
     savedShopProfiles += p
     shopProfile = p
+    return p
   }
 
   override suspend fun loadCustomWoods(): List<WoodSpecies> = customWoods
 
-  override suspend fun saveCustomWoods(w: List<WoodSpecies>) {
+  override suspend fun saveCustomWoods(
+    w: List<WoodSpecies>,
+    basedOn: List<WoodSpecies>?,
+  ): List<WoodSpecies> {
     savedCustomWoods += w
     customWoods = w
+    return w
   }
 
   override suspend fun loadSettings(): AppSettings = settings
 
-  override suspend fun saveSettings(s: AppSettings) {
+  override suspend fun saveSettings(s: AppSettings, basedOn: AppSettings?): AppSettings {
     savedSettings += s
     settings = s
+    return s
   }
 
   override suspend fun loadRack(): RackLoad = rack

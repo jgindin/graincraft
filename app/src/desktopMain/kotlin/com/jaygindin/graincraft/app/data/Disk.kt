@@ -8,8 +8,12 @@ import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import java.nio.file.attribute.FileTime
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 
 /** The data folder as the store and the sync engine share it. Callers of the rest hold [lock]. */
@@ -23,6 +27,12 @@ internal class Disk(val root: Path) {
   private val mutableSaved =
     MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
   val saved: SharedFlow<Unit> = mutableSaved.asSharedFlow()
+
+  private val mutableOutsideChanges = MutableStateFlow(0)
+  val outsideChanges: StateFlow<Int> = mutableOutsideChanges.asStateFlow()
+
+  /** Announces that a sync changed a file. */
+  fun changedOutside() = mutableOutsideChanges.update { it + 1 }
 
   /** Announces that the app itself changed a file. */
   fun changed() {
