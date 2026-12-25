@@ -1,5 +1,8 @@
 package com.jaygindin.graincraft.app.ui.components
 
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -10,6 +13,8 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
 
 /** What the user has typed into a field for a number and not yet committed or dropped. */
 internal class Typing {
@@ -49,4 +54,24 @@ internal fun <T : Any> Modifier.commitsTyping(
       }
       true
     }
+}
+
+/** For the fields with [commitsTyping]: an on-screen keyboard then shows its Done key. */
+internal val DoneKey = KeyboardOptions(imeAction = ImeAction.Done)
+
+/**
+ * Makes an on-screen keyboard's Done key do what Enter does in [commitsTyping], because pressing it
+ * is not a key event. A usable number is committed by leaving the field, which also closes the
+ * keyboard. Text that cannot be used stays, with the keyboard, to be finished.
+ */
+@Composable
+internal fun <T : Any> commitsOnDone(typing: Typing, read: (String) -> T?): KeyboardActions {
+  val focus = LocalFocusManager.current
+  return KeyboardActions(
+    onDone = {
+      val text = typing.text
+      if (text == null) defaultKeyboardAction(ImeAction.Done)
+      else if (read(text) != null) focus.clearFocus()
+    },
+  )
 }

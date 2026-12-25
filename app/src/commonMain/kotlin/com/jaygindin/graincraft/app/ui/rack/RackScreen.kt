@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -21,7 +23,6 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -39,13 +40,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jaygindin.graincraft.app.ui.components.VerticalScrollIndicator
+import com.jaygindin.graincraft.app.ui.components.isNarrow
+import com.jaygindin.graincraft.app.ui.components.screenMargin
+import com.jaygindin.graincraft.app.ui.components.searchWidth
 import com.jaygindin.graincraft.app.ui.theme.Spacing
 import com.jaygindin.graincraft.core.stock.Rack
 import com.jaygindin.graincraft.core.stock.StockPiece
 import graincraft.app.generated.resources.Res
-import graincraft.app.generated.resources.ic_add
 import graincraft.app.generated.resources.ic_search
 import org.jetbrains.compose.resources.painterResource
 
@@ -56,13 +60,22 @@ fun RackScreen(viewModel: RackViewModel) {
   var selected by remember { mutableStateOf<String?>(null) }
   var dialog by remember { mutableStateOf<RackDialog?>(null) }
   val ready = state as? RackUiState.Ready
+  val narrow = isNarrow()
   RackScaffold(
     actions = {
       if (ready != null) {
         ReviewButton(ready.reviewCount) { dialog = RackDialog.Review }
-        RackActions(onCheck = { dialog = RackDialog.Check }, onAdd = { dialog = RackDialog.Add() })
+        if (narrow) {
+          CheckButton { dialog = RackDialog.Check }
+        } else {
+          RackActions(
+            onCheck = { dialog = RackDialog.Check },
+            onAdd = { dialog = RackDialog.Add() },
+          )
+        }
       }
     },
+    floating = { if (narrow && ready != null) AddFloating { dialog = RackDialog.Add() } },
   ) {
     when (val s = state) {
       RackUiState.Loading -> {}
@@ -175,43 +188,20 @@ private fun RackDialogs(
   }
 }
 
-@Composable
-private fun ReviewButton(count: Int, onClick: () -> Unit) {
-  TextButton(
-    onClick = onClick,
-    enabled = count > 0,
-    modifier = Modifier.padding(end = Spacing.sm).testTag("rack-review"),
-  ) {
-    Text("Review ($count)")
-  }
-}
-
-@Composable
-private fun RackActions(onCheck: () -> Unit, onAdd: () -> Unit) {
-  Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-    OutlinedButton(onClick = onCheck, modifier = Modifier.testTag("rack-check")) {
-      Text("Check a piece")
-    }
-    Button(onClick = onAdd, modifier = Modifier.testTag("rack-add")) {
-      Icon(painterResource(Res.drawable.ic_add), contentDescription = null)
-      Text("Add", modifier = Modifier.padding(start = Spacing.sm))
-    }
-  }
-}
-
 @OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3
 @Composable
 private fun RackScaffold(
   actions: @Composable () -> Unit,
+  floating: @Composable () -> Unit,
   content: @Composable ColumnScope.() -> Unit,
 ) {
   Scaffold(
     topBar = {
       TopAppBar(
-        title = { Text("Lumber Rack") },
+        title = { Text("Lumber Rack", maxLines = 1, overflow = TextOverflow.Ellipsis) },
         actions = {
           actions()
-          Spacer(Modifier.width(Spacing.lg))
+          Spacer(Modifier.width(if (isNarrow()) Spacing.xs else Spacing.lg))
         },
         colors =
           TopAppBarDefaults.topAppBarColors(
@@ -219,12 +209,13 @@ private fun RackScaffold(
           ),
       )
     },
+    floatingActionButton = floating,
     containerColor = MaterialTheme.colorScheme.background,
     modifier = Modifier.fillMaxSize().testTag("screen-rack"),
   ) { padding ->
     Column(
       verticalArrangement = Arrangement.spacedBy(Spacing.md),
-      modifier = Modifier.padding(padding).padding(horizontal = Spacing.xl),
+      modifier = Modifier.padding(padding).padding(horizontal = screenMargin()),
     ) {
       content()
     }
@@ -258,6 +249,8 @@ private fun ColumnScope.ReadyRack(
       LazyColumn(
         state = listState,
         verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+        // The last piece can be scrolled clear of the floating Add button.
+        contentPadding = PaddingValues(bottom = if (isNarrow()) Spacing.xl * 2 else 0.dp),
         modifier = Modifier.fillMaxSize().padding(end = Spacing.md).testTag("rack-list"),
       ) {
         s.groups.forEach { group ->
@@ -291,9 +284,10 @@ private fun ColumnScope.ReadyRack(
 private fun SearchBar(viewModel: RackViewModel) {
   var query by remember { mutableStateOf("") }
   var removed by remember { mutableStateOf(false) }
-  Row(
+  FlowRow(
     horizontalArrangement = Arrangement.spacedBy(Spacing.md),
-    verticalAlignment = Alignment.CenterVertically,
+    verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+    itemVerticalAlignment = Alignment.CenterVertically,
   ) {
     OutlinedTextField(
       value = query,
@@ -304,7 +298,7 @@ private fun SearchBar(viewModel: RackViewModel) {
       placeholder = { Text("Search label, wood, location…") },
       leadingIcon = { Icon(painterResource(Res.drawable.ic_search), contentDescription = null) },
       singleLine = true,
-      modifier = Modifier.width(320.dp).testTag("rack-search"),
+      modifier = Modifier.then(searchWidth()).testTag("rack-search"),
     )
     // The whole row toggles, label included, as Material's checkbox guidance has it.
     Row(

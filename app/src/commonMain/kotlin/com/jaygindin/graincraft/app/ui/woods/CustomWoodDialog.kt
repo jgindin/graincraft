@@ -2,10 +2,10 @@ package com.jaygindin.graincraft.app.ui.woods
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -28,8 +28,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogProperties
 import com.jaygindin.graincraft.app.ui.components.ScrollingColumn
+import com.jaygindin.graincraft.app.ui.components.WideDialogProperties
+import com.jaygindin.graincraft.app.ui.components.wideDialog
 import com.jaygindin.graincraft.app.ui.preview.ColorSwatch
 import com.jaygindin.graincraft.app.ui.theme.Spacing
 import com.jaygindin.graincraft.core.wood.GrainRating
@@ -111,8 +112,8 @@ fun CustomWoodDialog(
         Text("Cancel")
       }
     },
-    properties = DialogProperties(usePlatformDefaultWidth = false),
-    modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth(),
+    properties = WideDialogProperties,
+    modifier = Modifier.wideDialog(600.dp),
   )
 }
 
@@ -217,7 +218,7 @@ private fun RatingSection(form: CustomWoodForm, shown: Suitability?, computed: S
     if (shown == null) {
       Text("Enter a Janka hardness to rate this wood.")
     } else {
-      Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+      FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         RatingChip("Edge grain", shown.edgeGrain.rating, Modifier.testTag("custom-rating-edge"))
         RatingChip("End grain", shown.endGrain.rating, Modifier.testTag("custom-rating-end"))
       }
