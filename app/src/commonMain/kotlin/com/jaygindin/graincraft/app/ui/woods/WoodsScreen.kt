@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,6 +24,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -32,6 +34,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -45,8 +48,11 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import com.jaygindin.graincraft.app.ui.components.VerticalScrollIndicator
+import com.jaygindin.graincraft.app.ui.components.isNarrow
+import com.jaygindin.graincraft.app.ui.components.screenMargin
+import com.jaygindin.graincraft.app.ui.components.searchWidth
 import com.jaygindin.graincraft.app.ui.preview.ColorSwatch
 import com.jaygindin.graincraft.app.ui.theme.Spacing
 import com.jaygindin.graincraft.core.wood.GrainRating
@@ -158,7 +164,7 @@ private fun WoodsContent(
   ) { padding ->
     Column(
       verticalArrangement = Arrangement.spacedBy(Spacing.md),
-      modifier = Modifier.padding(padding).padding(horizontal = Spacing.xl),
+      modifier = Modifier.padding(padding).padding(horizontal = screenMargin()),
     ) {
       SearchAndFilters(query, filters, onQuery, onFilter, searchFocus)
       val listState = rememberLazyListState()
@@ -196,6 +202,7 @@ private fun WoodRow(
   onEdit: () -> Unit,
   onDelete: () -> Unit,
 ) {
+  val narrow = isNarrow()
   Card(
     colors =
       CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
@@ -209,8 +216,13 @@ private fun WoodRow(
         }
       },
       headlineContent = { Text(wood.name) },
-      supportingContent = { Text("Janka ${wood.jankaLbf} lbf · ${wood.poreType.label()}") },
-      trailingContent = { RowTrailing(wood, expanded) },
+      supportingContent = {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+          Text("Janka ${wood.jankaLbf} lbf · ${wood.poreType.label()}")
+          if (narrow) RatingsBelow(wood, onToggle)
+        }
+      },
+      trailingContent = { RowTrailing(wood, expanded, showRatings = !narrow) },
       colors = ListItemDefaults.colors(containerColor = Color.Transparent),
       modifier = Modifier.clickable(onClick = onToggle).testTag("wood-row-${wood.id}"),
     )
@@ -219,7 +231,7 @@ private fun WoodRow(
 }
 
 @Composable
-private fun RowTrailing(wood: WoodSpecies, expanded: Boolean) {
+private fun RowTrailing(wood: WoodSpecies, expanded: Boolean, showRatings: Boolean) {
   Row(
     horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
     verticalAlignment = Alignment.CenterVertically,
@@ -241,12 +253,32 @@ private fun RowTrailing(wood: WoodSpecies, expanded: Boolean) {
     if (wood.irritant) {
       FlagIcon(Res.drawable.ic_warning, "Dust irritates skin or lungs", "wood-irritant-${wood.id}")
     }
-    RatingChip("Edge", wood.suitability.edgeGrain.rating, Modifier.testTag("wood-edge-${wood.id}"))
-    RatingChip("End", wood.suitability.endGrain.rating, Modifier.testTag("wood-end-${wood.id}"))
+    if (showRatings) Ratings(wood, onClick = {})
     Icon(
       painterResource(if (expanded) Res.drawable.ic_expand_less else Res.drawable.ic_expand_more),
       contentDescription = if (expanded) "Collapse" else "Expand",
     )
+  }
+}
+
+@Composable
+private fun Ratings(wood: WoodSpecies, onClick: () -> Unit) {
+  val rated = wood.suitability
+  RatingChip("Edge", rated.edgeGrain.rating, Modifier.testTag("wood-edge-${wood.id}"), onClick)
+  RatingChip("End", rated.endGrain.rating, Modifier.testTag("wood-end-${wood.id}"), onClick)
+}
+
+/** The ratings under the wood's name. They take up most of the row, so they open it too. */
+@Composable
+private fun RatingsBelow(wood: WoodSpecies, onClick: () -> Unit) {
+  // The whole row can be tapped, so the chips need no room of their own around them for a finger.
+  CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
+    FlowRow(
+      horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+      verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+    ) {
+      Ratings(wood, onClick)
+    }
   }
 }
 
@@ -298,9 +330,9 @@ private fun SearchAndFilters(
   onFilter: (WoodFilter, Boolean) -> Unit,
   searchFocus: FocusRequester,
 ) {
-  Row(
+  FlowRow(
     horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-    verticalAlignment = Alignment.CenterVertically,
+    itemVerticalAlignment = Alignment.CenterVertically,
   ) {
     OutlinedTextField(
       value = query,
@@ -308,7 +340,7 @@ private fun SearchAndFilters(
       placeholder = { Text("Search woods") },
       leadingIcon = { Icon(painterResource(Res.drawable.ic_search), contentDescription = null) },
       singleLine = true,
-      modifier = Modifier.width(320.dp).focusRequester(searchFocus).testTag("woods-search"),
+      modifier = Modifier.then(searchWidth()).focusRequester(searchFocus).testTag("woods-search"),
     )
     WoodFilter.entries.forEach { filter ->
       FilterChip(

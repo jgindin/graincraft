@@ -3,8 +3,8 @@ package com.jaygindin.graincraft.app.ui.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -189,8 +189,13 @@ private fun <T> ChoiceRow(
   supporting: String? = null,
   enabled: Boolean = true,
 ) {
-  Row(verticalAlignment = Alignment.CenterVertically) {
-    Column(modifier = Modifier.weight(1f)) {
+  // The choice goes under a label it does not fit beside.
+  FlowRow(
+    horizontalArrangement = Arrangement.SpaceBetween,
+    itemVerticalAlignment = Alignment.CenterVertically,
+    modifier = Modifier.fillMaxWidth(),
+  ) {
+    Column {
       Text(label, style = MaterialTheme.typography.bodyLarge)
       if (supporting != null) {
         Text(
