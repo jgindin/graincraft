@@ -366,7 +366,8 @@ The owner registers GrainCraft with Google once. People using the app never see 
 **Tokens** go in the Secret Service on Linux and Credential Manager on Windows. If a Linux system
 has no such service, they go in a file only the user can read, and Settings says so. *(My call:
 signing in at every launch would make syncing useless there.)* Tokens never enter the data folder's
-synced files, a log, an error message or an exported file.
+synced files, a log, an error message or an exported file. The app calls both password stores
+itself, through JNA, which FileKit already brings: the ready-made libraries are archived or unmaintained.
 
 ## Testing
 
@@ -389,7 +390,6 @@ dialogs. 8. Editor and view models following outside changes. Rack rules need ph
 
 ## Left to the builder
 
-- The password store library, after checking that it is maintained and its licence.
 - The layout of the `sync/` folder, retry gaps, and names of internal types.
 - Exact wording of notices not fixed above, and icons from Material Symbols.
 

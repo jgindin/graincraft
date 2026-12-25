@@ -256,6 +256,10 @@ so nothing secret reaches a message.
 
 ### Task 6: Signing in, tokens and client ids (bookmark `google-sign-in`)
 
+**Status:** done, in version 0.91, except the check in `publish`, which goes in with Task 8 once the
+owner has added both secrets. The sign-in is `BrowserSignIn` in `commonMain` with a `LoopbackListener`
+in `desktopMain`, and its result is stored by the caller. The build value is `CloudClients.google`.
+
 **Files:** create `app.sync.auth` interfaces in `commonMain`; `LoopbackSignIn.kt`, `SystemTokenStore.kt`
 in `desktopMain`; modify `app/build.gradle.kts` (generated `CloudClients`), `release.yml`, `README.md`,
 `gradle/libs.versions.toml` (Ktor and the password store library, latest stable).
@@ -305,7 +309,9 @@ val isSystemStore: Boolean }`; `interface SignIn { suspend fun signIn(): SignInR
   writes the open design (`flushOpenEditor`) before `syncNow()`; say so when `elsewhere` is true.
 - [ ] **Step 3:** the notices for choices made, relabelling and signing in again, through `StoreNotices`.
 - [ ] **Step 4:** screenshots of the card's states and the dialog, light and dark; look at each PNG.
-- [ ] **Step 5:** by hand on Linux and Windows: sign in, sync two devices, go offline, edit both,
+- [ ] **Step 5:** `publish` in `release.yml` fails with a clear message when the two Google values are
+  missing. Merge this only after the owner has added them, or releases stop.
+- [ ] **Step 6:** by hand on Linux and Windows: sign in, sync two devices, go offline, edit both,
   reconnect. Update `README.md` and mark phase 6 done in the roadmap. Commit.
 
 ## Before the release (owner)

@@ -30,6 +30,9 @@ interface ExternalBrowser {
 
   /** Shows a folder in the file manager. */
   fun openFolder(path: String)
+
+  /** Opens a web page. */
+  fun openPage(url: String)
 }
 
 /** The current time in milliseconds since the epoch; a function so tests can fix it. */

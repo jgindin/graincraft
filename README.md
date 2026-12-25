@@ -102,6 +102,26 @@ sudo apt install ./app/build/compose/binaries/main/deb/graincraft-studio_*.deb
 GrainCraft Studio then appears in the app menu under Graphics. Remove it with
 `sudo apt remove graincraft-studio`; your designs stay in the data folder.
 
+## Connect your own build to Google Drive
+
+Storing boards in Google Drive is still being built. A build from this repository cannot sign in to
+Google by itself, because Google does not allow an app's registration in public source code. To
+give your build one of your own:
+
+1. In [Google Cloud Console](https://console.cloud.google.com), create a project and enable the
+   Google Drive API.
+2. Set the consent screen to External, leave it in Testing, and add yourself as a test user.
+3. Create an OAuth client of the type "Desktop app".
+4. Put its two values in `local.properties` in the repository root, which Git ignores, or in
+   environment variables of the same names:
+
+   ```properties
+   GRAINCRAFT_GOOGLE_CLIENT_ID=...
+   GRAINCRAFT_GOOGLE_CLIENT_SECRET=...
+   ```
+
+While the project is in Testing, Google asks you to sign in again every 7 days.
+
 ## License
 
 Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).

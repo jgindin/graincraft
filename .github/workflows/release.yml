@@ -82,6 +82,12 @@ jobs:
           java-version: '25'
       - uses: gradle/actions/setup-gradle@v6
       - run: ./gradlew :app:packageDeb
+        env:
+          # Only a release is registered with Google; every other build says it cannot connect.
+          GRAINCRAFT_GOOGLE_CLIENT_ID: >-
+            ${{ needs.version.outputs.release == 'true' && secrets.GRAINCRAFT_GOOGLE_CLIENT_ID || '' }}
+          GRAINCRAFT_GOOGLE_CLIENT_SECRET: >-
+            ${{ needs.version.outputs.release == 'true' && secrets.GRAINCRAFT_GOOGLE_CLIENT_SECRET || '' }}
       - uses: actions/upload-artifact@v7
         with:
           name: deb
@@ -115,6 +121,14 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - shell: bash
         run: ./gradlew :core:jvmTest :app:desktopTest :app:packageMsi
+        env:
+          # Only a release is registered with Google; every other build says it cannot connect.
+          GRAINCRAFT_GOOGLE_CLIENT_ID: >-
+            ${{ needs.version.outputs.release == 'true' && secrets.GRAINCRAFT_GOOGLE_CLIENT_ID || '' }}
+          GRAINCRAFT_GOOGLE_CLIENT_SECRET: >-
+            ${{ needs.version.outputs.release == 'true' && secrets.GRAINCRAFT_GOOGLE_CLIENT_SECRET || '' }}
+          # Lets a test use the runner's own Credential Manager.
+          GRAINCRAFT_TEST_PASSWORD_STORE: 'true'
       - name: Upload test reports on failure
         if: failure()
         uses: actions/upload-artifact@v7
