@@ -188,13 +188,15 @@ class PieceDialogTest {
     }
 
   @Test
-  fun liveVerdict() =
+  fun warnsOnlyWhenNotWorthKeeping() =
     open(threeWalnuts()) {
       typeWalnut(width = "3", length = "10")
       onNodeWithText("Not worth keeping:").assertExists()
       onNodeWithTag("piece-length").enterText("20")
       waitForIdle()
-      onNodeWithText("Worth keeping. Good for:").assertExists()
+      // What a piece worth keeping is good for is Check a piece's to say, not Add's.
+      onNodeWithTag("piece-verdict").assertDoesNotExist()
+      onNodeWithTag("piece-fields-scrollbar").assertExists()
     }
 
   @Test

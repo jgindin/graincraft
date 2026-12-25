@@ -1,14 +1,17 @@
 package com.jaygindin.graincraft.app.ui.rack
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
@@ -16,12 +19,14 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.jaygindin.graincraft.app.ui.LocalUnitFormatter
+import com.jaygindin.graincraft.app.ui.components.VerticalScrollIndicator
 import com.jaygindin.graincraft.app.ui.theme.Spacing
 import com.jaygindin.graincraft.core.stock.RemovalReason
 import com.jaygindin.graincraft.core.stock.headline
@@ -44,11 +49,19 @@ internal fun ReviewDialog(
       if (review.isEmpty()) {
         Text("Nothing to review.", modifier = Modifier.testTag("review-empty"))
       } else {
-        LazyColumn(
-          verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-          modifier = Modifier.heightIn(max = 560.dp),
-        ) {
-          items(review, key = { it.piece.id }) { row -> ReviewRow(row, changes) }
+        val listState = rememberLazyListState()
+        Box(Modifier.heightIn(max = 560.dp)) {
+          LazyColumn(
+            state = listState,
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+            modifier = Modifier.padding(end = Spacing.md),
+          ) {
+            items(review, key = { it.piece.id }) { row -> ReviewRow(row, changes) }
+          }
+          VerticalScrollIndicator(
+            listState,
+            Modifier.matchParentSize().wrapContentWidth(Alignment.End).testTag("review-scrollbar"),
+          )
         }
       }
     },

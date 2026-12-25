@@ -1,16 +1,20 @@
 package com.jaygindin.graincraft.app.ui.rack
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -33,7 +37,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.jaygindin.graincraft.app.ui.components.VerticalScrollIndicator
 import com.jaygindin.graincraft.app.ui.theme.Spacing
 import com.jaygindin.graincraft.core.stock.StockPiece
 import graincraft.app.generated.resources.Res
@@ -229,23 +235,31 @@ private fun ColumnScope.ReadyRack(
   } else {
     SearchBar(viewModel)
     var open by remember { mutableStateOf(emptySet<String>()) }
-    LazyColumn(
-      verticalArrangement = Arrangement.spacedBy(Spacing.xs),
-      modifier = Modifier.weight(1f).fillMaxWidth().testTag("rack-list"),
-    ) {
-      s.groups.forEach { group ->
-        val isOpen = s.searching || group.woodId in open
-        item(key = "wood-${group.woodId}") {
-          WoodRow(group, isOpen) {
-            open = if (group.woodId in open) open - group.woodId else open + group.woodId
+    val listState = rememberLazyListState()
+    Box(Modifier.weight(1f).fillMaxWidth()) {
+      LazyColumn(
+        state = listState,
+        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+        modifier = Modifier.fillMaxSize().padding(end = Spacing.md).testTag("rack-list"),
+      ) {
+        s.groups.forEach { group ->
+          val isOpen = s.searching || group.woodId in open
+          item(key = "wood-${group.woodId}") {
+            WoodRow(group, isOpen) {
+              open = if (group.woodId in open) open - group.woodId else open + group.woodId
+            }
           }
-        }
-        if (isOpen) {
-          items(group.rows, key = { it.piece.id }) { row ->
-            PieceRow(row) { onSelect(row.piece.id) }
+          if (isOpen) {
+            items(group.rows, key = { it.piece.id }) { row ->
+              PieceRow(row) { onSelect(row.piece.id) }
+            }
           }
         }
       }
+      VerticalScrollIndicator(
+        listState,
+        Modifier.align(Alignment.CenterEnd).fillMaxHeight().testTag("rack-list-scrollbar"),
+      )
     }
     Totals(s.totals)
   }
@@ -270,16 +284,18 @@ private fun SearchBar(viewModel: RackViewModel) {
       singleLine = true,
       modifier = Modifier.width(320.dp).testTag("rack-search"),
     )
-    Row(verticalAlignment = Alignment.CenterVertically) {
-      Checkbox(
-        checked = removed,
-        onCheckedChange = {
-          removed = it
-          viewModel.showRemoved(it)
-        },
-        modifier = Modifier.testTag("rack-show-removed"),
-      )
-      Text("Show removed")
+    // The whole row toggles, label included, as Material's checkbox guidance has it.
+    Row(
+      verticalAlignment = Alignment.CenterVertically,
+      modifier =
+        Modifier.toggleable(value = removed, role = Role.Checkbox) {
+            removed = it
+            viewModel.showRemoved(it)
+          }
+          .testTag("rack-show-removed"),
+    ) {
+      Checkbox(checked = removed, onCheckedChange = null)
+      Text("Show removed", modifier = Modifier.padding(start = Spacing.sm))
     }
   }
 }

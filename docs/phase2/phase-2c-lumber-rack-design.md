@@ -492,7 +492,9 @@ A dialog: wood (the same picker as designs, catalog and custom woods), **Rough /
 thickness (a grade menu when rough, a length field when surfaced), width, length, how many (add
 only, 1 to 50), location, price per BF, note. The fields use the app's `LengthField`, so sizes are
 typed as in designs. Under the size fields: "Thickness is between the wide faces, width between
-the edges." The check's verdict updates live under the fields. **Add** shows the labels it will
+the edges." Add and Edit show the check's verdict under the fields only when the piece is not
+worth keeping, so a good piece's form stays short; what it is good for is Check a piece's to say.
+**Add** shows the labels it will
 hand out ("Adds WAL 15 to WAL 18"); **Add another** adds and keeps the dialog open with the same
 values, for a stack of similar boards. Edit changes everything except the wood and the label. A
 new custom wood's first piece shows its proposed code, editable, before Add.

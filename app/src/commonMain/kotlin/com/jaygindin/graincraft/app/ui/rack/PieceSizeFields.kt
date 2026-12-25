@@ -30,6 +30,7 @@ import com.jaygindin.graincraft.core.stock.PieceCheck
 import com.jaygindin.graincraft.core.stock.PieceSize
 import com.jaygindin.graincraft.core.stock.PieceThickness
 import com.jaygindin.graincraft.core.stock.SizeError
+import com.jaygindin.graincraft.core.stock.Verdict
 import com.jaygindin.graincraft.core.stock.bound
 import com.jaygindin.graincraft.core.stock.checkPiece
 import com.jaygindin.graincraft.core.stock.errors
@@ -104,8 +105,17 @@ private fun hundredths(text: String): Long {
   return whole.toLong() * CENTS + fraction.padEnd(2, '0').toLong()
 }
 
-/** The live verdict's inputs, for the fields that show one. */
-internal class VerdictInputs(val wood: WoodSpecies?, val profile: ShopProfile)
+/**
+ * The live verdict's inputs, for the fields that show one.
+ *
+ * @param warningsOnly shows the verdict only when the piece is not worth keeping, for Add and Edit,
+ *   where what a good piece is good for would only push the rest of the form down.
+ */
+internal class VerdictInputs(
+  val wood: WoodSpecies?,
+  val profile: ShopProfile,
+  val warningsOnly: Boolean = false,
+)
 
 /**
  * Rough or surfaced, the grade or thickness, width and length, and the live keep-or-toss verdict
@@ -160,7 +170,9 @@ internal fun PieceSizeFields(
     if (showHint) SizeHint()
     if (verdict != null && errors.isEmpty()) {
       val check = checkPiece(form.size, verdict.wood, verdict.profile)
-      LiveVerdict(check, verdict.wood, f)
+      if (!verdict.warningsOnly || check.verdict != Verdict.WORTH_KEEPING) {
+        LiveVerdict(check, verdict.wood, f)
+      }
     }
   }
 }

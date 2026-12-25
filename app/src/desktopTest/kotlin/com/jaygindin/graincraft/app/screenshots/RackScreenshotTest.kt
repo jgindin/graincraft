@@ -14,6 +14,7 @@ import com.jaygindin.graincraft.app.testutil.FakeWorkspaceStore
 import com.jaygindin.graincraft.app.testutil.SCREENSHOT_HEIGHT
 import com.jaygindin.graincraft.app.testutil.SCREENSHOT_VERSION
 import com.jaygindin.graincraft.app.testutil.SCREENSHOT_WIDTH
+import com.jaygindin.graincraft.app.testutil.longRack
 import com.jaygindin.graincraft.app.testutil.mockupRack
 import com.jaygindin.graincraft.app.testutil.openWood
 import com.jaygindin.graincraft.app.testutil.screenshotOptions
@@ -54,6 +55,15 @@ class RackScreenshotTest {
   @Test fun rackLight() = rackShot(ThemeChoice.LIGHT, "rack_light")
 
   @Test fun rackDark() = rackShot(ThemeChoice.DARK, "rack_dark")
+
+  // An open wood longer than the screen shows the list's scrollbar.
+  @Test
+  fun longRackLight() =
+    rackShot(ThemeChoice.LIGHT, "rack_long_light", rack = longRack()) { openWood("black-walnut") }
+
+  @Test
+  fun longRackDark() =
+    rackShot(ThemeChoice.DARK, "rack_long_dark", rack = longRack()) { openWood("black-walnut") }
 
   @Test fun pieceDetailsLight() = details(ThemeChoice.LIGHT, "rack_piece_light")
 

@@ -1,12 +1,9 @@
 package com.jaygindin.graincraft.app.ui.rack
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
@@ -19,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import com.jaygindin.graincraft.app.ui.components.ScrollingColumn
 import com.jaygindin.graincraft.app.ui.editor.SpeciesDropdown
 import com.jaygindin.graincraft.app.ui.theme.Spacing
 import com.jaygindin.graincraft.core.stock.NewPiece
@@ -179,9 +177,9 @@ private fun PieceFields(
   entry: PieceEntry,
   adding: Boolean,
 ) {
-  Column(
+  ScrollingColumn(
+    "piece-fields-scrollbar",
     verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-    modifier = Modifier.verticalScroll(rememberScrollState()),
   ) {
     SpeciesDropdown(
       "Wood",
@@ -200,7 +198,7 @@ private fun PieceFields(
     }
     PieceSizeFields(
       form,
-      VerdictInputs(state.woods.byId(form.woodId), state.profile),
+      VerdictInputs(state.woods.byId(form.woodId), state.profile, warningsOnly = true),
     )
     if (adding)
       TextEntry("How many", form.count, "piece-count", form.countError) { form.count = it }

@@ -2,6 +2,14 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.106 (not yet released)
+
+- **Shorter Add dialog.** Adding or editing a piece shows the keep-or-toss verdict only when the
+  piece isn't worth keeping. Check a piece still says what a piece is good for.
+- **Scrollbars.** The Lumber Rack's list and its dialogs show a scrollbar when there is more than
+  fits, so it's plain you can scroll.
+- **Show removed** toggles when you click its label, not only the box.
+
 ## 0.105 (not yet released)
 
 - **The Lumber Rack lists woods.** Each wood is one row with its swatch, how many pieces you have,

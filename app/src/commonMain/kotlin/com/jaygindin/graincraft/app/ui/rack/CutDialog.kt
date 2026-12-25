@@ -6,9 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -30,6 +28,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.jaygindin.graincraft.app.ui.LocalUnitFormatter
+import com.jaygindin.graincraft.app.ui.components.ScrollingColumn
 import com.jaygindin.graincraft.app.ui.theme.Spacing
 import com.jaygindin.graincraft.core.stock.StockPiece
 import com.jaygindin.graincraft.core.stock.fitsIn
@@ -75,10 +74,7 @@ internal fun CutDialog(piece: StockPiece, changes: RackChanges, onDismiss: () ->
     onDismissRequest = onDismiss,
     title = { Text("Cut ${piece.label}") },
     text = {
-      Column(
-        verticalArrangement = Arrangement.spacedBy(Spacing.md),
-        modifier = Modifier.verticalScroll(rememberScrollState()),
-      ) {
+      ScrollingColumn("cut-scrollbar", verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
         Text("What is left of ${piece.label}, ${piece.size.text(f)}.")
         SizeHint()
         MarkedPiece(form)

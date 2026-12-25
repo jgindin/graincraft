@@ -1,7 +1,6 @@
 package com.jaygindin.graincraft.app.ui.rack
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.AlertDialog
@@ -14,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import com.jaygindin.graincraft.app.ui.components.ScrollingColumn
 import com.jaygindin.graincraft.app.ui.editor.SpeciesDropdown
 import com.jaygindin.graincraft.app.ui.theme.Spacing
 
@@ -32,7 +32,7 @@ internal fun CheckPieceDialog(
     onDismissRequest = onDismiss,
     title = { Text("Check a piece") },
     text = {
-      Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+      ScrollingColumn("check-scrollbar", verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         SpeciesDropdown(
           "Wood",
           state.woods,

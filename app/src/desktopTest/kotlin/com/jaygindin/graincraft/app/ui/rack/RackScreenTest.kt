@@ -84,7 +84,8 @@ class RackScreenTest {
       onNodeWithTag("rack-search").performTextReplacement("")
       waitForIdle()
       onNodeWithTag("rack-row-WAL_4.1").assertDoesNotExist()
-      onNodeWithTag("rack-show-removed").performClick()
+      // The label toggles the box as well as the box itself.
+      onNodeWithText("Show removed").performClick()
       openWood("black-walnut")
       onNodeWithTag("rack-row-WAL_3").assertTextContains("Used", substring = true)
     }
@@ -140,6 +141,12 @@ class RackScreenTest {
         .assertExists()
     }
   }
+
+  @Test
+  fun aLongRackShowsAScrollbar() =
+    open(RackLoad.Ready(mockupRack())) {
+      onNodeWithTag("rack-list-scrollbar").assertExists()
+    }
 
   @Test
   fun emptyRack() =

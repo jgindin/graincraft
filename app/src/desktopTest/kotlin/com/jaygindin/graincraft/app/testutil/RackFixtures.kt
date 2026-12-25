@@ -147,3 +147,13 @@ fun ComposeUiTest.openWood(woodId: String) {
   onNodeWithTag("rack-wood-$woodId").performClick()
   waitForIdle()
 }
+
+/** The mockup with a dozen more walnut boards, so the list is longer than the screen. */
+fun longRack(): Rack {
+  val mockup = mockupRack()
+  val more =
+    (5..16).map { n ->
+      stockPiece("wal-$n", "WAL $n", "black-walnut", surfaced(inch(1), inch(4), inch(24)), "rack 1")
+    }
+  return mockup.copy(pieces = mockup.pieces + more)
+}
