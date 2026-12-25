@@ -125,8 +125,10 @@ Always use the Gradle wrapper from the repository root (`./gradlew`). Versions l
   key presses routed to the shortcuts as the window routes them). `PreviewExamples.kt` rebuilds
   examples A, B, C, D, E, E2, F, G and H, and the face-grain `faceG` and `faceH`.
 - **Screenshot tests: Roborazzi** on Compose Desktop, with goldens in `app/screenshots/`, taken at
-  1280 × 800 (`testutil/Screenshots.kt`, with a fixed version and a small change threshold) in light
-  and dark. `verifyRoborazziDesktop` runs in CI; run `recordRoborazziDesktop` only when a visual
+  1280 × 800 (the editor's mostly at 1400 × 900) with a fixed version, in light and dark.
+  `ScreenshotComparator` in `testutil/Screenshots.kt` fails a screenshot when more than 0.1% of its
+  pixels change at all, or more than 50 change clearly: shadow noise passes and a missing badge
+  does not. `verifyRoborazziDesktop` runs in CI; run `recordRoborazziDesktop` only when a visual
   change is intended, look at every changed PNG before committing it, and say so in the PR.
   Dependency bumps (Compose, Skiko, Roborazzi) must pass `verifyRoborazziDesktop` with no golden
   changes.
