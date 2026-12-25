@@ -128,7 +128,11 @@ kotlin {
       implementation(libs.filekit.dialogs.compose)
       implementation(libs.ktor.client.core)
     }
+    // The desktop and Android both have Java's file API, which common code does not.
+    val jvmSharedMain by creating { dependsOn(commonMain.get()) }
+    androidMain { dependsOn(jvmSharedMain) }
     named("desktopMain") {
+      dependsOn(jvmSharedMain)
       dependencies {
         implementation(compose.desktop.currentOs)
         implementation(libs.kotlinx.coroutines.swing)

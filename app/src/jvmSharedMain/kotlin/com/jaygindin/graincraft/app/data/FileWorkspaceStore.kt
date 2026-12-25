@@ -232,7 +232,7 @@ class FileWorkspaceStore(root: Path, private val clock: () -> Long) : WorkspaceS
         if (!Files.exists(file)) return@withLock kind.default()
         val text =
           try {
-            Files.readString(file)
+            readText(file)
           } catch (_: IOException) {
             null
           }
@@ -292,7 +292,7 @@ class FileWorkspaceStore(root: Path, private val clock: () -> Long) : WorkspaceS
 /** Null when the file cannot be read at all. */
 private fun decodeOrNull(file: Path): DesignDecode? =
   try {
-    DesignJson.decode(Files.readString(file))
+    DesignJson.decode(readText(file))
   } catch (_: IOException) {
     null
   }

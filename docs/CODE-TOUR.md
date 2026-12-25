@@ -8,7 +8,7 @@ A walk through the GrainCraft Studio code. Paths are relative to the repository 
 graincraft/
 ├── core/              Kotlin Multiplatform library (JVM, Wasm, Android): the domain, no platform code
 ├── app/               Compose UI in commonMain, the desktop entry in desktopMain, Android's
-│                      own parts in androidMain
+│                      own parts in androidMain, the file storage of both in jvmSharedMain
 ├── androidApp/        The Android application around app/ (phase 5, unreleased)
 ├── config/detekt/     Static analysis settings (overrides only)
 ├── scripts/           ci.sh (everything CI runs), run-desktop.sh
@@ -515,7 +515,8 @@ In [app/.../ui/theme/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app
 ## 12. Workspace storage
 
 In [app/.../data/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/data/) (interface,
-`AppSettings`) and the same folder under `desktopMain` (`FileWorkspaceStore`, `AppDataRoot.kt`).
+`AppSettings`), the same folder under `jvmSharedMain` (`FileWorkspaceStore` and the files it is made
+of, which the desktop and Android share) and under `desktopMain` (`AppDataRoot.kt`).
 
 - `WorkspaceStore` is everything the app keeps on disk: designs, a 30-day trash, shop profile,
   custom woods and settings. `FileWorkspaceStore` keeps `designs/<id>.graincraft.json`,
@@ -1127,14 +1128,16 @@ that the desktop tests and goldens cover it.
 - `ViewerApp` is the whole app: `NavigationSuiteScaffold` puts the destinations in a bar on a phone
   and a rail on a tablet, and `NavDisplay` shows the screen `ViewerNavigation` is at. Its
   `ListDetailSceneStrategy` puts an open board beside the designs in a window 840 dp wide or more.
-  Woods, Shop and Settings are the desktop's `RailScreen`.
+  Woods, Rack, Shop and Settings are the desktop's `RailScreen`.
 - `ViewerNavigation` keeps the destination and the open board, and makes the back stack from them, so
   the board waits under another destination. Both survive turning the device and Android ending the
   app.
 - `DesignsScreen` is the library's `LibraryContent` without its `LibraryEdits`, which leaves out New
   and the cards' menus.
-- `MainActivity` still shows `ViewerPlaceholder`: `ViewerApp` needs an `AppGraph`, and Android has no
-  file store to build one from yet.
+- `GrainCraftApplication` keeps the one `AppGraph`, which `androidAppGraph` builds: the files are in
+  `workspace/` in the app's private folder, `AndroidFileDialogs` picks a file through FileKit, and
+  `DeviceOnlyHost` is a `StorageHost` without Google Drive, so nothing syncs yet. `MainActivity`
+  shows `ViewerApp`.
 - `ViewerHost.kt` in the tests shows the whole app on a `FakeDevice` that can be turned, go back and
   be left. `BoardScreenHost.kt` shows a design at 411 × 891, and `BoardScreenshotTest` records
   all four tabs on a phone and the preview in a tablet's detail pane.

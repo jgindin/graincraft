@@ -31,7 +31,7 @@ step-by-step build guide based on the user's shop tools.
 | Module | What | Targets |
 |---|---|---|
 | `:core` | The domain. Pure Kotlin, no platform code. | `jvm()`, `wasmJs { nodejs() }` and `android` |
-| `:app` | The Compose UI, view models and theme (`commonMain`), plus the desktop entry point, file storage, dialogs and shortcuts (`desktopMain`). `app.viewer` is the Android app's view-only shell, and `androidMain` holds what only Android needs. | `jvm("desktop")` and `android` |
+| `:app` | The Compose UI, view models and theme (`commonMain`), plus the desktop entry point, dialogs and shortcuts (`desktopMain`). `app.viewer` is the Android app's view-only shell, `androidMain` holds what only Android needs, and `jvmSharedMain` the file storage that both use. | `jvm("desktop")` and `android` |
 | `:androidApp` | The Android application: the activity, the manifest and packaging. It is separate because a multiplatform module cannot be an Android application. Unreleased (phase 5). | Android |
 
 Packages under `com.jaygindin.graincraft`:
@@ -53,7 +53,7 @@ Packages under `com.jaygindin.graincraft`:
   or cut-list code, add a builder. Designs are written as schema 2 and schema 1 is still read.
 - `app` (shell: `App`, `AppController`, `ShellNavigation`, `AppGraph`; `Main.kt` and
   `Shortcuts.kt` in `desktopMain`), `app.data` (`WorkspaceStore`, `AppSettings`;
-  `FileWorkspaceStore` in `desktopMain`), `app.sync` (the sync engine and the provider interface;
+  `FileWorkspaceStore` in `jvmSharedMain`), `app.sync` (the sync engine and the provider interface;
   signing in is in `app.sync.auth`, Google Drive in `app.sync.drive`, and `Storage` connects them),
   `app.platform` (dialogs, browser, clock), and `app.ui.*`: `theme`, `components`, `library`, `editor`, `preview`, `diagram`, `woods`, `shop`,
   `settings`.
@@ -69,7 +69,8 @@ Packages under `com.jaygindin.graincraft`:
 - `:core` builds for Wasm so that Java-only APIs can't creep into shared code. `:app`'s targets, the
   desktop and Android, both have `java.*`, so a detekt `ForbiddenImport` rule bans `java.*` and
   `javax.*` in every `commonMain`. Platform services are interfaces in `commonMain`, implemented in
-  `desktopMain` and `androidMain`.
+  `desktopMain` and `androidMain`. `jvmSharedMain` may use `java.*`, but only what Android 10 has:
+  Android lint, which `./scripts/ci.sh` runs, does not look there, so check each new call.
 
 ## Build, test and run
 

@@ -43,4 +43,5 @@ kotlin {
 dependencies {
   implementation(project(":app"))
   implementation(libs.androidx.activity.compose)
+  implementation(libs.filekit.dialogs.compose)
 }
