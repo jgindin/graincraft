@@ -1132,6 +1132,10 @@ that the desktop tests and goldens cover it.
 - `ViewerNavigation` keeps the destination and the open board, and makes the back stack from them, so
   the board waits under another destination. Both survive turning the device and Android ending the
   app.
+- In a window under 600 dp wide (`isNarrow()` in `ui/components/Narrow.kt`), Woods puts the ratings
+  under the name and wraps its filters, and Rack adds a piece with a floating button. The dialogs that
+  set their own width use `wideDialog`, which keeps their buttons above an on-screen keyboard, and
+  `commitsOnDone` makes that keyboard's Done key commit a number as Enter does.
 - `DesignsScreen` is the library's `LibraryContent` without its `LibraryEdits`, which leaves out New
   and the cards' menus.
 - `GrainCraftApplication` keeps the one `AppGraph`, which `androidAppGraph` builds: the files are in

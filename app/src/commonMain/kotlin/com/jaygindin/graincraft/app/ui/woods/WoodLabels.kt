@@ -36,7 +36,12 @@ internal fun PoreType.label(): String =
 
 /** A read-only chip such as "Edge: Caution", coloured by the rating. */
 @Composable
-internal fun RatingChip(prefix: String, rating: Rating, modifier: Modifier = Modifier) {
+internal fun RatingChip(
+  prefix: String,
+  rating: Rating,
+  modifier: Modifier = Modifier,
+  onClick: () -> Unit = {},
+) {
   val colours = LocalRatingColors.current
   val (container, content) =
     when (rating) {
@@ -45,7 +50,7 @@ internal fun RatingChip(prefix: String, rating: Rating, modifier: Modifier = Mod
       Rating.NOT_SUITABLE -> colours.notSuitable to colours.onNotSuitable
     }
   AssistChip(
-    onClick = {},
+    onClick = onClick,
     label = { Text("$prefix: ${rating.label()}") },
     colors = AssistChipDefaults.assistChipColors(containerColor = container, labelColor = content),
     border = null,

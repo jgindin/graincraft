@@ -65,17 +65,23 @@ private class FixedWindow(override val containerSize: IntSize) : WindowInfo {
   override val isWindowFocused = true
 }
 
-/** Shows the whole viewer on a device of [size], in dp and pixels alike. */
+/**
+ * Shows the whole viewer on a device of [size], in dp and pixels alike.
+ *
+ * @param turns gives the window room for the device both ways up, so a test can turn it. Dialogs
+ *   take the whole window, so a test about their width passes false.
+ */
 @OptIn(ExperimentalTestApi::class)
 internal fun viewer(
   size: IntSize,
   platform: FakePlatform = platformWithBoards(),
   printer: FakePrinter = FakePrinter(),
+  turns: Boolean = true,
   check: ComposeUiTest.(FakeDevice) -> Unit,
 ) {
-  // The window has room for both ways up, so a test can turn the device.
-  val room = maxOf(size.width, size.height)
-  runDesktopComposeUiTest(room, room) {
+  val longest = maxOf(size.width, size.height)
+  val window = if (turns) IntSize(longest, longest) else size
+  runDesktopComposeUiTest(window.width, window.height) {
     val device = FakeDevice(size)
     setContent {
       CompositionLocalProvider(

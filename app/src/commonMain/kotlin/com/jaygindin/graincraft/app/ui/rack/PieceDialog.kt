@@ -3,7 +3,6 @@ package com.jaygindin.graincraft.app.ui.rack
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
@@ -15,8 +14,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogProperties
 import com.jaygindin.graincraft.app.ui.components.ScrollingColumn
+import com.jaygindin.graincraft.app.ui.components.WideDialogProperties
+import com.jaygindin.graincraft.app.ui.components.wideDialog
 import com.jaygindin.graincraft.app.ui.editor.SpeciesDropdown
 import com.jaygindin.graincraft.app.ui.theme.Spacing
 import com.jaygindin.graincraft.core.stock.NewPiece
@@ -93,8 +93,8 @@ internal fun PieceDialog(
       }
     },
     dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-    properties = DialogProperties(usePlatformDefaultWidth = false),
-    modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
+    properties = WideDialogProperties,
+    modifier = Modifier.wideDialog(640.dp),
   )
 }
 
