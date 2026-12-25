@@ -12,11 +12,13 @@ import androidx.compose.runtime.setValue
 import com.jaygindin.graincraft.app.platform.ExternalBrowser
 import com.jaygindin.graincraft.app.platform.FileDialogs
 import com.jaygindin.graincraft.app.platform.SaveResult
+import com.jaygindin.graincraft.core.compile.CompileResult
 import com.jaygindin.graincraft.core.compile.CompiledDesign
 import com.jaygindin.graincraft.core.packet.ShopPacketExporter
 import com.jaygindin.graincraft.core.shop.ShopProfile
 import com.jaygindin.graincraft.core.units.UnitFormatter
 import com.jaygindin.graincraft.core.wood.Woods
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 private const val PACKET_EXTENSION = "html"
@@ -82,4 +84,16 @@ internal fun rememberPacketExport(
       }
     }
   }
+}
+
+/**
+ * Saves the shop packet of the design as it is now, waiting for it to compile if it has just
+ * changed, built with the woods, profile and units the editor follows. A design that cannot be
+ * built saves nothing, as if cancelled.
+ */
+suspend fun EditorViewModel.exportPacket(dialogs: FileDialogs): SaveResult {
+  compiledVersion.first { it == contentVersion.value }
+  val current = state.value
+  val compiled = (current.compile as? CompileResult.Ok)?.compiled ?: return SaveResult.Cancelled
+  return exportPacket(compiled, current.woods, shopProfile.value, formatter.value, dialogs)
 }

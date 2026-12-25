@@ -2,19 +2,8 @@ package com.jaygindin.graincraft.app.sync
 
 import com.jaygindin.graincraft.core.design.WorkspaceJson
 import com.jaygindin.graincraft.core.sync.CombinedFields
-import com.jaygindin.graincraft.core.sync.ItemsSide
 import com.jaygindin.graincraft.core.sync.Side
-import com.jaygindin.graincraft.core.sync.combineFields
-import com.jaygindin.graincraft.core.sync.combineItems
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.int
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-
-private const val VERSION_KEY = "schemaVersion"
 
 /** Both versions of a settings file. */
 private class Both(val here: LocalFile, val there: RemoteFile, val thereText: String)
@@ -86,27 +75,7 @@ internal class SettingsSync(
       if (joining != null && agreed == null) Long.MAX_VALUE else both.there.changedAtMillis
     val here = Side(kind.parse(both.here.text), both.here.changedAtMillis)
     val there = Side(kind.parse(both.thereText), thereAt)
-    val result = if (kind.listKey == null) fields(base, here, there) else items(base, here, there)
-    // An older app writes the file with an older version but without losing the newer fields.
-    val version = maxOf(versionOf(here.value), versionOf(there.value))
-    return result.copy(
-      value = JsonObject(result.value + (VERSION_KEY to JsonPrimitive(version))),
-      choices = result.choices.filter { it.path != listOf(VERSION_KEY) },
-    )
-  }
-
-  private fun fields(base: JsonObject?, here: Side, there: Side) =
-    combineFields(base, here, there, kind.tables)
-
-  private fun items(base: JsonObject?, here: Side, there: Side): CombinedFields {
-    val result =
-      combineItems(
-        base?.let { kind.itemsOf(it) }.orEmpty(),
-        ItemsSide(kind.itemsOf(here.value), here.changedAtMillis),
-        ItemsSide(kind.itemsOf(there.value), there.changedAtMillis),
-      )
-    val list = mapOf(checkNotNull(kind.listKey) to JsonArray(result.items))
-    return CombinedFields(JsonObject(list), result.choices)
+    return kind.combine(base, here, there)
   }
 
   private suspend fun apply(both: Both, result: CombinedFields) {
@@ -133,15 +102,3 @@ internal class SettingsSync(
     }
   }
 }
-
-/** The file as an object, whatever version wrote it: early lists had no object around them. */
-private fun SettingsKind.parse(text: String): JsonObject {
-  val root = WorkspaceJson.json.parseToJsonElement(text)
-  return if (root is JsonArray) JsonObject(mapOf(checkNotNull(listKey) to root))
-  else root.jsonObject
-}
-
-private fun SettingsKind.itemsOf(file: JsonObject): List<JsonObject> =
-  file[listKey]?.jsonArray.orEmpty().map { it.jsonObject }
-
-private fun versionOf(file: JsonObject): Int = file[VERSION_KEY]?.jsonPrimitive?.int ?: 1

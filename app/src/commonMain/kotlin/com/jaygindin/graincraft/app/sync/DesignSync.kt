@@ -5,7 +5,6 @@ import com.jaygindin.graincraft.core.design.DesignJson
 import com.jaygindin.graincraft.core.sync.DesignOutcome
 import com.jaygindin.graincraft.core.sync.DesignState
 import com.jaygindin.graincraft.core.sync.combineDesign
-import com.jaygindin.graincraft.core.sync.copyName
 import com.jaygindin.graincraft.core.sync.design
 import com.jaygindin.graincraft.core.sync.sameAs
 
@@ -127,20 +126,20 @@ internal class DesignSync(private val pass: SyncPass, private val id: String) {
     val design = checkNotNull(state.design)
     // The id comes from the contents, so a sync that was interrupted finds its copy, which the
     // owner may have edited since.
-    val copyId = contentId(DesignJson.encode(design))
+    val copyId = conflictCopyId(design)
     if (SyncPaths.design(copyId) in pass.here || SyncPaths.trashed(copyId) in pass.here) return true
     val live = state is DesignState.Live
-    val name = if (live) copyName(design.name, pass.device.deviceName) else design.name
+    val copy = if (live) conflictCopy(design, pass.device.deviceName) else design.copy(id = copyId)
     val changedAt =
       if (state === local.state) local.file?.changedAtMillis else remote.file?.changedAtMillis
     val kept =
       pass.replace(
         if (live) SyncPaths.design(copyId) else SyncPaths.trashed(copyId),
-        DesignJson.encode(design.copy(id = copyId, name = name)),
+        DesignJson.encode(copy),
         changedAt ?: pass.device.clock(),
       )
     if (kept) pass.again = true
-    if (kept && live) pass.events += SyncEvent.CopyKept(id, copyId, name)
+    if (kept && live) pass.events += SyncEvent.CopyKept(id, copyId, copy.name)
     return kept
   }
 }

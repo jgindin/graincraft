@@ -3,17 +3,11 @@ package com.jaygindin.graincraft.app.ui.editor
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jaygindin.graincraft.app.data.WorkspaceStore
-import com.jaygindin.graincraft.app.platform.FileDialogs
-import com.jaygindin.graincraft.app.platform.SaveResult
 import com.jaygindin.graincraft.core.compile.CompileResult
 import com.jaygindin.graincraft.core.compile.DesignCompiler
 import com.jaygindin.graincraft.core.design.BoardDesign
-import com.jaygindin.graincraft.core.design.GrainMode
 import com.jaygindin.graincraft.core.design.PatternKind
 import com.jaygindin.graincraft.core.design.PatternSpec
-import com.jaygindin.graincraft.core.design.convertPattern
-import com.jaygindin.graincraft.core.design.kind
-import com.jaygindin.graincraft.core.design.modes
 import com.jaygindin.graincraft.core.shop.ShopProfile
 import com.jaygindin.graincraft.core.units.UnitFormatter
 import com.jaygindin.graincraft.core.wood.WoodSpecies
@@ -41,7 +35,6 @@ import kotlinx.coroutines.withContext
 
 private const val COMPILE_DELAY_MILLIS = 150L
 private const val SAVE_DELAY_MILLIS = 1000L
-private const val HISTORY_STEPS = 100
 
 /**
  * The open design: edits with undo and redo, a compile 150 ms after the last change (and whenever
@@ -49,6 +42,10 @@ private const val HISTORY_STEPS = 100
  * lost on close as long as the caller awaits [flush]. A paint stroke compiles once, after it ends,
  * however long it takes.
  *
+ * When a sync changes the design's file, an editor with nothing unsaved shows the new version. One
+ * whose own changes were not seen by the other device carries on with them as a separate board.
+ *
+ * @param deviceName names the board this one becomes if another device changed it too.
  * @param scope where the debounces run; null means [viewModelScope]. Tests pass a test scope so
  *   virtual time drives them.
  * @param compileDispatcher where compiling runs, off the main thread.
@@ -59,8 +56,9 @@ class EditorViewModel(
   private val store: WorkspaceStore,
   private val woods: StateFlow<Woods>,
   private val profile: StateFlow<ShopProfile>,
-  private val formatter: StateFlow<UnitFormatter>,
+  internal val formatter: StateFlow<UnitFormatter>,
   private val clock: () -> Long,
+  deviceName: String = "",
   scope: CoroutineScope? = null,
   private val compileDispatcher: CoroutineDispatcher = Dispatchers.Default,
   private val compile: (BoardDesign, Woods, ShopProfile, UnitFormatter) -> CompileResult =
@@ -72,7 +70,7 @@ class EditorViewModel(
   internal val nowMillis: Long
     get() = clock()
 
-  private val mutable =
+  internal val mutable =
     MutableStateFlow(
       EditorState(
         design = initial,
@@ -119,23 +117,22 @@ class EditorViewModel(
   // How many strokes have begun; the stroke in progress coalesces under its number.
   internal var strokeCount = 0
 
-  private val undoStack = ArrayDeque<BoardDesign>()
-  private val redoStack = ArrayDeque<BoardDesign>()
-
-  // The coalescing key of the last edit, while further edits with it join the same undo step.
-  private var runKey: String? = null
+  private val history = EditHistory()
 
   // Bumped on every change to the design's content, so a save's new revision does not recompile.
-  private val contentVersion = MutableStateFlow(0)
+  internal val contentVersion = MutableStateFlow(0)
 
   // The content version [EditorState.compile] was built from.
-  private val compiledVersion = MutableStateFlow(-1)
+  internal val compiledVersion = MutableStateFlow(-1)
 
+  private val file = EditorFile(initial, store, deviceName)
   private val saving = Mutex()
   private var dirty = false
   private var saveDelay: Job? = null
 
   init {
+    val seen = store.outsideChanges.value
+    this.scope.launch { store.outsideChanges.collect { if (it != seen) followFile() } }
     this.scope.launch {
       var first = true
       var compiled: CompileInputs? = null
@@ -171,56 +168,16 @@ class EditorViewModel(
     val current = mutable.value.design
     val next = change(current)
     if (next == current) return
-    val continuing = coalesceKey != null && coalesceKey == runKey && undoStack.isNotEmpty()
-    runKey = coalesceKey
-    if (!continuing) {
-      undoStack.addLast(current)
-      if (undoStack.size > HISTORY_STEPS) undoStack.removeFirst()
-    }
-    redoStack.clear()
+    history.edited(current, coalesceKey)
     changed(next)
   }
 
-  /**
-   * Switches grain at once, unless [mode] can't build the pattern and it would have to be replaced:
-   * then it asks, and [confirmGrainSwitch] makes the switch.
-   */
-  fun requestGrainMode(mode: GrainMode) {
-    val design = mutable.value.design
-    if (mode == design.grainMode) return
-    if (mode !in design.pattern.kind.modes) {
-      mutable.update { it.copy(pendingGrainSwitch = mode) }
-    } else {
-      edit { it.copy(grainMode = mode) }
-    }
-  }
-
-  /**
-   * Switches to [mode], which the switch asked about, with the pattern made stripes in the same
-   * woods, as one undo step.
-   */
-  fun confirmGrainSwitch(mode: GrainMode) {
-    if (mutable.value.pendingGrainSwitch != mode) return
-    mutable.update { it.copy(pendingGrainSwitch = null) }
-    edit { it.copy(grainMode = mode, pattern = convertPattern(it.pattern, PatternKind.STRIPES)) }
-  }
-
-  fun cancelGrainSwitch() {
-    mutable.update { it.copy(pendingGrainSwitch = null) }
-  }
-
   fun undo() {
-    runKey = null
-    val previous = undoStack.removeLastOrNull() ?: return
-    redoStack.addLast(mutable.value.design)
-    changed(restore(previous, mutable.value.design))
+    history.undo(mutable.value.design)?.let(::changed)
   }
 
   fun redo() {
-    runKey = null
-    val next = redoStack.removeLastOrNull() ?: return
-    undoStack.addLast(mutable.value.design)
-    changed(restore(next, mutable.value.design))
+    history.redo(mutable.value.design)?.let(::changed)
   }
 
   fun setFinish(f: Finish) {
@@ -235,34 +192,9 @@ class EditorViewModel(
     withContext(NonCancellable) { save() }
   }
 
-  /**
-   * Saves the shop packet of the design as it is now, waiting for it to compile if it has just
-   * changed, built with the woods, profile and units the editor follows. A design that cannot be
-   * built saves nothing, as if cancelled.
-   */
-  suspend fun exportPacket(dialogs: FileDialogs): SaveResult {
-    compiledVersion.first { it == contentVersion.value }
-    val current = mutable.value
-    val compiled = (current.compile as? CompileResult.Ok)?.compiled ?: return SaveResult.Cancelled
-    return exportPacket(compiled, current.woods, profile.value, formatter.value, dialogs)
-  }
-
   private fun changed(design: BoardDesign) {
     dirty = true
-    mutable.update {
-      it.copy(
-        design = design,
-        saveStatus = SaveStatus.SAVING,
-        canUndo = undoStack.isNotEmpty(),
-        canRedo = redoStack.isNotEmpty(),
-        woods = woods.value.withExtra(design.embeddedCustomWoods),
-      )
-    }
-    // Undo, redo or another pattern's edit can shorten the palette under the entry painted with.
-    val palette = (design.pattern as? PatternSpec.PixelGrid)?.palette
-    if (palette != null)
-      paintMutable.update { it.copy(current = it.current.coerceIn(palette.indices)) }
-    contentVersion.value++
+    display(design, SaveStatus.SAVING)
     saveDelay?.cancel()
     saveDelay = scope.launch {
       delay(SAVE_DELAY_MILLIS)
@@ -271,21 +203,79 @@ class EditorViewModel(
     }
   }
 
+  private fun display(design: BoardDesign, status: SaveStatus) {
+    mutable.update {
+      it.copy(
+        design = design,
+        saveStatus = status,
+        canUndo = history.canUndo,
+        canRedo = history.canRedo,
+        woods = woods.value.withExtra(design.embeddedCustomWoods),
+      )
+    }
+    // Undo, redo or another pattern's edit can shorten the palette under the entry painted with.
+    val palette = (design.pattern as? PatternSpec.PixelGrid)?.palette
+    if (palette != null)
+      paintMutable.update { it.copy(current = it.current.coerceIn(palette.indices)) }
+    contentVersion.value++
+  }
+
+  private suspend fun save() {
+    saving.withLock { if (dirty) write() }
+  }
+
+  /** Looks at the file again after a sync has changed something. */
+  private suspend fun followFile() {
+    saving.withLock {
+      if (dirty) return withContext(NonCancellable) { write() }
+      val change = file.change()
+      // An edit made while the file was read finds the change itself when it is saved.
+      if (dirty) return
+      when (change) {
+        is FileChange.Replaced -> {
+          file.accept(change.design)
+          history.clear()
+          display(change.design, SaveStatus.SAVED)
+          store.notices.add(changedElsewhere(change.design.name))
+        }
+        is FileChange.Moved -> {
+          file.accept(change.copy)
+          moveTo(change.copy, from = mutable.value.design.name)
+        }
+        FileChange.Deleted -> {
+          mutable.update { it.copy(deleted = true) }
+          store.notices.add(deletedElsewhere(mutable.value.design.name))
+        }
+        null -> Unit
+      }
+    }
+  }
+
+  /** Carries on as [copy] of the board that was called [from], with the undo steps so far. */
+  private fun moveTo(copy: BoardDesign, from: String) {
+    history.rename(from, copy.name)
+    mutable.update {
+      val name = if (it.design.name == from) copy.name else it.design.name
+      it.copy(design = it.design.copy(id = copy.id, name = name))
+    }
+    contentVersion.value++
+    store.notices.add(nowEditingCopy(from, copy.name))
+  }
+
   // Any failure to write (a full disk, a newer file on disk) keeps the change for the next try.
   @Suppress("TooGenericExceptionCaught")
-  private suspend fun save() {
-    saving.withLock {
-      if (!dirty) return
-      val current = mutable.value.design
-      val saved =
-        current.copy(
-          revision = current.revision + 1,
-          updatedAtMillis = clock(),
-          embeddedCustomWoods = usedCustomWoods(current, woods.value),
-        )
-      dirty = false
+  private suspend fun write() {
+    val current = mutable.value.design
+    val next =
+      current.copy(
+        revision = current.revision + 1,
+        updatedAtMillis = clock(),
+        embeddedCustomWoods = usedCustomWoods(current, woods.value),
+      )
+    dirty = false
+    val saved =
       try {
-        store.saveDesign(saved)
+        file.save(next)
       } catch (e: CancellationException) {
         dirty = true
         throw e
@@ -295,23 +285,23 @@ class EditorViewModel(
         mutable.update { it.copy(saveStatus = SaveStatus.ERROR) }
         return
       }
-      mutable.update {
-        // An edit made during the write may use a wood the saved list dropped, so keep both then.
-        val embedded =
-          if (dirty)
-            (it.design.embeddedCustomWoods + saved.embeddedCustomWoods).distinctBy { w -> w.id }
-          else saved.embeddedCustomWoods
-        it.copy(
-          design =
-            it.design.copy(
-              revision = saved.revision,
-              updatedAtMillis = saved.updatedAtMillis,
-              embeddedCustomWoods = embedded,
-            ),
-          saveStatus = if (dirty) SaveStatus.SAVING else SaveStatus.SAVED,
-          woods = woods.value.withExtra(embedded),
-        )
-      }
+    if (saved.id != current.id) moveTo(saved, from = current.name)
+    mutable.update {
+      // An edit made during the write may use a wood the saved list dropped, so keep both then.
+      val embedded =
+        if (dirty)
+          (it.design.embeddedCustomWoods + saved.embeddedCustomWoods).distinctBy { w -> w.id }
+        else saved.embeddedCustomWoods
+      it.copy(
+        design =
+          it.design.copy(
+            revision = saved.revision,
+            updatedAtMillis = saved.updatedAtMillis,
+            embeddedCustomWoods = embedded,
+          ),
+        saveStatus = if (dirty) SaveStatus.SAVING else SaveStatus.SAVED,
+        woods = woods.value.withExtra(embedded),
+      )
     }
   }
 }
@@ -336,18 +326,6 @@ private fun speciesIds(pattern: PatternSpec): List<String> =
     is PatternSpec.TumblingCubes -> listOf(pattern.top, pattern.left, pattern.right)
     is PatternSpec.Bookmatch -> listOfNotNull(pattern.speciesId, pattern.seam?.speciesId)
   }.distinct()
-
-/**
- * A design from the history, carrying the [current] revision forward so saves never count back, and
- * every embedded wood either knows in case the user has since deleted one.
- */
-private fun restore(from: BoardDesign, current: BoardDesign): BoardDesign =
-  from.copy(
-    revision = current.revision,
-    updatedAtMillis = current.updatedAtMillis,
-    embeddedCustomWoods =
-      (current.embeddedCustomWoods + from.embeddedCustomWoods).distinctBy { it.id },
-  )
 
 /**
  * A copy of each custom wood the pattern uses, from the user's [woods] when they still have it (it

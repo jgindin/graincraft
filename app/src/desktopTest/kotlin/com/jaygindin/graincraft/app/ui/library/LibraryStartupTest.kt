@@ -43,6 +43,7 @@ class LibraryStartupTest {
         FakeExternalBrowser(),
         clock = { 0L },
         newId = { "fresh" },
+        deviceName = "Laptop",
         images = SkiaArgbImageFactory,
       )
     setContent { App(graph) }

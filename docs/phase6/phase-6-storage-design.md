@@ -175,6 +175,8 @@ design named "Walnut end grain (from Laptop)".
 - If the design is **open in the editor** with nothing waiting to upload, the editor shows the new
   version and says so; its undo history is cleared. If it does have changes waiting, both versions
   are kept and the editor carries on with this device's copy.
+- A design **open in the editor and deleted on another device** closes with a message, unless it has
+  unsaved changes, which bring it back.
 
 **Deleting a design** writes it to `trash/`, then removes it from `designs/`.
 

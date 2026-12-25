@@ -51,6 +51,7 @@ fun TestScope.editor(
       profile = inputs.profile,
       formatter = inputs.formatter,
       clock = { START_MILLIS + testScheduler.currentTime },
+      deviceName = "Laptop",
       scope = backgroundScope,
       compileDispatcher = StandardTestDispatcher(testScheduler),
       compile = compile,
@@ -92,9 +93,9 @@ fun customWood(id: String): WoodSpecies {
 class FlakyStore(val inner: FakeWorkspaceStore = FakeWorkspaceStore()) : WorkspaceStore by inner {
   var failing = true
 
-  override suspend fun saveDesign(design: BoardDesign) {
+  override suspend fun saveDesign(design: BoardDesign, basedOn: BoardDesign?): Boolean {
     check(!failing) { "The disk is full" }
-    inner.saveDesign(design)
+    return inner.saveDesign(design, basedOn)
   }
 }
 
@@ -102,8 +103,8 @@ class FlakyStore(val inner: FakeWorkspaceStore = FakeWorkspaceStore()) : Workspa
 class GatedStore(val inner: FakeWorkspaceStore = FakeWorkspaceStore()) : WorkspaceStore by inner {
   val gate = CompletableDeferred<Unit>()
 
-  override suspend fun saveDesign(design: BoardDesign) {
+  override suspend fun saveDesign(design: BoardDesign, basedOn: BoardDesign?): Boolean {
     gate.await()
-    inner.saveDesign(design)
+    return inner.saveDesign(design, basedOn)
   }
 }

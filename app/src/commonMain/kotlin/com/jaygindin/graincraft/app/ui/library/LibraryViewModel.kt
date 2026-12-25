@@ -6,6 +6,7 @@ import com.jaygindin.graincraft.app.AppGraph
 import com.jaygindin.graincraft.app.data.StoredDesign
 import com.jaygindin.graincraft.app.data.WorkspaceStore
 import com.jaygindin.graincraft.app.data.isValidDesignId
+import com.jaygindin.graincraft.app.data.loadDesign
 import com.jaygindin.graincraft.app.platform.SaveResult
 import com.jaygindin.graincraft.core.compile.CompiledDesign
 import com.jaygindin.graincraft.core.design.BoardDesign
@@ -26,6 +27,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 /** One card in the library; [compiled] is null when the design does not compile. */
@@ -72,11 +74,18 @@ class LibraryViewModel(
     LibraryWork(graph.store, mutable, compileDispatcher) {
       CompileInputs(woods(), profile(), formatter())
     }
+  private val changesAtStart = graph.store.outsideChanges.value
   private var lastDeletedId: String? = null
   private var pendingInputs: Job? = null
 
   init {
-    refresh()
+    viewModelScope.launch {
+      graph.store.outsideChanges.collectLatest { changes ->
+        // A sync changes many files in a row; the first listing does not wait.
+        if (changes != changesAtStart) delay(INPUTS_DELAY_MILLIS)
+        refresh()
+      }
+    }
   }
 
   /** Reads the designs again, for example after leaving the editor. */
@@ -116,21 +125,21 @@ class LibraryViewModel(
   }
 
   /** The design to open, read after any queued action, so a design just created is found. */
-  suspend fun load(id: String): BoardDesign? = work.read("open the design") { graph.store.find(id) }
+  suspend fun load(id: String): BoardDesign? =
+    work.read("open the design") { graph.store.loadDesign(id) }
 
   fun rename(id: String, name: String) {
     val newName = name.trim()
     if (newName.isEmpty()) return
     viewModelScope.launch {
       work.run("rename the design") {
-        val design = graph.store.find(id) ?: return@run
-        graph.store.saveDesign(
-          design.copy(
+        graph.store.change(id) {
+          it.copy(
             name = newName,
-            revision = design.revision + 1,
+            revision = it.revision + 1,
             updatedAtMillis = graph.clock(),
-          ),
-        )
+          )
+        }
       }
     }
   }
@@ -138,7 +147,7 @@ class LibraryViewModel(
   fun duplicate(id: String) {
     viewModelScope.launch {
       work.run("duplicate the design") {
-        val design = graph.store.find(id) ?: return@run
+        val design = graph.store.loadDesign(id) ?: return@run
         graph.store.saveDesign(
           design.copy(
             id = graph.newId(),
@@ -154,7 +163,7 @@ class LibraryViewModel(
   fun delete(id: String) {
     viewModelScope.launch {
       work.run("delete the design") {
-        val design = graph.store.find(id) ?: return@run
+        val design = graph.store.loadDesign(id) ?: return@run
         graph.store.trashDesign(id)
         lastDeletedId = id
         mutable.value = mutable.value.copy(pendingUndo = design.name)
@@ -198,7 +207,7 @@ class LibraryViewModel(
 
   suspend fun exportFile(id: String) {
     work.run("export the design") {
-      val design = graph.store.find(id) ?: return@run
+      val design = graph.store.loadDesign(id) ?: return@run
       val fileName = design.name.replace(Regex("""[^\p{L}\p{N} _-]"""), "_")
       val json = DesignJson.encode(design)
       when (val saved = graph.dialogs.saveFile("$fileName.graincraft", "json", json)) {
@@ -210,8 +219,12 @@ class LibraryViewModel(
   }
 }
 
-private suspend fun WorkspaceStore.find(id: String): BoardDesign? =
-  listDesigns().filterIsInstance<StoredDesign.Readable>().firstOrNull { it.design.id == id }?.design
+/** Applies [change] to the design as it is on disk, again if a sync changes it meanwhile. */
+private suspend fun WorkspaceStore.change(id: String, change: (BoardDesign) -> BoardDesign) {
+  do {
+    val design = loadDesign(id) ?: return
+  } while (!saveDesign(change(design), basedOn = design))
+}
 
 /**
  * Saves an imported design: under a new id and name if its id is already taken (by a design or by a

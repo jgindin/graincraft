@@ -535,6 +535,11 @@ In [app/.../data/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/dat
   aside) or `Unreadable` (left in place, so it stays locked across restarts); `saveRack` refuses
   either, and only `startNewRack`, which the owner chooses, renames an unreadable file to
   `rack.unreadable-<millis>.json`. `SettingsFile.isNewer` tells newer from unreadable.
+- A sync may change a file while a screen holds an older version. `outsideChanges` counts what syncs
+  have written, and every save can name the version it is `basedOn`. For the settings files the store
+  then combines both changes and returns the result; `saveDesign` writes nothing and returns false.
+- `StoredValue` is the shop profile, custom woods or settings in memory: read again after each
+  outside change, saved in order, and never replaced under an edit that is still to be saved.
 
 ## 12a. Syncing
 
@@ -551,6 +556,8 @@ it yet; signing in and Google Drive come next.
 - If the folder or every board in it is gone, the engine changes nothing and says `FolderMissing`.
 - `FileWorkspaceStore.synced` (`DiskSyncedFiles`) is the data folder as the engine sees it, under the
   store's own lock (`Disk`). The engine's memory is in `sync/`, one file per account.
+- The copy the engine makes of a board changed on two devices has an id made from its contents
+  (`conflictCopyId`), so an open editor finds the copy of its own version and carries on with it.
 - Tests use `InMemoryRemote`, which can fail at any call and run code between a write's check and its
   effect. `SyncRandomTest` mixes edits, deletions, failures and overlapping syncs on three devices.
 
@@ -722,6 +729,10 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/edi
   `embeddedCustomWoods` to the custom woods the pattern uses. `flush()` writes a pending change at
   once; the editor awaits it before closing. A failed write sets `SaveStatus.ERROR` and keeps the
   change pending for the next edit or flush.
+- `EditorFile` knows which version on disk the open design came from. When a sync changes the file,
+  an editor with nothing unsaved shows the new version and clears its undo steps (`EditHistory`).
+  One with changes the other device has not seen carries on with them as "Name (from Laptop)", keeping
+  its undo steps. A board deleted elsewhere closes, unless it has unsaved changes, which bring it back.
 - The debounces run in an injectable scope and compile dispatcher, so `EditorViewModelTest` drives
   them with virtual time.
 - `requestGrainMode(mode)` switches grain at once when the pattern's `modes` include it; otherwise

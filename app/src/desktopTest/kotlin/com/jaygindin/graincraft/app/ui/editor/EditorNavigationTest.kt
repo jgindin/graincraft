@@ -3,7 +3,9 @@ package com.jaygindin.graincraft.app.ui.editor
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
@@ -15,6 +17,7 @@ import kotlin.test.assertEquals
 
 private const val WIDE = 1400
 private const val TALL = 900
+private const val WAIT_MILLIS = 10_000L
 
 /** The editor inside the app: its layout beside the rail, and leaving it without losing edits. */
 @OptIn(ExperimentalTestApi::class)
@@ -81,6 +84,33 @@ class EditorNavigationTest {
       onNodeWithTag("editor-back").performClick()
       awaitTag("screen-designs")
       assertEquals("Walnut checker", platform.store.designs.getValue("a").name)
+    }
+
+  @Test
+  fun aChangeFromAnotherDeviceShowsInTheOpenEditor() =
+    runDesktopComposeUiTest(WIDE, TALL) {
+      val platform = FakePlatform()
+      openInApp(platform)
+      platform.store.changeOutside {
+        val open = designs.getValue("a")
+        designs["a"] = open.copy(name = "Theirs", finished = open.finished.copy(width = inch(11)))
+      }
+      waitUntil(timeoutMillis = WAIT_MILLIS) {
+        onAllNodesWithText(changedElsewhere("Theirs")).fetchSemanticsNodes().isNotEmpty()
+      }
+      onNodeWithTag("editor-name").assertTextContains("Theirs")
+      onNodeWithTag("dim-width").assertTextContains("11", substring = true)
+    }
+
+  @Test
+  fun aDesignDeletedOnAnotherDeviceClosesItsEditor() =
+    runDesktopComposeUiTest(WIDE, TALL) {
+      val platform = FakePlatform()
+      openInApp(platform)
+      platform.store.changeOutside { designs.remove("a") }
+      awaitTag("screen-designs")
+      onNodeWithTag("screen-editor").assertDoesNotExist()
+      assertEquals(emptyList(), platform.store.savedDesigns)
     }
 
   @Test

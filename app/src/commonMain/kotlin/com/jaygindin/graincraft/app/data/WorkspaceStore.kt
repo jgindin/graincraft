@@ -35,13 +35,21 @@ class StoreNotices {
   fun dismiss(notice: String) = state.update { it - notice }
 }
 
-/** Everything the app keeps on disk. Files that cannot be understood are left untouched. */
+/**
+ * Everything the app keeps on disk. Files that cannot be understood are left untouched.
+ *
+ * A sync can change any file while a screen holds an older version of it. A save therefore says
+ * what it is based on, so that it never undoes a change it has not seen.
+ */
 interface WorkspaceStore : RackStore {
   /** Where the data lives, for showing the user. */
   val rootDescription: String
 
   /** One sentence for each settings file that could not be read and was kept aside. */
   val notices: StoreNotices
+
+  /** Counts the changes made to the files by a sync, so that open screens know to look again. */
+  val outsideChanges: StateFlow<Int>
 
   /**
    * Readable designs newest first, then unreadable files by name. A design is listed by its file
@@ -53,10 +61,13 @@ interface WorkspaceStore : RackStore {
   /**
    * Writes the design atomically.
    *
+   * @param basedOn the version that was changed into [design]; null replaces whatever is there.
+   * @return false, having written nothing, when the file holds another version than [basedOn]. A
+   *   design that is gone is written again.
    * @throws IllegalStateException if the file on disk was made by a newer app version or holds
    *   another design.
    */
-  suspend fun saveDesign(design: BoardDesign)
+  suspend fun saveDesign(design: BoardDesign, basedOn: BoardDesign? = null): Boolean
 
   /**
    * Moves a design to the trash.
@@ -77,13 +88,27 @@ interface WorkspaceStore : RackStore {
 
   suspend fun loadShopProfile(): ShopProfile
 
-  suspend fun saveShopProfile(p: ShopProfile)
+  /**
+   * Writes the profile. If the file has changed since [basedOn], both changes are combined.
+   *
+   * @return what was written.
+   */
+  suspend fun saveShopProfile(p: ShopProfile, basedOn: ShopProfile? = null): ShopProfile
 
   suspend fun loadCustomWoods(): List<WoodSpecies>
 
-  suspend fun saveCustomWoods(w: List<WoodSpecies>)
+  /** As [saveShopProfile], wood by wood. */
+  suspend fun saveCustomWoods(
+    w: List<WoodSpecies>,
+    basedOn: List<WoodSpecies>? = null,
+  ): List<WoodSpecies>
 
   suspend fun loadSettings(): AppSettings
 
-  suspend fun saveSettings(s: AppSettings)
+  /** As [saveShopProfile]. */
+  suspend fun saveSettings(s: AppSettings, basedOn: AppSettings? = null): AppSettings
 }
+
+/** The design in the library with this id, or null when there is none that can be read. */
+suspend fun WorkspaceStore.loadDesign(id: String): BoardDesign? =
+  listDesigns().filterIsInstance<StoredDesign.Readable>().firstOrNull { it.design.id == id }?.design
