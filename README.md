@@ -104,7 +104,7 @@ GrainCraft Studio then appears in the app menu under Graphics. Remove it with
 
 ## Connect your own build to Google Drive
 
-Storing boards in Google Drive is still being built. A build from this repository cannot sign in to
+Settings can keep boards in Google Drive. A build from this repository cannot sign in to
 Google by itself, because Google does not allow an app's registration in public source code. To
 give your build one of your own:
 

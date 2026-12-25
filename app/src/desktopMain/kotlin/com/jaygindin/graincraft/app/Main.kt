@@ -16,18 +16,27 @@ import androidx.compose.ui.window.rememberWindowState
 import com.jaygindin.graincraft.app.data.FileWorkspaceStore
 import com.jaygindin.graincraft.app.data.WindowPlacement
 import com.jaygindin.graincraft.app.data.appDataRoot
+import com.jaygindin.graincraft.app.platform.Clock
 import com.jaygindin.graincraft.app.platform.DesktopExternalBrowser
 import com.jaygindin.graincraft.app.platform.DesktopFileDialogs
+import com.jaygindin.graincraft.app.platform.ExternalBrowser
 import com.jaygindin.graincraft.app.platform.SkiaArgbImageFactory
 import com.jaygindin.graincraft.app.platform.computerName
+import com.jaygindin.graincraft.app.sync.DesktopStorageHost
+import com.jaygindin.graincraft.app.sync.Storage
+import com.jaygindin.graincraft.app.sync.auth.desktopTokenStore
 import graincraft.app.generated.resources.Res
 import graincraft.app.generated.resources.graincraft_studio
 import java.awt.Dimension
 import java.awt.GraphicsEnvironment
 import java.awt.Rectangle
+import java.nio.file.Path
 import java.util.UUID
 import kotlin.io.path.Path
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.painterResource
@@ -42,15 +51,19 @@ fun main() {
   val root =
     appDataRoot(System.getProperty("os.name"), System.getenv(), System.getProperty("user.home"))
   val store = FileWorkspaceStore(root, clock)
+  val browser = DesktopExternalBrowser()
+  val newId = { UUID.randomUUID().toString() }
+  val storage = desktopStorage(store, root, browser, clock, newId)
+  storage.start()
   val graph =
     AppGraph(
       store = store,
       dialogs = DesktopFileDialogs(),
-      browser = DesktopExternalBrowser(),
+      browser = browser,
       clock = clock,
-      newId = { UUID.randomUUID().toString() },
+      newId = newId,
       images = SkiaArgbImageFactory,
-      deviceName = computerName(System.getenv(), Path("/etc/hostname")),
+      storage = storage,
     )
   val saved = runBlocking { store.loadSettings().window }
   val placement = restorablePlacement(saved, screenBounds())
@@ -74,6 +87,7 @@ fun main() {
           closing = true
           scope.launch {
             controller.prepareToClose(placementOf(state))
+            storage.syncing.finish()
             exitApplication()
           }
         }
@@ -87,6 +101,20 @@ fun main() {
       App(graph, controller)
     }
   }
+}
+
+/** Syncing runs beside the window, and one failure in it stops nothing else. */
+private fun desktopStorage(
+  store: FileWorkspaceStore,
+  root: Path,
+  browser: ExternalBrowser,
+  clock: Clock,
+  newId: () -> String,
+): Storage {
+  val tokens = desktopTokenStore(System.getProperty("os.name"), root.resolve("sync"))
+  val name = computerName(System.getenv(), Path("/etc/hostname"))
+  val host = DesktopStorageHost(store, name, tokens, browser, clock)
+  return Storage(host, clock, newId, CoroutineScope(SupervisorJob() + Dispatchers.Default))
 }
 
 /**

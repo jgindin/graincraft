@@ -7,22 +7,34 @@ sealed interface SyncEvent {
   /** Both devices had changed the board, so this device's version became a board of its own. */
   data class CopyKept(val originalId: String, val copyId: String, val copyName: String) : SyncEvent
 
-  /** Both devices had changed the same fields of [path]; [device] made the other change. */
+  /**
+   * Both devices had changed the same fields of [path]; [device] made the other change.
+   *
+   * @param keptHere true when this device's change was the newer one. Always false for a list of
+   *   items.
+   */
   data class FieldsChosen(
     val path: String,
     val choices: List<FieldChoice>,
     val device: String?,
+    val keptHere: Boolean = false,
   ) : SyncEvent
+
+  /** Nothing is synced until the owner has done something about [status]. */
+  data class Stopped(val status: SyncStatus) : SyncEvent
 }
 
 /** A file a sync left alone on both sides. */
 data class FileProblem(val path: String, val health: FileHealth)
 
 /**
- * @param deviceName names the copies this device makes.
+ * @param name names the copies this device makes; the owner can change it at any time.
  * @param newId a fresh random id for a write.
  */
-class SyncDevice(val deviceName: String, val clock: () -> Long, val newId: () -> String)
+class SyncDevice(private val name: () -> String, val clock: () -> Long, val newId: () -> String) {
+  val deviceName: String
+    get() = name()
+}
 
 private const val HISTORY_LENGTH = 10
 private const val WRITE_ID_LENGTH = 8

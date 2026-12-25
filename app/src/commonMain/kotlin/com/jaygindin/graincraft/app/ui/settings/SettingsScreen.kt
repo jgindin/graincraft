@@ -9,19 +9,16 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -39,9 +36,6 @@ import com.jaygindin.graincraft.app.ui.theme.ThemeChoice
 import com.jaygindin.graincraft.core.units.FractionPrecision
 import com.jaygindin.graincraft.core.units.Length
 import com.jaygindin.graincraft.core.units.LengthUnit
-import graincraft.app.generated.resources.Res
-import graincraft.app.generated.resources.ic_folder_open
-import org.jetbrains.compose.resources.painterResource
 
 // Shows a difference between every units and precision choice: 1-9/16", 1-17/32" and 38.9 mm.
 private val EXAMPLE_LENGTH = Length.inches(1, 17, 32)
@@ -49,18 +43,17 @@ private val EXAMPLE_LENGTH = Length.inches(1, 17, 32)
 /**
  * Units, fraction precision, theme, where the data lives, and About.
  *
- * @param dataFolder the store's folder, shown to the user.
  * @param version the app version for About.
+ * @param storage the storage card, which has a life of its own.
  */
 @Composable
 fun SettingsScreen(
   viewModel: SettingsViewModel,
-  dataFolder: String,
   version: String,
-  onOpenFolder: () -> Unit,
+  storage: @Composable () -> Unit,
 ) {
   val settings by viewModel.settings.collectAsState()
-  SettingsContent(settings, viewModel::update, dataFolder, version, onOpenFolder)
+  SettingsContent(settings, viewModel::update, version, storage)
 }
 
 @OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3
@@ -68,9 +61,8 @@ fun SettingsScreen(
 internal fun SettingsContent(
   settings: AppSettings,
   onChange: (AppSettings) -> Unit,
-  dataFolder: String,
   version: String,
-  onOpenFolder: () -> Unit,
+  storage: @Composable () -> Unit,
 ) {
   Scaffold(
     topBar = {
@@ -107,7 +99,7 @@ internal fun SettingsContent(
           optionTag = { "settings-theme-${it.name.lowercase()}" },
         )
       }
-      DataCard(dataFolder, onOpenFolder)
+      storage()
       AboutCard(version)
       Spacer(Modifier.padding(bottom = Spacing.lg))
     }
@@ -150,29 +142,6 @@ private fun UnitsCard(settings: AppSettings, onChange: (AppSettings) -> Unit) {
 }
 
 @Composable
-private fun DataCard(dataFolder: String, onOpenFolder: () -> Unit) {
-  SettingsCard("Data folder") {
-    Text(
-      "Designs, custom woods, the shop profile and these settings are saved in:",
-      style = MaterialTheme.typography.bodyMedium,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    Row(verticalAlignment = Alignment.CenterVertically) {
-      Text(
-        dataFolder,
-        style = MaterialTheme.typography.bodyLarge,
-        modifier = Modifier.weight(1f),
-      )
-      TextButton(onClick = onOpenFolder, modifier = Modifier.testTag("settings-open-folder")) {
-        Icon(painterResource(Res.drawable.ic_folder_open), contentDescription = null)
-        Spacer(Modifier.width(Spacing.sm))
-        Text("Open folder")
-      }
-    }
-  }
-}
-
-@Composable
 private fun AboutCard(version: String) {
   SettingsCard("About") {
     Text("GrainCraft Studio", style = MaterialTheme.typography.titleSmall)
@@ -192,7 +161,7 @@ private fun AboutCard(version: String) {
 
 /** A titled card; settings cards share one readable width rather than stretching. */
 @Composable
-private fun SettingsCard(title: String, content: @Composable ColumnScope.() -> Unit) {
+internal fun SettingsCard(title: String, content: @Composable ColumnScope.() -> Unit) {
   Card(
     colors =
       CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),

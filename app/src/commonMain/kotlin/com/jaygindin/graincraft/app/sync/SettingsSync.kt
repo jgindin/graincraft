@@ -3,6 +3,7 @@ package com.jaygindin.graincraft.app.sync
 import com.jaygindin.graincraft.core.design.WorkspaceJson
 import com.jaygindin.graincraft.core.sync.CombinedFields
 import com.jaygindin.graincraft.core.sync.Side
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
 /** Both versions of a settings file. */
@@ -78,6 +79,17 @@ internal class SettingsSync(
     return kind.combine(base, here, there)
   }
 
+  /** One side is the newer for the whole file, so any one choice tells which. */
+  private fun keptHere(both: Both, result: CombinedFields): Boolean {
+    val choice = result.choices.first()
+    val here: JsonElement = kind.parse(both.here.text)
+    val value =
+      choice.path.fold<String, JsonElement?>(here) { at, name ->
+        (at as? JsonObject)?.get(name)
+      }
+    return value == choice.kept
+  }
+
   private suspend fun apply(both: Both, result: CombinedFields) {
     val changedAt = maxOf(both.here.changedAtMillis, both.there.changedAtMillis)
     val sameHere = result.value == kind.parse(both.here.text)
@@ -93,7 +105,8 @@ internal class SettingsSync(
     val keptHere = text == both.here.text || pass.replace(path, text, changedAt)
     if (!keptHere) return
     if (result.choices.isNotEmpty())
-      pass.events += SyncEvent.FieldsChosen(path, result.choices, both.there.device)
+      pass.events +=
+        SyncEvent.FieldsChosen(path, result.choices, both.there.device, keptHere(both, result))
     if (sameThere) {
       pass.rememberTaken(path, both.there, text)
     } else {

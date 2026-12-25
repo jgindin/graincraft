@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.focus.FocusRequester
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.jaygindin.graincraft.app.sync.SyncEvent
 import com.jaygindin.graincraft.app.ui.LocalUnitFormatter
 import com.jaygindin.graincraft.app.ui.diagram.LocalDiagramDispatcher
 import com.jaygindin.graincraft.app.ui.editor.EditorViewModel
@@ -23,6 +24,8 @@ import com.jaygindin.graincraft.app.ui.rack.RackScreen
 import com.jaygindin.graincraft.app.ui.rack.RackViewModel
 import com.jaygindin.graincraft.app.ui.settings.SettingsScreen
 import com.jaygindin.graincraft.app.ui.settings.SettingsViewModel
+import com.jaygindin.graincraft.app.ui.settings.StorageCard
+import com.jaygindin.graincraft.app.ui.settings.syncNotice
 import com.jaygindin.graincraft.app.ui.shop.ShopScreen
 import com.jaygindin.graincraft.app.ui.shop.ShopViewModel
 import com.jaygindin.graincraft.app.ui.theme.GrainCraftTheme
@@ -62,20 +65,19 @@ internal fun AppShell(
   RegisterTyping(controller, shopViewModel)
   val woods by woodsViewModel.woods.collectAsState()
   val profile by shopViewModel.profile.collectAsState()
-  val libraryViewModel = viewModel {
-    LibraryViewModel(
-      graph,
-      { woodsViewModel.woods.value },
-      { shopViewModel.profile.value },
-      { formatterNow },
-    )
-  }
+  val libraryViewModel = libraryViewModel(graph, woodsViewModel, shopViewModel) { formatterNow }
   // Thumbnails are compiled from these, so they are rebuilt when any of them changes.
   LaunchedEffect(formatter, woods, profile) { libraryViewModel.inputsChanged() }
   LaunchedEffect(Unit) { graph.store.purgeTrash(graph.clock()) }
   val nav = rememberShellNavigation(controller, onLeftEditor = libraryViewModel::refresh)
   val woodSearch = rememberWoodSearchFocus(nav)
   val notices = rememberStoreNotices(graph)
+  FollowSyncEvents(
+    graph,
+    controller,
+    { formatterNow },
+    { woodsViewModel.woods.value.byId(it)?.name },
+  )
 
   GrainCraftTheme(dark) {
     CompositionLocalProvider(*appLocals(formatter, graph)) {
@@ -107,6 +109,16 @@ internal fun AppShell(
       }
     }
   }
+}
+
+@Composable
+private fun libraryViewModel(
+  graph: AppGraph,
+  woods: WoodsViewModel,
+  shop: ShopViewModel,
+  formatter: () -> UnitFormatter,
+): LibraryViewModel = viewModel {
+  LibraryViewModel(graph, { woods.woods.value }, { shop.profile.value }, formatter)
 }
 
 /** The open design's editor, or the library when none is open. */
@@ -145,9 +157,31 @@ private fun editorFactory(
     shop.profile,
     formatter,
     graph.clock,
-    graph.deviceName,
+    graph.storage.state.value.deviceName,
     compileDispatcher = graph.compute,
   )
+}
+
+/** Tells the owner what syncs decided, except about the open board: its editor does that itself. */
+@Composable
+private fun FollowSyncEvents(
+  graph: AppGraph,
+  controller: AppController,
+  formatter: () -> UnitFormatter,
+  woodName: (String) -> String?,
+) {
+  LaunchedEffect(graph.storage) {
+    graph.storage.syncing.events.collect { event ->
+      val open = controller.openEditor?.state?.value?.design?.id
+      val shownThere =
+        event is SyncEvent.CopyKept && (open == event.originalId || open == event.copyId)
+      if (!shownThere) {
+        val here = graph.storage.state.value.deviceName
+        val text = syncNotice(event, here, formatter(), woodName)
+        graph.store.notices.add(text)
+      }
+    }
+  }
 }
 
 /** Shows each of the store's notices once, such as a settings file it had to keep aside. */
@@ -207,10 +241,16 @@ private fun RailScreen(
     Destination.SETTINGS ->
       SettingsScreen(
         viewModel = settingsViewModel,
-        dataFolder = graph.store.rootDescription,
         version = version,
-        onOpenFolder = { graph.browser.openFolder(graph.store.rootDescription) },
-      )
+      ) {
+        StorageCard(
+          graph.storage,
+          graph.clock,
+          dataFolder = graph.store.rootDescription,
+          onOpenFolder = { graph.browser.openFolder(graph.store.rootDescription) },
+          onOpenPage = graph.browser::openPage,
+        )
+      }
     Destination.WOODS -> WoodsScreen(woodsViewModel, woodSearch)
     Destination.SHOP -> ShopScreen(shopViewModel)
     Destination.RACK ->

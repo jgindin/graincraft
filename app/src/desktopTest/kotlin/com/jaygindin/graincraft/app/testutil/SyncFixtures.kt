@@ -90,6 +90,7 @@ class InMemoryFiles : SyncedFiles {
 class InMemoryState : SyncStateStore {
   var state = SyncState()
   var failing = false
+  var savingFails = false
 
   override suspend fun load(): SyncState {
     if (failing) throw LocalFilesException(IOException())
@@ -97,6 +98,7 @@ class InMemoryState : SyncStateStore {
   }
 
   override suspend fun save(state: SyncState) {
+    if (savingFails) throw LocalFilesException(IOException())
     this.state = state
   }
 }
@@ -108,14 +110,22 @@ class TestDevice(val name: String, remote: RemoteFiles, private val clock: () ->
   val events = mutableListOf<SyncEvent>()
   private var ids = 0
   val engine =
-    SyncEngine(files, remote, states, SyncDevice(name, clock) { "$name${ids++}".padStart(8, '0') })
+    SyncEngine(
+      files,
+      remote,
+      states,
+      SyncDevice({ name }, clock) { "$name${ids++}".padStart(8, '0') },
+    )
 
   /** Keeps what the engine reports in [events] for as long as [scope] runs. */
   fun recordEvents(scope: CoroutineScope) {
     scope.launch(Dispatchers.Unconfined) { engine.events.collect { events += it } }
   }
 
-  suspend fun join(shop: ShopChoice = ShopChoice.REMOTE) = engine.join(shop)
+  suspend fun join(shop: ShopChoice = ShopChoice.REMOTE) {
+    engine.join(shop)
+    engine.sync()
+  }
 
   suspend fun sync() = engine.sync()
 

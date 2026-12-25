@@ -12,6 +12,7 @@ import com.jaygindin.graincraft.core.sync.Side
 import com.jaygindin.graincraft.core.units.FractionPrecision
 import com.jaygindin.graincraft.core.units.LengthUnit
 import com.jaygindin.graincraft.core.wood.WoodSpecies
+import java.nio.file.Files
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonObject
@@ -53,6 +54,8 @@ internal data class SharedSettings(
 internal data class DeviceSettings(
   val theme: ThemeChoice = AppSettings().theme,
   val window: WindowPlacement? = null,
+  val account: String? = null,
+  val deviceName: String? = null,
 )
 
 /**
@@ -68,4 +71,17 @@ internal fun <T> SettingsFile<T>.combine(value: T, basedOn: T, current: String?)
   val theirs = Side(kind.parse(current), changedAtMillis = 0)
   val result = kind.combine(kind.parse(encode(basedOn)), mine, theirs).value
   return WorkspaceJson.json.encodeToString(JsonObject.serializer(), result)
+}
+
+/** The rack, or why it can't be used, without touching a file that is newer or can't be read. */
+internal fun Disk.readRack(): RackLoad {
+  val file = root.resolve(RACK.fileName)
+  if (!Files.exists(file)) return RackLoad.Ready(Rack())
+  val text = readOrNull(file)
+  return when {
+    text != null && RACK.isNewer(text) -> RackLoad.Newer
+    else ->
+      text?.let { RACK.decode(it) }?.let { RackLoad.Ready(it) }
+        ?: RackLoad.Unreadable(RACK.fileName)
+  }
 }

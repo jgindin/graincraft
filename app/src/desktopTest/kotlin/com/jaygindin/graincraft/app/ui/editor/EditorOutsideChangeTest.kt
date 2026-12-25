@@ -166,10 +166,11 @@ class EditorSyncTest {
       val remote = InMemoryRemote(refusesStaleWrites = false)
       val phone = TestDevice("Phone", remote) { now }
       var ids = 0
-      val device = SyncDevice("Laptop", { now }) { "laptop${ids++}" }
+      val device = SyncDevice({ "Laptop" }, { now }) { "laptop${ids++}" }
       val engine = SyncEngine(store.synced, remote, store.syncState("me"), device)
       store.saveDesign(sampleDesign("d1", "Board"))
       engine.join(ShopChoice.THIS_DEVICE)
+      engine.sync()
       phone.join()
 
       val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)

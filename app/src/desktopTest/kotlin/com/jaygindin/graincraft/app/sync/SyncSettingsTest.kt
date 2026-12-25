@@ -8,6 +8,7 @@ import com.jaygindin.graincraft.core.units.Length
 import com.jaygindin.graincraft.core.units.Nominal
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
@@ -86,11 +87,13 @@ class SyncSettingsTest : SyncSettingsBase() {
     val event = assertIs<SyncEvent.FieldsChosen>(laptop.events.single())
     assertEquals(listOf("kerf"), event.choices.single().path)
     assertEquals("Phone", event.device)
+    assertTrue(event.keptHere)
   }
 
   @Test
   fun aChangeMadeEarlierLosesEvenWhenUploadedLast() = runTest {
     agreeOn(ShopProfile())
+    laptop.recordEvents(backgroundScope)
     laptop.saveShop(ShopProfile(kerf = sixteenth))
     now += 1000
     phone.saveShop(ShopProfile(kerf = quarter))
@@ -99,6 +102,7 @@ class SyncSettingsTest : SyncSettingsBase() {
     laptop.sync()
     settle()
     assertEquals(quarter, laptop.shop.kerf)
+    assertFalse(assertIs<SyncEvent.FieldsChosen>(laptop.events.single()).keptHere)
   }
 
   @Test
