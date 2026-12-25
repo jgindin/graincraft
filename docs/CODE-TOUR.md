@@ -556,6 +556,10 @@ it yet; signing in and Google Drive come next.
 - If the folder or every board in it is gone, the engine changes nothing and says `FolderMissing`.
 - `FileWorkspaceStore.synced` (`DiskSyncedFiles`) is the data folder as the engine sees it, under the
   store's own lock (`Disk`). The engine's memory is in `sync/`, one file per account.
+- `SyncSchedule` says when: at the start, 5 s after the last save, every 5 minutes, after growing gaps
+  while the provider cannot be reached, and for at most 5 s on closing. It first claims the folder
+  (`claimFolder`, a lock on `sync/lock` that the system drops if the app crashes), so only one running
+  copy of the app syncs it. `SyncScheduleTest` drives it with virtual time.
 - The copy the engine makes of a board changed on two devices has an id made from its contents
   (`conflictCopyId`), so an open editor finds the copy of its own version and carries on with it.
 - Tests use `InMemoryRemote`, which can fail at any call and run code between a write's check and its

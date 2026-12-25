@@ -193,8 +193,9 @@ from two devices.
 
 ### Task 5: The sync engine and an in-memory provider (bookmark `sync-engine`)
 
-**Status:** Steps 1 to 3 are done, in version 0.88, and Step 4, in version 0.89 (bookmark
-`follow-changes`). Nothing in the app starts the engine yet. Step 5 (the schedule) is a PR of its own.
+**Status:** done: Steps 1 to 3 in version 0.88, Step 4 in version 0.89 (bookmark `follow-changes`) and
+Step 5 in version 0.90 (bookmark `sync-schedule`). Nothing in the app starts the schedule yet: Task 8
+does, once there is a provider to sync with.
 `outsideChanges` is a count rather than a list of what changed: each screen reads its own file again.
 The interfaces differ from the outline below: files are text, every listing is whole, a missing
 history is null, and the store's files reach the engine as `FileWorkspaceStore.synced` and
@@ -299,9 +300,12 @@ val isSystemStore: Boolean }`; `interface SignIn { suspend fun signIn(): SignInR
   only"; the join dialog's counts and shop question with neither preselected; leaving keeps every
   file, clears the token and does not call Google's revoke address; the missing-folder question; the
   editable device name.
-- [ ] **Step 2:** the notices for choices made, relabelling and signing in again, through `StoreNotices`.
-- [ ] **Step 3:** screenshots of the card's states and the dialog, light and dark; look at each PNG.
-- [ ] **Step 4:** by hand on Linux and Windows: sign in, sync two devices, go offline, edit both,
+- [ ] **Step 2:** start `SyncSchedule` off the main thread once this device has joined, with
+  `FileWorkspaceStore.claimSync`; await `finish()` after `AppController.prepareToClose`; Sync now
+  writes the open design (`flushOpenEditor`) before `syncNow()`; say so when `elsewhere` is true.
+- [ ] **Step 3:** the notices for choices made, relabelling and signing in again, through `StoreNotices`.
+- [ ] **Step 4:** screenshots of the card's states and the dialog, light and dark; look at each PNG.
+- [ ] **Step 5:** by hand on Linux and Windows: sign in, sync two devices, go offline, edit both,
   reconnect. Update `README.md` and mark phase 6 done in the roadmap. Commit.
 
 ## Before the release (owner)

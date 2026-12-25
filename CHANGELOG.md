@@ -2,6 +2,12 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.112 (not yet released)
+
+- **When syncs run.** Nothing starts them yet. They will run when the app starts, five seconds after
+  a save and every five minutes, wait for a connection when there is none, and send the last changes
+  before the app closes. Two copies of the app open at once will not both sync.
+
 ## 0.111 (not yet released)
 
 - **Open screens keep up with changes from another device.** Nothing syncs yet, so nothing looks

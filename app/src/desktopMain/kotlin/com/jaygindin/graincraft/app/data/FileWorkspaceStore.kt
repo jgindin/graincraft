@@ -1,5 +1,6 @@
 package com.jaygindin.graincraft.app.data
 
+import com.jaygindin.graincraft.app.sync.SyncClaim
 import com.jaygindin.graincraft.app.sync.SyncStateStore
 import com.jaygindin.graincraft.app.sync.SyncedFiles
 import com.jaygindin.graincraft.app.sync.conflictCopyId
@@ -49,6 +50,9 @@ class FileWorkspaceStore(root: Path, private val clock: () -> Long) : WorkspaceS
 
   /** Where the sync engine keeps what it agreed on with [account]. */
   fun syncState(account: String): SyncStateStore = DiskSyncState(disk, account)
+
+  /** Claims the syncing of this folder; null while another running copy of the app has it. */
+  suspend fun claimSync(): SyncClaim? = withContext(Dispatchers.IO) { claimFolder(disk.syncDir) }
 
   override suspend fun listDesigns(): List<StoredDesign> =
     withContext(Dispatchers.IO) {
