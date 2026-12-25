@@ -3,7 +3,6 @@ package com.jaygindin.graincraft.app.ui.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,7 +15,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -26,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
 import com.jaygindin.graincraft.app.platform.Clock
 import com.jaygindin.graincraft.app.sync.Connecting
 import com.jaygindin.graincraft.app.sync.Storage
@@ -88,7 +87,7 @@ private fun Choice(
     modifier =
       Modifier.fillMaxWidth()
         .selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = onSelect)
-        .padding(vertical = Spacing.sm)
+        .padding(vertical = Spacing.xs)
         .testTag(tag),
   ) {
     RadioButton(selected, onClick = null, enabled = enabled)
@@ -136,9 +135,7 @@ private fun ConnectingNow(connecting: Connecting?, onCancel: () -> Unit) {
           if (signingIn) "Finish signing in in your browser" else "Reading Google Drive",
           Modifier.weight(1f),
         )
-        TextButton(onClick = onCancel, modifier = Modifier.testTag("storage-cancel")) {
-          Text("Cancel")
-        }
+        Action("Cancel", "storage-cancel", enabled = true, onCancel)
       }
     is Connecting.Failed ->
       Detail(failureText(connecting.why), color = MaterialTheme.colorScheme.error)
@@ -155,9 +152,12 @@ private fun Connected(
   onOpenPage: (String) -> Unit,
 ) {
   val progress by storage.syncing.progress.collectAsState()
-  Detail("Signed in as ${state.account}")
-  if (state.available) StatusRow(progress, storage, clock)
-  else Detail("This build can't connect to Google Drive")
+  val signedIn = "Signed in as ${state.account}"
+  if (state.available) StatusRow(signedIn, progress, storage, clock)
+  else {
+    Detail(signedIn)
+    Detail("This build can't connect to Google Drive")
+  }
   val status = progress.status
   if (status is SyncStatus.UpToDate)
     problemTexts(status.problems).forEach { Detail(it, color = MaterialTheme.colorScheme.error) }
@@ -165,18 +165,18 @@ private fun Connected(
     Detail(
       "This computer has no password store, so your sign-in is kept in a file only you can read",
     )
-  TextButton(
+  CompactButton(
     onClick = { onOpenPage(GOOGLE_CONNECTIONS) },
+    tag = "storage-google-account",
     // Without the usual inset, so it lines up with the text above.
-    contentPadding = PaddingValues(vertical = Spacing.sm),
-    modifier = Modifier.testTag("storage-google-account"),
+    inset = 0.dp,
   ) {
     Text("Manage access in your Google account")
   }
 }
 
 @Composable
-private fun StatusRow(progress: SyncProgress, storage: Storage, clock: Clock) {
+private fun StatusRow(signedIn: String, progress: SyncProgress, storage: Storage, clock: Clock) {
   // So that "2 minutes ago" keeps counting while nothing else happens.
   val now by
     produceState(clock(), progress) {
@@ -186,7 +186,10 @@ private fun StatusRow(progress: SyncProgress, storage: Storage, clock: Clock) {
       }
     }
   Row(verticalAlignment = Alignment.CenterVertically) {
-    Detail(statusText(progress, now), Modifier.weight(1f).testTag("storage-status"))
+    Column(Modifier.weight(1f)) {
+      Detail(signedIn)
+      Detail(statusText(progress, now), Modifier.testTag("storage-status"))
+    }
     if (!progress.elsewhere)
       when (progress.status) {
         SyncStatus.SignInAgain ->
@@ -208,7 +211,7 @@ private fun StatusRow(progress: SyncProgress, storage: Storage, clock: Clock) {
 
 @Composable
 private fun Action(label: String, tag: String, enabled: Boolean, onClick: () -> Unit) {
-  TextButton(onClick, enabled = enabled, modifier = Modifier.testTag(tag)) { Text(label) }
+  CompactButton(onClick, tag, enabled) { Text(label) }
 }
 
 @Composable
@@ -231,7 +234,7 @@ private fun DataFolder(dataFolder: String, onOpenFolder: () -> Unit) {
       Detail("Saved in")
       Text(dataFolder, style = MaterialTheme.typography.bodyLarge)
     }
-    TextButton(onClick = onOpenFolder, modifier = Modifier.testTag("settings-open-folder")) {
+    CompactButton(onOpenFolder, "settings-open-folder") {
       Icon(painterResource(Res.drawable.ic_folder_open), contentDescription = null)
       Spacer(Modifier.width(Spacing.sm))
       Text("Open folder")
