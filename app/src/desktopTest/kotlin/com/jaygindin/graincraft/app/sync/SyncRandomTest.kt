@@ -1,7 +1,9 @@
 package com.jaygindin.graincraft.app.sync
 
+import com.jaygindin.graincraft.app.sync.drive.FakeDrive
 import com.jaygindin.graincraft.app.testutil.InMemoryRemote
 import com.jaygindin.graincraft.app.testutil.TestDevice
+import com.jaygindin.graincraft.app.testutil.TestProvider
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -42,10 +44,10 @@ class SyncRandomTest {
     }
   }
 
-  private suspend fun mix(seed: Int, refusesStaleWrites: Boolean) {
+  private suspend fun mix(seed: Int, remote: TestProvider) {
     val random = Random(seed)
-    val remote = InMemoryRemote(refusesStaleWrites)
-    val devices = listOf("Laptop", "Phone", "Tablet").map { TestDevice(it, remote) { now } }
+    val devices =
+      listOf("Laptop", "Phone", "Tablet").map { TestDevice(it, remote.connect()) { now } }
     wanted.clear()
     devices.forEach { it.join() }
     repeat(200) {
@@ -65,7 +67,7 @@ class SyncRandomTest {
       now += 600_000
       devices.forEach { it.sync() }
     }
-    val label = "seed $seed, refuses $refusesStaleWrites"
+    val label = "seed $seed, ${remote::class.simpleName}"
     assertEquals(1, devices.map { it.boards to it.trashed }.toSet().size, "devices differ: $label")
     val left = (devices[0].boards + devices[0].trashed).map(::name).toSet()
     assertTrue(left.containsAll(wanted), "lost ${wanted - left}: $label")
@@ -73,6 +75,11 @@ class SyncRandomTest {
 
   @Test
   fun everyMixEndsWithTheSameBoardsAndNoneMissing() = runTest {
-    for (seed in 1..60) for (mode in listOf(false, true)) mix(seed, mode)
+    for (seed in 1..60) for (mode in listOf(false, true)) mix(seed, InMemoryRemote(mode))
+  }
+
+  @Test
+  fun everyMixThroughGoogleDriveDoesToo() = runTest {
+    for (seed in 101..130) mix(seed, FakeDrive { now })
   }
 }

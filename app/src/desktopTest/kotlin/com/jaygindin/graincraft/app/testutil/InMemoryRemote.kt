@@ -14,16 +14,17 @@ import com.jaygindin.graincraft.app.sync.WriteResult
  * @param refusesStaleWrites true to check and write in one step, as Dropbox does; false to leave a
  *   gap between the two, as Google Drive does.
  */
-class InMemoryRemote(private val refusesStaleWrites: Boolean) : RemoteFiles {
+class InMemoryRemote(private val refusesStaleWrites: Boolean) : RemoteFiles, TestProvider {
   val files = linkedMapOf<String, Pair<RemoteFile, String>>()
   var folderExists = false
 
-  /** Runs once, in the gap between the next write's or delete's check and its effect. */
-  var inTheGap: (suspend () -> Unit)? = null
+  override var inTheGap: (suspend () -> Unit)? = null
+  override var failAt: Int? = null
 
-  /** The number of the call from now that fails, counting from 1, and how. */
-  var failAt: Int? = null
+  /** How the call at [failAt] fails. */
   var problem = RemoteProblem.OFFLINE
+
+  override fun connect(): RemoteFiles = this
 
   var writes = 0
     private set

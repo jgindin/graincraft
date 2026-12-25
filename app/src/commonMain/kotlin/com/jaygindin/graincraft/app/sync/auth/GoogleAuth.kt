@@ -121,7 +121,7 @@ class GoogleAuth(
 }
 
 /** Turns what a call can fail with into a [RemoteException] that says nothing of the answer. */
-private suspend fun <T> answering(call: suspend () -> T): T =
+internal suspend fun <T> answering(call: suspend () -> T): T =
   try {
     call()
   } catch (_: IOException) {
