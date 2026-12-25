@@ -106,13 +106,16 @@ fun LibraryScreen(
   LibraryContent(
     state = state,
     snackbars = snackbars,
-    onNew = { onCreatingChange(true) },
     onImport = { scope.launch { viewModel.importFile() } },
     onOpen = onOpen,
-    onRename = { renaming = it },
-    onDuplicate = viewModel::duplicate,
-    onExport = { id -> scope.launch { viewModel.exportFile(id) } },
-    onDelete = viewModel::delete,
+    edits =
+      LibraryEdits(
+        onNew = { onCreatingChange(true) },
+        onRename = { renaming = it },
+        onDuplicate = viewModel::duplicate,
+        onExport = { id -> scope.launch { viewModel.exportFile(id) } },
+        onDelete = viewModel::delete,
+      ),
   )
 
   if (creating) {
@@ -136,28 +139,34 @@ fun LibraryScreen(
   }
 }
 
+/** What the desktop's library can do to designs besides opening them. */
+internal class LibraryEdits(
+  val onNew: () -> Unit,
+  val onRename: (LibraryItem) -> Unit,
+  val onDuplicate: (String) -> Unit,
+  val onExport: (String) -> Unit,
+  val onDelete: (String) -> Unit,
+)
+
+/** @param edits null where designs are only looked at, which leaves out every control for them. */
 @OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3
 @Composable
 internal fun LibraryContent(
   state: LibraryState,
   snackbars: SnackbarHostState,
-  onNew: () -> Unit,
   onImport: () -> Unit,
   onOpen: (String) -> Unit,
-  onRename: (LibraryItem) -> Unit,
-  onDuplicate: (String) -> Unit,
-  onExport: (String) -> Unit,
-  onDelete: (String) -> Unit,
+  edits: LibraryEdits?,
 ) {
   Scaffold(
-    topBar = { LibraryTopBar(onNew, onImport) },
+    topBar = { LibraryTopBar(edits?.onNew, onImport) },
     snackbarHost = { UndoSnackbarHost(snackbars) },
     containerColor = MaterialTheme.colorScheme.background,
     modifier = Modifier.fillMaxSize().testTag("screen-designs"),
   ) { padding ->
     Box(Modifier.padding(padding).fillMaxSize()) {
       if (state.loaded && state.items.isEmpty() && state.unreadable.isEmpty()) {
-        EmptyLibrary(onNew)
+        EmptyLibrary(edits?.onNew)
       } else {
         val gridState = rememberLazyGridState()
         LazyVerticalGrid(
@@ -169,7 +178,7 @@ internal fun LibraryContent(
           modifier = Modifier.fillMaxSize().testTag("library-grid"),
         ) {
           items(state.items, key = { it.id }) { item ->
-            DesignCard(item, state.woods, onOpen, onRename, onDuplicate, onExport, onDelete)
+            DesignCard(item, state.woods, onOpen, edits)
           }
           items(state.unreadable, key = { it.fileName }) { UnreadableCard(it) }
         }
@@ -183,7 +192,7 @@ internal fun LibraryContent(
 }
 
 @Composable
-private fun EmptyLibrary(onNew: () -> Unit) {
+private fun EmptyLibrary(onNew: (() -> Unit)?) {
   Column(
     horizontalAlignment = Alignment.CenterHorizontally,
     verticalArrangement = Arrangement.spacedBy(Spacing.lg, Alignment.CenterVertically),
@@ -197,14 +206,17 @@ private fun EmptyLibrary(onNew: () -> Unit) {
     )
     Text("No designs yet", style = MaterialTheme.typography.headlineSmall)
     Text(
-      "Start a cutting board, or import a design file.",
+      if (onNew == null) "Import a design file."
+      else "Start a cutting board, or import a design file.",
       style = MaterialTheme.typography.bodyLarge,
       color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    Button(onClick = onNew, modifier = Modifier.testTag("library-empty-new")) {
-      Icon(painterResource(Res.drawable.ic_add), contentDescription = null)
-      Spacer(Modifier.width(Spacing.sm))
-      Text("New design")
+    if (onNew != null) {
+      Button(onClick = onNew, modifier = Modifier.testTag("library-empty-new")) {
+        Icon(painterResource(Res.drawable.ic_add), contentDescription = null)
+        Spacer(Modifier.width(Spacing.sm))
+        Text("New design")
+      }
     }
   }
 }
@@ -214,16 +226,8 @@ private fun DesignCard(
   item: LibraryItem,
   woods: Woods,
   onOpen: (String) -> Unit,
-  onRename: (LibraryItem) -> Unit,
-  onDuplicate: (String) -> Unit,
-  onExport: (String) -> Unit,
-  onDelete: (String) -> Unit,
+  edits: LibraryEdits?,
 ) {
-  var menuOpen by remember { mutableStateOf(false) }
-  val act: (() -> Unit) -> Unit = {
-    menuOpen = false
-    it()
-  }
   Card(
     onClick = { onOpen(item.id) },
     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
@@ -240,7 +244,7 @@ private fun DesignCard(
       verticalAlignment = Alignment.CenterVertically,
       modifier = Modifier.padding(start = Spacing.lg, top = Spacing.sm, bottom = Spacing.sm),
     ) {
-      Column(Modifier.weight(1f)) {
+      Column(Modifier.weight(1f).padding(end = if (edits == null) Spacing.lg else 0.dp)) {
         Text(
           item.name,
           style = MaterialTheme.typography.titleMedium,
@@ -260,21 +264,31 @@ private fun DesignCard(
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
       }
-      Box {
-        IconButton(
-          onClick = { menuOpen = true },
-          modifier = Modifier.testTag("design-menu-${item.id}"),
-        ) {
-          Icon(painterResource(Res.drawable.ic_more_vert), contentDescription = "Actions")
-        }
-        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-          MenuItem("Open", "menu-open") { act { onOpen(item.id) } }
-          MenuItem("Rename", "menu-rename") { act { onRename(item) } }
-          MenuItem("Duplicate", "menu-duplicate") { act { onDuplicate(item.id) } }
-          MenuItem("Export file…", "menu-export") { act { onExport(item.id) } }
-          MenuItem("Delete", "menu-delete") { act { onDelete(item.id) } }
-        }
-      }
+      if (edits != null) DesignMenu(item, onOpen, edits)
+    }
+  }
+}
+
+@Composable
+private fun DesignMenu(item: LibraryItem, onOpen: (String) -> Unit, edits: LibraryEdits) {
+  var menuOpen by remember { mutableStateOf(false) }
+  val act: (() -> Unit) -> Unit = {
+    menuOpen = false
+    it()
+  }
+  Box {
+    IconButton(
+      onClick = { menuOpen = true },
+      modifier = Modifier.testTag("design-menu-${item.id}"),
+    ) {
+      Icon(painterResource(Res.drawable.ic_more_vert), contentDescription = "Actions")
+    }
+    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+      MenuItem("Open", "menu-open") { act { onOpen(item.id) } }
+      MenuItem("Rename", "menu-rename") { act { edits.onRename(item) } }
+      MenuItem("Duplicate", "menu-duplicate") { act { edits.onDuplicate(item.id) } }
+      MenuItem("Export file…", "menu-export") { act { edits.onExport(item.id) } }
+      MenuItem("Delete", "menu-delete") { act { edits.onDelete(item.id) } }
     }
   }
 }
@@ -342,7 +356,7 @@ private fun MenuItem(text: String, tag: String, onClick: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3
 @Composable
-private fun LibraryTopBar(onNew: () -> Unit, onImport: () -> Unit) {
+private fun LibraryTopBar(onNew: (() -> Unit)?, onImport: () -> Unit) {
   TopAppBar(
     title = { Text("Designs") },
     actions = {
@@ -352,12 +366,14 @@ private fun LibraryTopBar(onNew: () -> Unit, onImport: () -> Unit) {
         Text("Import")
       }
       Spacer(Modifier.width(Spacing.sm))
-      Button(onClick = onNew, modifier = Modifier.testTag("library-new")) {
-        Icon(painterResource(Res.drawable.ic_add), contentDescription = null)
+      if (onNew != null) {
+        Button(onClick = onNew, modifier = Modifier.testTag("library-new")) {
+          Icon(painterResource(Res.drawable.ic_add), contentDescription = null)
+          Spacer(Modifier.width(Spacing.sm))
+          Text("New")
+        }
         Spacer(Modifier.width(Spacing.sm))
-        Text("New")
       }
-      Spacer(Modifier.width(Spacing.sm))
     },
     colors =
       TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),

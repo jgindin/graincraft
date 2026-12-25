@@ -1,17 +1,219 @@
 package com.jaygindin.graincraft.app.viewer
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
+import androidx.compose.material3.adaptive.navigation3.LocalListDetailSceneScope
+import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.ui.NavDisplay
+import com.jaygindin.graincraft.app.AppGraph
+import com.jaygindin.graincraft.app.AppInfo
 import com.jaygindin.graincraft.app.Destination
 import com.jaygindin.graincraft.app.PlaceholderScreen
+import com.jaygindin.graincraft.app.RailScreen
+import com.jaygindin.graincraft.app.appLocals
+import com.jaygindin.graincraft.app.icon
+import com.jaygindin.graincraft.app.isDark
+import com.jaygindin.graincraft.app.platform.PacketPrinter
+import com.jaygindin.graincraft.app.rememberStoreNotices
+import com.jaygindin.graincraft.app.tagName
 import com.jaygindin.graincraft.app.ui.theme.GrainCraftTheme
+import com.jaygindin.graincraft.app.ui.theme.Spacing
+import org.jetbrains.compose.resources.painterResource
 
 /** The app that shows boards without editing them, which is what Android runs. */
 @Composable
-fun ViewerApp() {
+fun ViewerApp(graph: AppGraph, printer: PacketPrinter) =
+  ViewerShell(graph, printer, AppInfo.VERSION)
+
+/** Stands in for [ViewerApp] while Android has no file store to build an [AppGraph] from. */
+@Composable
+fun ViewerPlaceholder() {
   GrainCraftTheme(dark = isSystemInDarkTheme()) {
     Surface(color = MaterialTheme.colorScheme.background) { PlaceholderScreen(Destination.DESIGNS) }
+  }
+}
+
+/** [ViewerApp] with the version passed in, so screenshots do not change with every release. */
+@Composable
+internal fun ViewerShell(graph: AppGraph, printer: PacketPrinter, version: String) {
+  val models = rememberViewerModels(graph)
+  val settings by models.settings.settings.collectAsState()
+  val formatter by models.units.formatter.collectAsState()
+  val navigation = rememberViewerNavigation()
+  val notices = rememberStoreNotices(graph)
+  CommitTypingWhenTheAppIsLeft()
+
+  GrainCraftTheme(settings.theme.isDark()) {
+    CompositionLocalProvider(*appLocals(formatter, graph)) {
+      ViewerScaffold(navigation.destination, navigation::select, notices) {
+        ViewerScreens(navigation, models, graph, printer, version)
+      }
+    }
+  }
+}
+
+/**
+ * Takes the focus from the field being typed in when the app leaves the screen, which commits it:
+ * Android can end an app that is out of sight without telling it.
+ */
+@Composable
+private fun CommitTypingWhenTheAppIsLeft() {
+  val focus = LocalFocusManager.current
+  LifecycleEventEffect(Lifecycle.Event.ON_STOP) { focus.clearFocus() }
+}
+
+/** The destinations along the bottom of a phone or down the side of a tablet, and [content]. */
+@Composable
+private fun ViewerScaffold(
+  current: Destination,
+  onSelect: (Destination) -> Unit,
+  notices: SnackbarHostState,
+  content: @Composable () -> Unit,
+) {
+  NavigationSuiteScaffold(
+    navigationSuiteItems = {
+      Destination.entries.forEach { destination ->
+        item(
+          selected = destination == current,
+          onClick = { onSelect(destination) },
+          icon = { Icon(painterResource(destination.icon), contentDescription = null) },
+          label = { Text(destination.label) },
+          modifier = Modifier.testTag("nav-${destination.tagName}"),
+        )
+      }
+    },
+    containerColor = MaterialTheme.colorScheme.background,
+  ) {
+    Box(Modifier.fillMaxSize()) {
+      content()
+      SnackbarHost(
+        notices,
+        Modifier.align(Alignment.BottomCenter).padding(Spacing.lg).testTag("app-notice"),
+      )
+    }
+  }
+}
+
+/** The screen [navigation] is at, with an open board beside the designs where both fit. */
+@OptIn(ExperimentalMaterial3AdaptiveApi::class) // the list-detail strategy is still experimental
+@Composable
+private fun ViewerScreens(
+  navigation: ViewerNavigation,
+  models: ViewerModels,
+  graph: AppGraph,
+  printer: PacketPrinter,
+  version: String,
+) {
+  // Only the desktop has a shortcut that takes the focus to the Woods search field.
+  val woodSearch = remember { FocusRequester() }
+  NavDisplay(
+    backStack = navigation.backStack,
+    onBack = navigation::back,
+    entryDecorators =
+      listOf(
+        rememberSaveableStateHolderNavEntryDecorator(),
+        rememberViewModelStoreNavEntryDecorator(),
+      ),
+    sceneStrategies = listOf(rememberListDetailSceneStrategy()),
+  ) { key ->
+    when (key) {
+      is ViewerKey.Board ->
+        NavEntry(key, metadata = ListDetailSceneStrategy.detailPane()) {
+          BoardRoute(key.id, navigation, models, graph, printer)
+        }
+      ViewerKey.Screen(Destination.DESIGNS) ->
+        NavEntry(key, metadata = ListDetailSceneStrategy.listPane { NoBoardChosen() }) {
+          DesignsScreen(models.library, navigation::openBoard)
+        }
+      is ViewerKey.Screen ->
+        NavEntry(key) {
+          RailScreen(
+            key.destination,
+            models.settings,
+            models.woods,
+            models.shop,
+            graph,
+            version,
+            woodSearch,
+          )
+        }
+    }
+  }
+}
+
+/** The open board [id]. A board whose file is gone goes back to the designs. */
+@OptIn(ExperimentalMaterial3AdaptiveApi::class) // the list-detail strategy is still experimental
+@Composable
+private fun BoardRoute(
+  id: String,
+  navigation: ViewerNavigation,
+  models: ViewerModels,
+  graph: AppGraph,
+  printer: PacketPrinter,
+) {
+  val board = viewModel {
+    BoardViewModel(
+      load = { models.library.load(id) },
+      woods = models.woods.woods,
+      profile = models.shop.profile,
+      formatter = models.units.formatter,
+      compileDispatcher = graph.compute,
+    )
+  }
+  val state by board.state.collectAsState()
+  if (state is BoardUiState.Gone) {
+    LaunchedEffect(id) {
+      navigation.closeBoard(id)
+      models.library.refresh()
+    }
+  }
+  val snackbars = remember { SnackbarHostState() }
+  val besideTheDesigns = LocalListDetailSceneScope.current != null
+  BoardScreen(
+    board,
+    onBack = if (besideTheDesigns) null else navigation::back,
+    onPrint = rememberPacketPrint(board, printer, snackbars),
+    snackbars = snackbars,
+  )
+}
+
+/** Fills the space beside the designs until one is chosen. */
+@Composable
+private fun NoBoardChosen() {
+  Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+    Text(
+      "Choose a design",
+      style = MaterialTheme.typography.bodyLarge,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+      modifier = Modifier.testTag("board-none"),
+    )
   }
 }
