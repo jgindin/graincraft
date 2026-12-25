@@ -9,6 +9,7 @@ import com.jaygindin.graincraft.app.data.FileWorkspaceStore
 import com.jaygindin.graincraft.app.platform.SkiaArgbImageFactory
 import com.jaygindin.graincraft.app.testutil.FakeExternalBrowser
 import com.jaygindin.graincraft.app.testutil.FakeFileDialogs
+import com.jaygindin.graincraft.app.testutil.FakePlatform
 import com.jaygindin.graincraft.core.design.BoardDesign
 import com.jaygindin.graincraft.core.design.DesignJson
 import com.jaygindin.graincraft.core.design.Dimensions
@@ -43,7 +44,7 @@ class LibraryStartupTest {
         FakeExternalBrowser(),
         clock = { 0L },
         newId = { "fresh" },
-        deviceName = "Laptop",
+        storage = FakePlatform().storage,
         images = SkiaArgbImageFactory,
       )
     setContent { App(graph) }

@@ -300,19 +300,25 @@ documentation, and the long random mixes of `SyncRandomTest` run through it too.
 
 ### Task 8: The Storage card and dialogs (bookmark `storage-settings`)
 
+**Status:** Steps 1 to 4 are done, in version 0.93. `Storage` and `Syncing` in `app.sync` take the place
+of `StorageViewModel`, since syncing outlives the Settings screen. The app has not been signed in to a
+real account from its own Settings screen. Still open: Step 5, until the owner has added the two
+values; Step 6 by hand with two devices; and the relabelling notice, which comes with the rack rules
+of Task 4. Phase 6 is marked done in the roadmap once the rack syncs too.
+
 **Files:** create `app/src/commonMain/.../ui/settings/StorageCard.kt`, `StorageViewModel.kt`,
 `JoinDialog.kt`; modify `SettingsScreen.kt` and `AppGraph.kt`.
 
-- [ ] **Step 1: `StorageViewModelTest` and `StorageCardTest`:** every state text in the design word for
+- [x] **Step 1: `StorageViewModelTest` and `StorageCardTest`:** every state text in the design word for
   word; no client id disables Google Drive with its text; cancel and timeout return to "This computer
   only"; the join dialog's counts and shop question with neither preselected; leaving keeps every
   file, clears the token and does not call Google's revoke address; the missing-folder question; the
   editable device name.
-- [ ] **Step 2:** start `SyncSchedule` off the main thread once this device has joined, with
+- [x] **Step 2:** start `SyncSchedule` off the main thread once this device has joined, with
   `FileWorkspaceStore.claimSync`; await `finish()` after `AppController.prepareToClose`; Sync now
   writes the open design (`flushOpenEditor`) before `syncNow()`; say so when `elsewhere` is true.
-- [ ] **Step 3:** the notices for choices made, relabelling and signing in again, through `StoreNotices`.
-- [ ] **Step 4:** screenshots of the card's states and the dialog, light and dark; look at each PNG.
+- [x] **Step 3:** the notices for choices made, relabelling and signing in again, through `StoreNotices`.
+- [x] **Step 4:** screenshots of the card's states and the dialog, light and dark; look at each PNG.
 - [ ] **Step 5:** `publish` in `release.yml` fails with a clear message when the two Google values are
   missing. Merge this only after the owner has added them, or releases stop.
 - [ ] **Step 6:** by hand on Linux and Windows: sign in, sync two devices, go offline, edit both,

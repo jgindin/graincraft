@@ -5,7 +5,10 @@ import com.jaygindin.graincraft.app.platform.ExternalBrowser
 import com.jaygindin.graincraft.app.platform.FileDialogs
 import com.jaygindin.graincraft.app.platform.SaveResult
 import com.jaygindin.graincraft.app.platform.SkiaArgbImageFactory
+import com.jaygindin.graincraft.app.sync.Storage
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 
 /** File dialogs that return scripted answers and record what they were asked. */
 class FakeFileDialogs : FileDialogs {
@@ -64,10 +67,20 @@ class FakeExternalBrowser : ExternalBrowser {
 class FakePlatform(
   val store: FakeWorkspaceStore = FakeWorkspaceStore(),
   var nowMillis: Long = 1_700_000_000_000L,
+  registered: Boolean = true,
 ) {
   val dialogs = FakeFileDialogs()
   val browser = FakeExternalBrowser()
   private var nextId = 0
+
+  val storageHost = FakeStorageHost(registered)
+  val storage =
+    Storage(
+      storageHost,
+      clock = { nowMillis },
+      newId = { "write-${++nextId}".padEnd(8, '0') },
+      CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
+    )
 
   /** Ids `id-1`, `id-2`, ... in order. */
   val graph: AppGraph =
@@ -78,7 +91,7 @@ class FakePlatform(
       clock = { nowMillis },
       newId = { "id-${++nextId}" },
       images = SkiaArgbImageFactory,
-      deviceName = "Laptop",
+      storage = storage,
       compute = Dispatchers.Unconfined,
     )
 }

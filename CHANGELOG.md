@@ -2,6 +2,15 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.115 (not yet released)
+
+- **Keep your boards in Google Drive.** Settings has a new Storage section. Choose Google Drive and
+  sign in, and your boards, custom woods, shop setup, units and fraction precision are the same on
+  every device you connect. Each device keeps a full copy, so everything works without a connection.
+  When a second device joins, the app says what will be combined and asks which shop setup to keep.
+  Going back to "This computer only" deletes nothing. The lumber rack does not sync yet, and Google
+  Drive can be chosen only in builds that are registered with Google.
+
 ## 0.114 (not yet released)
 
 - **The connection to Google Drive, ready but not yet offered.** Boards and settings will be kept in a

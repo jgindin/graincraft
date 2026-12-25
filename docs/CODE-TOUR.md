@@ -45,7 +45,7 @@ Every package, and the section that covers it:
 | `core.sync` | 10a |
 | `app.ui.theme` | 11 |
 | `app.data` | 12 |
-| `app.sync` | 12a |
+| `app.sync` | 12a, 12d |
 | `app.sync.auth` | 12b |
 | `app.sync.drive` | 12c |
 | `app`, `app.platform`, `app.ui` (`LocalUnitFormatter`), `app.ui.settings` | 13, 19 |
@@ -589,7 +589,7 @@ same folder under `desktopMain`. Nothing offers it yet; the Storage card will.
 ## 12c. Google Drive
 
 In [app/.../sync/drive/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/sync/drive/).
-Nothing makes a `GoogleDriveFiles` yet; the Storage card will.
+`DesktopStorageHost` makes the `GoogleDriveFiles` (section 12d).
 
 - `GoogleDriveFiles` is the `RemoteFiles` of the app's folder. Drive never refuses a write over a
   changed file, so it looks at the file just before, and the engine checks the history afterwards.
@@ -603,6 +603,24 @@ Nothing makes a `GoogleDriveFiles` yet; the Storage card will.
 - `RemoteFilesContract` holds what the engine needs of every provider. It runs against
   `InMemoryRemote`, against `FakeDrive`, and as `RealDriveContractTest` against Google itself when
   `GRAINCRAFT_TEST_GOOGLE_CLIENT` names an OAuth client's JSON file and someone approves the sign-in.
+
+## 12d. Choosing where data is kept
+
+In `app.sync`, with the card in `ui/settings/`.
+
+- `Storage` connects, leaves and names the device; its `state` is what the Storage card shows. The
+  sign-in is kept only once the folder has been read and the owner has agreed to what
+  `SyncEngine.previewJoin` found. It asks when both sides have boards or the shop setups differ. An
+  account this device joined before goes on without asking. Leaving deletes nothing but the sign-in.
+- `Syncing` runs the engine and its schedule for one account at a time. `Main.kt` starts `Storage`
+  before the window opens and awaits `syncing.finish()` when it closes.
+- `StorageHost` is what a computer provides: its files, password store, device settings (in
+  `device.json`) and the `CloudProvider`, which is null in a build without Google's values.
+  `DesktopStorageHost` is the real one and `FakeStorageHost` the one in tests.
+- `StorageCard`, `JoinDialog`, `StorageText`, `SyncNotice` and `FieldText` hold every word the owner
+  reads. `fieldValues` shows two lengths fine enough to tell apart, whatever the chosen precision.
+- `App.kt` turns each `SyncEvent` into a store notice, except a copy of the open board, which its
+  editor announces.
 
 ## 13. App shell and Settings
 
@@ -625,8 +643,7 @@ In [app/.../app/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/) an
   `ShellNavigation` holds the destination, the open design and the shortcut requests, and makes
   every way out of the editor await its `flush()` first.
 - `SettingsViewModel` loads `AppSettings` once and saves every change in order. `SettingsScreen`
-  shows units, precision (disabled for metric), theme, the data folder with "Open folder", and
-  About. `AppInfo.VERSION` is generated from `version.properties` by the `generateAppInfo` Gradle
+  shows units, precision (disabled for metric), theme, the Storage card (section 12d), and About. `AppInfo.VERSION` is generated from `version.properties` by the `generateAppInfo` Gradle
   task.
 - `Main.kt` restores the window's position and size from `AppSettings.window` (ignored when it is
   on no screen, see `restorablePlacement`). Closing the window runs

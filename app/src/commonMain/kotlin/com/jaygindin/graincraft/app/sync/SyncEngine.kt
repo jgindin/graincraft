@@ -81,16 +81,14 @@ class SyncEngine(
 
   private fun isGood(shop: String) = local.health(SyncPaths.SHOP, shop) == FileHealth.GOOD
 
-  /** Starts syncing this device, keeping the chosen shop profile if both sides have one. */
+  /** From the next sync on this device takes part, with [shop] if both sides have a profile. */
   suspend fun join(shop: ShopChoice) {
     lock.withLock { states.save(SyncState(joined = true, joining = shop)) }
-    sync()
   }
 
-  /** The owner's answer to [SyncStatus.FolderMissing]: this device's files are uploaded afresh. */
+  /** The owner's answer to [SyncStatus.FolderMissing]: the next sync uploads everything afresh. */
   suspend fun uploadAgain() {
     lock.withLock { states.save(states.load().copy(agreed = emptyMap())) }
-    sync()
   }
 
   /** Does nothing until the device has joined. */

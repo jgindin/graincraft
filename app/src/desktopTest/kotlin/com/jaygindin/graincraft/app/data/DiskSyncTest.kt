@@ -197,11 +197,12 @@ class DiskSyncEngineTest : StoreTestBase() {
       val remote = InMemoryRemote(refusesStaleWrites = false)
       val phone = TestDevice("Phone", remote) { now }
       var ids = 0
-      val device = SyncDevice("Laptop", { now }) { "laptop${ids++}" }
+      val device = SyncDevice({ "Laptop" }, { now }) { "laptop${ids++}" }
       val engine = SyncEngine(synced, remote, store.syncState("me"), device)
       store.saveDesign(syncedBoard("a", "One"))
       store.saveShopProfile(ShopProfile(glue = "Hide glue"))
       engine.join(ShopChoice.THIS_DEVICE)
+      engine.sync()
       phone.join()
       phone.save("a", "Two")
       phone.save("b", "New")

@@ -1,5 +1,6 @@
 package com.jaygindin.graincraft.app.data
 
+import com.jaygindin.graincraft.app.sync.StorageSettings
 import com.jaygindin.graincraft.app.ui.theme.ThemeChoice
 import com.jaygindin.graincraft.core.units.FractionPrecision
 import com.jaygindin.graincraft.core.units.LengthUnit
@@ -35,7 +36,8 @@ class DeviceSettingsTest : StoreTestBase() {
     runBlocking<Unit> {
       store.saveSettings(custom)
       assertEquals(setOf("schemaVersion", "units", "precision"), keysOf(settingsFile))
-      assertEquals(setOf("schemaVersion", "theme", "window"), keysOf(deviceFile))
+      val device = setOf("schemaVersion", "theme", "window", "account", "deviceName")
+      assertEquals(device, keysOf(deviceFile))
       assertEquals(custom, store.loadSettings())
     }
 
@@ -51,6 +53,20 @@ class DeviceSettingsTest : StoreTestBase() {
       assertEquals(custom, store.loadSettings())
       store.saveSettings(custom)
       assertEquals(custom, store.loadSettings())
+    }
+
+  @Test
+  fun storageAndTheOtherDeviceSettingsKeepEachOther() =
+    runBlocking<Unit> {
+      val storage = StorageSettings("owner@example.com", "Shed")
+      settingsFile.writeText("""{"schemaVersion": 1, "theme": "DARK"}""")
+      store.saveStorage(storage)
+      assertEquals(ThemeChoice.DARK, store.loadSettings().theme)
+      store.saveSettings(custom)
+      assertEquals(storage, store.loadStorage())
+      store.saveStorage(StorageSettings())
+      assertEquals(custom, store.loadSettings())
+      assertEquals(StorageSettings(), store.loadStorage())
     }
 
   @Test

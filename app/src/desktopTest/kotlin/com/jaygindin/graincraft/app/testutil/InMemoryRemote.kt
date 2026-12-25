@@ -7,6 +7,7 @@ import com.jaygindin.graincraft.app.sync.RemoteFiles
 import com.jaygindin.graincraft.app.sync.RemoteProblem
 import com.jaygindin.graincraft.app.sync.WriteInfo
 import com.jaygindin.graincraft.app.sync.WriteResult
+import kotlinx.coroutines.delay
 
 /**
  * A provider's folder in memory.
@@ -23,6 +24,9 @@ class InMemoryRemote(private val refusesStaleWrites: Boolean) : RemoteFiles, Tes
 
   /** How the call at [failAt] fails. */
   var problem = RemoteProblem.OFFLINE
+
+  /** How long looking for the folder takes. */
+  var listMillis = 0L
 
   override fun connect(): RemoteFiles = this
 
@@ -53,6 +57,7 @@ class InMemoryRemote(private val refusesStaleWrites: Boolean) : RemoteFiles, Tes
   }
 
   override suspend fun list(): Listing {
+    delay(listMillis)
     called()
     return Listing(files.values.map { it.first }, folderExists)
   }

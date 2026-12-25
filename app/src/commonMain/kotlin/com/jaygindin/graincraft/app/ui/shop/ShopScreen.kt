@@ -193,7 +193,7 @@ private fun MachinesCard(p: ShopProfile, onChange: ((ShopProfile) -> ShopProfile
 private const val PLANER_INCHES = 13
 private const val SANDER_INCHES = 12
 
-private val FLATTENING_LABELS =
+internal val FLATTENING_LABELS =
   mapOf(
     FlatteningMethod.DRUM_SANDER to "Drum sander",
     FlatteningMethod.ROUTER_SLED to "Router sled",

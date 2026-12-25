@@ -327,6 +327,7 @@ class SyncFailureTest : SyncTestBase() {
     assertEquals(listOf("One") to emptyList<String>(), s.phone.boards to s.phone.trashed)
     assertTrue(s.remote.files.isEmpty())
     s.phone.engine.uploadAgain()
+    s.phone.sync()
     s.settle()
     assertEquals(listOf("One"), s.laptop.boards)
   }

@@ -1,5 +1,6 @@
 package com.jaygindin.graincraft.app.data
 
+import com.jaygindin.graincraft.app.sync.StorageSettings
 import com.jaygindin.graincraft.app.sync.SyncClaim
 import com.jaygindin.graincraft.app.sync.SyncStateStore
 import com.jaygindin.graincraft.app.sync.SyncedFiles
@@ -155,21 +156,37 @@ class FileWorkspaceStore(root: Path, private val clock: () -> Long) : WorkspaceS
   override suspend fun saveSettings(s: AppSettings, basedOn: AppSettings?): AppSettings {
     // The device file goes first: until it exists, the settings file may hold the only copy of the
     // theme and window.
-    save(DEVICE, DeviceSettings(s.theme, s.window), basedOn = null)
+    changeDevice { it.copy(theme = s.theme, window = s.window) }
     val before = basedOn?.let { SharedSettings(it.units, it.precision) }
     val shared = save(SETTINGS, SharedSettings(s.units, s.precision), before)
     return s.copy(units = shared.units, precision = shared.precision)
   }
 
+  suspend fun loadStorage(): StorageSettings =
+    load(DEVICE).let { StorageSettings(it.account, it.deviceName) }
+
+  suspend fun saveStorage(s: StorageSettings) = changeDevice {
+    it.copy(account = s.account, deviceName = s.deviceName)
+  }
+
+  private suspend fun changeDevice(change: (DeviceSettings) -> DeviceSettings) =
+    withContext(Dispatchers.IO) {
+      lock.withLock {
+        if (DEVICE.fileName !in blocked) {
+          disk.save(root.resolve(DEVICE.fileName), DEVICE.encode(change(disk.deviceSettings())))
+        }
+      }
+    }
+
   // The rack never goes through load(), which sets a bad file aside: an empty rack in its place
   // would hand out labels already pencilled on boards.
   override suspend fun loadRack(): RackLoad =
-    withContext(Dispatchers.IO) { lock.withLock { readRack() } }
+    withContext(Dispatchers.IO) { lock.withLock { disk.readRack() } }
 
   override suspend fun saveRack(rack: Rack) {
     withContext(Dispatchers.IO) {
       lock.withLock {
-        val found = readRack()
+        val found = disk.readRack()
         check(found is RackLoad.Ready) { "${RACK.fileName} can't be read and is not overwritten" }
         // Not announced as a change, because the rack is not synced.
         disk.write(root.resolve(RACK.fileName), RACK.encode(rack))
@@ -180,30 +197,13 @@ class FileWorkspaceStore(root: Path, private val clock: () -> Long) : WorkspaceS
   override suspend fun startNewRack(): String =
     withContext(Dispatchers.IO) {
       lock.withLock {
-        check(readRack() is RackLoad.Unreadable) { "${RACK.fileName} is not unreadable" }
+        check(disk.readRack() is RackLoad.Unreadable) { "${RACK.fileName} is not unreadable" }
         val file = root.resolve(RACK.fileName)
         val kept = file.resolveSibling("${RACK.stem}.unreadable-${clock()}.json")
         Files.move(file, kept, ATOMIC_MOVE)
         kept.fileName.toString()
       }
     }
-
-  private fun readRack(): RackLoad {
-    val file = root.resolve(RACK.fileName)
-    if (!Files.exists(file)) return RackLoad.Ready(Rack())
-    val text =
-      try {
-        Files.readString(file)
-      } catch (_: IOException) {
-        null
-      }
-    return when {
-      text != null && RACK.isNewer(text) -> RackLoad.Newer
-      else ->
-        text?.let { RACK.decode(it) }?.let { RackLoad.Ready(it) }
-          ?: RackLoad.Unreadable(RACK.fileName)
-    }
-  }
 
   /** Moves [from] to [to] unless [to] exists, then runs [after] on the moved file. */
   private suspend fun move(from: Path, to: Path, clash: String, after: (Path) -> Unit) {
@@ -287,18 +287,26 @@ class FileWorkspaceStore(root: Path, private val clock: () -> Long) : WorkspaceS
       null -> StoredDesign.Unreadable(name, "The file could not be read")
     }
   }
+}
 
-  /** Null when the file cannot be read at all. */
-  private fun decodeOrNull(file: Path): DesignDecode? =
-    try {
-      DesignJson.decode(Files.readString(file))
-    } catch (_: IOException) {
-      null
-    }
-
-  // Ids become file names, so anything that could leave the folder is refused.
-  private fun designFileName(id: String): String {
-    require(isValidDesignId(id)) { "Not a valid design id: $id" }
-    return "$id$DESIGN_SUFFIX"
+/** Null when the file cannot be read at all. */
+private fun decodeOrNull(file: Path): DesignDecode? =
+  try {
+    DesignJson.decode(Files.readString(file))
+  } catch (_: IOException) {
+    null
   }
+
+// Ids become file names, so anything that could leave the folder is refused.
+private fun designFileName(id: String): String {
+  require(isValidDesignId(id)) { "Not a valid design id: $id" }
+  return "$id$DESIGN_SUFFIX"
+}
+
+/** From the older settings file, which held the theme and window, until there is a newer one. */
+private fun Disk.deviceSettings(): DeviceSettings {
+  val file = root.resolve(DEVICE.fileName)
+  if (Files.exists(file)) return readOrNull(file)?.let(DEVICE::decode) ?: DeviceSettings()
+  val combined = readOrNull(root.resolve(SETTINGS.fileName))?.let(COMBINED_SETTINGS::decode)
+  return combined?.let { DeviceSettings(it.theme, it.window) } ?: DeviceSettings()
 }
