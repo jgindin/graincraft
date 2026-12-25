@@ -93,19 +93,28 @@ internal fun Centre(
       } else if (errors.isEmpty()) {
         CircularProgressIndicator(Modifier.align(Alignment.Center))
       }
-      FilterChip(
-        selected = showDimensions,
-        onClick = { showDimensions = !showDimensions },
-        label = { Text("Dimensions") },
-        modifier =
-          Modifier.align(Alignment.TopEnd).padding(Spacing.md).testTag("preview-dimensions-toggle"),
+      DimensionsChip(
+        showDimensions,
+        onToggle = { showDimensions = !showDimensions },
+        Modifier.align(Alignment.TopEnd).padding(Spacing.md),
       )
     }
   }
 }
 
+/** Shows or hides the board's size under its preview. */
 @Composable
-private fun CompileErrorCard(errors: List<CompileError>, modifier: Modifier) {
+internal fun DimensionsChip(shown: Boolean, onToggle: () -> Unit, modifier: Modifier) {
+  FilterChip(
+    selected = shown,
+    onClick = onToggle,
+    label = { Text("Dimensions") },
+    modifier = modifier.testTag("preview-dimensions-toggle"),
+  )
+}
+
+@Composable
+internal fun CompileErrorCard(errors: List<CompileError>, modifier: Modifier) {
   val formatter = LocalUnitFormatter.current
   Card(
     colors =
