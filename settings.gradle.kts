@@ -34,3 +34,5 @@ dependencyResolutionManagement {
 include(":core")
 
 include(":app")
+
+include(":androidApp")

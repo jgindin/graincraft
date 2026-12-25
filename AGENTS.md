@@ -30,8 +30,9 @@ step-by-step build guide based on the user's shop tools.
 
 | Module | What | Targets |
 |---|---|---|
-| `:core` | The domain. Pure Kotlin, no platform code. | `jvm()` and `wasmJs { nodejs() }` |
-| `:app` | The Compose UI, view models and theme (`commonMain`), plus the desktop entry point, file storage, dialogs and shortcuts (`desktopMain`). | `jvm("desktop")` in phase 1 |
+| `:core` | The domain. Pure Kotlin, no platform code. | `jvm()`, `wasmJs { nodejs() }` and `android` |
+| `:app` | The Compose UI, view models and theme (`commonMain`), plus the desktop entry point, file storage, dialogs and shortcuts (`desktopMain`). `app.viewer` is the Android app's view-only shell, and `androidMain` holds what only Android needs. | `jvm("desktop")` and `android` |
+| `:androidApp` | The Android application: the activity, the manifest and packaging. It is separate because a multiplatform module cannot be an Android application. Unreleased (phase 5). | Android |
 
 Packages under `com.jaygindin.graincraft`:
 
@@ -65,14 +66,18 @@ Packages under `com.jaygindin.graincraft`:
 - Compiling never runs on the main thread: the editor and the library compile on
   `Dispatchers.Default` (`AppGraph.compute` for the library), and core validation bounds every
   pattern element so no saved design can make a compile run away.
-- `:core` builds for Wasm so that Java-only APIs can't creep into shared code. `:app` has only a JVM
-  target in phase 1, so a detekt `ForbiddenImport` rule bans `java.*` and `javax.*` in every
-  `commonMain`. Platform services are interfaces in `commonMain`, implemented in `desktopMain`.
+- `:core` builds for Wasm so that Java-only APIs can't creep into shared code. `:app`'s targets, the
+  desktop and Android, both have `java.*`, so a detekt `ForbiddenImport` rule bans `java.*` and
+  `javax.*` in every `commonMain`. Platform services are interfaces in `commonMain`, implemented in
+  `desktopMain` and `androidMain`.
 
 ## Build, test and run
 
 Always use the Gradle wrapper from the repository root (`./gradlew`). Versions live in
-`gradle/libs.versions.toml`; do not hardcode them in build scripts. The build uses Java 25 (`java` in the version catalog; CI sets the same version).
+`gradle/libs.versions.toml`; do not hardcode them in build scripts. The build uses Java 25
+(`java` in the version catalog; CI sets the same version). The Android SDK is found
+through `ANDROID_HOME` or `sdk.dir` in `local.properties`, which is never committed; the Android
+targets are compiled to Java 17 class files.
 
 ```bash
 ./gradlew :core:allTests           # the domain tests, on the JVM and on Wasm (Node)
@@ -83,6 +88,7 @@ Always use the Gradle wrapper from the repository root (`./gradlew`). Versions l
 ./gradlew recordRoborazziDesktop   # re-record goldens, only for an intended visual change
 ./gradlew :app:run                 # run the desktop app
 ./gradlew :app:packageDeb          # build the .deb (app/build/compose/binaries/main/deb/)
+./gradlew :androidApp:assembleDebug   # build the Android debug APK (needs an Android SDK)
 ./scripts/ci.sh                    # everything CI runs, in order
 ./scripts/run-desktop.sh           # same as ./gradlew :app:run
 ```
@@ -171,7 +177,7 @@ Always use the Gradle wrapper from the repository root (`./gradlew`). Versions l
 
 | Job | Runs | Required? |
 |---|---|---|
-| `verify` | `ktfmtCheck detekt`, then `:core:allTests :app:desktopTest verifyRoborazziDesktop koverVerify :app:packageDeb` | **Yes** (branch protection) |
+| `verify` | `ktfmtCheck detekt`, then `:core:allTests :app:desktopTest verifyRoborazziDesktop koverVerify :app:packageDeb :androidApp:assembleDebug :androidApp:lintDebug` | **Yes** (branch protection) |
 
 It runs `./scripts/ci.sh`, the single definition of the checks. The Roborazzi tasks for the
 `desktop` target are `recordRoborazziDesktop` and `verifyRoborazziDesktop`.

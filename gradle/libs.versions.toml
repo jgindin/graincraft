@@ -2,6 +2,15 @@
 java = "25"
 kotlin = "2.5.0"
 compose-multiplatform = "1.13.0"
+# The newest Android Gradle plugin that Kotlin 2.5.0 lists as supported.
+agp = "9.4.1"
+# Compose 1.13 needs API 37.1 to compile against.
+android-compileSdk = "37"
+android-compileSdkMinor = "1"
+android-targetSdk = "37"
+# Android 10.
+android-minSdk = "29"
+androidx-activity = "1.13.1"
 androidx-lifecycle = "2.11.0"
 kotlinx-coroutines = "1.11.0"
 kotlinx-serialization = "1.13.0"
@@ -17,6 +26,7 @@ ktfmtGradle = "0.29.0"
 detekt = "2.0.0-alpha.8"
 
 [libraries]
+androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activity" }
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
 androidx-lifecycle-viewmodel-compose = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "androidx-lifecycle" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
@@ -31,6 +41,8 @@ jna-platform = { module = "net.java.dev.jna:jna-platform", version.ref = "jna" }
 roborazzi-compose-desktop = { module = "io.github.takahirom.roborazzi:roborazzi-compose-desktop", version.ref = "roborazzi" }
 
 [plugins]
+androidApplication = { id = "com.android.application", version.ref = "agp" }
+androidMultiplatformLibrary = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
 kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
 kotlinSerialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
