@@ -237,6 +237,7 @@ internal fun RailScreen(
   graph: AppGraph,
   version: String,
   woodSearch: FocusRequester,
+  onDesktop: Boolean = true,
 ) {
   when (destination) {
     Destination.SETTINGS ->
@@ -247,7 +248,8 @@ internal fun RailScreen(
         StorageCard(
           graph.storage,
           graph.clock,
-          dataFolder = graph.store.rootDescription,
+          device = if (onDesktop) "computer" else "device",
+          dataFolder = graph.store.rootDescription.takeIf { onDesktop },
           onOpenFolder = { graph.browser.openFolder(graph.store.rootDescription) },
           onOpenPage = graph.browser::openPage,
         )

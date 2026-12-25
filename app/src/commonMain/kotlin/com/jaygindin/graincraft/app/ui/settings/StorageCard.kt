@@ -41,12 +41,18 @@ import org.jetbrains.compose.resources.painterResource
 private const val GOOGLE_CONNECTIONS = "https://myaccount.google.com/connections"
 private val CLOCK_STEP = 15.seconds
 
-/** Where the boards and settings are kept, and how syncing them stands. */
+/**
+ * Where the boards and settings are kept, and how syncing them stands.
+ *
+ * @param device what to call this one: "computer" or "device".
+ * @param dataFolder where the files are, or null where the owner cannot get to them.
+ */
 @Composable
 internal fun StorageCard(
   storage: Storage,
   clock: Clock,
-  dataFolder: String,
+  device: String,
+  dataFolder: String?,
   onOpenFolder: () -> Unit,
   onOpenPage: (String) -> Unit,
 ) {
@@ -56,7 +62,7 @@ internal fun StorageCard(
   val drive = state.account != null || busy || connecting is Connecting.Asking
   SettingsCard("Storage") {
     Column(modifier = Modifier.selectableGroup()) {
-      Choice("This computer only", !drive, enabled = true, "storage-local", storage::disconnect)
+      Choice("This $device only", !drive, enabled = true, "storage-local", storage::disconnect)
       Choice("Google Drive", drive, state.available, "storage-drive") {
         if (!drive) storage.connect()
       }
@@ -67,7 +73,7 @@ internal fun StorageCard(
       }
     }
     if (state.account != null) DeviceName(state, storage::rename)
-    DataFolder(dataFolder, onOpenFolder)
+    if (dataFolder != null) DataFolder(dataFolder, onOpenFolder)
   }
   if (connecting is Connecting.Asking) {
     JoinDialog(connecting.preview, onConnect = storage::confirm, onCancel = storage::cancel)
