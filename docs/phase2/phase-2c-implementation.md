@@ -141,6 +141,9 @@ no longer repeats the top bar's buttons, and every wood menu has a search field.
 show its pieces, replacing the flat list, the wood filter and the per-wood totals line. A new
 piece's sizes start blank with a "0" placeholder, and the location offers earlier ones.
 
+**Status:** done (version 0.106). Add and Edit show the verdict only when a piece is not worth
+keeping, the rack list and dialogs have scrollbars, and Show removed's label toggles its box.
+
 ## Task 1: Pieces, sizes, board feet and value (core)
 
 **Status:** done (version 0.96). Examples K, L and Q's sizes and board feet are tested in

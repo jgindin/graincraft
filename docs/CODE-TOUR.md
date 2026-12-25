@@ -645,9 +645,13 @@ between Woods and Shop (`Destination.RACK`, the Material Symbols `ic_shelves` ic
   piece asks for its code, proposed by `WoodCodes.propose`; `PieceEntry` checks the code, count,
   price and sizes (`SizeError.bound` names the limit). `CheckPieceDialog` is the wood and size
   fields with nothing added, and opens Add with what was typed. Both use `PieceSizeFields`
-  (rough or surfaced, grade or thickness, width, length and the live verdict) and the editor's
+  (rough or surfaced, grade or thickness, width, length and the live verdict, which Add and Edit
+  show only when the piece is not worth keeping: `VerdictInputs.warningsOnly`) and the editor's
   `SpeciesDropdown`, which marks nothing when given no grain and, like every wood menu, has a
-  search field at the top. Every change goes through
+  search field at the top. The rack list and the rack dialogs scroll with a scrollbar beside them
+  (`VerticalScrollIndicator` and `ScrollingColumn` in `ui/components/ScrollIndicators.kt`,
+  desktop's `VerticalScrollbar` in the theme's colours), and Show removed's label toggles its box.
+  Every change goes through
   `RackChanges`, the view model's `update`, clock and ids.
 - A piece's details (`PieceActions`) open **Edit**, **Cut** and **Remove**, toggle **Keep
   anyway** for a piece the check doesn't call worth keeping, and **Restore** a removed piece.
