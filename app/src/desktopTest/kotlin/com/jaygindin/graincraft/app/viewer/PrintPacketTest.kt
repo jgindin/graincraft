@@ -31,7 +31,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** Records what it is given; its print screen stays up until the test closes it. */
-private class FakePrinter : PacketPrinter {
+internal class FakePrinter : PacketPrinter {
   val jobs = mutableListOf<Pair<String, String>>()
   var screen = CompletableDeferred<PrintResult>()
 

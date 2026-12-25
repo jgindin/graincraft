@@ -1,0 +1,115 @@
+package com.jaygindin.graincraft.app.viewer
+
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.unit.IntSize
+import com.jaygindin.graincraft.app.platform.PrintResult
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** A board opened from the designs, on a phone and beside them on a tablet. */
+@OptIn(ExperimentalTestApi::class)
+class ViewerBoardTest {
+  @Test
+  fun onAPhoneABoardReplacesTheListAndBackReturnsToIt() =
+    viewer(PHONE) { device ->
+      onNodeWithText("Choose a design").assertDoesNotExist()
+      tap("design-card-oak")
+      onNodeWithTag("board-name").assertTextEquals("Oak stripes")
+      onNodeWithTag("screen-designs").assertDoesNotExist()
+
+      tap("board-back")
+      onNodeWithTag("screen-designs").assertIsDisplayed()
+
+      tap("design-card-walnut")
+      onNodeWithTag("board-name").assertTextEquals("Walnut and maple")
+      device.pressBack()
+      waitForIdle()
+      onNodeWithTag("screen-designs").assertIsDisplayed()
+      onNodeWithTag("screen-board").assertDoesNotExist()
+    }
+
+  @Test
+  fun onATabletTheBoardIsBesideTheListWithNoBackButton() =
+    viewer(TABLET) {
+      onNodeWithText("Choose a design").assertIsDisplayed()
+      for ((id, name) in listOf("oak" to "Oak stripes", "walnut" to "Walnut and maple")) {
+        tap("design-card-$id")
+        onNodeWithTag("board-name").assertTextEquals(name)
+        assertTrue(bounds("library-grid").right <= bounds("screen-board").left)
+        onNodeWithTag("board-back").assertDoesNotExist()
+      }
+      onNodeWithText("Choose a design").assertDoesNotExist()
+    }
+
+  @Test
+  fun sideBySideStartsAt840Wide() {
+    viewer(IntSize(840, 1000)) { onNodeWithText("Choose a design").assertIsDisplayed() }
+    viewer(IntSize(839, 1000)) { onNodeWithText("Choose a design").assertDoesNotExist() }
+  }
+
+  @Test
+  fun aBoardWaitsAsItWasWhileAnotherDestinationShows() =
+    viewer(PHONE) {
+      tap("design-card-oak")
+      tap("tab-lumber")
+      tap("nav-woods")
+      onNodeWithTag("screen-board").assertDoesNotExist()
+      tap("nav-designs")
+      onNodeWithTag("tab-lumber").assertIsSelected()
+      tap("nav-designs")
+      onNodeWithTag("screen-designs").assertIsDisplayed()
+    }
+
+  @Test
+  fun boardStaysOpenWhenTheWindowChangesShape() {
+    // Every tab, as each lays its contents out again in the new shape.
+    for (tab in listOf("preview", "build", "lumber", "issues")) {
+      viewer(TABLET) { device ->
+        tap("design-card-oak")
+        tap("tab-$tab")
+        device.size = IntSize(TABLET.height, TABLET.width)
+        waitForIdle()
+        onNodeWithTag("screen-designs").assertDoesNotExist()
+        onNodeWithTag("board-name").assertTextEquals("Oak stripes")
+        onNodeWithTag("tab-$tab").assertIsSelected()
+        device.size = TABLET
+        waitForIdle()
+        onNodeWithTag("screen-designs").assertIsDisplayed()
+        onNodeWithTag("tab-$tab").assertIsSelected()
+      }
+    }
+  }
+
+  @Test
+  fun aBoardWhoseFileIsGoneReturnsToTheList() {
+    val platform = platformWithBoards()
+    viewer(PHONE, platform) {
+      platform.store.designs.remove("oak")
+      tap("design-card-oak")
+      onNodeWithTag("screen-designs").assertIsDisplayed()
+      onNodeWithTag("design-card-oak").assertDoesNotExist()
+      onNodeWithTag("design-card-walnut").assertIsDisplayed()
+    }
+  }
+
+  @Test
+  fun printSendsTheOpenBoardAndSaysWhyItFailed() {
+    val printer = FakePrinter().apply { screen.complete(PrintResult.Failed("No printer")) }
+    viewer(PHONE, printer = printer) {
+      tap("design-card-oak")
+      tap("board-print")
+      waitUntil { printer.jobs.isNotEmpty() }
+      assertEquals(listOf("Oak stripes"), printer.jobs.map { it.first })
+      waitUntil {
+        onAllNodesWithText("Couldn't print: No printer").fetchSemanticsNodes().isNotEmpty()
+      }
+    }
+  }
+}

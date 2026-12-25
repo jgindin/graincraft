@@ -1109,7 +1109,7 @@ and [desktopMain/.../Shortcuts.kt](../app/src/desktopMain/kotlin/com/jaygindin/g
   `openInApp`'s key routing) and `AppControllerTest` (close writes the design and placement, keeps
   other settings, and gives up on a stuck disk).
 
-## 20. The Android app's board screen
+## 20. The Android app's screens
 
 In [viewer/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/viewer/), in `commonMain` so
 that the desktop tests and goldens cover it.
@@ -1124,5 +1124,17 @@ that the desktop tests and goldens cover it.
   `PacketPrinter` (in `app.platform`), one job at a time, and says why in a snackbar when it fails.
   `AndroidPacketPrinter` lays the packet out in a `WebView` that is never shown and opens Android's
   print screen, which also saves PDFs. It adds the half-inch page margins that a browser would.
-- `BoardScreenHost.kt` in the tests shows a design at 411 × 891, and `BoardScreenshotTest` records
+- `ViewerApp` is the whole app: `NavigationSuiteScaffold` puts the destinations in a bar on a phone
+  and a rail on a tablet, and `NavDisplay` shows the screen `ViewerNavigation` is at. Its
+  `ListDetailSceneStrategy` puts an open board beside the designs in a window 840 dp wide or more.
+  Woods, Shop and Settings are the desktop's `RailScreen`.
+- `ViewerNavigation` keeps the destination and the open board, and makes the back stack from them, so
+  the board waits under another destination. Both survive turning the device and Android ending the
+  app.
+- `DesignsScreen` is the library's `LibraryContent` without its `LibraryEdits`, which leaves out New
+  and the cards' menus.
+- `MainActivity` still shows `ViewerPlaceholder`: `ViewerApp` needs an `AppGraph`, and Android has no
+  file store to build one from yet.
+- `ViewerHost.kt` in the tests shows the whole app on a `FakeDevice` that can be turned, go back and
+  be left. `BoardScreenHost.kt` shows a design at 411 × 891, and `BoardScreenshotTest` records
   all four tabs on a phone and the preview in a tablet's detail pane.
