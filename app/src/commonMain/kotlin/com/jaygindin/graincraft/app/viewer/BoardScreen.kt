@@ -13,6 +13,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -20,7 +22,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -49,10 +53,16 @@ import org.jetbrains.compose.resources.painterResource
  * One board to look at: its preview, build guide, lumber and issues in tabs, and a button that
  * prints its shop packet. Nothing here changes the design.
  *
+ * @param snackbars where a message such as a failed print shows.
  * @param onBack leaves the board, or null when the list of designs shows beside it.
  */
 @Composable
-fun BoardScreen(viewModel: BoardViewModel, onBack: (() -> Unit)?, onPrint: () -> Unit) {
+fun BoardScreen(
+  viewModel: BoardViewModel,
+  onBack: (() -> Unit)?,
+  onPrint: () -> Unit,
+  snackbars: SnackbarHostState = remember { SnackbarHostState() },
+) {
   val state by viewModel.state.collectAsState()
   val ready = state as? BoardUiState.Ready
   Scaffold(
@@ -64,6 +74,7 @@ fun BoardScreen(viewModel: BoardViewModel, onBack: (() -> Unit)?, onPrint: () ->
         canPrint = ready?.compile is CompileResult.Ok,
       )
     },
+    snackbarHost = { SnackbarHost(snackbars) },
     containerColor = MaterialTheme.colorScheme.background,
     modifier = Modifier.fillMaxSize().testTag("screen-board"),
   ) { padding ->
@@ -71,7 +82,7 @@ fun BoardScreen(viewModel: BoardViewModel, onBack: (() -> Unit)?, onPrint: () ->
       when (state) {
         BoardUiState.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
         BoardUiState.Gone -> Unit
-        is BoardUiState.Ready -> ready?.let { BoardTabs(it) }
+        is BoardUiState.Ready -> ready?.let { BoardTabs(it, besideTheList = onBack == null) }
       }
     }
   }
@@ -116,7 +127,7 @@ private fun BoardTopBar(
 }
 
 @Composable
-private fun BoardTabs(board: BoardUiState.Ready) {
+private fun BoardTabs(board: BoardUiState.Ready, besideTheList: Boolean) {
   var tab by rememberSaveable { mutableStateOf(EditorTab.PREVIEW) }
   // Kept here, not in the Preview tab, which leaves the composition while another tab shows.
   val finish = rememberSaveable { mutableStateOf(Finish.RAW) }
@@ -124,12 +135,16 @@ private fun BoardTabs(board: BoardUiState.Ready) {
   val compiled = (board.compile as? CompileResult.Ok)?.compiled
   val errors = (board.compile as? CompileResult.Failed)?.errors.orEmpty()
   Column(Modifier.fillMaxSize()) {
-    ResultTabs(
-      EditorTab.entries,
-      tab,
-      issueSummary(board.compile, compiled, errors),
-      onSelect = { tab = it },
-    )
+    // Turning the device moves this screen between two layouts, and Compose crashes measuring the
+    // Issues badge if the tabs it already laid out move along. The key gives each layout new ones.
+    key(besideTheList) {
+      ResultTabs(
+        EditorTab.entries,
+        tab,
+        issueSummary(board.compile, compiled, errors),
+        onSelect = { tab = it },
+      )
+    }
     if (tab == EditorTab.PREVIEW) {
       if (errors.isNotEmpty()) {
         CompileErrorCard(errors, Modifier.fillMaxWidth().padding(Spacing.lg))

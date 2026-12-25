@@ -186,7 +186,7 @@ private fun FollowSyncEvents(
 
 /** Shows each of the store's notices once, such as a settings file it had to keep aside. */
 @Composable
-private fun rememberStoreNotices(graph: AppGraph): SnackbarHostState {
+internal fun rememberStoreNotices(graph: AppGraph): SnackbarHostState {
   val host = remember { SnackbarHostState() }
   LaunchedEffect(graph.store) {
     // One at a time: the collector waits while a notice shows, then sees what is left.
@@ -201,7 +201,7 @@ private fun rememberStoreNotices(graph: AppGraph): SnackbarHostState {
 }
 
 @Composable
-private fun ThemeChoice.isDark(): Boolean =
+internal fun ThemeChoice.isDark(): Boolean =
   when (this) {
     ThemeChoice.SYSTEM -> isSystemInDarkTheme()
     ThemeChoice.LIGHT -> false
@@ -220,15 +220,16 @@ private fun <T> rememberFlowOf(value: T): StateFlow<T> {
  * What every screen reads from the composition: the units, the platform's bitmap factory and where
  * build diagrams place their labels.
  */
-private fun appLocals(formatter: UnitFormatter, graph: AppGraph) =
+internal fun appLocals(formatter: UnitFormatter, graph: AppGraph) =
   arrayOf(
     LocalUnitFormatter provides formatter,
     LocalArgbImageFactory provides graph.images,
     LocalDiagramDispatcher provides graph.compute,
   )
 
+/** The screen of a [destination] other than Designs, in the desktop app and the viewer alike. */
 @Composable
-private fun RailScreen(
+internal fun RailScreen(
   destination: Destination,
   settingsViewModel: SettingsViewModel,
   woodsViewModel: WoodsViewModel,
