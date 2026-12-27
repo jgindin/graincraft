@@ -9,8 +9,12 @@ import com.jaygindin.graincraft.app.sync.SyncStatus
 private const val MINUTE = 60_000L
 private const val HOUR = 60
 
-/** How syncing stands, in a few words. */
-internal fun statusText(progress: SyncProgress, nowMillis: Long): String =
+/**
+ * How syncing stands, in a few words.
+ *
+ * @param device from [HostDevice.word].
+ */
+internal fun statusText(progress: SyncProgress, nowMillis: Long, device: String): String =
   if (progress.elsewhere) "Another open GrainCraft Studio is syncing"
   else
     when (val status = progress.status) {
@@ -21,7 +25,7 @@ internal fun statusText(progress: SyncProgress, nowMillis: Long): String =
       SyncStatus.SignInAgain -> "Sign in again"
       SyncStatus.StorageFull -> "Google Drive is full"
       SyncStatus.FolderMissing -> "Your GrainCraft Studio folder is missing from Google Drive"
-      SyncStatus.LocalFailure -> "Couldn't read or save the files on this computer"
+      SyncStatus.LocalFailure -> "Couldn't read or save the files on this $device"
     }
 
 private fun ago(millis: Long): String {
@@ -42,13 +46,13 @@ internal fun problemTexts(problems: List<FileProblem>): List<String> {
     damaged.map { "Not synced because it can't be read: ${it.path}" }.distinct()
 }
 
-internal fun failureText(why: ConnectFailure): String =
+internal fun failureText(why: ConnectFailure, device: String): String =
   when (why) {
     ConnectFailure.REFUSED ->
       "Not connected. GrainCraft Studio needs your permission to keep its files in Google Drive."
     ConnectFailure.TIMED_OUT -> "Not connected. Signing in wasn't finished in five minutes."
     ConnectFailure.OFFLINE -> "Not connected. Google Drive can't be reached."
     ConnectFailure.FULL -> "Not connected. Google Drive is full."
-    ConnectFailure.LOCAL -> "Not connected. Couldn't read or save the files on this computer."
+    ConnectFailure.LOCAL -> "Not connected. Couldn't read or save the files on this $device."
     ConnectFailure.OTHER -> "Not connected. Google Drive didn't answer as expected."
   }

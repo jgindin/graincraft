@@ -1,8 +1,8 @@
 package com.jaygindin.graincraft.app.sync.drive
 
-import com.jaygindin.graincraft.app.sync.auth.AccessTokens
 import com.jaygindin.graincraft.app.sync.auth.FakeGoogle
 import com.jaygindin.graincraft.app.sync.auth.FakeTokenStore
+import com.jaygindin.graincraft.app.sync.auth.RefreshedTokens
 import com.jaygindin.graincraft.app.sync.auth.Secret
 import com.jaygindin.graincraft.app.testutil.TestProvider
 import io.ktor.client.HttpClient
@@ -133,7 +133,7 @@ class FakeDrive(private val clock: () -> Long) : TestProvider {
 
   fun connect(folder: String): GoogleDriveFiles {
     val store = FakeTokenStore().apply { saved["me"] = Secret("refresh-1") }
-    return GoogleDriveFiles(http, AccessTokens(google.auth, store, "me", clock), clock, folder)
+    return GoogleDriveFiles(http, RefreshedTokens(google.auth, store, "me", clock), clock, folder)
   }
 
   private fun refusalOf(request: HttpRequestData): Refusal? {

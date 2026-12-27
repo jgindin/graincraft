@@ -130,7 +130,15 @@ kotlin {
     }
     // The desktop and Android both have Java's file API, which common code does not.
     val jvmSharedMain by creating { dependsOn(commonMain.get()) }
-    androidMain { dependsOn(jvmSharedMain) }
+    androidMain {
+      dependsOn(jvmSharedMain)
+      dependencies {
+        implementation(libs.androidx.activity.compose)
+        implementation(libs.kotlinx.coroutines.play.services)
+        implementation(libs.ktor.client.okhttp)
+        implementation(libs.play.services.auth)
+      }
+    }
     named("desktopMain") {
       dependsOn(jvmSharedMain)
       dependencies {

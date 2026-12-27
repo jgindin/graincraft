@@ -13,11 +13,11 @@ import kotlinx.coroutines.test.runTest
 
 private const val ME = "maker@example.com"
 
-class AccessTokensTest {
+class RefreshedTokensTest {
   private var now = 0L
   private val google = FakeGoogle { now }.apply { refresh = null }
   private val store = FakeTokenStore().apply { saved[ME] = Secret("refresh-1") }
-  private val tokens = AccessTokens(google.auth, store, ME, { now })
+  private val tokens = RefreshedTokens(google.auth, store, ME, { now })
 
   private suspend fun problem(call: suspend () -> Unit): RemoteProblem =
     assertFailsWith<RemoteException> { call() }.also { assertNull(it.cause) }.problem
@@ -43,7 +43,7 @@ class AccessTokensTest {
   @Test
   fun theTokensOfANewSignInAreUsedFirst() = runTest {
     val fresh = Tokens(Secret("fresh"), null, 3_600_000)
-    assertEquals(Secret("fresh"), AccessTokens(google.auth, store, ME, { now }, fresh).current())
+    assertEquals(Secret("fresh"), RefreshedTokens(google.auth, store, ME, { now }, fresh).current())
   }
 
   @Test

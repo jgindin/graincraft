@@ -45,6 +45,7 @@ internal fun board(
     val viewModel =
       BoardViewModel(
         load = { design },
+        outsideChanges = MutableStateFlow(0),
         woods = MutableStateFlow(PreviewExamples.woods),
         profile = MutableStateFlow(ShopProfile()),
         formatter = MutableStateFlow(inchFormatter),

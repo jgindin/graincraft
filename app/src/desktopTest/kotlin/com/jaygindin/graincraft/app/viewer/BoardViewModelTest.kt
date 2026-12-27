@@ -39,20 +39,24 @@ private class HeldDispatcher : CoroutineDispatcher() {
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class BoardViewModelTest {
-  private val woods = MutableStateFlow(Woods(emptyList()))
-  private val profile = MutableStateFlow(ShopProfile())
-  private val formatter = MutableStateFlow(inchFormatter)
-  private val profilesCompiled = mutableListOf<ShopProfile>()
-  private val formattersCompiled = mutableListOf<UnitFormatter>()
+abstract class BoardViewModelBase {
+  protected val woods = MutableStateFlow(Woods(emptyList()))
+  protected val profile = MutableStateFlow(ShopProfile())
+  protected val formatter = MutableStateFlow(inchFormatter)
+  protected val outsideChanges = MutableStateFlow(0)
+  protected var stored: BoardDesign? = null
+  protected val profilesCompiled = mutableListOf<ShopProfile>()
+  protected val formattersCompiled = mutableListOf<UnitFormatter>()
 
-  private fun TestScope.viewer(
+  protected fun TestScope.viewer(
     design: BoardDesign?,
     compiler: CoroutineDispatcher = StandardTestDispatcher(testScheduler),
   ): BoardViewModel {
+    stored = design
     val vm =
       BoardViewModel(
-        load = { design },
+        load = { stored },
+        outsideChanges = outsideChanges,
         woods = woods,
         profile = profile,
         formatter = formatter,
@@ -68,8 +72,11 @@ class BoardViewModelTest {
     return vm
   }
 
-  private fun BoardViewModel.ready() = assertIs<BoardUiState.Ready>(state.value)
+  protected fun BoardViewModel.ready() = assertIs<BoardUiState.Ready>(state.value)
+}
 
+@OptIn(ExperimentalCoroutinesApi::class)
+class BoardViewModelTest : BoardViewModelBase() {
   @Test
   fun aDesignIsCompiledForViewing() = runTest {
     val ready = viewer(PreviewExamples.a).ready()
@@ -128,5 +135,35 @@ class BoardViewModelTest {
   fun theDesignsOwnCustomWoodsAreKnown() = runTest {
     val design = PreviewExamples.a.copy(embeddedCustomWoods = listOf(customWood("mystery")))
     assertNotNull(viewer(design).ready().woods.byId("mystery"))
+  }
+}
+
+/** An open board while syncs change the files. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class BoardViewModelSyncTest : BoardViewModelBase() {
+  @Test
+  fun aBoardChangedByASyncShowsTheChange() = runTest {
+    val vm = viewer(PreviewExamples.a)
+    stored = PreviewExamples.a.copy(name = "Renamed on the desktop")
+    outsideChanges.value++
+    runCurrent()
+    assertEquals("Renamed on the desktop", vm.ready().design.name)
+  }
+
+  @Test
+  fun aSyncOfSomethingElseDoesNotCompileTheBoardAgain() = runTest {
+    viewer(PreviewExamples.a)
+    outsideChanges.value++
+    runCurrent()
+    assertEquals(1, profilesCompiled.size)
+  }
+
+  @Test
+  fun aBoardTrashedByASyncIsGone() = runTest {
+    val vm = viewer(PreviewExamples.a)
+    stored = null
+    outsideChanges.value++
+    runCurrent()
+    assertEquals(BoardUiState.Gone, vm.state.value)
   }
 }

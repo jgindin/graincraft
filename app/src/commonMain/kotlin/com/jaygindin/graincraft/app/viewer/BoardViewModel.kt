@@ -17,6 +17,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -36,11 +38,14 @@ sealed interface BoardUiState {
  * One design to look at, compiled again whenever the woods, shop profile or units change. It is
  * given a way to load the design and none to save it, so looking at a board can never change it.
  *
+ * @param outsideChanges the store's [WorkspaceStore.outsideChanges]; the design is read again on
+ *   each.
  * @param compileDispatcher where compiling runs, off the main thread.
  * @param compile the compiler; tests record its calls.
  */
 class BoardViewModel(
   load: suspend () -> BoardDesign?,
+  outsideChanges: StateFlow<Int>,
   woods: StateFlow<Woods>,
   private val profile: StateFlow<ShopProfile>,
   private val formatter: StateFlow<UnitFormatter>,
@@ -54,16 +59,22 @@ class BoardViewModel(
 
   init {
     (scope ?: viewModelScope).launch {
-      val design = load()
-      if (design == null) {
-        mutable.value = BoardUiState.Gone
-        return@launch
-      }
-      combine(woods, profile, formatter, ::Triple).collectLatest { (woods, profile, formatter) ->
-        val known = woods.withExtra(design.embeddedCustomWoods)
-        val result = withContext(compileDispatcher) { compile(design, woods, profile, formatter) }
-        mutable.value = BoardUiState.Ready(design, result, known)
-      }
+      val inputs = combine(woods, profile, formatter, ::Triple)
+      outsideChanges
+        .map { load() }
+        .distinctUntilChanged()
+        .collectLatest { design ->
+          if (design == null) mutable.value = BoardUiState.Gone
+          else
+            inputs.collectLatest { (woods, profile, formatter) ->
+              val known = woods.withExtra(design.embeddedCustomWoods)
+              val result =
+                withContext(compileDispatcher) {
+                  compile(design, woods, profile, formatter)
+                }
+              mutable.value = BoardUiState.Ready(design, result, known)
+            }
+        }
     }
   }
 

@@ -29,6 +29,8 @@ internal const val DRIVE_FILE_SCOPE = "https://www.googleapis.com/auth/drive.fil
 
 private const val MILLIS = 1000L
 
+private val JSON = Json { ignoreUnknownKeys = true }
+
 @Serializable
 private class TokenResponse(
   @SerialName("access_token") val access: String,
@@ -52,8 +54,6 @@ class GoogleAuth(
   private val client: OAuthClient,
   private val clock: () -> Long,
 ) {
-  private val json = Json { ignoreUnknownKeys = true }
-
   /** The page that asks the owner, and then sends the browser to [redirect] with [state]. */
   fun signInPage(redirect: String, state: String, challenge: String): String =
     URLBuilder(AUTHORIZE)
@@ -67,6 +67,8 @@ class GoogleAuth(
         parameters.append("code_challenge_method", "S256")
       }
       .buildString()
+
+  suspend fun account(access: Secret): String = accountOf(http, access)
 
   /** Null when the owner signed in without allowing the app to use its files. */
   suspend fun exchange(code: Secret, verifier: Secret, redirect: String): Tokens? {
@@ -83,17 +85,6 @@ class GoogleAuth(
   /** Throws [RemoteProblem.SIGN_IN] when Google no longer accepts [refresh]. */
   suspend fun refresh(refresh: Secret): Tokens =
     askForTokens("grant_type" to "refresh_token", "refresh_token" to refresh.value).toTokens()
-
-  /** The address of the account that [access] belongs to. */
-  suspend fun account(access: Secret): String = answering {
-    val response =
-      http.get(ABOUT) {
-        parameter("fields", "user(emailAddress)")
-        bearerAuth(access.value)
-      }
-    if (!response.status.isSuccess()) throw RemoteException(RemoteProblem.OTHER)
-    decode(AboutResponse.serializer(), response).user.emailAddress
-  }
 
   private suspend fun askForTokens(vararg fields: Pair<String, String>): TokenResponse = answering {
     val form = parameters {
@@ -114,10 +105,21 @@ class GoogleAuth(
   }
 
   private suspend fun <T> decode(type: DeserializationStrategy<T>, response: HttpResponse): T =
-    json.decodeFromString(type, response.bodyAsText())
+    JSON.decodeFromString(type, response.bodyAsText())
 
   private fun TokenResponse.toTokens() =
     Tokens(Secret(access), refresh?.let(::Secret), clock() + expiresInSeconds * MILLIS)
+}
+
+/** The address of the account that [access] belongs to. */
+internal suspend fun accountOf(http: HttpClient, access: Secret): String = answering {
+  val response =
+    http.get(ABOUT) {
+      parameter("fields", "user(emailAddress)")
+      bearerAuth(access.value)
+    }
+  if (!response.status.isSuccess()) throw RemoteException(RemoteProblem.OTHER)
+  JSON.decodeFromString(AboutResponse.serializer(), response.bodyAsText()).user.emailAddress
 }
 
 /** Turns what a call can fail with into a [RemoteException] that says nothing of the answer. */

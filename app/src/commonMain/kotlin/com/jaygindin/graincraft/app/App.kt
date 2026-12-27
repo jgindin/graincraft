@@ -13,7 +13,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.focus.FocusRequester
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.jaygindin.graincraft.app.sync.SyncEvent
 import com.jaygindin.graincraft.app.ui.LocalUnitFormatter
 import com.jaygindin.graincraft.app.ui.diagram.LocalDiagramDispatcher
 import com.jaygindin.graincraft.app.ui.editor.EditorViewModel
@@ -22,10 +21,10 @@ import com.jaygindin.graincraft.app.ui.library.LibraryViewModel
 import com.jaygindin.graincraft.app.ui.preview.LocalArgbImageFactory
 import com.jaygindin.graincraft.app.ui.rack.RackScreen
 import com.jaygindin.graincraft.app.ui.rack.RackViewModel
+import com.jaygindin.graincraft.app.ui.settings.HostDevice
 import com.jaygindin.graincraft.app.ui.settings.SettingsScreen
 import com.jaygindin.graincraft.app.ui.settings.SettingsViewModel
 import com.jaygindin.graincraft.app.ui.settings.StorageCard
-import com.jaygindin.graincraft.app.ui.settings.syncNotice
 import com.jaygindin.graincraft.app.ui.shop.ShopScreen
 import com.jaygindin.graincraft.app.ui.shop.ShopViewModel
 import com.jaygindin.graincraft.app.ui.theme.GrainCraftTheme
@@ -72,12 +71,8 @@ internal fun AppShell(
   val nav = rememberShellNavigation(controller, onLeftEditor = libraryViewModel::refresh)
   val woodSearch = rememberWoodSearchFocus(nav)
   val notices = rememberStoreNotices(graph)
-  FollowSyncEvents(
-    graph,
-    controller,
-    { formatterNow },
-    { woodsViewModel.woods.value.byId(it)?.name },
-  )
+  val woodName = { id: String -> woodsViewModel.woods.value.byId(id)?.name }
+  FollowSyncEvents(graph, HostDevice.COMPUTER, { formatterNow }, woodName, controller::tells)
 
   GrainCraftTheme(dark) {
     CompositionLocalProvider(*appLocals(formatter, graph)) {
@@ -162,28 +157,6 @@ private fun editorFactory(
   )
 }
 
-/** Tells the owner what syncs decided, except about the open board: its editor does that itself. */
-@Composable
-private fun FollowSyncEvents(
-  graph: AppGraph,
-  controller: AppController,
-  formatter: () -> UnitFormatter,
-  woodName: (String) -> String?,
-) {
-  LaunchedEffect(graph.storage) {
-    graph.storage.syncing.events.collect { event ->
-      val open = controller.openEditor?.state?.value?.design?.id
-      val shownThere =
-        event is SyncEvent.CopyKept && (open == event.originalId || open == event.copyId)
-      if (!shownThere) {
-        val here = graph.storage.state.value.deviceName
-        val text = syncNotice(event, here, formatter(), woodName)
-        graph.store.notices.add(text)
-      }
-    }
-  }
-}
-
 /** Shows each of the store's notices once, such as a settings file it had to keep aside. */
 @Composable
 internal fun rememberStoreNotices(graph: AppGraph): SnackbarHostState {
@@ -248,7 +221,6 @@ internal fun RailScreen(
         StorageCard(
           graph.storage,
           graph.clock,
-          device = if (onDesktop) "computer" else "device",
           dataFolder = graph.store.rootDescription.takeIf { onDesktop },
           onOpenFolder = { graph.browser.openFolder(graph.store.rootDescription) },
           onOpenPage = graph.browser::openPage,

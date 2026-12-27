@@ -34,6 +34,7 @@ import androidx.navigation3.ui.NavDisplay
 import com.jaygindin.graincraft.app.AppGraph
 import com.jaygindin.graincraft.app.AppInfo
 import com.jaygindin.graincraft.app.Destination
+import com.jaygindin.graincraft.app.FollowSyncEvents
 import com.jaygindin.graincraft.app.RailScreen
 import com.jaygindin.graincraft.app.appLocals
 import com.jaygindin.graincraft.app.icon
@@ -41,6 +42,8 @@ import com.jaygindin.graincraft.app.isDark
 import com.jaygindin.graincraft.app.platform.PacketPrinter
 import com.jaygindin.graincraft.app.rememberStoreNotices
 import com.jaygindin.graincraft.app.tagName
+import com.jaygindin.graincraft.app.ui.settings.HostDevice
+import com.jaygindin.graincraft.app.ui.settings.LocalHostDevice
 import com.jaygindin.graincraft.app.ui.theme.GrainCraftTheme
 import com.jaygindin.graincraft.app.ui.theme.Spacing
 import org.jetbrains.compose.resources.painterResource
@@ -59,9 +62,19 @@ internal fun ViewerShell(graph: AppGraph, printer: PacketPrinter, version: Strin
   val navigation = rememberViewerNavigation()
   val notices = rememberStoreNotices(graph)
   CommitTypingWhenTheAppIsLeft()
+  LaunchedEffect(Unit) { graph.store.purgeTrash(graph.clock()) }
+  FollowSyncEvents(
+    graph,
+    HostDevice.MOBILE,
+    { models.units.formatter.value },
+    { models.woods.woods.value.byId(it)?.name },
+  )
 
   GrainCraftTheme(settings.theme.isDark()) {
-    CompositionLocalProvider(*appLocals(formatter, graph)) {
+    CompositionLocalProvider(
+      *appLocals(formatter, graph),
+      LocalHostDevice provides HostDevice.MOBILE,
+    ) {
       ViewerScaffold(navigation.destination, navigation::select, notices) {
         ViewerScreens(navigation, models, graph, printer, version)
       }
@@ -172,6 +185,7 @@ private fun BoardRoute(
   val board = viewModel {
     BoardViewModel(
       load = { models.library.load(id) },
+      outsideChanges = graph.store.outsideChanges,
       woods = models.woods.woods,
       profile = models.shop.profile,
       formatter = models.units.formatter,

@@ -3,8 +3,13 @@ package com.jaygindin.graincraft.app.sync.auth
 import com.jaygindin.graincraft.app.sync.RemoteProblem
 
 sealed interface SignInResult {
-  /** [account] is the address the owner knows the account by. Nothing has been stored yet. */
-  class SignedIn(val account: String, val refresh: Secret, val tokens: Tokens) : SignInResult
+  /**
+   * Nothing has been stored yet.
+   *
+   * @property account the address the owner knows the account by.
+   * @property refresh what to store, or null where the system keeps the sign-in itself.
+   */
+  class SignedIn(val account: String, val refresh: Secret?, val tokens: Tokens) : SignInResult
 
   /** The owner said no, or did not allow the app to use its own files. */
   data object Refused : SignInResult
