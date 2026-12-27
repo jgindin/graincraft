@@ -3,20 +3,17 @@ package com.jaygindin.graincraft.app.ui.rack
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.jaygindin.graincraft.app.ui.components.FormDialog
 import com.jaygindin.graincraft.app.ui.components.ScrollingColumn
-import com.jaygindin.graincraft.app.ui.components.WideDialogProperties
-import com.jaygindin.graincraft.app.ui.components.wideDialog
 import com.jaygindin.graincraft.app.ui.editor.SpeciesDropdown
 import com.jaygindin.graincraft.app.ui.theme.Spacing
 import com.jaygindin.graincraft.core.stock.NewPiece
@@ -70,11 +67,13 @@ internal fun PieceDialog(
       )
     }
   val entry = PieceEntry(form, state.rack, state.woods.byId(form.woodId)?.name)
-  AlertDialog(
-    onDismissRequest = onDismiss,
-    title = { Text(editing?.let { "Edit ${it.label}" } ?: "Add to Lumber Rack") },
-    text = { PieceFields(state, form, entry, adding = editing == null) },
-    confirmButton = {
+  FormDialog(
+    title = editing?.let { "Edit ${it.label}" } ?: "Add to Lumber Rack",
+    maxWidth = 640.dp,
+    dismissLabel = "Cancel",
+    dismissTag = "piece-cancel",
+    onDismiss = onDismiss,
+    confirm = {
       if (editing != null) {
         Button(
           enabled = entry.valid(adding = false),
@@ -90,10 +89,9 @@ internal fun PieceDialog(
         AddButtons(entry, changes, onAdded = onDismiss)
       }
     },
-    dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-    properties = WideDialogProperties,
-    modifier = Modifier.wideDialog(640.dp),
-  )
+  ) {
+    PieceFields(state, form, entry, adding = editing == null)
+  }
 }
 
 /** Changes only what the owner did, so what a sync brought meanwhile stays. */

@@ -3,7 +3,10 @@ package com.jaygindin.graincraft.app.ui.components
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.jaygindin.graincraft.app.ui.LocalUnitFormatter
@@ -26,6 +29,9 @@ import com.jaygindin.graincraft.core.units.parseLength
  *   and a [value] with one shows it, so a saved value that can't be built says why here too.
  * @param blankWhenZero shows a zero as an empty field with "0" as its placeholder, so a new entry
  *   is typed without clearing it first; an empty field is then zero.
+ * @param live also hands over each usable length as it is typed, and the one from before the typing
+ *   while there is none. For a form whose button uses the length: a tap on it leaves the focus in
+ *   this field.
  */
 @Composable
 fun LengthField(
@@ -39,17 +45,22 @@ fun LengthField(
   enabled: Boolean = true,
   check: (Length) -> String? = { null },
   blankWhenZero: Boolean = false,
+  live: Boolean = false,
 ) {
   val formatter = LocalUnitFormatter.current
   val typing = remember { Typing() }
   fun read(text: String) = readLength(text, formatter.unit, allowZero, blankWhenZero, check)
   fun usable(text: String) = (read(text) as? LengthParse.Ok)?.length
+  val handOver = liveHandOver(live, value, typing, ::usable, onValueChange)
   val error = (typing.text?.let(::read) as? LengthParse.Error)?.reason
   val problem = error ?: if (typing.text == null) check(value) else null
   OutlinedTextField(
     value =
       typing.text ?: if (blankWhenZero && value == Length.ZERO) "" else formatter.format(value),
-    onValueChange = { typing.text = it },
+    onValueChange = {
+      handOver(it)
+      typing.text = it
+    },
     label = { Text(label) },
     placeholder = if (blankWhenZero) ({ Text(formatter.format(Length.ZERO)) }) else null,
     enabled = enabled,
@@ -59,13 +70,34 @@ fun LengthField(
     isError = problem != null,
     supportingText = (problem ?: supportingText)?.let { { Text(it) } },
     modifier =
-      modifier.testTag(testTag).commitsTyping(
-        typing,
-        read = ::usable,
-      ) {
-        if (it != value) onValueChange(it)
-      },
+      modifier
+        .testTag(testTag)
+        .commitsTyping(
+          typing,
+          read = ::usable,
+          commit = { if (it != value) onValueChange(it) },
+          onDrop = { handOver(null) },
+        ),
   )
+}
+
+/**
+ * What a [live] field calls before each change to what is typed, null when it is dropped: hands
+ * over the usable length, or the one from before the typing.
+ */
+@Composable
+private fun liveHandOver(
+  live: Boolean,
+  value: Length,
+  typing: Typing,
+  usable: (String) -> Length?,
+  onValueChange: (Length) -> Unit,
+): (String?) -> Unit {
+  var before by remember { mutableStateOf(value) }
+  return { text ->
+    if (typing.text == null) before = value
+    if (live) onValueChange(text?.let(usable) ?: before)
+  }
 }
 
 /** The length [text] stands for, or why the field cannot use it. */

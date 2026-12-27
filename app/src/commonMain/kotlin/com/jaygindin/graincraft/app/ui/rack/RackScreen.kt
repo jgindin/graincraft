@@ -53,29 +53,19 @@ import graincraft.app.generated.resources.Res
 import graincraft.app.generated.resources.ic_search
 import org.jetbrains.compose.resources.painterResource
 
-/** The lumber rack: every piece the owner has, what each is good for, and the totals. */
+/**
+ * The lumber rack: every piece the owner has, what each is good for, and the totals.
+ *
+ * @param detailsBeside shows a chosen piece beside the list, where otherwise it opens over it.
+ */
 @Composable
-fun RackScreen(viewModel: RackViewModel) {
+fun RackScreen(viewModel: RackViewModel, detailsBeside: Boolean = false) {
   val state by viewModel.state.collectAsState()
-  var selected by remember { mutableStateOf<String?>(null) }
   var dialog by remember { mutableStateOf<RackDialog?>(null) }
   val ready = state as? RackUiState.Ready
-  val narrow = isNarrow()
   RackScaffold(
-    actions = {
-      if (ready != null) {
-        ReviewButton(ready.reviewCount) { dialog = RackDialog.Review }
-        if (narrow) {
-          CheckButton { dialog = RackDialog.Check }
-        } else {
-          RackActions(
-            onCheck = { dialog = RackDialog.Check },
-            onAdd = { dialog = RackDialog.Add() },
-          )
-        }
-      }
-    },
-    floating = { if (narrow && ready != null) AddFloating { dialog = RackDialog.Add() } },
+    actions = { if (ready != null) TitleBarActions(ready.reviewCount) { dialog = it } },
+    floating = { if (isNarrow() && ready != null) AddFloating { dialog = RackDialog.Add() } },
   ) {
     when (val s = state) {
       RackUiState.Loading -> {}
@@ -86,26 +76,61 @@ fun RackScreen(viewModel: RackViewModel) {
           modifier = Modifier.testTag("rack-newer"),
         )
       is RackUiState.Unreadable -> UnreadableRack(s.fileName, viewModel::startNewRack)
-      is RackUiState.Ready -> ReadyRack(s, viewModel, onSelect = { selected = it })
+      is RackUiState.Ready -> RackAndPiece(s, viewModel, detailsBeside) { dialog = it }
     }
   }
   if (ready != null) {
-    ready.rows
-      .firstOrNull { it.piece.id == selected }
-      ?.let { row ->
-        PieceDetails(
-          row,
-          ready.rack,
-          detailActions(row, viewModel, { selected = null }, { dialog = it }),
-          onDismiss = { selected = null },
-        )
-      }
     dialog?.let {
       if (it.fits(ready.rack)) RackDialogs(it, ready, viewModel) { next -> dialog = next }
       else LaunchedEffect(it) { dialog = null }
     }
   }
 }
+
+@Composable
+private fun TitleBarActions(reviewCount: Int, onDialog: (RackDialog) -> Unit) {
+  ReviewButton(reviewCount) { onDialog(RackDialog.Review) }
+  if (isNarrow()) {
+    CheckButton { onDialog(RackDialog.Check) }
+  } else {
+    RackActions(
+      onCheck = { onDialog(RackDialog.Check) },
+      onAdd = { onDialog(RackDialog.Add()) },
+    )
+  }
+}
+
+/** The list, and the piece chosen in it: beside the list when [beside], otherwise over it. */
+@Composable
+private fun RackAndPiece(
+  s: RackUiState.Ready,
+  viewModel: RackViewModel,
+  beside: Boolean,
+  onDialog: (RackDialog) -> Unit,
+) {
+  var selected by remember { mutableStateOf<String?>(null) }
+  val row = s.rows.firstOrNull { it.piece.id == selected }
+  val close = { selected = null }
+  val actions = row?.let { detailActions(it, viewModel, if (beside) ({}) else close, onDialog) }
+  Row(horizontalArrangement = Arrangement.spacedBy(Spacing.lg)) {
+    Column(
+      verticalArrangement = Arrangement.spacedBy(Spacing.md),
+      modifier = Modifier.weight(1f),
+    ) {
+      ReadyRack(s, viewModel, onSelect = { selected = it })
+    }
+    if (beside && s.rack.pieces.isNotEmpty()) {
+      val pane = Modifier.width(PANE_WIDTH).fillMaxHeight().padding(bottom = Spacing.lg)
+      PiecePane(row, s.rack, actions, pane)
+    }
+  }
+  if (!beside && row != null && actions != null) {
+    PieceDetails(row, s.rack, actions, onDismiss = close)
+  }
+}
+
+// What Material gives the pane beside a list.
+private val PANE_WIDTH = 360.dp
 
 /** The dialog the Rack screen has open. */
 private sealed interface RackDialog {

@@ -14,6 +14,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.focus.FocusRequester
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jaygindin.graincraft.app.ui.LocalUnitFormatter
+import com.jaygindin.graincraft.app.ui.components.isExpanded
 import com.jaygindin.graincraft.app.ui.diagram.LocalDiagramDispatcher
 import com.jaygindin.graincraft.app.ui.editor.EditorViewModel
 import com.jaygindin.graincraft.app.ui.library.LibraryScreen
@@ -240,6 +241,7 @@ internal fun RailScreen(
             graph.compute,
           )
         },
+        detailsBeside = !onDesktop && isExpanded(),
       )
     else -> PlaceholderScreen(destination)
   }

@@ -158,6 +158,34 @@ class LengthFieldTest {
   }
 }
 
+/** A field in a form whose button uses the length while it is still being typed. */
+@OptIn(ExperimentalTestApi::class)
+class LiveLengthFieldTest {
+  private val host = FieldHost()
+
+  @Test
+  fun aLiveFieldHandsOverEachUsableLengthAndElseTheOneFromBefore() = runComposeUiTest {
+    host.show(this, live = true)
+    onNodeWithTag("field").requestFocus().performTextClearance()
+    onNodeWithTag("field").performTextInput("4")
+    waitForIdle()
+    assertEquals(Length.inches(4), host.commits.last())
+    onNodeWithTag("field").performTextInput("x")
+    waitForIdle()
+    assertEquals(Length.inches(0, 1, 4), host.commits.last())
+  }
+
+  @Test
+  fun escapeGivesALiveFieldItsLengthBack() = runComposeUiTest {
+    host.show(this, live = true)
+    onNodeWithTag("field").typeText("44")
+    onNodeWithTag("field").press(Key.Escape)
+    waitForIdle()
+    assertEquals(Length.inches(0, 1, 4), host.commits.last())
+    assertShows("1/4\"")
+  }
+}
+
 @OptIn(ExperimentalTestApi::class)
 private class FieldHost {
   val commits = mutableListOf<Length>()
@@ -166,7 +194,7 @@ private class FieldHost {
   val keysPassedOn = mutableListOf<Key>()
 
   /** A length field that keeps what it commits, above a button to leave it for. */
-  fun show(test: ComposeUiTest, allowZero: Boolean = true) {
+  fun show(test: ComposeUiTest, allowZero: Boolean = true, live: Boolean = false) {
     test.setContent {
       GrainCraftTheme(false) {
         Column(
@@ -185,6 +213,7 @@ private class FieldHost {
               },
               testTag = "field",
               allowZero = allowZero,
+              live = live,
             )
           }
           Button(onClick = {}, Modifier.testTag("elsewhere")) { Text("Elsewhere") }

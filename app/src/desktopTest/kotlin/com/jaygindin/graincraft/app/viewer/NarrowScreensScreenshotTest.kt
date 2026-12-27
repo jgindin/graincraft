@@ -104,6 +104,15 @@ class NarrowRackScreenshotTest {
       tap("nav-rack")
       tap("rack-review")
     }
+
+  @Test
+  fun rackEdit() =
+    shot("rack_edit", dialog = true) {
+      tap("nav-rack")
+      tap("rack-wood-black-walnut")
+      tap("rack-row-WAL_4")
+      tap("piece-edit")
+    }
 }
 
 @OptIn(ExperimentalTestApi::class)

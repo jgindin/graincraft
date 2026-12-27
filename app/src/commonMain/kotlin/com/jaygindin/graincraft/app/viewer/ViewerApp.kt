@@ -42,6 +42,7 @@ import com.jaygindin.graincraft.app.isDark
 import com.jaygindin.graincraft.app.platform.PacketPrinter
 import com.jaygindin.graincraft.app.rememberStoreNotices
 import com.jaygindin.graincraft.app.tagName
+import com.jaygindin.graincraft.app.ui.components.SystemBarIcons
 import com.jaygindin.graincraft.app.ui.settings.HostDevice
 import com.jaygindin.graincraft.app.ui.settings.LocalHostDevice
 import com.jaygindin.graincraft.app.ui.theme.GrainCraftTheme
@@ -71,6 +72,7 @@ internal fun ViewerShell(graph: AppGraph, printer: PacketPrinter, version: Strin
   )
 
   GrainCraftTheme(settings.theme.isDark()) {
+    SystemBarIcons()
     CompositionLocalProvider(
       *appLocals(formatter, graph),
       LocalHostDevice provides HostDevice.MOBILE,
