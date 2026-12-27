@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The same picture as the desktop's icon, small enough that the 66 dp circle Android promises to
+     show holds the whole board. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+  android:drawable="@drawable/graincraft_studio"
+  android:inset="26dp" />

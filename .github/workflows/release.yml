@@ -94,6 +94,24 @@ jobs:
           path: app/build/compose/binaries/main/deb/*.deb
           if-no-files-found: error
 
+  # A test build, signed with a debug key made on the runner, so it neither updates an installed app
+  # nor can sign in to Google. It is not released: publish does not take it.
+  package-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v6
+      - run: ./gradlew :androidApp:assembleDebug
+      - uses: actions/upload-artifact@v7
+        with:
+          name: apk-test-build
+          path: androidApp/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
   # Packaged on a Windows runner because jpackage builds an MSI only there (WiX). The unit tests
   # run here too, so the Windows paths and file opener are tested on Windows. jpackage builds for
   # the runner's own processor, as does Compose's choice of Skia library, so each architecture is
