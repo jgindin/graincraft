@@ -17,8 +17,16 @@ import kotlin.io.path.readText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
+
+private const val REPLACEMENTS = 500
 
 /** Saves by a screen that has not seen what a sync has just written. */
 class StoreOutsideChangesTest : StoreTestBase() {
@@ -37,6 +45,38 @@ class StoreOutsideChangesTest : StoreTestBase() {
       assertEquals(0, store.outsideChanges.value)
       assertTrue(store.synced.replace(SyncPaths.design("b"), null, "x", 0))
       assertEquals(1, store.outsideChanges.value)
+    }
+
+  /** Windows refuses to replace a file that is being read. */
+  @Test
+  fun aSyncReplacesABoardWhileTheLibraryIsRead() =
+    runBlocking<Unit> {
+      store.saveDesign(one)
+      val path = SyncPaths.design("a")
+      val texts = listOf(one, two).map(DesignJson::encode)
+      val reading =
+        async(Dispatchers.IO) {
+          val seen = mutableSetOf<StoredDesign>()
+          while (isActive && store.outsideChanges.value < REPLACEMENTS) seen += store.listDesigns()
+          seen
+        }
+      repeat(REPLACEMENTS) {
+        assertTrue(store.synced.replace(path, texts[it % 2], texts[(it + 1) % 2], 0))
+      }
+      assertEquals(emptyList(), reading.await().filterIsInstance<StoredDesign.Unreadable>())
+    }
+
+  /** The same on every system, whatever it allows. */
+  @Test
+  fun theLibraryIsNotReadWhileAFileIsWritten() =
+    runBlocking<Unit> {
+      store.saveDesign(one)
+      val listed =
+        store.disk.lock.withLock {
+          async { store.listDesigns() }
+            .also { assertNull(withTimeoutOrNull(200) { it.join() }, "read during a write") }
+        }
+      assertEquals(1, listed.await().size)
     }
 
   @Test

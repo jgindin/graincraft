@@ -34,7 +34,7 @@ class FileWorkspaceStore(root: Path, private val clock: () -> Long) : WorkspaceS
   private val designsDir = this.root.resolve("designs")
   private val trashDir = this.root.resolve("trash")
 
-  private val disk = Disk(this.root)
+  internal val disk = Disk(this.root)
   private val lock = disk.lock
 
   // Settings files that could neither be read nor moved aside, and so are never written.
@@ -55,13 +55,16 @@ class FileWorkspaceStore(root: Path, private val clock: () -> Long) : WorkspaceS
   /** Claims the syncing of this folder; null while another running copy of the app has it. */
   suspend fun claimSync(): SyncClaim? = withContext(Dispatchers.IO) { claimFolder(disk.syncDir) }
 
+  // Under the lock because Windows refuses to replace a file that is being read, which would fail a
+  // sync.
   override suspend fun listDesigns(): List<StoredDesign> =
     withContext(Dispatchers.IO) {
       if (!Files.isDirectory(designsDir)) return@withContext emptyList()
-      val stored =
+      val stored = lock.withLock {
         Files.newDirectoryStream(designsDir, "*$DESIGN_SUFFIX").use { dir ->
           dir.filter { Files.isRegularFile(it) }.map { readDesign(it) }
         }
+      }
       val readable =
         stored.filterIsInstance<StoredDesign.Readable>().sortedByDescending {
           it.design.updatedAtMillis

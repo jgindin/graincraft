@@ -2,6 +2,11 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.116 (not yet released)
+
+- **Syncing on Windows no longer trips over the boards the app is reading.** A sync that replaced a
+  board at that moment failed, and the change from your other device came only with a later sync.
+
 ## 0.115 (not yet released)
 
 - **Keep your boards in Google Drive.** Settings has a new Storage section. Choose Google Drive and
