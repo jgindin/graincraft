@@ -22,9 +22,9 @@ import com.jaygindin.graincraft.app.platform.DesktopFileDialogs
 import com.jaygindin.graincraft.app.platform.ExternalBrowser
 import com.jaygindin.graincraft.app.platform.SkiaArgbImageFactory
 import com.jaygindin.graincraft.app.platform.computerName
-import com.jaygindin.graincraft.app.sync.DesktopStorageHost
 import com.jaygindin.graincraft.app.sync.Storage
 import com.jaygindin.graincraft.app.sync.auth.desktopTokenStore
+import com.jaygindin.graincraft.app.sync.desktopStorageHost
 import graincraft.app.generated.resources.Res
 import graincraft.app.generated.resources.graincraft_studio
 import java.awt.Dimension
@@ -113,7 +113,7 @@ private fun desktopStorage(
 ): Storage {
   val tokens = desktopTokenStore(System.getProperty("os.name"), root.resolve("sync"))
   val name = computerName(System.getenv(), Path("/etc/hostname"))
-  val host = DesktopStorageHost(store, name, tokens, browser, clock)
+  val host = desktopStorageHost(store, name, tokens, browser, clock)
   return Storage(host, clock, newId, CoroutineScope(SupervisorJob() + Dispatchers.Default))
 }
 

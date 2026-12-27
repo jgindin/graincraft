@@ -3,13 +3,17 @@ package com.jaygindin.graincraft.app.viewer
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollTo
 import com.jaygindin.graincraft.app.data.AppSettings
 import com.jaygindin.graincraft.app.data.RackLoad
 import com.jaygindin.graincraft.app.testutil.FakePlatform
 import com.jaygindin.graincraft.app.testutil.FakeWorkspaceStore
+import com.jaygindin.graincraft.app.testutil.OWNER
 import com.jaygindin.graincraft.app.testutil.mockupRack
 import com.jaygindin.graincraft.app.testutil.relabelledRack
 import com.jaygindin.graincraft.app.testutil.screenshotOptions
+import com.jaygindin.graincraft.app.testutil.signedInAs
 import com.jaygindin.graincraft.app.ui.theme.ThemeChoice
 import com.jaygindin.graincraft.core.stock.Rack
 import io.github.takahirom.roborazzi.captureRoboImage
@@ -37,6 +41,13 @@ class NarrowScreensScreenshotTest {
   @Test fun shop() = shot("shop") { tap("nav-shop") }
 
   @Test fun settings() = shot("settings") { tap("nav-settings") }
+
+  @Test
+  fun settingsConnected() =
+    shot("settings_connected", connected = true) {
+      tap("nav-settings")
+      onNodeWithTag("storage-google-account").performScrollTo()
+    }
 }
 
 /** The same for the rack and its dialogs. */
@@ -100,11 +111,17 @@ private fun shot(
   name: String,
   dialog: Boolean = false,
   rack: Rack = mockupRack(),
+  connected: Boolean = false,
   arrange: ComposeUiTest.() -> Unit,
 ) {
   for (theme in listOf(ThemeChoice.LIGHT, ThemeChoice.DARK)) {
     val store = FakeWorkspaceStore(AppSettings(theme = theme), rack = RackLoad.Ready(rack))
-    viewer(PHONE, FakePlatform(store, registered = false), turns = false) {
+    val platform = FakePlatform(store, registered = connected)
+    if (connected) {
+      platform.storage.connect()
+      platform.storageHost.browser.complete(signedInAs(OWNER))
+    }
+    viewer(PHONE, platform, turns = false) {
       arrange()
       waitForIdle()
       // A dialog is its own root; its layer is drawn over the whole window.

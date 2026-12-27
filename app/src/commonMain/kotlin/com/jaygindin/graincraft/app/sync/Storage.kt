@@ -158,7 +158,7 @@ class Storage(
         val engine = syncing.engine(provider, account, result.tokens)
         // What can fail comes first, so a failure leaves the earlier account syncing.
         if (shop != null) engine.join(shop)
-        host.tokens.save(account, result.refresh)
+        result.refresh?.let { host.tokens.save(account, it) }
         host.save(StorageSettings(account, state.value.enteredName))
         syncing.stop()
         val old = state.value.account

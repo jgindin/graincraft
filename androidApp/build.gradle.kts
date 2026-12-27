@@ -43,5 +43,7 @@ kotlin {
 dependencies {
   implementation(project(":app"))
   implementation(libs.androidx.activity.compose)
+  implementation(libs.androidx.lifecycle.process)
+  implementation(libs.kotlinx.coroutines.core)
   implementation(libs.filekit.dialogs.compose)
 }

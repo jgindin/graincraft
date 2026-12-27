@@ -44,18 +44,17 @@ private val CLOCK_STEP = 15.seconds
 /**
  * Where the boards and settings are kept, and how syncing them stands.
  *
- * @param device what to call this one: "computer" or "device".
  * @param dataFolder where the files are, or null where the owner cannot get to them.
  */
 @Composable
 internal fun StorageCard(
   storage: Storage,
   clock: Clock,
-  device: String,
   dataFolder: String?,
   onOpenFolder: () -> Unit,
   onOpenPage: (String) -> Unit,
 ) {
+  val device = LocalHostDevice.current.word
   val state by storage.state.collectAsState()
   val connecting = state.connecting
   val busy = connecting == Connecting.SigningIn || connecting == Connecting.Reading
@@ -138,13 +137,16 @@ private fun ConnectingNow(connecting: Connecting?, onCancel: () -> Unit) {
       Row(verticalAlignment = Alignment.CenterVertically) {
         val signingIn = connecting == Connecting.SigningIn
         Detail(
-          if (signingIn) "Finish signing in in your browser" else "Reading Google Drive",
+          if (signingIn) LocalHostDevice.current.signingIn else "Reading Google Drive",
           Modifier.weight(1f),
         )
         Action("Cancel", "storage-cancel", enabled = true, onCancel)
       }
     is Connecting.Failed ->
-      Detail(failureText(connecting.why), color = MaterialTheme.colorScheme.error)
+      Detail(
+        failureText(connecting.why, LocalHostDevice.current.word),
+        color = MaterialTheme.colorScheme.error,
+      )
     is Connecting.Asking,
     null -> {}
   }
@@ -183,6 +185,7 @@ private fun Connected(
 
 @Composable
 private fun StatusRow(signedIn: String, progress: SyncProgress, storage: Storage, clock: Clock) {
+  val device = LocalHostDevice.current.word
   // So that "2 minutes ago" keeps counting while nothing else happens.
   val now by
     produceState(clock(), progress) {
@@ -194,7 +197,7 @@ private fun StatusRow(signedIn: String, progress: SyncProgress, storage: Storage
   Row(verticalAlignment = Alignment.CenterVertically) {
     Column(Modifier.weight(1f)) {
       Detail(signedIn)
-      Detail(statusText(progress, now), Modifier.testTag("storage-status"))
+      Detail(statusText(progress, now, device), Modifier.testTag("storage-status"))
     }
     if (!progress.elsewhere)
       when (progress.status) {
@@ -202,7 +205,7 @@ private fun StatusRow(signedIn: String, progress: SyncProgress, storage: Storage
           Action("Sign in", "storage-sign-in", enabled = true, storage::connect)
         SyncStatus.FolderMissing -> {
           Action("Upload it again", "storage-upload", true, storage.syncing::uploadAgain)
-          Action("Use this computer only", "storage-leave", true, storage::disconnect)
+          Action("Use this $device only", "storage-leave", true, storage::disconnect)
         }
         else ->
           Action(

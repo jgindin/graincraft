@@ -7,6 +7,7 @@ import com.jaygindin.graincraft.app.sync.auth.AccessTokens
 import com.jaygindin.graincraft.app.sync.auth.FakeTokenStore
 import com.jaygindin.graincraft.app.sync.auth.GoogleAuth
 import com.jaygindin.graincraft.app.sync.auth.OAuthClient
+import com.jaygindin.graincraft.app.sync.auth.RefreshedTokens
 import com.jaygindin.graincraft.app.sync.auth.Secret
 import com.jaygindin.graincraft.app.sync.auth.SignInResult
 import com.jaygindin.graincraft.app.sync.auth.desktopHttpClient
@@ -56,8 +57,8 @@ class RealDriveContractTest : RemoteFilesContract(::newFolder) {
       val result = runBlocking { desktopSignIn(auth, DesktopExternalBrowser()).signIn() }
       check(result is SignInResult.SignedIn) { "Not signed in: ${result::class.simpleName}" }
       // Without the tokens that came along, so that renewing them is tried too.
-      val store = FakeTokenStore().apply { saved[result.account] = result.refresh }
-      signedIn = AccessTokens(auth, store, result.account, System::currentTimeMillis)
+      val store = FakeTokenStore().apply { saved[result.account] = checkNotNull(result.refresh) }
+      signedIn = RefreshedTokens(auth, store, result.account, System::currentTimeMillis)
     }
 
     @AfterClass

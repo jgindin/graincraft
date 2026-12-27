@@ -13,11 +13,13 @@ private const val NAMED = 3
  * One sentence or two for the owner about something a sync did.
  *
  * @param here this device's name.
+ * @param device from [HostDevice.word].
  * @param woodName the name of the custom wood with an id.
  */
 internal fun syncNotice(
   event: SyncEvent,
   here: String,
+  device: String,
   formatter: UnitFormatter,
   woodName: (String) -> String?,
 ): String =
@@ -29,7 +31,7 @@ internal fun syncNotice(
     is SyncEvent.Relabelled -> relabelNotice(event.pieces)
     is SyncEvent.Stopped ->
       when (event.status) {
-        SyncStatus.StorageFull -> "Google Drive is full, so your changes stay on this computer."
+        SyncStatus.StorageFull -> "Google Drive is full, so your changes stay on this $device."
         SyncStatus.FolderMissing ->
           "Your GrainCraft Studio folder is missing from Google Drive. Open Settings to choose " +
             "what to do."

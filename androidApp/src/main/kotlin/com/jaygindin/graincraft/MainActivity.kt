@@ -15,7 +15,9 @@ class MainActivity : ComponentActivity() {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
     FileKit.init(this)
-    val graph = (application as GrainCraftApplication).graph
+    val app = application as GrainCraftApplication
+    app.grants.askOver(this)
+    val graph = app.graph
     val printer = AndroidPacketPrinter(this)
     setContent { ViewerApp(graph, printer) }
   }

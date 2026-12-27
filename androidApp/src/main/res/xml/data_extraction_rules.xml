@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Boards and settings are backed up, but not which account they were synced with or how far that had
+     come: a new phone has to join the synced folder itself. -->
+<data-extraction-rules>
+  <cloud-backup>
+    <exclude domain="file" path="workspace/sync/" />
+    <exclude domain="file" path="workspace/device.json" />
+  </cloud-backup>
+  <device-transfer>
+    <exclude domain="file" path="workspace/sync/" />
+    <exclude domain="file" path="workspace/device.json" />
+  </device-transfer>
+</data-extraction-rules>

@@ -42,7 +42,7 @@ private fun change(name: String) = FieldChoice(listOf(name), JsonPrimitive(1), J
 
 class SyncNoticeTest {
   private fun notice(event: SyncEvent) =
-    syncNotice(event, "Phone", INCHES) { id -> "Zebrawood".takeIf { id == "custom-1" } }
+    syncNotice(event, "Phone", "computer", INCHES) { id -> "Zebrawood".takeIf { id == "custom-1" } }
 
   private fun chosen(vararg choices: FieldChoice, keptHere: Boolean = false) =
     notice(SyncEvent.FieldsChosen(SyncPaths.SHOP, choices.toList(), "Laptop", keptHere))
@@ -119,7 +119,7 @@ class SyncNoticeTest {
   @Test
   fun joiningSpeaksOfTheRack() {
     fun text(here: Int, there: Int, rack: RackPreview) =
-      combinedText(JoinPreview(here, there, emptyList(), ShopChoice.REMOTE, rack))
+      combinedText(JoinPreview(here, there, emptyList(), ShopChoice.REMOTE, rack), "computer")
     assertEquals(
       "Drive has 12 boards and this computer has 5. They will be combined. " +
         "3 rack pieces will need new labels.",
@@ -228,7 +228,7 @@ class FieldTextTest {
 
 class StorageTextTest {
   private fun upToDate(minutesAgo: Long) =
-    statusText(SyncProgress(SyncStatus.UpToDate(0, emptyList())), minutesAgo * 60_000)
+    statusText(SyncProgress(SyncStatus.UpToDate(0, emptyList())), minutesAgo * 60_000, "computer")
 
   @Test
   fun theLastSyncIsCountedInMinutesThenHours() {
@@ -241,12 +241,12 @@ class StorageTextTest {
 
   @Test
   fun everyStateHasItsWords() {
-    fun text(status: SyncStatus) = statusText(SyncProgress(status), 0)
+    fun text(status: SyncStatus) = statusText(SyncProgress(status), 0, "computer")
     assertEquals("Syncing", text(SyncStatus.Syncing))
     assertEquals("Google Drive is full", text(SyncStatus.StorageFull))
     assertEquals(
       "Another open GrainCraft Studio is syncing",
-      statusText(SyncProgress(SyncStatus.Idle, elsewhere = true), 0),
+      statusText(SyncProgress(SyncStatus.Idle, elsewhere = true), 0, "computer"),
     )
   }
 
