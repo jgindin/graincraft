@@ -18,7 +18,10 @@ import kotlinx.coroutines.sync.Mutex
 
 /** The data folder as the store and the sync engine share it. Callers of the rest hold [lock]. */
 internal class Disk(val root: Path) {
-  /** Serialises every write, so two saves never share a temp file or land inside a sync's check. */
+  /**
+   * Serialises every write, so two saves never share a temp file or land inside a sync's check, and
+   * every read, so no file is replaced while it is open, which Windows refuses.
+   */
   val lock = Mutex()
 
   /** What the sync engine remembers. The folder exists only once syncing has been set up. */

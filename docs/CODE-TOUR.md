@@ -557,7 +557,8 @@ it yet; signing in and Google Drive come next.
   `Agreed.commonBase` uses it to notice that this device's upload was overwritten.
 - If the folder or every board in it is gone, the engine changes nothing and says `FolderMissing`.
 - `FileWorkspaceStore.synced` (`DiskSyncedFiles`) is the data folder as the engine sees it, under the
-  store's own lock (`Disk`). The engine's memory is in `sync/`, one file per account.
+  store's own lock (`Disk`), which reading the library takes too: Windows refuses to replace a file
+  that is open. The engine's memory is in `sync/`, one file per account.
 - `SyncSchedule` says when: at the start, 5 s after the last save, every 5 minutes, after growing gaps
   while the provider cannot be reached, and for at most 5 s on closing. It first claims the folder
   (`claimFolder`, a lock on `sync/lock` that the system drops if the app crashes), so only one running
