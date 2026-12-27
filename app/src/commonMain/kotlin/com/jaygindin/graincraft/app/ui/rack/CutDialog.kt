@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
@@ -25,9 +24,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.jaygindin.graincraft.app.ui.LocalUnitFormatter
+import com.jaygindin.graincraft.app.ui.components.FormDialog
 import com.jaygindin.graincraft.app.ui.components.ScrollingColumn
-import com.jaygindin.graincraft.app.ui.components.WideDialogProperties
-import com.jaygindin.graincraft.app.ui.components.wideDialog
 import com.jaygindin.graincraft.app.ui.theme.Spacing
 import com.jaygindin.graincraft.core.stock.StockPiece
 import com.jaygindin.graincraft.core.stock.fitsIn
@@ -69,25 +67,13 @@ internal class CutForm(val piece: StockPiece) {
 internal fun CutDialog(piece: StockPiece, changes: RackChanges, onDismiss: () -> Unit) {
   val form = remember(piece.id) { CutForm(piece) }
   val f = LocalUnitFormatter.current
-  AlertDialog(
-    onDismissRequest = onDismiss,
-    title = { Text("Cut ${piece.label}") },
-    text = {
-      ScrollingColumn("cut-scrollbar", verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-        Text("What is left of ${piece.label}, ${piece.size.text(f)}.")
-        SizeHint()
-        MarkedPiece(form)
-        form.leftovers.forEachIndexed { i, leftover -> Leftover(form, i, leftover) }
-        TextButton(
-          onClick = form::addLeftover,
-          modifier = Modifier.testTag("cut-add-leftover"),
-        ) {
-          Icon(painterResource(Res.drawable.ic_add), contentDescription = null)
-          Text("Add a leftover", modifier = Modifier.padding(start = Spacing.sm))
-        }
-      }
-    },
-    confirmButton = {
+  FormDialog(
+    title = "Cut ${piece.label}",
+    maxWidth = 640.dp,
+    dismissLabel = "Cancel",
+    dismissTag = "cut-cancel",
+    onDismiss = onDismiss,
+    confirm = {
       Button(
         enabled = form.canSave,
         onClick = {
@@ -101,10 +87,21 @@ internal fun CutDialog(piece: StockPiece, changes: RackChanges, onDismiss: () ->
         Text("Save")
       }
     },
-    dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-    properties = WideDialogProperties,
-    modifier = Modifier.wideDialog(640.dp),
-  )
+  ) {
+    ScrollingColumn("cut-scrollbar", verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+      Text("What is left of ${piece.label}, ${piece.size.text(f)}.")
+      SizeHint()
+      MarkedPiece(form)
+      form.leftovers.forEachIndexed { i, leftover -> Leftover(form, i, leftover) }
+      TextButton(
+        onClick = form::addLeftover,
+        modifier = Modifier.testTag("cut-add-leftover"),
+      ) {
+        Icon(painterResource(Res.drawable.ic_add), contentDescription = null)
+        Text("Add a leftover", modifier = Modifier.padding(start = Spacing.sm))
+      }
+    }
+  }
 }
 
 @Composable

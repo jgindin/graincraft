@@ -2,6 +2,13 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.119 (not yet released)
+
+- **The rack's forms take a size as you type it.** Add, Save and the check's verdict use the size on
+  screen at once, where they waited until you left the field or pressed Enter.
+- **On a phone, the rack's forms and a piece's details fill the screen, and on a tablet a piece's
+  details are beside the list.** Turning the device keeps a half-filled form.
+
 ## 0.118 (not yet released)
 
 - **The preview's zoom buttons never cover the board's size.** Where the two do not fit side by

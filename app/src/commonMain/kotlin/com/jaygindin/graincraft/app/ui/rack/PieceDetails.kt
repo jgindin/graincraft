@@ -1,11 +1,16 @@
 package com.jaygindin.graincraft.app.ui.rack
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -17,18 +22,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import com.jaygindin.graincraft.app.ui.LocalUnitFormatter
+import com.jaygindin.graincraft.app.ui.components.ScreenDialog
+import com.jaygindin.graincraft.app.ui.components.ScrollingColumn
+import com.jaygindin.graincraft.app.ui.components.isNarrow
 import com.jaygindin.graincraft.app.ui.library.formatDate
 import com.jaygindin.graincraft.app.ui.theme.Spacing
 import com.jaygindin.graincraft.core.stock.PieceThickness
 import com.jaygindin.graincraft.core.stock.Rack
+import com.jaygindin.graincraft.core.stock.StockPiece
 import com.jaygindin.graincraft.core.stock.Verdict
 import com.jaygindin.graincraft.core.stock.headline
 import com.jaygindin.graincraft.core.stock.lines
 
 /**
- * One piece: its fields, what the check makes of it, and where it was cut from. A piece in the rack
- * can be edited, cut or removed, and one the check doesn't call worth keeping can be kept anyway
- * (or no longer); a removed piece can be restored.
+ * One piece over the screen: its fields, what the check makes of it, and where it was cut from. A
+ * piece in the rack can be edited, cut or removed, and one the check doesn't call worth keeping can
+ * be kept anyway (or no longer); a removed piece can be restored.
  */
 @Composable
 internal fun PieceDetails(
@@ -37,62 +46,117 @@ internal fun PieceDetails(
   actions: PieceActions,
   onDismiss: () -> Unit,
 ) {
-  val piece = row.piece
-  AlertDialog(
-    onDismissRequest = onDismiss,
-    title = { Text("${piece.label} · ${row.woodName}") },
-    text = {
+  if (isNarrow()) {
+    ScreenDialog(
+      title = titleOf(row),
+      dismissLabel = "Close",
+      dismissTag = "piece-close",
+      onDismiss = onDismiss,
+      buttons = { PieceButtons(row.piece, actions) },
+    ) {
+      ScrollingColumn("piece-details-scrollbar") { PieceFacts(row, rack, actions) }
+    }
+  } else {
+    AlertDialog(
+      onDismissRequest = onDismiss,
+      title = { Text(titleOf(row)) },
+      text = { PieceFacts(row, rack, actions) },
+      confirmButton = {
+        TextButton(onClick = onDismiss, modifier = Modifier.testTag("piece-close")) {
+          Text("Close")
+        }
+      },
+      dismissButton = {
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+          PieceButtons(row.piece, actions)
+        }
+      },
+    )
+  }
+}
+
+/** The same beside the list, or a hint while [row] is null. */
+@Composable
+internal fun PiecePane(
+  row: RackRow?,
+  rack: Rack,
+  actions: PieceActions?,
+  modifier: Modifier = Modifier,
+) {
+  Card(
+    colors =
+      CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    modifier = modifier.testTag("piece-pane"),
+  ) {
+    if (row == null || actions == null) {
+      Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+        Text(
+          "Choose a piece",
+          style = MaterialTheme.typography.bodyLarge,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          modifier = Modifier.testTag("piece-none"),
+        )
+      }
+    } else {
       Column(
-        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-        modifier = Modifier.testTag("piece-details"),
+        verticalArrangement = Arrangement.spacedBy(Spacing.md),
+        modifier = Modifier.padding(Spacing.lg),
       ) {
-        fieldLines(row, rack).forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
-        VerdictLines(row)
-        if (
-          piece.removed == null && (row.check.verdict != Verdict.WORTH_KEEPING || piece.keptAnyway)
-        ) {
-          Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier =
-              Modifier.toggleable(
-                  value = piece.keptAnyway,
-                  role = Role.Checkbox,
-                  onValueChange = actions.onKeepAnyway,
-                )
-                .testTag("piece-keep-anyway"),
-          ) {
-            Checkbox(checked = piece.keptAnyway, onCheckedChange = null)
-            Text("Keep anyway", modifier = Modifier.padding(start = Spacing.sm))
-          }
+        Text(titleOf(row), style = MaterialTheme.typography.titleLarge)
+        ScrollingColumn("piece-details-scrollbar", Modifier.weight(1f)) {
+          PieceFacts(row, rack, actions)
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+          PieceButtons(row.piece, actions)
         }
       }
-    },
-    confirmButton = {
-      TextButton(onClick = onDismiss, modifier = Modifier.testTag("piece-close")) { Text("Close") }
-    },
-    dismissButton = {
-      Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        if (piece.removed == null) {
-          OutlinedButton(onClick = actions.onRemove, modifier = Modifier.testTag("piece-remove")) {
-            Text("Remove")
-          }
-          OutlinedButton(onClick = actions.onCut, modifier = Modifier.testTag("piece-cut")) {
-            Text("Cut")
-          }
-          OutlinedButton(onClick = actions.onEdit, modifier = Modifier.testTag("piece-edit")) {
-            Text("Edit")
-          }
-        } else {
-          OutlinedButton(
-            onClick = actions.onRestore,
-            modifier = Modifier.testTag("piece-restore"),
-          ) {
-            Text("Restore")
-          }
-        }
+    }
+  }
+}
+
+private fun titleOf(row: RackRow) = "${row.piece.label} · ${row.woodName}"
+
+@Composable
+private fun PieceFacts(row: RackRow, rack: Rack, actions: PieceActions) {
+  val piece = row.piece
+  Column(
+    verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+    modifier = Modifier.testTag("piece-details"),
+  ) {
+    fieldLines(row, rack).forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
+    VerdictLines(row)
+    if (piece.removed == null && (row.check.verdict != Verdict.WORTH_KEEPING || piece.keptAnyway)) {
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier =
+          Modifier.toggleable(
+              value = piece.keptAnyway,
+              role = Role.Checkbox,
+              onValueChange = actions.onKeepAnyway,
+            )
+            .testTag("piece-keep-anyway"),
+      ) {
+        Checkbox(checked = piece.keptAnyway, onCheckedChange = null)
+        Text("Keep anyway", modifier = Modifier.padding(start = Spacing.sm))
       }
-    },
-  )
+    }
+  }
+}
+
+@Composable
+private fun PieceButtons(piece: StockPiece, actions: PieceActions) {
+  if (piece.removed == null) {
+    PieceButton("Remove", "piece-remove", actions.onRemove)
+    PieceButton("Cut", "piece-cut", actions.onCut)
+    PieceButton("Edit", "piece-edit", actions.onEdit)
+  } else {
+    PieceButton("Restore", "piece-restore", actions.onRestore)
+  }
+}
+
+@Composable
+private fun PieceButton(label: String, tag: String, onClick: () -> Unit) {
+  OutlinedButton(onClick = onClick, modifier = Modifier.testTag(tag)) { Text(label) }
 }
 
 @Composable

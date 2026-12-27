@@ -32,11 +32,14 @@ private val ENTER_KEYS = setOf(Key.Enter, Key.NumPadEnter)
  *
  * With nothing typed, Enter and Escape are left to what is around the field, such as a dialog that
  * Escape closes.
+ *
+ * @param onDrop hears that Escape is about to drop what is typed.
  */
 internal fun <T : Any> Modifier.commitsTyping(
   typing: Typing,
   read: (String) -> T?,
   commit: (T) -> Unit,
+  onDrop: () -> Unit = {},
 ): Modifier {
   fun finish() {
     val entered = typing.text?.let(read)
@@ -49,7 +52,10 @@ internal fun <T : Any> Modifier.commitsTyping(
       val mine = event.type == KeyEventType.KeyDown && text != null
       when {
         mine && event.key in ENTER_KEYS -> if (read(text) != null) finish()
-        mine && event.key == Key.Escape -> typing.text = null
+        mine && event.key == Key.Escape -> {
+          onDrop()
+          typing.text = null
+        }
         else -> return@onPreviewKeyEvent false
       }
       true

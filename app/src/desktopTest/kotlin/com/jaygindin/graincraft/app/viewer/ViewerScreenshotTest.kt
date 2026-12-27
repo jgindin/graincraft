@@ -5,7 +5,10 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.IntSize
+import com.jaygindin.graincraft.app.data.RackLoad
 import com.jaygindin.graincraft.app.testutil.FakePlatform
+import com.jaygindin.graincraft.app.testutil.FakeWorkspaceStore
+import com.jaygindin.graincraft.app.testutil.mockupRack
 import com.jaygindin.graincraft.app.testutil.screenshotOptions
 import com.jaygindin.graincraft.app.ui.theme.ThemeChoice
 import io.github.takahirom.roborazzi.captureRoboImage
@@ -45,4 +48,15 @@ class ViewerScreenshotTest {
   @Test
   fun tabletBoard() =
     shot("tablet_board", TABLET) { onNodeWithTag("design-card-walnut").performClick() }
+
+  @Test
+  fun tabletRack() =
+    shot("tablet_rack", TABLET, ::platformWithRack) {
+      tap("nav-rack")
+      tap("rack-wood-black-walnut")
+      tap("rack-row-WAL_4.1")
+    }
+
+  private fun platformWithRack() =
+    FakePlatform(FakeWorkspaceStore(rack = RackLoad.Ready(mockupRack())))
 }

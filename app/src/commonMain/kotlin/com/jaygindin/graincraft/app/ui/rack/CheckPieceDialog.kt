@@ -2,18 +2,15 @@ package com.jaygindin.graincraft.app.ui.rack
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.jaygindin.graincraft.app.ui.components.FormDialog
 import com.jaygindin.graincraft.app.ui.components.ScrollingColumn
-import com.jaygindin.graincraft.app.ui.components.WideDialogProperties
-import com.jaygindin.graincraft.app.ui.components.wideDialog
 import com.jaygindin.graincraft.app.ui.editor.SpeciesDropdown
 import com.jaygindin.graincraft.app.ui.theme.Spacing
 
@@ -28,28 +25,13 @@ internal fun CheckPieceDialog(
   onDismiss: () -> Unit,
 ) {
   val form = remember { PieceForm(PieceDraft()) }
-  AlertDialog(
-    onDismissRequest = onDismiss,
-    title = { Text("Check a piece") },
-    text = {
-      ScrollingColumn("check-scrollbar", verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        SpeciesDropdown(
-          "Wood",
-          state.woods,
-          form.woodId,
-          grainMode = null,
-          tag = "piece-wood",
-          modifier = Modifier.fillMaxWidth(),
-        ) {
-          form.woodId = it
-        }
-        PieceSizeFields(
-          form,
-          VerdictInputs(state.woods.byId(form.woodId), state.profile),
-        )
-      }
-    },
-    confirmButton = {
+  FormDialog(
+    title = "Check a piece",
+    maxWidth = 640.dp,
+    dismissLabel = "Close",
+    dismissTag = "check-close",
+    onDismiss = onDismiss,
+    confirm = {
       OutlinedButton(
         onClick = { onAddToRack(form.draft()) },
         modifier = Modifier.testTag("check-add-to-rack"),
@@ -57,10 +39,22 @@ internal fun CheckPieceDialog(
         Text("Add to Lumber Rack…")
       }
     },
-    dismissButton = {
-      TextButton(onClick = onDismiss, modifier = Modifier.testTag("check-close")) { Text("Close") }
-    },
-    properties = WideDialogProperties,
-    modifier = Modifier.wideDialog(640.dp),
-  )
+  ) {
+    ScrollingColumn("check-scrollbar", verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+      SpeciesDropdown(
+        "Wood",
+        state.woods,
+        form.woodId,
+        grainMode = null,
+        tag = "piece-wood",
+        modifier = Modifier.fillMaxWidth(),
+      ) {
+        form.woodId = it
+      }
+      PieceSizeFields(
+        form,
+        VerdictInputs(state.woods.byId(form.woodId), state.profile),
+      )
+    }
+  }
 }
