@@ -42,6 +42,7 @@ class RackJsonTest {
       addedAtMillis = 1_798_000_000_000,
       parentId = "p",
       keptAnyway = true,
+      relabelFrom = PieceLabel("WAL", listOf(12, 1)),
     )
 
   private val rack =
@@ -73,6 +74,7 @@ class RackJsonTest {
         "parentId",
         "keptAnyway",
         "removed",
+        "relabelFrom",
       ),
       piece.keys.toList(),
     )
@@ -118,12 +120,19 @@ class RackJsonTest {
       """
     val decoded = decode(sample)
     assertEquals(
-      child.copy(id = "a1", note = "", parentId = "p0", keptAnyway = false),
+      child.copy(
+        id = "a1",
+        note = "",
+        parentId = "p0",
+        keptAnyway = false,
+        relabelFrom = null,
+      ),
       decoded.pieces[0],
     )
     assertEquals(PieceThickness.Rough(Nominal.FOUR_QUARTER), decoded.pieces[1].size.thickness)
     assertEquals(inch(6, 1, 4), decoded.pieces[1].size.width)
-    assertEquals(1, RACK_SCHEMA_VERSION)
+    assertEquals(null, decoded.pieces[0].relabelFrom)
+    assertEquals(2, RACK_SCHEMA_VERSION)
   }
 
   @Test

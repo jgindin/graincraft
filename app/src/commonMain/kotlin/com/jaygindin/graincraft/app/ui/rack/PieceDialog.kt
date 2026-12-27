@@ -79,9 +79,7 @@ internal fun PieceDialog(
         Button(
           enabled = entry.valid(adding = false),
           onClick = {
-            changes.update {
-              it.edit(editing.id, form.size, form.location, form.priceHundredths, form.note)
-            }
+            changes.update { form.saveInto(it, editing) }
             onDismiss()
           },
           modifier = Modifier.testTag("piece-save"),
@@ -95,6 +93,18 @@ internal fun PieceDialog(
     dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     properties = DialogProperties(usePlatformDefaultWidth = false),
     modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
+  )
+}
+
+/** Changes only what the owner did, so what a sync brought meanwhile stays. */
+private fun PieceForm.saveInto(rack: Rack, opened: StockPiece): Rack {
+  val now = rack.pieces.single { it.id == opened.id }
+  return rack.edit(
+    opened.id,
+    if (size == opened.size) now.size else size,
+    if (location == opened.location) now.location else location,
+    if (priceHundredths == opened.pricePerBoardFoot) now.pricePerBoardFoot else priceHundredths,
+    if (note == opened.note) now.note else note,
   )
 }
 

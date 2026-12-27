@@ -11,10 +11,14 @@ import com.jaygindin.graincraft.app.sync.SyncPaths
 import com.jaygindin.graincraft.app.sync.SyncState
 import com.jaygindin.graincraft.app.testutil.InMemoryRemote
 import com.jaygindin.graincraft.app.testutil.TestDevice
+import com.jaygindin.graincraft.app.testutil.inch
+import com.jaygindin.graincraft.app.testutil.surfaced
 import com.jaygindin.graincraft.app.testutil.syncedBoard
 import com.jaygindin.graincraft.app.ui.theme.ThemeChoice
 import com.jaygindin.graincraft.core.design.DesignJson
 import com.jaygindin.graincraft.core.shop.ShopProfile
+import com.jaygindin.graincraft.core.stock.NewPiece
+import com.jaygindin.graincraft.core.stock.Rack
 import java.nio.file.Files
 import kotlin.io.path.createDirectories
 import kotlin.io.path.exists
@@ -51,9 +55,17 @@ class DiskSyncTest : StoreTestBase() {
       store.saveShopProfile(ShopProfile())
       store.saveCustomWoods(emptyList())
       store.saveSettings(AppSettings())
+      store.saveRack(Rack())
       root.resolve("designs/notes.txt").writeText("mine")
       assertEquals(
-        setOf(board, SyncPaths.trashed("b"), SyncPaths.SHOP, SyncPaths.WOODS, SyncPaths.SETTINGS),
+        setOf(
+          board,
+          SyncPaths.trashed("b"),
+          SyncPaths.SHOP,
+          SyncPaths.WOODS,
+          SyncPaths.SETTINGS,
+          SyncPaths.RACK,
+        ),
         synced.snapshot().keys,
       )
       assertEquals(root.resolve(board).readText(), synced.snapshot().getValue(board).text)
@@ -99,6 +111,7 @@ class DiskSyncTest : StoreTestBase() {
     assertEquals(FileHealth.GOOD, synced.health(SyncPaths.WOODS, "[]"))
     assertEquals(FileHealth.NEWER, synced.health(SyncPaths.SHOP, """{"schemaVersion": 99}"""))
     assertEquals(FileHealth.DAMAGED, synced.health(SyncPaths.SHOP, "{"))
+    assertEquals(FileHealth.NEWER, synced.health(SyncPaths.RACK, """{"schemaVersion": 3}"""))
   }
 
   @Test
@@ -152,6 +165,7 @@ class DiskSyncTest : StoreTestBase() {
       }
       assertTrue(announced { store.saveDesign(syncedBoard("a", "One")) })
       assertFalse(announced { store.saveDesign(syncedBoard("a", "One")) })
+      assertTrue(announced { store.saveRack(Rack()) })
       assertTrue(announced { store.trashDesign("a") })
       assertTrue(announced { store.restoreDesign("a") })
       assertFalse(announced { synced.replace(SyncPaths.SHOP, null, "{}", 0) })
@@ -213,5 +227,46 @@ class DiskSyncEngineTest : StoreTestBase() {
       val names = store.listDesigns().map { (it as StoredDesign.Readable).design.name }
       assertEquals(listOf("New", "Two"), names.sorted())
       assertTrue("Hide glue" in phone.files.files.getValue(SyncPaths.SHOP).text)
+    }
+
+  @Test
+  fun twoDataFoldersEndUpWithOneRack() =
+    runBlocking<Unit> {
+      var now = 1_000_000L
+      val remote = InMemoryRemote(refusesStaleWrites = false)
+      val other = FileWorkspaceStore(root.resolve("other")) { now }
+      val engines =
+        listOf(store to "Laptop", other to "Phone").map { (store, name) ->
+          var ids = 0
+          val device = SyncDevice({ name }, { now }) { "$name${ids++}" }
+          SyncEngine(store.synced, remote, store.syncState("me"), device)
+        }
+      suspend fun syncAll() =
+        repeat(2) {
+          now += 600_000
+          engines.forEach { it.sync() }
+        }
+      suspend fun FileWorkspaceStore.rack() = (loadRack() as RackLoad.Ready).rack
+      suspend fun FileWorkspaceStore.addBoard(id: String, at: Long) =
+        saveRack(
+          rack().add(NewPiece("black-walnut", surfaced(inch(1), inch(4), inch(20))), 1, { id }, at),
+        )
+
+      store.addBoard("old", 1)
+      engines.forEach { it.join(ShopChoice.REMOTE) }
+      syncAll()
+      store.addBoard("laptop", 10)
+      other.addBoard("phone", 12)
+      syncAll()
+      assertEquals(store.rack(), other.rack())
+      val labels = other.rack().pieces.associate { it.id to "${it.label} ${it.relabelFrom}" }
+      assertEquals(
+        mapOf("old" to "WAL 1 null", "laptop" to "WAL 2 null", "phone" to "WAL 3 WAL 2"),
+        labels,
+      )
+      store.saveRack(store.rack().relabelDone("phone"))
+      syncAll()
+      assertEquals(null, other.rack().pieces.last().relabelFrom)
+      assertTrue("\"schemaVersion\": 2" in root.resolve("other/rack.json").readText())
     }
 }

@@ -115,11 +115,14 @@ internal fun fileLabel(path: String): String =
     SyncPaths.SHOP -> "shop setup"
     SyncPaths.WOODS -> "custom woods"
     SyncPaths.SETTINGS -> "settings"
+    SyncPaths.RACK -> "rack"
     else -> "boards"
   }
 
 /** The names of what changed, the first few in full. */
 internal fun namesOf(path: String, choices: List<FieldChoice>, woodName: (String) -> String?) =
-  if (path == SyncPaths.WOODS)
-    choices.map { woodName(it.path.first()) ?: "a custom wood" }.distinct()
-  else choices.map { fieldLabel(it.path) }
+  when (path) {
+    SyncPaths.WOODS -> choices.map { woodName(it.path.first()) ?: "a custom wood" }.distinct()
+    SyncPaths.RACK -> choices.map { it.path.first() }.distinct()
+    else -> choices.map { fieldLabel(it.path) }
+  }

@@ -118,7 +118,9 @@ class Storage(
     show(Connecting.Reading)
     if (host.states(result.account).load().joined) return accept(provider, result, shop = null)
     val preview = syncing.engine(provider, result.account, result.tokens).previewJoin()
-    val both = preview.boardsHere > 0 && preview.boardsThere > 0
+    val rack = preview.rack
+    val both =
+      (preview.boardsHere > 0 && preview.boardsThere > 0) || (rack.here > 0 && rack.there > 0)
     if (both || preview.shopDifferences.isNotEmpty()) {
       signedIn = result
       show(Connecting.Asking(preview))

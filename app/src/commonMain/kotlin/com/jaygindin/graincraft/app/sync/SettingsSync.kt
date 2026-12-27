@@ -1,7 +1,7 @@
 package com.jaygindin.graincraft.app.sync
 
 import com.jaygindin.graincraft.core.design.WorkspaceJson
-import com.jaygindin.graincraft.core.sync.CombinedFields
+import com.jaygindin.graincraft.core.stock.inRack
 import com.jaygindin.graincraft.core.sync.Side
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -66,21 +66,30 @@ internal class SettingsSync(
     val differs = shopDifferences(both.here.text, both.thereText).isNotEmpty()
     if (differs && !isUntouchedShop(dropped))
       pass.local.keepBeside("shop-profile.replaced-${pass.device.clock()}.json", dropped)
-    apply(both, CombinedFields(if (keepHere) here else there, emptyList()))
+    apply(both, CombinedFile(if (keepHere) here else there, emptyList()))
   }
 
-  private fun combined(both: Both): CombinedFields {
+  private fun combined(both: Both): CombinedFile {
     val base = agreed?.commonBase(both.there, both.thereText)?.let { kind.parse(it.text) }
-    // On joining, the settings already in use elsewhere win.
-    val thereAt =
-      if (joining != null && agreed == null) Long.MAX_VALUE else both.there.changedAtMillis
+    // On joining, the settings already in use elsewhere win. A piece of lumber on both sides is one
+    // that this device has synced before, so there the newer change does.
+    val joins = joining != null && agreed == null && kind != SettingsKind.RACK
+    val thereAt = if (joins) Long.MAX_VALUE else both.there.changedAtMillis
     val here = Side(kind.parse(both.here.text), both.here.changedAtMillis)
     val there = Side(kind.parse(both.thereText), thereAt)
-    return kind.combine(base, here, there)
+    val inUse = if (kind == SettingsKind.WOODS) woodsInRack(here.value, there.value) else emptySet()
+    return kind.combine(base, here, there, inUse)
+  }
+
+  /** The custom woods that pieces in the rack are, or all when the rack cannot be read. */
+  private fun woodsInRack(here: JsonObject, there: JsonObject): Set<String> {
+    if (pass.problems.any { it.path == SyncPaths.RACK }) return kind.idsIn(here) + kind.idsIn(there)
+    val rack = pass.agreed(SyncPaths.RACK)?.let { rackOf(SettingsKind.RACK.parse(it.file.text)) }
+    return rack?.inRack().orEmpty().map { it.woodId }.toSet()
   }
 
   /** One side is the newer for the whole file, so any one choice tells which. */
-  private fun keptHere(both: Both, result: CombinedFields): Boolean {
+  private fun keptHere(both: Both, result: CombinedFile): Boolean {
     val choice = result.choices.first()
     val here: JsonElement = kind.parse(both.here.text)
     val value =
@@ -90,7 +99,7 @@ internal class SettingsSync(
     return value == choice.kept
   }
 
-  private suspend fun apply(both: Both, result: CombinedFields) {
+  private suspend fun apply(both: Both, result: CombinedFile) {
     val changedAt = maxOf(both.here.changedAtMillis, both.there.changedAtMillis)
     val sameHere = result.value == kind.parse(both.here.text)
     val sameThere = result.value == kind.parse(both.thereText)
@@ -107,6 +116,8 @@ internal class SettingsSync(
     if (result.choices.isNotEmpty())
       pass.events +=
         SyncEvent.FieldsChosen(path, result.choices, both.there.device, keptHere(both, result))
+    val toRelabel = result.relabelled.filter { it.removed == null }
+    if (toRelabel.isNotEmpty()) pass.events += SyncEvent.Relabelled(toRelabel)
     if (sameThere) {
       pass.rememberTaken(path, both.there, text)
     } else {

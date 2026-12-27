@@ -11,7 +11,8 @@ import kotlinx.serialization.encoding.Encoder
  * The rack file's schema. Every change to its fields bumps it, so an older app that can't keep a
  * new field refuses the file instead of saving it back without that field on every piece.
  */
-const val RACK_SCHEMA_VERSION = 1
+// Version 2 added relabelFrom.
+const val RACK_SCHEMA_VERSION = 2
 
 /** A piece as the file writes it: the size fields sit beside the others, not in an object. */
 @Serializable
@@ -29,6 +30,7 @@ private class StockPieceFields(
   val parentId: String? = null,
   val keptAnyway: Boolean = false,
   val removed: Removal? = null,
+  val relabelFrom: PieceLabel? = null,
 )
 
 internal object StockPieceSerializer : KSerializer<StockPiece> {
@@ -54,6 +56,7 @@ internal object StockPieceSerializer : KSerializer<StockPiece> {
           parentId,
           keptAnyway,
           removed,
+          relabelFrom,
         )
       },
     )
@@ -72,6 +75,7 @@ internal object StockPieceSerializer : KSerializer<StockPiece> {
         parentId,
         keptAnyway,
         removed,
+        relabelFrom,
       )
     }
 }

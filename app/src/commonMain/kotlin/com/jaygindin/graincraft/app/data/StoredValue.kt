@@ -45,7 +45,8 @@ internal class StoredValue<T>(
     }
   }
 
-  private suspend fun read() {
+  /** Reads the store again, after something other than an edit changed it. */
+  suspend fun read() {
     saving.withLock {
       val loaded = load()
       // An edit that is still to be saved is combined with the file when it is.

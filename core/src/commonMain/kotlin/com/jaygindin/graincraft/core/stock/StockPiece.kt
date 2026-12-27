@@ -141,4 +141,6 @@ data class StockPiece(
   val parentId: String? = null,
   val keptAnyway: Boolean = false,
   val removed: Removal? = null,
+  /** The label still pencilled on the board, when [label] had to change since. */
+  val relabelFrom: PieceLabel? = null,
 )

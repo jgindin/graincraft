@@ -51,7 +51,7 @@ data class Rack(
   }
 
   fun nextLabels(code: String, count: Int): List<PieceLabel> {
-    val highest = pieces.filter { it.label.code == code }.maxOfOrNull { it.label.numbers[0] } ?: 0
+    val highest = handedOut().filter { it.code == code }.maxOfOrNull { it.numbers[0] } ?: 0
     return (1..count).map { PieceLabel(code, listOf(highest + it)) }
   }
 
@@ -105,8 +105,7 @@ data class Rack(
       require(it.fitsIn(parent.size)) { "a leftover can't be bigger than ${parent.label}" }
     }
     val highestChild =
-      pieces
-        .map { it.label }
+      handedOut()
         .filter {
           it.code == parent.label.code &&
             it.numbers.size == parent.label.numbers.size + 1 &&
@@ -141,13 +140,19 @@ data class Rack(
 
   fun keepAnyway(id: String, kept: Boolean): Rack = change(id) { it.copy(keptAnyway = kept) }
 
+  /** The owner has pencilled the new label on the board. */
+  fun relabelDone(id: String): Rack = change(id) { it.copy(relabelFrom = null) }
+
   private fun change(id: String, f: (StockPiece) -> StockPiece): Rack {
     require(pieces.any { it.id == id }) { "no piece $id" }
     return copy(pieces = pieces.map { if (it.id == id) f(it) else it })
   }
 }
 
-/** Labels on more than one piece, as a hand edit or a merge of two racks could leave. */
+/** Every label a piece has or still has pencilled on it; none may be handed out again. */
+fun Rack.handedOut(): List<PieceLabel> = pieces.flatMap { listOfNotNull(it.label, it.relabelFrom) }
+
+/** Labels on more than one piece, as a hand edit could leave. */
 fun Rack.duplicateLabels(): Set<PieceLabel> =
   pieces.groupBy { it.label }.filterValues { it.size > 1 }.keys
 

@@ -2,6 +2,15 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.117 (not yet released)
+
+- **Your lumber rack syncs too.** With Google Drive chosen in Settings, the rack is the same on every
+  device. Changes made on two devices are combined piece by piece, and no piece is ever lost. When two
+  boards got the same label, the one added first keeps it and the other gets a new one: its row says
+  "Relabel this board: WAL 15 is now WAL 17" on every device until you choose Done, and searching for
+  either label finds it. A custom wood deleted on one device stays while a board of it is in the rack.
+  Once this version has saved your rack, older versions can't open it.
+
 ## 0.116 (not yet released)
 
 - **Syncing on Windows no longer trips over the boards the app is reading.** A sync that replaced a

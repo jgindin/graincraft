@@ -5,6 +5,8 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.moveTo
 import androidx.compose.ui.test.onNodeWithTag
@@ -20,11 +22,13 @@ import com.jaygindin.graincraft.app.testutil.FakeWorkspaceStore
 import com.jaygindin.graincraft.app.testutil.inch
 import com.jaygindin.graincraft.app.testutil.mockupRack
 import com.jaygindin.graincraft.app.testutil.openWood
+import com.jaygindin.graincraft.app.testutil.relabelledRack
 import com.jaygindin.graincraft.app.testutil.stockPiece
 import com.jaygindin.graincraft.app.testutil.surfaced
 import com.jaygindin.graincraft.core.stock.Rack
 import kotlin.test.Test
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 
 @OptIn(ExperimentalTestApi::class)
 class RackScreenTest {
@@ -182,5 +186,29 @@ class RackScreenTest {
       onNodeWithTag("rack-kept-file")
         .assertTextEquals("The unreadable rack file is kept as rack.unreadable-9.json.")
       onNodeWithTag("rack-empty").assertExists()
+    }
+
+  @Test
+  fun aBoardWithANewLabelSaysSoUntilDone() =
+    open(RackLoad.Ready(relabelledRack())) { platform ->
+      onNodeWithText("2 pieces · 2 to relabel").assertExists()
+      onNodeWithText("Show removed").performClick()
+      openWood("black-walnut")
+      onNodeWithTag("rack-row-WAL_4")
+        .assertTextContains("Relabel this board: WAL 2 is now WAL 4", substring = true)
+      onNodeWithTag("rack-relabel-done-WAL_3").assertDoesNotExist()
+      onNodeWithTag("rack-relabel-done-WAL_4").performClick()
+      waitForIdle()
+      onNodeWithTag("rack-relabel-done-WAL_4").assertDoesNotExist()
+      onNodeWithText("2 pieces · 1 to relabel").assertExists()
+      val pieces = assertIs<RackLoad.Ready>(platform.store.rack).rack.pieces
+      assertNull(pieces.single { it.id == "wal-4" }.relabelFrom)
+      onNodeWithTag("rack-row-WAL_4.1").performClick()
+      waitForIdle()
+      onNode(
+          hasText("Relabel this board: WAL 2.1 is now WAL 4.1") and
+            hasAnyAncestor(hasTestTag("piece-details")),
+        )
+        .assertExists()
     }
 }

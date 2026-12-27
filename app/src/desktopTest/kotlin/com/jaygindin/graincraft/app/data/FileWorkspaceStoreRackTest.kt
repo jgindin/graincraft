@@ -17,7 +17,11 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 
 class FileWorkspaceStoreRackTest : StoreTestBase() {
   private val rackFile = root.resolve("rack.json")
@@ -47,13 +51,13 @@ class FileWorkspaceStoreRackTest : StoreTestBase() {
     val rack = Rack().add(walnut, 2, ::newId, nowMillis = 5)
     store.saveRack(rack)
     assertEquals(RackLoad.Ready(rack), store.loadRack())
-    assertTrue(rackFile.readText().contains("\"schemaVersion\": 1"))
+    assertTrue(rackFile.readText().contains("\"schemaVersion\": 2"))
     assertEquals(listOf("rack.json"), root.listDirectoryEntries().map { it.fileName.toString() })
   }
 
   @Test
   fun newerRackIsLockedAndUntouched() = runBlocking {
-    rackFile.writeText("""{"schemaVersion": 2, "pieces": []}""")
+    rackFile.writeText("""{"schemaVersion": 3, "pieces": []}""")
     val before = rackFile.readBytes()
 
     assertEquals(RackLoad.Newer, store.loadRack())
@@ -116,4 +120,35 @@ class FileWorkspaceStoreRackTest : StoreTestBase() {
     val reloaded = (FileWorkspaceStore(root) { now }.loadRack() as RackLoad.Ready).rack
     assertEquals("WAL 2", reloaded.add(walnut, 1, ::newId, 3).pieces.last().label.toString())
   }
+
+  @Test
+  fun aSaveIsCombinedWithWhatASyncWroteMeanwhile() = runBlocking {
+    val base = Rack().add(walnut, 1, ::newId, 1)
+    store.saveRack(base)
+    val synced = base.add(walnut, 1, { "theirs" }, 5)
+    val text = store.synced.snapshot().getValue("rack.json").text
+    store.saveRack(synced)
+    val theirs = rackFile.readText()
+    store.saveRack(base)
+    assertTrue(store.synced.replace("rack.json", text, theirs, 5))
+
+    val written = store.saveRack(base.add(walnut, 1, { "mine" }, 9), basedOn = base)
+    assertEquals(
+      mapOf("id1" to "WAL 1", "theirs" to "WAL 2", "mine" to "WAL 3"),
+      written.pieces.associate { it.id to it.label.toString() },
+    )
+    assertEquals(RackLoad.Ready(written), store.loadRack())
+  }
+
+  @Test
+  fun aNewRackIsAnnouncedSoThatASyncBringsThePiecesBack() =
+    runBlocking<Unit> {
+      rackFile.writeText("not json")
+      val next =
+        async(start = CoroutineStart.UNDISPATCHED) {
+          withTimeoutOrNull(2_000) { store.synced.saved.first() }
+        }
+      store.startNewRack()
+      assertEquals(Unit, next.await())
+    }
 }

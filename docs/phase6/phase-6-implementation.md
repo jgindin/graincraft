@@ -107,7 +107,7 @@ and `window`.
 
 ### Task 3: Combining rules for designs, shop, settings and woods (bookmark `combine-rules`)
 
-**Status:** done, in version 0.87. `ShopTablesTest` was added so that a new table in the shop profile
+**Status:** done, in version 0.109. `ShopTablesTest` was added so that a new table in the shop profile
 cannot be missed. `sameBoard` takes a nullable design.
 
 **Files:** create in `core/src/commonMain/.../core/sync/`: `FieldCombine.kt`, `ListCombine.kt`,
@@ -174,6 +174,10 @@ from two devices.
 
 ### Task 4: Combining rules for the rack (bookmark `combine-rack`; needs phase 2c on `main`)
 
+**Status:** done, in version 0.117 (bookmark `sync-rack`), with the engine, the Rack screen and the
+Connect dialog using it. `SyncRackRandomTest` showed that a device long out of touch could bring back
+an earlier pencil mark, so of two labels, and of two marks, the later one always wins.
+
 **Files:** create `core/.../sync/RackCombine.kt`; modify `core/.../stock/StockPiece.kt` (add
 `relabelFrom: PieceLabel? = null`), `RackJson.kt` (schema 2, still reads 1), the Rack screen's row.
 
@@ -181,20 +185,20 @@ from two devices.
 `CombinedRack(rack: Rack, choices: List<FieldChoice>, relabelled: List<StockPiece>)`;
 `fun Rack.relabelDone(id: String): Rack`.
 
-- [ ] **Step 1: `RackCombineTest`**, both orders: the design's example (`WAL 15` at 10:00 stays, 10:02
+- [x] **Step 1: `RackCombineTest`**, both orders: the design's example (`WAL 15` at 10:00 stays, 10:02
   becomes `WAL 17`, 10:05 stays `WAL 16`); children follow a renumbered parent; two children cut from
   `WAL 14` on two devices become `WAL 14.1` and `WAL 14.2`; equal times are split by id; a piece
   missing on one side stays; removed on one side and edited on the other keeps both changes; a rack
   started again after an unreadable file gets its pieces back; clashing and doubled custom codes; the
   result never has `duplicateLabels()`; combining the result again changes nothing.
-- [ ] **Step 2:** a Rack row with `relabelFrom` shows "Relabel this board: WAL 15 is now WAL 17" with
+- [x] **Step 2:** a Rack row with `relabelFrom` shows "Relabel this board: WAL 15 is now WAL 17" with
   **Done** (`rack-relabel-done`). A schema 1 rack loads; a schema 2 rack is `Newer` to an older app.
-- [ ] **Step 3:** implement, run `:core:allTests` and `:app:desktopTest`, commit.
+- [x] **Step 3:** implement, run `:core:allTests` and `:app:desktopTest`, commit.
 
 ### Task 5: The sync engine and an in-memory provider (bookmark `sync-engine`)
 
-**Status:** done: Steps 1 to 3 in version 0.88, Step 4 in version 0.89 (bookmark `follow-changes`) and
-Step 5 in version 0.90 (bookmark `sync-schedule`). Nothing in the app starts the schedule yet: Task 8
+**Status:** done: Steps 1 to 3 in version 0.110, Step 4 in version 0.111 (bookmark `follow-changes`) and
+Step 5 in version 0.112 (bookmark `sync-schedule`). Nothing in the app starts the schedule yet: Task 8
 does, once there is a provider to sync with.
 `outsideChanges` is a count rather than a list of what changed: each screen reads its own file again.
 The interfaces differ from the outline below: files are text, every listing is whole, a missing
@@ -256,7 +260,7 @@ so nothing secret reaches a message.
 
 ### Task 6: Signing in, tokens and client ids (bookmark `google-sign-in`)
 
-**Status:** done, in version 0.91, except the check in `publish`, which goes in with Task 8 once the
+**Status:** done, in version 0.113, except the check in `publish`, which goes in with Task 8 once the
 owner has added both secrets. The sign-in is `BrowserSignIn` in `commonMain` with a `LoopbackListener`
 in `desktopMain`, and its result is stored by the caller. The build value is `CloudClients.google`.
 
@@ -282,7 +286,7 @@ val isSystemStore: Boolean }`; `interface SignIn { suspend fun signIn(): SignInR
 
 ### Task 7: The Google Drive provider (bookmark `google-drive`)
 
-**Status:** done, in version 0.92. `RealDriveContractTest` passed against a real account on
+**Status:** done, in version 0.114. `RealDriveContractTest` passed against a real account on
 24 December 2026, including the sign-in of Task 6 and renewing its token. The mock is `FakeDrive`, which follows Google's
 documentation, and the long random mixes of `SyncRandomTest` run through it too.
 
@@ -300,7 +304,7 @@ documentation, and the long random mixes of `SyncRandomTest` run through it too.
 
 ### Task 8: The Storage card and dialogs (bookmark `storage-settings`)
 
-**Status:** Steps 1 to 4 are done, in version 0.93. `Storage` and `Syncing` in `app.sync` take the place
+**Status:** Steps 1 to 4 are done, in version 0.115. `Storage` and `Syncing` in `app.sync` take the place
 of `StorageViewModel`, since syncing outlives the Settings screen. The app has not been signed in to a
 real account from its own Settings screen. Still open: Step 5, until the owner has added the two
 values; Step 6 by hand with two devices; and the relabelling notice, which comes with the rack rules

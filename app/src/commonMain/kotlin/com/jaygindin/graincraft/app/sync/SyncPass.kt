@@ -1,5 +1,6 @@
 package com.jaygindin.graincraft.app.sync
 
+import com.jaygindin.graincraft.core.stock.StockPiece
 import com.jaygindin.graincraft.core.sync.FieldChoice
 
 /** Something a sync did that the owner should hear about. */
@@ -19,6 +20,9 @@ sealed interface SyncEvent {
     val device: String?,
     val keptHere: Boolean = false,
   ) : SyncEvent
+
+  /** Two boards had one label, so [pieces] have a new one to pencil on them. */
+  data class Relabelled(val pieces: List<StockPiece>) : SyncEvent
 
   /** Nothing is synced until the owner has done something about [status]. */
   data class Stopped(val status: SyncStatus) : SyncEvent

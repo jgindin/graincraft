@@ -8,6 +8,7 @@ object SyncPaths {
   const val SHOP = "shop-profile.json"
   const val WOODS = "custom-woods.json"
   const val SETTINGS = "settings.json"
+  const val RACK = "rack.json"
 
   private const val DESIGNS = "designs/"
   private const val TRASH = "trash/"
@@ -38,6 +39,8 @@ internal enum class SettingsKind(
   val tables: Set<String> = emptySet(),
   val listKey: String? = null,
 ) {
+  // First, because whether a deleted wood goes depends on the pieces in the combined rack.
+  RACK(SyncPaths.RACK),
   SHOP(SyncPaths.SHOP, tables = SHOP_TABLES),
   WOODS(SyncPaths.WOODS, listKey = "woods"),
   SETTINGS(SyncPaths.SETTINGS),

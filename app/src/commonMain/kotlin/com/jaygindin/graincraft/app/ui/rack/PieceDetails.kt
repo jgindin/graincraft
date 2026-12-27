@@ -113,6 +113,7 @@ private fun fieldLines(row: RackRow, rack: Rack): List<String> {
       piece.parentId != null -> add("Cut from a piece no longer in the file")
     }
     if (children.isNotEmpty()) add("Cut into ${children.joinToString { it.label.toString() }}")
+    if (piece.toRelabel) add("Relabel this board: ${piece.relabelText()}")
     if (row.duplicateLabel) add("Another piece has this label; relabel one")
     piece.removed?.let {
       add(

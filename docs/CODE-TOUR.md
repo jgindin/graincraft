@@ -450,7 +450,8 @@ do not read it yet.
   label is handed out twice; there is no stored counter. `add` (several alike, consecutive labels),
   `edit` (never the wood or label), `cut` (the marked piece keeps its label, leftovers become
   children `WAL 14.n`, nothing bigger than its parent), `remove`, `restore`, `keepAnyway`;
-  `inRack`, `duplicateLabels` and `totals` (board feet and value per wood and in all, removed
+  `relabelDone` once a new label is on the board; `handedOut` (every label a piece has or still has
+  pencilled on it), `inRack`, `duplicateLabels` and `totals` (board feet and value per wood and in all, removed
   pieces left out).
 - `RackJson.kt`: `RACK_SCHEMA_VERSION` (bumped by every field change, so an older app refuses a
   newer rack instead of saving it back without the new fields) and `StockPieceSerializer`, which
@@ -487,6 +488,10 @@ engine (12a) calls them. They give the same answer whichever device is asking.
   a change, because an older app drops fields it does not know. `SHOP_TABLES` names the shop profile's
   fields combined entry by entry; a test fails if the profile gains a table that is not listed.
 - `ListCombine.kt`: `combineItems` does the same for a list of objects with ids, such as custom woods.
+- `RackCombine.kt`: `combineRacks` combines two racks piece by piece, then gives every piece a label of
+  its own, parents before children: the piece added first keeps a label, the other gets one that
+  neither side has handed out and remembers its pencil mark in `relabelFrom`. Codes of custom woods
+  are settled the same way. A piece's labels and marks only go up, so an old copy never wins.
 - `DesignCombine.kt`: `combineDesign` settles one design from where it is on each side (`Live`,
   `Trashed`, `Gone`) or keeps both boards. `sameBoard` ignores the save counters, and `copyName` names
   the copy for its device.
@@ -535,7 +540,7 @@ In [app/.../data/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/dat
   the exception to that rule: setting it aside would start an empty rack that hands out labels
   already pencilled on boards. `loadRack` gives `Ready`, `Newer` (never written, renamed or set
   aside) or `Unreadable` (left in place, so it stays locked across restarts); `saveRack` refuses
-  either, and only `startNewRack`, which the owner chooses, renames an unreadable file to
+  either, combines with what a sync wrote meanwhile, and only `startNewRack`, which the owner chooses, renames an unreadable file to
   `rack.unreadable-<millis>.json`. `SettingsFile.isNewer` tells newer from unreadable.
 - A sync may change a file while a screen holds an older version. `outsideChanges` counts what syncs
   have written, and every save can name the version it is `basedOn`. For the settings files the store
@@ -551,7 +556,8 @@ it yet; signing in and Google Drive come next.
 - `SyncEngine` compares three things for each file: this device's (`SyncedFiles`), the provider's
   (`RemoteFiles`) and what both last agreed on (`SyncState`). `DesignSync` handles a design, wherever
   it is, and `SettingsSync` the app's own files. It applies a change here first, then uploads, then
-  remembers, so a sync that is interrupted is picked up by the next one.
+  remembers, so a sync that is interrupted is picked up by the next one. The rack goes before the
+  custom woods, because a wood deleted on one device stays while a piece in the rack is that wood.
 - `RemoteFiles` is all a provider has to implement: list, read, write and delete.
 - A provider that cannot refuse a write over a changed file gives each file a history of write ids.
   `Agreed.commonBase` uses it to notice that this device's upload was overwritten.
@@ -611,7 +617,7 @@ In `app.sync`, with the card in `ui/settings/`.
 
 - `Storage` connects, leaves and names the device; its `state` is what the Storage card shows. The
   sign-in is kept only once the folder has been read and the owner has agreed to what
-  `SyncEngine.previewJoin` found. It asks when both sides have boards or the shop setups differ. An
+  `SyncEngine.previewJoin` found. It asks when both sides have boards or rack pieces, or the shop setups differ. An
   account this device joined before goes on without asking. Leaving deletes nothing but the sign-in.
 - `Syncing` runs the engine and its schedule for one account at a time. `Main.kt` starts `Storage`
   before the window opens and awaits `syncing.finish()` when it closes.
@@ -734,7 +740,8 @@ In [ui/woods/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/wood
 In [ui/rack/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/rack/), on the rail
 between Woods and Shop (`Destination.RACK`, the Material Symbols `ic_shelves` icon).
 
-- `RackViewModel` loads the rack once from `RackStore` and turns it into `RackUiState`: `Loading`,
+- `RackViewModel` follows the rack in `RackStore` (a `StoredValue`, so a sync's changes show and
+  edits are combined with them) and turns it into `RackUiState`: `Loading`,
   `Newer` and `Unreadable` (both locked; only `startNewRack` leaves `Unreadable`, and the name the
   old file was kept under shows as `keptFile`), or `Ready` with the rows the search and Show
   removed leave, those rows as `WoodGroup`s (one per wood, with its total and Review count), the
@@ -744,6 +751,10 @@ between Woods and Shop (`Destination.RACK`, the Material Symbols `ic_shelves` ic
   a parent no longer in the file. A wood no longer known shows as "Unknown wood (‹code›)" from the
   rack's codes. Every change goes through `update`, which saves in order and never writes a rack
   that didn't load.
+- A piece with `relabelFrom` has a new label because two devices gave out the same one. Its row says
+  what the board still says and has **Done**, and its wood's row counts such pieces. A dialog whose
+  piece a sync removes, or resizes while it is being cut, closes, and saving an edit changes only
+  the fields the owner touched.
 - `RackScreen` lists one `WoodRow` per wood (swatch, name, pieces, board feet and value, a warning
   mark when Review lists any of its pieces), which opens in place to show its pieces as
   `PieceRow`s (label, size and location, a warning mark with the verdict as its tooltip, board

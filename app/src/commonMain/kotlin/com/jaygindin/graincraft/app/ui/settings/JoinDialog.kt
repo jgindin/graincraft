@@ -43,7 +43,7 @@ internal fun JoinDialog(
     title = { Text("Connect to Google Drive?") },
     text = {
       ScrollingColumn("join-scrollbar", verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-        Text(boardsText(preview))
+        Text(combinedText(preview))
         if (asks) ShopQuestion(preview.shopDifferences, shop) { shop = it }
       }
     },
@@ -61,6 +61,24 @@ internal fun JoinDialog(
     },
   )
 }
+
+/** Speaks of the boards, or of the rack when only the racks have something on both sides. */
+internal fun combinedText(preview: JoinPreview): String {
+  val rack = preview.rack
+  val onlyRacks = (preview.boardsHere == 0 || preview.boardsThere == 0) && rack.here > 0
+  val combined =
+    if (onlyRacks && rack.there > 0)
+      "Drive has ${rackPieces(rack.there)} and this computer has ${rack.here}. " +
+        "They will be combined."
+    else boardsText(preview)
+  return when (rack.relabelled) {
+    0 -> combined
+    1 -> "$combined 1 rack piece will need a new label."
+    else -> "$combined ${rackPieces(rack.relabelled)} will need new labels."
+  }
+}
+
+private fun rackPieces(n: Int) = if (n == 1) "1 rack piece" else "$n rack pieces"
 
 private fun boardsText(preview: JoinPreview): String {
   val there = preview.boardsThere

@@ -126,10 +126,11 @@ class FakeWorkspaceStore(
 
   override suspend fun loadRack(): RackLoad = rack
 
-  override suspend fun saveRack(rack: Rack) {
+  override suspend fun saveRack(rack: Rack, basedOn: Rack?): Rack {
     check(this.rack is RackLoad.Ready) { "rack.json can't be read and is not overwritten" }
     savedRacks += rack
     this.rack = RackLoad.Ready(rack)
+    return rack
   }
 
   override suspend fun startNewRack(): String {

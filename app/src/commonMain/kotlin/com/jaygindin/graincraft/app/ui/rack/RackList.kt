@@ -2,6 +2,7 @@ package com.jaygindin.graincraft.app.ui.rack
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -12,6 +13,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -39,7 +41,7 @@ import graincraft.app.generated.resources.ic_warning
 import org.jetbrains.compose.resources.painterResource
 
 @Composable
-internal fun PieceRow(row: RackRow, onClick: () -> Unit) {
+internal fun PieceRow(row: RackRow, onRelabelDone: () -> Unit, onClick: () -> Unit) {
   val f = LocalUnitFormatter.current
   val piece = row.piece
   val removed = piece.removed
@@ -52,8 +54,13 @@ internal fun PieceRow(row: RackRow, onClick: () -> Unit) {
   ) {
     ListItem(
       headlineContent = { Text(piece.label.toString()) },
-      supportingContent = { Text(rowDetails(row, f)) },
-      trailingContent = { RowTrailing(row) },
+      supportingContent = {
+        Column {
+          Text(rowDetails(row, f))
+          if (piece.toRelabel) Text("Relabel this board: ${piece.relabelText()}")
+        }
+      },
+      trailingContent = { RowTrailing(row, onRelabelDone) },
       colors =
         if (removed == null) ListItemDefaults.colors(containerColor = Color.Transparent)
         else
@@ -83,12 +90,20 @@ private fun rowDetails(row: RackRow, f: UnitFormatter): String {
 }
 
 @Composable
-private fun RowTrailing(row: RackRow) {
+private fun RowTrailing(row: RackRow, onRelabelDone: () -> Unit) {
   val piece = row.piece
   Row(
     horizontalArrangement = Arrangement.spacedBy(Spacing.md),
     verticalAlignment = Alignment.CenterVertically,
   ) {
+    if (piece.toRelabel) {
+      TextButton(
+        onClick = onRelabelDone,
+        modifier = Modifier.testTag("rack-relabel-done-${tagOf(piece.label)}"),
+      ) {
+        Text("Done")
+      }
+    }
     val verdict = row.check.verdict
     if (verdict != Verdict.WORTH_KEEPING && piece.removed == null) {
       FlagIcon(Res.drawable.ic_warning, verdict.label(), "rack-mark-${tagOf(piece.label)}")
@@ -114,7 +129,10 @@ internal fun WoodRow(group: WoodGroup, open: Boolean, onClick: () -> Unit) {
     ListItem(
       leadingContent = { ColorSwatch(group.wood?.raw?.base) },
       headlineContent = { Text(group.woodName) },
-      supportingContent = { Text(pieces(group.total.pieces)) },
+      supportingContent = {
+        val relabel = if (group.relabelCount > 0) " · ${group.relabelCount} to relabel" else ""
+        Text(pieces(group.total.pieces) + relabel)
+      },
       trailingContent = {
         Row(
           horizontalArrangement = Arrangement.spacedBy(Spacing.md),
