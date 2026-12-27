@@ -4,6 +4,8 @@ import com.jaygindin.graincraft.app.data.RackLoad
 import com.jaygindin.graincraft.app.data.RackStore
 import com.jaygindin.graincraft.app.testutil.FakeWorkspaceStore
 import com.jaygindin.graincraft.app.testutil.inch
+import com.jaygindin.graincraft.app.testutil.mockupRack
+import com.jaygindin.graincraft.app.testutil.relabelledRack
 import com.jaygindin.graincraft.core.shop.ShopProfile
 import com.jaygindin.graincraft.core.stock.Rack
 import com.jaygindin.graincraft.core.stock.RemovalReason
@@ -91,5 +93,46 @@ class RackViewModelTest {
     vm.update { it.remove("che-1", RemovalReason.USED, "", 42L) }
     assertEquals(listOf("WAL 4", "WAL 4.1"), vm.ready().labels())
     assertEquals(42L, store.savedRacks.last().pieces.single { it.id == "che-1" }.removed?.atMillis)
+  }
+
+  @Test
+  fun aSyncedRackIsShown() {
+    val store = mockupStore()
+    val vm = rackViewModel(store)
+    store.changeOutside { rack = RackLoad.Ready(Rack()) }
+    assertEquals(emptyList(), vm.ready().labels())
+  }
+
+  @Test
+  fun aChangeThatASyncOvertookIsLeftOut() {
+    val store = mockupStore()
+    val vm = rackViewModel(store)
+    vm.update { it.remove("che-1", RemovalReason.USED, "", 42L) }
+    vm.update { it.remove("che-1", RemovalReason.DISCARDED, "", 43L) }
+    assertEquals(1, store.savedRacks.size)
+  }
+
+  @Test
+  fun aSaveSaysWhatItWasChangedFrom() {
+    val inner = mockupStore()
+    val bases = mutableListOf<Rack?>()
+    val store =
+      object : RackStore by inner {
+        override suspend fun saveRack(rack: Rack, basedOn: Rack?): Rack {
+          bases += basedOn
+          return inner.saveRack(rack, basedOn)
+        }
+      }
+    rackViewModel(store).update { it.keepAnyway("che-1", true) }
+    assertEquals(listOf<Rack?>(mockupRack()), bases)
+  }
+
+  @Test
+  fun boardsToRelabelAreCountedAndFoundByTheirPencilMark() {
+    val vm = rackViewModel(FakeWorkspaceStore(rack = RackLoad.Ready(relabelledRack())))
+    // WAL 3 is no longer in the rack, so nobody has to mark it.
+    assertEquals(listOf(0, 2), vm.ready().groups.map { it.relabelCount })
+    vm.search("WAL 2.1")
+    assertEquals(listOf("WAL 4.1"), vm.ready().labels())
   }
 }

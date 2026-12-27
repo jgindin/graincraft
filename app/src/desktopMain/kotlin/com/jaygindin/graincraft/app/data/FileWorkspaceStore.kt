@@ -186,16 +186,17 @@ class FileWorkspaceStore(root: Path, private val clock: () -> Long) : WorkspaceS
   override suspend fun loadRack(): RackLoad =
     withContext(Dispatchers.IO) { lock.withLock { disk.readRack() } }
 
-  override suspend fun saveRack(rack: Rack) {
+  override suspend fun saveRack(rack: Rack, basedOn: Rack?): Rack =
     withContext(Dispatchers.IO) {
       lock.withLock {
         val found = disk.readRack()
         check(found is RackLoad.Ready) { "${RACK.fileName} can't be read and is not overwritten" }
-        // Not announced as a change, because the rack is not synced.
-        disk.write(root.resolve(RACK.fileName), RACK.encode(rack))
+        val file = root.resolve(RACK.fileName)
+        val combined = basedOn?.let { RACK.combine(rack, it, disk.readOrNull(file)) }
+        disk.save(file, combined ?: RACK.encode(rack))
+        combined?.let(RACK::decode) ?: rack
       }
     }
-  }
 
   override suspend fun startNewRack(): String =
     withContext(Dispatchers.IO) {
@@ -204,6 +205,8 @@ class FileWorkspaceStore(root: Path, private val clock: () -> Long) : WorkspaceS
         val file = root.resolve(RACK.fileName)
         val kept = file.resolveSibling("${RACK.stem}.unreadable-${clock()}.json")
         Files.move(file, kept, ATOMIC_MOVE)
+        // The next sync brings back the pieces that another device has.
+        disk.changed()
         kept.fileName.toString()
       }
     }

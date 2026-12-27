@@ -215,6 +215,9 @@ after an unreadable one brings the pieces back from Drive.
 - **Clashing codes.** If two custom woods got the same code, the wood whose first piece is older
   keeps it. If one wood got two codes, the older code wins. Changed pieces are marked for
   relabelling as above. *(My call.)*
+- **Old copies.** A piece's label only ever goes up, so of two labels, or two pencil marks, the later
+  one wins whatever the devices' clocks say. A device long out of touch can't undo a Done. *(My
+  call.)*
 
 Combining must give the same answer on whichever device does it, so every tie is broken by data in
 the files and never by which device is running.

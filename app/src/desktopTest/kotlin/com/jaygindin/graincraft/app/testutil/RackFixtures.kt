@@ -148,6 +148,18 @@ fun ComposeUiTest.openWood(woodId: String) {
   waitForIdle()
 }
 
+/** The mockup with `WAL 4`, whose board still says `WAL 2`, and the piece cut from it. */
+fun relabelledRack(): Rack {
+  val marks = mapOf("wal-4" to listOf(2), "wal-4-1" to listOf(2, 1), "wal-3" to listOf(1))
+  val rack = mockupRack()
+  return rack.copy(
+    pieces =
+      rack.pieces.map { p ->
+        p.copy(relabelFrom = marks[p.id]?.let { PieceLabel("WAL", it) })
+      },
+  )
+}
+
 /** The mockup with a dozen more walnut boards, so the list is longer than the screen. */
 fun longRack(): Rack {
   val mockup = mockupRack()

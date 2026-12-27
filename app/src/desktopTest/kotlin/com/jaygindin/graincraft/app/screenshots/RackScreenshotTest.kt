@@ -17,6 +17,7 @@ import com.jaygindin.graincraft.app.testutil.SCREENSHOT_WIDTH
 import com.jaygindin.graincraft.app.testutil.longRack
 import com.jaygindin.graincraft.app.testutil.mockupRack
 import com.jaygindin.graincraft.app.testutil.openWood
+import com.jaygindin.graincraft.app.testutil.relabelledRack
 import com.jaygindin.graincraft.app.testutil.screenshotOptions
 import com.jaygindin.graincraft.app.ui.theme.ThemeChoice
 import com.jaygindin.graincraft.core.stock.Rack
@@ -68,4 +69,11 @@ class RackScreenshotTest {
   @Test fun pieceDetailsLight() = details(ThemeChoice.LIGHT, "rack_piece_light")
 
   @Test fun pieceDetailsDark() = details(ThemeChoice.DARK, "rack_piece_dark")
+
+  private fun relabel(theme: ThemeChoice, name: String) =
+    rackShot(theme, name, rack = relabelledRack()) { openWood("black-walnut") }
+
+  @Test fun relabelLight() = relabel(ThemeChoice.LIGHT, "rack_relabel_light")
+
+  @Test fun relabelDark() = relabel(ThemeChoice.DARK, "rack_relabel_dark")
 }

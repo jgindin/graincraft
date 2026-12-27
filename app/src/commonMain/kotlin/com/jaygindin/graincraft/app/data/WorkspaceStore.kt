@@ -48,9 +48,6 @@ interface WorkspaceStore : RackStore {
   /** One sentence for each settings file that could not be read and was kept aside. */
   val notices: StoreNotices
 
-  /** Counts the changes made to the files by a sync, so that open screens know to look again. */
-  val outsideChanges: StateFlow<Int>
-
   /**
    * Readable designs newest first, then unreadable files by name. A design is listed by its file
    * name, so a file whose id does not match its name (a copy made by hand) is unreadable, and no

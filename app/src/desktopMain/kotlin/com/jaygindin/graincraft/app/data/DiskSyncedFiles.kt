@@ -20,7 +20,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 
 private val SYNCED_SETTINGS =
-  listOf(SHOP_PROFILE, CUSTOM_WOODS, SETTINGS).associateBy { it.fileName }
+  listOf(SHOP_PROFILE, CUSTOM_WOODS, SETTINGS, RACK).associateBy { it.fileName }
 
 /** Runs [action] alone on the data folder, away from the main thread. */
 private suspend fun <T> Disk.use(action: () -> T): T =

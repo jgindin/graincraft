@@ -334,4 +334,17 @@ class StorageRunningTest {
     computer.storage.syncing.finish()
     assertEquals(listOf("a"), computer.host.namesThere())
   }
+
+  @Test
+  fun twoRacksAreCombinedOnlyWhenTheOwnerAgrees() = runTest {
+    val computer = Computer(this)
+    fun rack(id: String) =
+      """{"pieces":[{"id":"$id","label":{"code":"WAL","numbers":[1]},"woodId":"black-walnut",
+        "thickness":{"type":"surfaced","thickness":1},"width":1,"length":1,"addedAtMillis":1}]}"""
+    computer.host.files.files[SyncPaths.RACK] = LocalFile(rack("a"), 1)
+    computer.host.remote().putByHand(SyncPaths.RACK, rack("b"))
+    computer.signIn()
+    val asking = assertIs<Connecting.Asking>(computer.state.connecting)
+    assertEquals(RackPreview(1, 1, relabelled = 1), asking.preview.rack)
+  }
 }

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jaygindin.graincraft.app.data.RackLoad
 import com.jaygindin.graincraft.app.data.RackStore
+import com.jaygindin.graincraft.app.data.StoredValue
 import com.jaygindin.graincraft.app.platform.Clock
 import com.jaygindin.graincraft.core.shop.ShopProfile
 import com.jaygindin.graincraft.core.stock.PieceCheck
@@ -26,8 +27,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 
 /** What the Rack screen shows. */
 sealed interface RackUiState {
@@ -72,6 +71,7 @@ sealed interface RackUiState {
  * @param total the wood's pieces in the rack, whatever the search or Show removed.
  * @param rows the wood's pieces the search and Show removed leave.
  * @param reviewCount the wood's pieces that Review lists.
+ * @param relabelCount the wood's pieces in the rack whose boards still carry an earlier label.
  */
 data class WoodGroup(
   val woodId: String,
@@ -80,6 +80,7 @@ data class WoodGroup(
   val total: WoodTotal,
   val rows: List<RackRow>,
   val reviewCount: Int,
+  val relabelCount: Int,
 )
 
 /**
@@ -98,8 +99,8 @@ data class RackRow(
 private data class Filters(val query: String, val showRemoved: Boolean)
 
 /**
- * The lumber rack: loaded once, checked against the shop profile whenever it or the rack changes,
- * and saved on every change. Every dialog changes the rack through [update].
+ * The lumber rack: it follows the store, is checked against the shop profile whenever it or the
+ * rack changes, and is saved on every change. Every dialog changes the rack through [update].
  *
  * @param compute where the pieces are checked, off the main thread.
  */
@@ -112,15 +113,14 @@ class RackViewModel(
   compute: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
   // Null while loading.
-  private val load = MutableStateFlow<RackLoad?>(null)
+  private val stored =
+    StoredValue<RackLoad?>(null, viewModelScope, store.outsideChanges, store::loadRack, ::save)
   private val filters = MutableStateFlow(Filters("", false))
   private val keptFile = MutableStateFlow<String?>(null)
 
-  // Saves queue in order, so a slow save never lands after a newer one.
-  private val saving = Mutex()
-
   val state: StateFlow<RackUiState> =
-    combine(load, woods, profile, filters, keptFile) { load, woods, profile, filters, kept ->
+    combine(stored.value, woods, profile, filters, keptFile) { load, woods, profile, filters, kept
+        ->
         when (load) {
           null -> RackUiState.Loading
           RackLoad.Newer -> RackUiState.Newer
@@ -131,10 +131,10 @@ class RackViewModel(
       .flowOn(compute)
       .stateIn(viewModelScope, SharingStarted.Eagerly, RackUiState.Loading)
 
-  init {
-    // Nothing can change the rack before it loads: [update] needs a loaded rack.
-    viewModelScope.launch { load.value = store.loadRack() }
-  }
+  private suspend fun save(changed: RackLoad?, before: RackLoad?): RackLoad? =
+    if (changed is RackLoad.Ready && before is RackLoad.Ready)
+      RackLoad.Ready(store.saveRack(changed.rack, before.rack))
+    else changed
 
   /** Narrows the list to pieces whose label, wood, location or note contains [q]. */
   fun search(q: String) {
@@ -152,21 +152,26 @@ class RackViewModel(
 
   /**
    * Changes the rack and saves it. Only a rack that loaded can change: a newer or unreadable file
-   * is never written.
+   * is never written. A change that a sync has just overtaken, such as removing a piece that was
+   * removed on another device, is left out.
    */
   fun update(change: (Rack) -> Rack) {
-    val current = load.value as? RackLoad.Ready ?: return
-    val next = change(current.rack)
-    load.value = RackLoad.Ready(next)
-    viewModelScope.launch { saving.withLock { store.saveRack(next) } }
+    val current = stored.value.value as? RackLoad.Ready ?: return
+    val next =
+      try {
+        change(current.rack)
+      } catch (_: IllegalArgumentException) {
+        return
+      }
+    stored.update(RackLoad.Ready(next))
   }
 
   /** Sets the unreadable rack file aside under a new name and starts an empty rack. */
   fun startNewRack() {
-    if (load.value !is RackLoad.Unreadable) return
+    if (stored.value.value !is RackLoad.Unreadable) return
     viewModelScope.launch {
       keptFile.value = store.startNewRack()
-      load.value = RackLoad.Ready(Rack())
+      stored.read()
     }
   }
 }
@@ -212,6 +217,7 @@ private fun ready(
             totals.byWood.firstOrNull { it.woodId == woodId } ?: WoodTotal(woodId, 0, 0.0, null),
           rows = woodRows,
           reviewCount = review.count { it.piece.woodId == woodId },
+          relabelCount = all.count { it.piece.woodId == woodId && it.piece.toRelabel },
         )
       }
       .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.woodName })
@@ -233,7 +239,14 @@ private fun matches(row: RackRow, filters: Filters): Boolean {
   val needle = filters.query.trim()
   return (filters.showRemoved || piece.removed == null) &&
     (needle.isEmpty() ||
-      listOf(piece.label.toString(), row.woodName, piece.location, piece.note).any {
-        it.contains(needle, ignoreCase = true)
-      })
+      listOf(
+          piece.label.toString(),
+          piece.relabelFrom?.toString().orEmpty(),
+          row.woodName,
+          piece.location,
+          piece.note,
+        )
+        .any {
+          it.contains(needle, ignoreCase = true)
+        })
 }

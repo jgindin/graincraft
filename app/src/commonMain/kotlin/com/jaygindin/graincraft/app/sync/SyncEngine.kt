@@ -66,6 +66,8 @@ class SyncEngine(
     val here = local.snapshot()
     val listing = remote.list().files.associateBy { it.path }
     val shopThere = listing[SyncPaths.SHOP]?.let { remote.read(it) }
+    val rackHere = here[SyncPaths.RACK]?.text
+    val rackThere = listing[SyncPaths.RACK]?.let { remote.read(it) }
     val (differences, choice) =
       previewShop(
         here[SyncPaths.SHOP]?.text?.takeIf { isGood(it) },
@@ -76,10 +78,13 @@ class SyncEngine(
       boardsThere = listing.keys.count(SyncPaths::isLiveDesign),
       shopDifferences = differences,
       shopChoice = choice,
+      rack = previewRack(rackHere?.takeIf(::isGoodRack), rackThere?.takeIf(::isGoodRack)),
     )
   }
 
   private fun isGood(shop: String) = local.health(SyncPaths.SHOP, shop) == FileHealth.GOOD
+
+  private fun isGoodRack(rack: String) = local.health(SyncPaths.RACK, rack) == FileHealth.GOOD
 
   /** From the next sync on this device takes part, with [shop] if both sides have a profile. */
   suspend fun join(shop: ShopChoice) {
@@ -139,7 +144,11 @@ class SyncEngine(
   private suspend fun run(pass: SyncPass, state: SyncState) {
     val ids = pass.here.keys + pass.there.keys + state.agreed.values.map { it.file.path }
     for (id in ids.mapNotNull(SyncPaths::designId).distinct()) DesignSync(pass, id).run()
-    for (kind in SettingsKind.entries) SettingsSync(pass, kind, state.joining).run()
+    for (kind in SettingsKind.entries) {
+      // Whether a deleted wood goes depends on a rack that both sides agree on.
+      if (kind == SettingsKind.WOODS && pass.again) continue
+      SettingsSync(pass, kind, state.joining).run()
+    }
   }
 
   /** Someone emptied the provider's folder; following that would empty every device. */

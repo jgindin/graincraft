@@ -3,6 +3,7 @@ package com.jaygindin.graincraft.app.ui.rack
 import com.jaygindin.graincraft.core.stock.PieceSize
 import com.jaygindin.graincraft.core.stock.PieceThickness
 import com.jaygindin.graincraft.core.stock.RemovalReason
+import com.jaygindin.graincraft.core.stock.StockPiece
 import com.jaygindin.graincraft.core.stock.Verdict
 import com.jaygindin.graincraft.core.units.UnitFormatter
 
@@ -38,6 +39,13 @@ internal fun RemovalReason.label(): String =
     RemovalReason.DISCARDED -> "Discarded"
     RemovalReason.MISTAKE -> "Entered by mistake"
   }
+
+/** True when a board in the rack still has an earlier label pencilled on it. */
+internal val StockPiece.toRelabel: Boolean
+  get() = relabelFrom != null && removed == null
+
+/** `WAL 15 is now WAL 17`, for a piece [toRelabel]. */
+internal fun StockPiece.relabelText(): String = "$relabelFrom is now $label"
 
 internal fun pieces(n: Int): String = if (n == 1) "1 piece" else "$n pieces"
 

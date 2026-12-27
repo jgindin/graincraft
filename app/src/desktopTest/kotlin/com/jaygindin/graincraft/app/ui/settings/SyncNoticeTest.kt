@@ -2,12 +2,19 @@ package com.jaygindin.graincraft.app.ui.settings
 
 import com.jaygindin.graincraft.app.sync.FileHealth
 import com.jaygindin.graincraft.app.sync.FileProblem
+import com.jaygindin.graincraft.app.sync.JoinPreview
+import com.jaygindin.graincraft.app.sync.RackPreview
+import com.jaygindin.graincraft.app.sync.ShopChoice
 import com.jaygindin.graincraft.app.sync.SyncEvent
 import com.jaygindin.graincraft.app.sync.SyncPaths
 import com.jaygindin.graincraft.app.sync.SyncProgress
 import com.jaygindin.graincraft.app.sync.SyncStatus
+import com.jaygindin.graincraft.app.testutil.inch
+import com.jaygindin.graincraft.app.testutil.stockPiece
+import com.jaygindin.graincraft.app.testutil.surfaced
 import com.jaygindin.graincraft.core.design.FlatteningMethod
 import com.jaygindin.graincraft.core.shop.ShopProfile
+import com.jaygindin.graincraft.core.stock.PieceLabel
 import com.jaygindin.graincraft.core.sync.FieldChoice
 import com.jaygindin.graincraft.core.units.FractionPrecision
 import com.jaygindin.graincraft.core.units.Length
@@ -81,6 +88,51 @@ class SyncNoticeTest {
     assertEquals(
       "Changed on both Phone and Laptop: Zebrawood, a custom wood. The newer changes were kept.",
       notice(SyncEvent.FieldsChosen(SyncPaths.WOODS, choices, "Laptop")),
+    )
+  }
+
+  @Test
+  fun rackPiecesAreNamedByTheirLabels() {
+    val choice = FieldChoice(listOf("WAL 4", "location"), JsonPrimitive("a"), JsonPrimitive("b"))
+    assertEquals(
+      "Changed on both Phone and Laptop: WAL 4. The newer changes were kept.",
+      notice(SyncEvent.FieldsChosen(SyncPaths.RACK, listOf(choice), "Laptop")),
+    )
+  }
+
+  @Test
+  fun aNewLabelSaysWhatToWriteOnTheBoard() {
+    fun piece(from: Int, to: Int) =
+      stockPiece("p$to", "WAL $to", "black-walnut", surfaced(inch(1), inch(3), inch(20)))
+        .copy(relabelFrom = PieceLabel("WAL", listOf(from)))
+    assertEquals(
+      "Relabel this board: WAL 15 is now WAL 17.",
+      notice(SyncEvent.Relabelled(listOf(piece(15, 17)))),
+    )
+    assertEquals(
+      "Relabel these boards: WAL 1 is now WAL 5, WAL 2 is now WAL 6, WAL 3 is now WAL 7 " +
+        "and 1 more.",
+      notice(SyncEvent.Relabelled((1..4).map { piece(it, it + 4) })),
+    )
+  }
+
+  @Test
+  fun joiningSpeaksOfTheRack() {
+    fun text(here: Int, there: Int, rack: RackPreview) =
+      combinedText(JoinPreview(here, there, emptyList(), ShopChoice.REMOTE, rack))
+    assertEquals(
+      "Drive has 12 boards and this computer has 5. They will be combined. " +
+        "3 rack pieces will need new labels.",
+      text(5, 12, RackPreview(4, 6, 3)),
+    )
+    assertEquals(
+      "Drive has 1 rack piece and this computer has 2. They will be combined. " +
+        "1 rack piece will need a new label.",
+      text(0, 0, RackPreview(2, 1, 1)),
+    )
+    assertEquals(
+      "Drive has 1 board and this computer has 1. They will be combined.",
+      text(1, 1, RackPreview(0, 4, 0)),
     )
   }
 

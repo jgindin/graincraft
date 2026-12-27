@@ -29,6 +29,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,6 +42,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.jaygindin.graincraft.app.ui.components.VerticalScrollIndicator
 import com.jaygindin.graincraft.app.ui.theme.Spacing
+import com.jaygindin.graincraft.core.stock.Rack
 import com.jaygindin.graincraft.core.stock.StockPiece
 import graincraft.app.generated.resources.Res
 import graincraft.app.generated.resources.ic_add
@@ -85,7 +87,10 @@ fun RackScreen(viewModel: RackViewModel) {
           onDismiss = { selected = null },
         )
       }
-    dialog?.let { RackDialogs(it, ready, viewModel, onDialog = { next -> dialog = next }) }
+    dialog?.let {
+      if (it.fits(ready.rack)) RackDialogs(it, ready, viewModel) { next -> dialog = next }
+      else LaunchedEffect(it) { dialog = null }
+    }
   }
 }
 
@@ -102,6 +107,19 @@ private sealed interface RackDialog {
   data class Remove(val piece: StockPiece) : RackDialog
 
   data object Review : RackDialog
+}
+
+/** False once a sync has removed the piece the dialog is about, or changed the size being cut. */
+private fun RackDialog.fits(rack: Rack): Boolean {
+  val piece =
+    when (this) {
+      is RackDialog.Edit -> piece
+      is RackDialog.Cut -> piece
+      is RackDialog.Remove -> piece
+      else -> return true
+    }
+  val now = rack.pieces.firstOrNull { it.id == piece.id }
+  return now?.removed == null && (this !is RackDialog.Cut || now?.size == piece.size)
 }
 
 /** A piece's details close for the dialog they open, and stay open to restore or keep anyway. */
@@ -251,7 +269,11 @@ private fun ColumnScope.ReadyRack(
           }
           if (isOpen) {
             items(group.rows, key = { it.piece.id }) { row ->
-              PieceRow(row) { onSelect(row.piece.id) }
+              PieceRow(
+                row,
+                onRelabelDone = { viewModel.update { it.relabelDone(row.piece.id) } },
+                onClick = { onSelect(row.piece.id) },
+              )
             }
           }
         }
