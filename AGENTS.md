@@ -91,6 +91,8 @@ targets are compiled to Java 17 class files.
 ./gradlew :app:run                 # run the desktop app
 ./gradlew :app:packageDeb          # build the .deb (app/build/compose/binaries/main/deb/)
 ./gradlew :androidApp:assembleDebug   # build the Android debug APK (needs an Android SDK)
+./gradlew :androidApp:assembleDebug            # the Android test build
+./gradlew :androidApp:phoneUiTestAndroidTest   # Android tests, on an emulator Gradle starts
 ./scripts/ci.sh                    # everything CI runs, in order
 ./scripts/run-desktop.sh           # same as ./gradlew :app:run
 ```
@@ -180,8 +182,9 @@ targets are compiled to Java 17 class files.
 | Job | Runs | Required? |
 |---|---|---|
 | `verify` | `ktfmtCheck detekt`, then `:core:allTests :app:desktopTest verifyRoborazziDesktop koverVerify :app:packageDeb :androidApp:assembleDebug :androidApp:lintDebug` | **Yes** (branch protection) |
+| `android-emulator` | `:androidApp:phoneUiTestAndroidTest`: starts, imports, turns and prints on an emulator | No |
 
-It runs `./scripts/ci.sh`, the single definition of the checks. The Roborazzi tasks for the
+`verify` runs `./scripts/ci.sh`, the single definition of the checks. The Roborazzi tasks for the
 `desktop` target are `recordRoborazziDesktop` and `verifyRoborazziDesktop`.
 
 `.github/workflows/release.yml` (workflow `Release`) is separate from `verify`:
@@ -191,7 +194,16 @@ It runs `./scripts/ci.sh`, the single definition of the checks. The Roborazzi ta
 | `version` | reads `version.properties`; releases only on the push to `main` that changes `versionName` (or the first release) when its `v<versionName>` tag is new | No |
 | `package-linux` | `:app:packageDeb`, on every PR and push | No |
 | `package-windows` | twice, on `windows-latest` (x64) and `windows-11-arm` (ARM64): `:core:jvmTest :app:desktopTest :app:packageMsi` (`:app:packageMsi` only runs on Windows and builds for the runner's processor), with `-x64` or `-arm64` added to the MSI's name, on every PR and push | No |
+| `package-android` | `:androidApp:assembleDebug`, on every PR and push; a test build, which `publish` does not attach | No |
 | `publish` | creates the tag and the GitHub release with the packages, for a new version only | No |
+
+Android's `versionCode` comes from `versionName` (0.95 is 95, 1.0 is 1000). Test and release builds
+are signed with the owner's keystore, alias `graincraft`, through the Gradle properties
+`gindin.signing.storeFile`, `gindin.signing.storePassword` and `gindin.signing.keyPassword` in
+`~/.gradle/gradle.properties`, which the owner's other Android apps share. Without them, as on
+GitHub, test builds have Android's debug key and there is no release build. The emulator tests run
+in an app of their own (`…graincraft.uitest`), because Android's test runner uninstalls the app it
+tests.
 
 If `publish` fails, delete any draft release `v<version>` on GitHub and re-run the failed jobs.
 

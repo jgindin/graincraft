@@ -11,6 +11,26 @@ val appVersion: String =
     .apply { rootProject.file("version.properties").inputStream().use { load(it) } }
     .getProperty("versionName") ?: error("versionName missing from version.properties")
 
+/**
+ * The number Android compares to tell an update from an older version: 0.95 is 95 and 1.0 is 1000.
+ */
+fun versionCodeOf(version: String): Int {
+  val (major, minor) =
+    Regex("""(\d+)\.(\d{1,3})""").matchEntire(version)?.destructured
+      ?: error("versionName must look like 0.95, with a minor version up to 999: $version")
+  return major.toInt() * 1000 + minor.toInt()
+}
+
+/** A signing property from ~/.gradle/gradle.properties, shared with the owner's other apps. */
+fun signing(name: String): String? =
+  providers.gradleProperty("gindin.signing.$name").orNull?.ifBlank { null }
+
+// The owner's keystore is never in the repository. Test builds are signed with it as releases are,
+// so a release installs over a test build and Google sign-in knows both by one fingerprint. Without
+// it a test build has Android's debug key, and there is no release build, so nobody mistakes an
+// unsigned one for a release.
+val ownKeystore: String? = signing("storeFile")
+
 android {
   namespace = "com.jaygindin.graincraft"
   compileSdk {
@@ -26,7 +46,34 @@ android {
     minSdk = libs.versions.android.minSdk.get().toInt()
     targetSdk = libs.versions.android.targetSdk.get().toInt()
     versionName = appVersion
-    versionCode = 1
+    versionCode = versionCodeOf(appVersion)
+    testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+  }
+
+  if (ownKeystore != null) {
+    val own =
+      signingConfigs.create("own") {
+        storeFile = file(ownKeystore)
+        storePassword = signing("storePassword")
+        keyAlias = "graincraft"
+        keyPassword = signing("keyPassword")
+      }
+    for (type in listOf("debug", "release")) buildTypes.getByName(type).signingConfig = own
+  }
+
+  // The emulator tests run in an app of their own: Android's test runner uninstalls the app it
+  // tests, which on a phone in use would erase its boards and rack.
+  buildTypes.create("uiTest") {
+    initWith(buildTypes.getByName("debug"))
+    applicationIdSuffix = ".uitest"
+  }
+  testBuildType = "uiTest"
+  // An image with Google's apps has the print screen that the smaller test images leave out.
+  testOptions.managedDevices.localDevices.create("phone") {
+    device = "Pixel 6"
+    apiLevel = 34
+    systemImageSource = "google"
+    testedAbi = "x86_64"
   }
 
   compileOptions {
@@ -34,6 +81,22 @@ android {
     targetCompatibility = JavaVersion.VERSION_17
   }
 }
+
+androidComponents {
+  beforeVariants(selector().withBuildType("release")) { it.enable = ownKeystore != null }
+}
+
+val checkVersionCode by tasks.registering {
+  description = "Checks how versionCode is worked out from versionName."
+  doLast {
+    for ((name, code) in listOf("0.95" to 95, "0.119" to 119, "1.0" to 1000, "1.12" to 1012)) {
+      check(versionCodeOf(name) == code) { "$name gives ${versionCodeOf(name)}, not $code" }
+    }
+    check(runCatching { versionCodeOf("1.1000") }.isFailure) { "1.1000 would be 2.0's code" }
+  }
+}
+
+tasks.named("preBuild") { dependsOn(checkVersionCode) }
 
 kotlin {
   jvmToolchain(libs.versions.java.get().toInt())
@@ -46,4 +109,10 @@ dependencies {
   implementation(libs.androidx.lifecycle.process)
   implementation(libs.kotlinx.coroutines.core)
   implementation(libs.filekit.dialogs.compose)
+  androidTestImplementation(project(":core"))
+  androidTestImplementation(libs.androidx.test.espresso.intents)
+  androidTestImplementation(libs.androidx.test.junit)
+  androidTestImplementation(libs.androidx.test.runner)
+  androidTestImplementation(libs.androidx.test.uiautomator)
+  androidTestImplementation(libs.compose.ui.test.junit4)
 }
