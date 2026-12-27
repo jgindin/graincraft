@@ -202,9 +202,10 @@ Done key did not commit a number, and the wide dialogs' buttons were under the k
 
 ### Task 6: The rack on a phone (bookmark `rack-narrow`)
 
-**Status:** Partly done, in jgindin/graincraft#142: the list and its actions fit a phone (step 1),
-with the desktop's dialogs. Left: Add, Edit, Cut and Check a piece as screens, and a piece's details
-beside the list (steps 2 and 3).
+**Status:** Done, in jgindin/graincraft#142 (the list and its actions) and jgindin/graincraft#146. The
+forms are full-screen dialogs, not routes of their own, so there is no `RackRoutes.kt`. The size
+fields also hand over a length as it is typed, on the desktop too, because on a phone a tap on Add
+leaves the focus in the field.
 
 **Files:** modify `ui/rack/*.kt`, separating each dialog's fields from its `AlertDialog`; create
 `app/src/commonMain/.../app/viewer/RackRoutes.kt`.
@@ -219,6 +220,10 @@ beside the list (steps 2 and 3).
 
 ### Task 7: Packaging and emulator tests (bookmark `android-package`)
 
+**Status:** Steps 1 to 3 done, in jgindin/graincraft#147; step 4 is the owner's. The emulator tests
+run in an app of their own, because Android's test runner uninstalls the app it tests. The backup
+rules came with the sync, in jgindin/graincraft#145.
+
 **Files:** modify `androidApp/build.gradle.kts`, `.github/workflows/release.yml`, `ci.yml`; create
 the launcher icon from `graincraft_studio.png`, the backup rules, and `androidApp/src/androidTest/`.
 
@@ -232,6 +237,9 @@ the launcher icon from `graincraft_studio.png`, the backup rules, and `androidAp
 - [ ] **Step 4: owner:** try the APK on the phone and the tablet, and print one board. Commit.
 
 ### Task 8: Storage and the first release (bookmark `android-storage`; needs phase 6)
+
+**Status:** Step 2 done, in jgindin/graincraft#145, not yet tried with a real account. Left: the
+owner's steps 1 and 3, and step 4.
 
 - [ ] **Step 1 (owner):** make the signing key and add it to GitHub Actions secrets; register the
   app for Android developer verification; create the Android client in the Google project, with the
