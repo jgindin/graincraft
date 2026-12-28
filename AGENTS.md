@@ -11,7 +11,7 @@ designer and shop planner. It previews a board's woods and grain, warns about wo
 cutting boards, and works backwards from the finished size to a lumber list, cut list and
 step-by-step build guide based on the user's shop tools.
 
-- Kotlin Multiplatform + Compose Multiplatform. Package root `com.jaygindin.graincraft`.
+- Kotlin Multiplatform + Compose Multiplatform. Package root `com.gindin.graincraft`.
 - The first app is a **native desktop app** for Linux and Windows (an unsigned per-user `.msi`,
   phase 9). Android and web come later from the same code; see [docs/roadmap.md](docs/roadmap.md).
 - **Current state:** phases 1, 2a, 2b and 9 are built: the domain in `:core` and the desktop app in
@@ -35,7 +35,7 @@ step-by-step build guide based on the user's shop tools.
 | `:app` | The Compose UI, view models and theme (`commonMain`), plus the desktop entry point, dialogs and shortcuts (`desktopMain`). `app.viewer` is the Android app's view-only shell, `androidMain` holds what only Android needs, and `jvmSharedMain` the file storage that both use. | `jvm("desktop")` and `android` |
 | `:androidApp` | The Android application: the activity, the manifest and packaging. It is separate because a multiplatform module cannot be an Android application. Unreleased (phase 5). | Android |
 
-Packages under `com.jaygindin.graincraft`:
+Packages under `com.gindin.graincraft`:
 
 - `core.units` (`Length` in nanometres, parser, `UnitFormatter`, board feet), `core.geometry`
   (polygons and transforms), `core.recipe` (shop steps and the engine that runs them),

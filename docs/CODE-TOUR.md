@@ -19,17 +19,17 @@ graincraft/
 - [settings.gradle.kts](../settings.gradle.kts) includes `:core`, `:app` and
   `:androidApp`. Library and plugin
   versions are all in [gradle/libs.versions.toml](../gradle/libs.versions.toml).
-- [core/.../units/Length.kt](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core/units/Length.kt)
+- [core/.../units/Length.kt](../core/src/commonMain/kotlin/com/gindin/graincraft/core/units/Length.kt)
   is the one distance type: whole nanometres in a `Long`, so 1/64" is exact and sums never drift.
   Domain code never holds inches as a `Double`.
 
-- [app/.../Main.kt](../app/src/desktopMain/kotlin/com/jaygindin/graincraft/app/Main.kt) opens the
-  window and [App.kt](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/App.kt) is the root
+- [app/.../Main.kt](../app/src/desktopMain/kotlin/com/gindin/graincraft/app/Main.kt) opens the
+  window and [App.kt](../app/src/commonMain/kotlin/com/gindin/graincraft/app/App.kt) is the root
   composable (section 13).
 
 Every package, and the section that covers it:
 
-| Package (under `com.jaygindin.graincraft`) | Section |
+| Package (under `com.gindin.graincraft`) | Section |
 |---|---|
 | `core.units` | 2 |
 | `core.geometry` | 2a |
@@ -62,7 +62,7 @@ Every package, and the section that covers it:
 
 ## 2. Lengths and units
 
-All in [core/.../units/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core/units/).
+All in [core/.../units/](../core/src/commonMain/kotlin/com/gindin/graincraft/core/units/).
 
 - `LengthParser.kt` turns typed text (`1-3/4`, `1 3/4"`, `¾`, `44,5 mm`) into a `Length` or an
   error with a reason the UI can show. Fractions are always inches; bare decimals use the
@@ -76,7 +76,7 @@ All in [core/.../units/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/
 
 ## 2a. Geometry
 
-All in [core/.../geometry/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core/geometry/).
+All in [core/.../geometry/](../core/src/commonMain/kotlin/com/gindin/graincraft/core/geometry/).
 
 - `Geometry.kt` has `Vec2`, `Rect2`, `HalfPlane` and `Affine2`, a 2D transform in `Double`
   nanometres. Quarter turns and mirrors are built with exact 0 and ±1 entries.
@@ -86,7 +86,7 @@ All in [core/.../geometry/](../core/src/commonMain/kotlin/com/jaygindin/graincra
 
 ## 2b. Recipes
 
-All in [core/.../recipe/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core/recipe/).
+All in [core/.../recipe/](../core/src/commonMain/kotlin/com/gindin/graincraft/core/recipe/).
 
 - `Recipe.kt` is the model: milled `SourceStrip`s, `Part`s (a shape plus `fromStrip`, the transform
   from its strip, kept so the preview can draw its rings), named `Assembly`s with a length along the
@@ -103,7 +103,7 @@ All in [core/.../recipe/](../core/src/commonMain/kotlin/com/jaygindin/graincraft
 
 ## 2c. Pattern recipe builders
 
-All in [core/.../patterns/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core/patterns/).
+All in [core/.../patterns/](../core/src/commonMain/kotlin/com/gindin/graincraft/core/patterns/).
 
 - `PatternBuilder.kt` is the interface: `builderFor(pattern).build(...)` fits the pattern to the
   target size and returns a `BuildResult` (the recipe, the size reached, fit notes and the woods
@@ -189,7 +189,7 @@ All in [core/.../patterns/](../core/src/commonMain/kotlin/com/jaygindin/graincra
 
 ## 3. The wood catalog
 
-All in [core/.../wood/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core/wood/).
+All in [core/.../wood/](../core/src/commonMain/kotlin/com/gindin/graincraft/core/wood/).
 
 - `WoodSpecies.kt` has the species type and its parts: `Rgb` (with WCAG luminance), `WoodTones`,
   `PoreType`, and `Rating`, which is ordered best to worst so the worst of several is the maximum.
@@ -201,8 +201,8 @@ All in [core/.../wood/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/c
 
 ## 4. Designs and the shop profile
 
-In [core/.../design/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core/design/) and
-[core/.../shop/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core/shop/).
+In [core/.../design/](../core/src/commonMain/kotlin/com/gindin/graincraft/core/design/) and
+[core/.../shop/](../core/src/commonMain/kotlin/com/gindin/graincraft/core/shop/).
 
 - `BoardDesign.kt` is a saved design: grain mode, finished size, a pattern and edge treatments.
   `GrainMode` is `EDGE_GRAIN`, `END_GRAIN` or `FACE_GRAIN`, and `GrainMode.rating` picks a wood's
@@ -231,7 +231,7 @@ In [core/.../design/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/cor
 
 ## 5. Validation, errors and the cut list
 
-In [core/.../fabrication/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core/fabrication/).
+In [core/.../fabrication/](../core/src/commonMain/kotlin/com/gindin/graincraft/core/fabrication/).
 
 - `PatternFitValidation.kt` checks the size ranges and bounds every pattern element before a builder
   fits it (a board 3/4" to 3" thick, a face-grain one 1/2" to 3"; strips and mortar 1/32" to 36",
@@ -268,7 +268,7 @@ In [core/.../fabrication/](../core/src/commonMain/kotlin/com/jaygindin/graincraf
 
 ## 6. Layout of the finished board
 
-In [core/.../layout/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core/layout/).
+In [core/.../layout/](../core/src/commonMain/kotlin/com/gindin/graincraft/core/layout/).
 
 - `Layout.kt` holds the finished board's face: `BoardLayout` and its `Piece`s, each a polygon in
   board coordinates (`x` along the length, `y` across the width) with species, `Fibre`, the milled
@@ -286,7 +286,7 @@ In [core/.../layout/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/cor
 
 ## 7. Woodworking warnings
 
-In [core/.../audit/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core/audit/).
+In [core/.../audit/](../core/src/commonMain/kotlin/com/gindin/graincraft/core/audit/).
 
 - `WoodAuditor.kt` holds `audit(mode, finished, run, woods, formatter)`, which returns `Issue`s
   sorted AVOID, WARNING, INFO. It reads the species from the recipe's milled strips and checks
@@ -316,8 +316,8 @@ In [core/.../audit/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core
 
 ## 8. Build guide and compiler
 
-In [core/.../guide/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core/guide/) and
-[core/.../compile/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core/compile/).
+In [core/.../guide/](../core/src/commonMain/kotlin/com/gindin/graincraft/core/guide/) and
+[core/.../compile/](../core/src/commonMain/kotlin/com/gindin/graincraft/core/compile/).
 
 - `Diagram.kt` holds the guide's model: `Stage` (number, kind, title, steps, callouts, diagram),
   `StageStep` (a `Text` sentence or a `Table` of header and rows; `plainText()` flattens a step
@@ -399,7 +399,7 @@ In [core/.../guide/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core
 
 ## 9. Grain textures
 
-In [core/.../texture/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core/texture/).
+In [core/.../texture/](../core/src/commonMain/kotlin/com/gindin/graincraft/core/texture/).
 
 - `GrainTexture.kt` holds `TextureSpec`, `GrainTexture.render(spec, width, height)` (ARGB,
   row-major) and `textureSeed(speciesId, seedIndex, laminationIndex)`. End grain draws
@@ -415,7 +415,7 @@ In [core/.../texture/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/co
 
 ## 9a. Wood suggestions
 
-In [core/.../palette/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core/palette/).
+In [core/.../palette/](../core/src/commonMain/kotlin/com/gindin/graincraft/core/palette/).
 
 - `Lab.kt`: `Rgb.toLab()` (sRGB gamma-decoded, XYZ under D65, CIELAB) and `Lab` with `chroma` and
   `hueDegrees`.
@@ -434,7 +434,7 @@ In [core/.../palette/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/co
 
 ## 9b. The lumber rack
 
-In [core/.../stock/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core/stock/). The
+In [core/.../stock/](../core/src/commonMain/kotlin/com/gindin/graincraft/core/stock/). The
 owner's lumber, as the [phase 2c design](phase2/phase-2c-lumber-rack-design.md) describes; designs
 do not read it yet.
 
@@ -473,7 +473,7 @@ do not read it yet.
 
 ## 10. Shop packet
 
-In [core/.../packet/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core/packet/).
+In [core/.../packet/](../core/src/commonMain/kotlin/com/gindin/graincraft/core/packet/).
 
 - `ShopPacketExporter.kt`: `html(compiled, woods, profile, formatter)` returns one self-contained
   page (inline CSS with `@media print`, inline SVG): cover with a flat top-view board drawing in raw
@@ -484,7 +484,7 @@ In [core/.../packet/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/cor
 
 ## 10a. Combining two devices' changes
 
-In [core/.../sync/](../core/src/commonMain/kotlin/com/jaygindin/graincraft/core/sync/): pure functions
+In [core/.../sync/](../core/src/commonMain/kotlin/com/gindin/graincraft/core/sync/): pure functions
 that take the version two devices last agreed on and what each has now. The sync
 engine (12a) calls them. They give the same answer whichever device is asking.
 
@@ -502,7 +502,7 @@ engine (12a) calls them. They give the same answer whichever device is asking.
 
 ## 11. App theme
 
-In [app/.../ui/theme/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/theme/).
+In [app/.../ui/theme/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/theme/).
 
 - `GrainCraftTheme(dark, content)` applies the light or dark colour scheme (warm walnut and maple
   tones, every role set), `GrainCraftShapes` (4 / 8 / 12 / 16 / 28 dp), the type scale from
@@ -519,7 +519,7 @@ In [app/.../ui/theme/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app
 
 ## 12. Workspace storage
 
-In [app/.../data/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/data/) (interface,
+In [app/.../data/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/data/) (interface,
 `AppSettings`), the same folder under `jvmSharedMain` (`FileWorkspaceStore` and the files it is made
 of, which the desktop and Android share) and under `desktopMain` (`AppDataRoot.kt`).
 
@@ -555,7 +555,7 @@ of, which the desktop and Android share) and under `desktopMain` (`AppDataRoot.k
 
 ## 12a. Syncing
 
-In [app/.../sync/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/sync/). Nothing starts
+In [app/.../sync/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/sync/). Nothing starts
 it yet; signing in and Google Drive come next.
 
 - `SyncEngine` compares three things for each file: this device's (`SyncedFiles`), the provider's
@@ -581,7 +581,7 @@ it yet; signing in and Google Drive come next.
 
 ## 12b. Signing in
 
-In [app/.../sync/auth/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/sync/auth/) and the
+In [app/.../sync/auth/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/sync/auth/) and the
 same folder under `desktopMain`. Nothing offers it yet; the Storage card will.
 
 - `BrowserSignIn` opens Google's page in the user's browser, waits up to five minutes for the answer
@@ -600,7 +600,7 @@ same folder under `desktopMain`. Nothing offers it yet; the Storage card will.
 
 ## 12c. Google Drive
 
-In [app/.../sync/drive/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/sync/drive/).
+In [app/.../sync/drive/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/sync/drive/).
 `DesktopStorageHost` makes the `GoogleDriveFiles` (section 12d).
 
 - `GoogleDriveFiles` is the `RemoteFiles` of the app's folder. Drive never refuses a write over a
@@ -636,8 +636,8 @@ In `app.sync`, with the card in `ui/settings/`.
 
 ## 13. App shell and Settings
 
-In [app/.../app/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/) and
-[ui/settings/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/settings/).
+In [app/.../app/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/) and
+[ui/settings/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/settings/).
 
 - `platform/Platform.kt` holds the platform interfaces: `FileDialogs` (open a design file's text,
   save text to a chosen path, returning a `SaveResult`: `Saved(path)`, `Cancelled` or
@@ -665,8 +665,8 @@ In [app/.../app/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/) an
 
 ## 14. Designs library
 
-In [ui/library/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/library/) and
-[ui/preview/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/preview/).
+In [ui/library/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/library/) and
+[ui/preview/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/preview/).
 
 - `LibraryViewModel` lists the store's designs, compiles each with `DesignCompiler` for its
   thumbnail and summary, and offers `create`, `rename`, `duplicate`, `delete` / `endUndo`,
@@ -697,9 +697,9 @@ In [ui/library/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/li
 
 ## 15. Woods and Shop
 
-In [ui/woods/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/woods/),
-[ui/shop/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/shop/) and
-[ui/components/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/components/).
+In [ui/woods/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/woods/),
+[ui/shop/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/shop/) and
+[ui/components/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/components/).
 
 - `AppShell` owns one `WoodsViewModel` and one `ShopViewModel`; their `woods` and `profile` flows
   feed the library and the editor, and the library refreshes when either
@@ -742,7 +742,7 @@ In [ui/woods/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/wood
 
 ## 15a. Rack
 
-In [ui/rack/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/rack/), on the rail
+In [ui/rack/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/rack/), on the rail
 between Woods and Shop (`Destination.RACK`, the Material Symbols `ic_shelves` icon).
 
 - `RackViewModel` follows the rack in `RackStore` (a `StoredValue`, so a sync's changes show and
@@ -792,7 +792,7 @@ between Woods and Shop (`Destination.RACK`, the Material Symbols `ic_shelves` ic
 
 ## 16. Editor view model
 
-In [ui/editor/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/editor/).
+In [ui/editor/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/editor/).
 
 - `EditorViewModel` holds the open design and exposes `EditorState`: the design, the latest
   `CompileResult`, the woods the compiler sees (the user's plus the design's embedded customs),
@@ -963,7 +963,7 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/edi
 
 ## 17. Board preview
 
-In [ui/preview/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/preview/).
+In [ui/preview/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/preview/).
 
 - `BoardPreview` draws a `BoardLayout` with zoom buttons, wheel or pinch zoom, drag to
   pan, a `PlainTooltip` on hover or on press and hold (species, strip, slice) and an optional
@@ -1007,9 +1007,9 @@ In [ui/preview/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/pr
 
 ## 18. Design editor
 
-In [ui/editor/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/editor/),
-[ui/diagram/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/diagram/) and
-[AppController.kt](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/AppController.kt).
+In [ui/editor/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/editor/),
+[ui/diagram/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/diagram/) and
+[AppController.kt](../app/src/commonMain/kotlin/com/gindin/graincraft/app/AppController.kt).
 
 - `EditorScreen(viewModel, onBack, onExport, snackbars)` is a `Scaffold` whose top bar has back, the
   name (renamed as it is typed, so leaving never loses it), the save status, undo and redo (which
@@ -1074,10 +1074,10 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/edi
 
 ## 19. Shop packet export, shortcuts and closing
 
-In [ui/editor/ExportPacket.kt](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/editor/ExportPacket.kt),
-[AppController.kt](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/AppController.kt),
-[ShellNavigation.kt](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ShellNavigation.kt)
-and [desktopMain/.../Shortcuts.kt](../app/src/desktopMain/kotlin/com/jaygindin/graincraft/app/Shortcuts.kt).
+In [ui/editor/ExportPacket.kt](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/editor/ExportPacket.kt),
+[AppController.kt](../app/src/commonMain/kotlin/com/gindin/graincraft/app/AppController.kt),
+[ShellNavigation.kt](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ShellNavigation.kt)
+and [desktopMain/.../Shortcuts.kt](../app/src/desktopMain/kotlin/com/gindin/graincraft/app/Shortcuts.kt).
 
 - `exportPacket(compiled, woods, profile, formatter, dialogs)` builds the packet with
   `ShopPacketExporter` and saves it through `FileDialogs.saveFile` as `<name> - shop packet` with
@@ -1124,7 +1124,7 @@ and [desktopMain/.../Shortcuts.kt](../app/src/desktopMain/kotlin/com/jaygindin/g
 
 ## 20. The Android app's screens
 
-In [viewer/](../app/src/commonMain/kotlin/com/jaygindin/graincraft/app/viewer/), in `commonMain` so
+In [viewer/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/viewer/), in `commonMain` so
 that the desktop tests and goldens cover it.
 
 - `BoardViewModel` loads one design and compiles it again when the woods, shop profile or units

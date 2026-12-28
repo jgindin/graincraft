@@ -11,7 +11,7 @@ kotlin {
   jvmToolchain(libs.versions.java.get().toInt())
   jvm()
   android {
-    namespace = "com.jaygindin.graincraft.core"
+    namespace = "com.gindin.graincraft.core"
     compileSdk {
       version =
         release(libs.versions.android.compileSdk.get().toInt()) {

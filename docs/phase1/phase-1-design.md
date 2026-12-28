@@ -72,10 +72,10 @@ graincraft/
   docs/CODE-TOUR.md           kept current, as in straphanger
   config/detekt/detekt.yml
   core/                       KMP library: jvm() and wasmJs { nodejs() }
-    src/commonMain/kotlin/com/jaygindin/graincraft/core/...
+    src/commonMain/kotlin/com/gindin/graincraft/core/...
     src/commonTest/kotlin/...
   app/                        Compose Multiplatform: jvm("desktop") target only in phase 1
-    src/commonMain/kotlin/com/jaygindin/graincraft/app/...   all UI, view models, theme
+    src/commonMain/kotlin/com/gindin/graincraft/app/...   all UI, view models, theme
     src/commonMain/composeResources/drawable/...             Material Symbols as vector XML
     src/desktopMain/kotlin/...                               main(), file storage, browser, dialogs
     src/desktopTest/kotlin/...                               UI tests
@@ -89,7 +89,7 @@ graincraft/
 - Platform services (`WorkspaceStore`, `FileDialogs`, `ExternalBrowser`, `Clock`) are interfaces
   in `app/commonMain`, implemented in `desktopMain`, and passed in through a small hand-written
   `AppGraph` (constructor injection, no DI framework).
-- Package root: `com.jaygindin.graincraft`. Desktop package name `GrainCraft Studio`.
+- Package root: `com.gindin.graincraft`. Desktop package name `GrainCraft Studio`.
 - Tooling as in straphanger: ktfmt (Google style, 100 columns), detekt (build on the default
   config), Kover, Roborazzi. `scripts/ci.sh` runs `./gradlew ktfmtCheck detekt :core:allTests
   :app:desktopTest verifyRoborazziDesktop koverVerify :app:packageDeb`.
