@@ -5,7 +5,7 @@
 > syntax for tracking. When a task is finished, add a **Status:** line under its heading saying what
 > was done and where it differs from the steps.
 
-**Goal:** A phone and tablet app for the shop: the Woods, Rack, Shop and Settings screens in full,
+**Goal:** A phone and tablet app for the shop: the Lumber, Shop, Woods and Settings screens in full,
 and the designs to look at and print, without creating or editing boards.
 
 **Architecture:** `:core` and `:app` gain an Android target; a new `:androidApp` module packages
@@ -28,7 +28,7 @@ wins.
 - **No text is invented.** A screen uses the desktop's words, or the design's. Where a new sentence
   is needed that neither has, the PR lists it for the owner.
 - **No keystore, password or client id is committed.** Pull requests build with the debug key.
-- Application id `com.jaygindin.graincraft`; `minSdk` 29; `versionCode` = major × 1000 + minor.
+- Application id `com.gindin.graincraft`; `minSdk` 29; `versionCode` = major × 1000 + minor.
 - **Nothing is published to GitHub releases for Android before Task 8.**
 - **Version control:** `jj`, one commit and one PR per task on its own bookmark, "Rebase and merge".
   A PR that changes a shipped app bumps `versionName` by 0.01 from `main` and adds a `CHANGELOG.md`
@@ -57,7 +57,7 @@ wins.
 | 3. Printing | Task 1 |
 | 4. Shared file store | Phase 2c on `main`, which adds to the same file |
 | 5. Shell and shared screens | Tasks 2 and 4, and the number field PRs (#116, #117) on `main` |
-| 6. Rack on a phone | Task 5 |
+| 6. Lumber on a phone | Task 5 |
 | 7. Packaging and emulator tests | Tasks 3 and 5 |
 | 8. Storage and the first release | Task 7 and phase 6 on `main`; the owner's keys |
 
@@ -80,7 +80,7 @@ the first one it draws.
 
 - [ ] **Step 1:** add `com.android.application` and `com.android.kotlin.multiplatform.library` 9.4.1
   to the catalog. Give `:core` and `:app` an Android target (`namespace`
-  `com.jaygindin.graincraft.core` and `.app`, `minSdk` 29, `compileSdk` as Compose 1.13 requires,
+  `com.gindin.graincraft.core` and `.app`, `minSdk` 29, `compileSdk` as Compose 1.13 requires,
   JVM target 17 for Android only). The desktop stays on Java 25.
 - [ ] **Step 2:** the Android versions of what `commonMain` expects: `HorizontalScrollIndicator`,
   which draws nothing because Android has no desktop scrollbar, and the bitmap factory

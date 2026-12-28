@@ -17,7 +17,7 @@ The owner carries a phone in the shop, and would also use a tablet there. They b
 
 ## Goals
 
-- The Woods, Rack, Shop and Settings screens in full.
+- The Lumber, Shop, Woods and Settings screens in full.
 - The designs, and for each its preview, build guide, lumber and issues, to look at.
 - Printing the same shop packet the desktop makes.
 - A layout for a phone held in one hand, and one for a tablet that shows a list and the selected
@@ -54,7 +54,7 @@ profile, so in these trial builds the cut sizes follow the profile set on the ph
 
 ## Approaches considered
 
-1. **Shared screens in an Android layout of its own (chosen).** Woods, Rack, Shop, Settings and the
+1. **Shared screens in an Android layout of its own (chosen).** Lumber, Shop, Woods, Settings and the
    Build, Lumber and Issues tabs are the desktop's composables, made to fit narrow widths. Android
    has its own navigation and its own view-only board screen. A change to the rack reaches both
    apps, and the desktop's layout is left alone. The cost is two navigation shells, and shared
@@ -73,7 +73,7 @@ rest of the app.
 
 | What | Component |
 |---|---|
-| Destinations: Designs, Woods, Rack, Shop, Settings | `NavigationSuiteScaffold`: a bar at the bottom on a phone, a rail on a tablet |
+| Destinations: Designs, Lumber, Shop, Woods, Settings | `NavigationSuiteScaffold`: a bar at the bottom on a phone, a rail on a tablet |
 | Moving between screens, and back | Navigation 3's `NavDisplay` |
 | List beside detail on a wide screen | `ListDetailSceneStrategy` (Material 3 Adaptive) |
 | Screen frame | `Scaffold`, `TopAppBar`, `SnackbarHost` |
@@ -87,14 +87,14 @@ such as a tablet held upright or in split screen, shows one screen at a time.
  Phone                          Tablet
 ┌──────────────────────────┐   ┌──────┬────────────────┬────────────────────────────┐
 │ Designs         [Import] │   │ Dsgn │ Designs [Impt] │ Walnut end grain   [Print] │
-├──────────────────────────┤   │ Wood │ ┌────────────┐ │ Preview Build Lumber Issues│
-│ ┌──────────────────────┐ │   │ Rack │ │  picture   │ │ ───────                    │
-│ │       picture        │ │   │ Shop │ │ Walnut...  │ │                            │
+├──────────────────────────┤   │ Lmbr │ ┌────────────┐ │ Preview Build Lumber Issues│
+│ ┌──────────────────────┐ │   │ Shop │ │  picture   │ │ ───────                    │
+│ │       picture        │ │   │ Wood │ │ Walnut...  │ │                            │
 │ │ Walnut end grain     │ │   │ Sett │ └────────────┘ │         the board          │
 │ │ 18 x 12 x 1-1/2      │ │   │      │ ┌────────────┐ │                            │
 │ └──────────────────────┘ │   │      │ │  picture   │ │                            │
 ├──────────────────────────┤   │      │ │ Cherry...  │ │ [Dimensions]    [-][+][fit]│
-│ Dsgn Wood Rack Shop Sett │   │      │ └────────────┘ │                            │
+│ Dsgn Lmbr Shop Wood Sett │   │      │ └────────────┘ │                            │
 └──────────────────────────┘   └──────┴────────────────┴────────────────────────────┘
 ```
 
@@ -133,7 +133,7 @@ PDF: every diagram and table is drawn, and a stage (`break-inside: avoid`) split
 longer than a page. Android adds no page margins as a browser does, so the Android printer adds half
 an inch.
 
-### Rack
+### Lumber
 
 The phase 2c screen, with these changes when the window is under 600 dp wide:
 
@@ -211,7 +211,7 @@ days](https://support.google.com/googleplay/android-developer/answer/14151465).
   on certified Android devices in 2027, downloads included. Before the release the owner registers
   the app's name and key. A free account covers up to 50 devices, each approved by its user; a $25
   one has no such limit. Without either, installing needs Android's advanced steps or a cable.
-- The application id is `com.jaygindin.graincraft`. It can never change after the first release.
+- The application id is `com.gindin.graincraft`. It can never change after the first release.
 - `versionCode` is `major × 1000 + minor` of `versionName`, so 0.95 is 95 and 1.0 is 1000.
 
 ## Testing
