@@ -11,9 +11,9 @@ import org.jetbrains.compose.resources.DrawableResource
 /** The five places the rail switches between, top to bottom. */
 enum class Destination(val label: String) {
   DESIGNS("Designs"),
-  WOODS("Woods"),
-  RACK("Rack"),
+  LUMBER("Lumber"),
   SHOP("Shop"),
+  WOODS("Woods"),
   SETTINGS("Settings"),
 }
 
@@ -25,8 +25,8 @@ internal val Destination.icon: DrawableResource
   get() =
     when (this) {
       Destination.DESIGNS -> Res.drawable.ic_grid_view
-      Destination.WOODS -> Res.drawable.ic_forest
-      Destination.RACK -> Res.drawable.ic_shelves
+      Destination.LUMBER -> Res.drawable.ic_shelves
       Destination.SHOP -> Res.drawable.ic_carpenter
+      Destination.WOODS -> Res.drawable.ic_forest
       Destination.SETTINGS -> Res.drawable.ic_settings
     }

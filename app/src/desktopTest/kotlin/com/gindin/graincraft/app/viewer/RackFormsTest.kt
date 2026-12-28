@@ -29,7 +29,7 @@ class RackFormsTest {
 
   private fun rack(check: ComposeUiTest.(FakeDevice) -> Unit) =
     viewer(PHONE, FakePlatform(store, registered = false)) { device ->
-      tap("nav-rack")
+      tap("nav-lumber")
       tap("rack-wood-black-walnut")
       check(device)
     }
@@ -118,7 +118,7 @@ class RackPaneTest {
 
   private fun rack(size: IntSize, check: ComposeUiTest.() -> Unit) =
     viewer(size, FakePlatform(store, registered = false)) {
-      tap("nav-rack")
+      tap("nav-lumber")
       tap("rack-wood-black-walnut")
       check()
     }

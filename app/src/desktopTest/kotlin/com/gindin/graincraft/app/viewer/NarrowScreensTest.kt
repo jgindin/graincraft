@@ -4,7 +4,9 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToNode
@@ -65,25 +67,28 @@ class NarrowScreensTest {
 
   @Test
   fun rackActionsSearchAndRowsFit() = phone {
-    tap("nav-rack")
+    tap("nav-lumber")
     tap("rack-wood-black-walnut")
     assertFits("rack-review", "rack-check", "rack-add", "rack-search", "rack-show-removed")
     assertTrue(bounds("rack-row-WAL_4").height < THREE_LINES)
-    val title = onNodeWithText("Lumber Rack").fetchSemanticsNode().boundsInRoot
+    val title =
+      onNode(hasText("Lumber") and hasAnyAncestor(hasTestTag("screen-lumber")))
+        .fetchSemanticsNode()
+        .boundsInRoot
     assertTrue(title.width > WHOLE_TITLE, "The title is cut off at ${title.width}")
   }
 
   @Test
   fun theFloatingButtonAddsAPiece() = phone {
-    tap("nav-rack")
+    tap("nav-lumber")
     tap("rack-add")
-    onNodeWithText("Add to Lumber Rack").assertIsDisplayed()
+    onNodeWithText("Add to Lumber").assertIsDisplayed()
   }
 
   @Test
   fun theFloatingButtonCoversNeitherTheLastPieceNorTheTotals() =
     phone(longRack()) {
-      tap("nav-rack")
+      tap("nav-lumber")
       tap("rack-wood-black-walnut")
       onNodeWithTag("rack-list").performScrollToNode(hasTestTag("rack-row-WAL_40"))
       waitForIdle()
@@ -121,6 +126,6 @@ class NarrowScreensTest {
     const val LAST = 40
     const val ONE_LINE = 64f
     const val THREE_LINES = 170f
-    const val WHOLE_TITLE = 110f
+    const val WHOLE_TITLE = 70f
   }
 }

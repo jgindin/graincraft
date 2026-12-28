@@ -27,7 +27,7 @@ class CutDialogTest {
     runDesktopComposeUiTest(1280, 1000) {
       val platform = FakePlatform(FakeWorkspaceStore(rack = RackLoad.Ready(mockupRack())))
       setContent { App(platform.graph) }
-      onNodeWithTag("rail-rack").performClick()
+      onNodeWithTag("rail-lumber").performClick()
       openWood("black-walnut")
       onNodeWithTag("rack-row-WAL_4").performClick()
       onNodeWithTag("piece-cut").performClick()

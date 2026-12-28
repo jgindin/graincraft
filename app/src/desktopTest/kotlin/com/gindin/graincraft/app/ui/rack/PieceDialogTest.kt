@@ -45,7 +45,7 @@ class PieceDialogTest {
       val store = FakeWorkspaceStore(customWoods = customs, rack = RackLoad.Ready(rack))
       val platform = FakePlatform(store)
       setContent { App(platform.graph) }
-      onNodeWithTag("rail-rack").performClick()
+      onNodeWithTag("rail-lumber").performClick()
       waitForIdle()
       test(platform)
     }

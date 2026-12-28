@@ -4,8 +4,8 @@ import com.gindin.graincraft.core.stock.Rack
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * What loading the rack found. A newer or unreadable rack locks the Rack screen instead of starting
- * an empty one, because an empty rack would hand out labels already pencilled on boards.
+ * What loading the rack found. A newer or unreadable rack locks the Lumber screen instead of
+ * starting an empty one, because an empty rack would hand out labels already pencilled on boards.
  */
 sealed interface RackLoad {
   data class Ready(val rack: Rack) : RackLoad

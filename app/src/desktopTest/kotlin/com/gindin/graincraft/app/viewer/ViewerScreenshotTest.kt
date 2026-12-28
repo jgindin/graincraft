@@ -52,7 +52,7 @@ class ViewerScreenshotTest {
   @Test
   fun tabletRack() =
     shot("tablet_rack", TABLET, ::platformWithRack) {
-      tap("nav-rack")
+      tap("nav-lumber")
       tap("rack-wood-black-walnut")
       tap("rack-row-WAL_4.1")
     }

@@ -27,7 +27,7 @@ class ReviewDialogTest {
     runDesktopComposeUiTest(1280, 1000) {
       val platform = FakePlatform(FakeWorkspaceStore(rack = RackLoad.Ready(reviewRack())))
       setContent { App(platform.graph) }
-      onNodeWithTag("rail-rack").performClick()
+      onNodeWithTag("rail-lumber").performClick()
       onNodeWithTag("rack-review").assertTextEquals("Review (3)").performClick()
       waitForIdle()
       onNodeWithTag("review-row-WAL_1").assertDoesNotExist()

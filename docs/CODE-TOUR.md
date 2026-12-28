@@ -740,10 +740,10 @@ In [ui/woods/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/woods/)
   wider for the bar, so three options still fit a row. `ScreenScrollbarsTest` and
   `EditorScrollbarsTest` check each one.
 
-## 15a. Rack
+## 15a. Lumber
 
 In [ui/rack/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/rack/), on the rail
-between Woods and Shop (`Destination.RACK`, the Material Symbols `ic_shelves` icon).
+between Designs and Shop (`Destination.LUMBER`, the Material Symbols `ic_shelves` icon).
 
 - `RackViewModel` follows the rack in `RackStore` (a `StoredValue`, so a sync's changes show and
   edits are combined with them) and turns it into `RackUiState`: `Loading`,
@@ -1140,12 +1140,12 @@ that the desktop tests and goldens cover it.
 - `ViewerApp` is the whole app: `NavigationSuiteScaffold` puts the destinations in a bar on a phone
   and a rail on a tablet, and `NavDisplay` shows the screen `ViewerNavigation` is at. Its
   `ListDetailSceneStrategy` puts an open board beside the designs in a window 840 dp wide or more.
-  Woods, Rack, Shop and Settings are the desktop's `RailScreen`.
+  Lumber, Shop, Woods and Settings are the desktop's `RailScreen`.
 - `ViewerNavigation` keeps the destination and the open board, and makes the back stack from them, so
   the board waits under another destination. Both survive turning the device and Android ending the
   app.
 - In a window under 600 dp wide (`isNarrow()` in `ui/components/Narrow.kt`), Woods puts the ratings
-  under the name and wraps its filters, and Rack adds a piece with a floating button. The dialogs that
+  under the name and wraps its filters, and Lumber adds a piece with a floating button. The dialogs that
   set their own width use `wideDialog`, which keeps their buttons above an on-screen keyboard, and
   `commitsOnDone` makes that keyboard's Done key commit a number as Enter does.
 - `DesignsScreen` is the library's `LibraryContent` without its `LibraryEdits`, which leaves out New

@@ -56,21 +56,21 @@ class NarrowRackScreenshotTest {
   @Test
   fun rack() =
     shot("rack") {
-      tap("nav-rack")
+      tap("nav-lumber")
       tap("rack-wood-black-walnut")
     }
 
   @Test
   fun rackRelabel() =
     shot("rack_relabel", rack = relabelledRack()) {
-      tap("nav-rack")
+      tap("nav-lumber")
       tap("rack-wood-black-walnut")
     }
 
   @Test
   fun rackPiece() =
     shot("rack_piece", dialog = true) {
-      tap("nav-rack")
+      tap("nav-lumber")
       tap("rack-wood-black-walnut")
       tap("rack-row-WAL_4.1")
     }
@@ -78,21 +78,21 @@ class NarrowRackScreenshotTest {
   @Test
   fun rackAdd() =
     shot("rack_add", dialog = true) {
-      tap("nav-rack")
+      tap("nav-lumber")
       tap("rack-add")
     }
 
   @Test
   fun rackCheck() =
     shot("rack_check", dialog = true) {
-      tap("nav-rack")
+      tap("nav-lumber")
       tap("rack-check")
     }
 
   @Test
   fun rackCut() =
     shot("rack_cut", dialog = true) {
-      tap("nav-rack")
+      tap("nav-lumber")
       tap("rack-wood-black-walnut")
       tap("rack-row-WAL_4")
       tap("piece-cut")
@@ -101,14 +101,14 @@ class NarrowRackScreenshotTest {
   @Test
   fun rackReview() =
     shot("rack_review", dialog = true) {
-      tap("nav-rack")
+      tap("nav-lumber")
       tap("rack-review")
     }
 
   @Test
   fun rackEdit() =
     shot("rack_edit", dialog = true) {
-      tap("nav-rack")
+      tap("nav-lumber")
       tap("rack-wood-black-walnut")
       tap("rack-row-WAL_4")
       tap("piece-edit")

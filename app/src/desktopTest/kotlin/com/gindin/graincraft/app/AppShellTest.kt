@@ -3,6 +3,7 @@ package com.gindin.graincraft.app
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -10,7 +11,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.gindin.graincraft.app.testutil.FakePlatform
 import kotlin.test.Test
-import kotlin.test.assertTrue
+import kotlin.test.assertEquals
 
 @OptIn(ExperimentalTestApi::class)
 class AppShellTest {
@@ -21,11 +22,11 @@ class AppShellTest {
     onNodeWithTag("rail-designs").assertIsSelected()
     onNodeWithTag("screen-designs").assertExists()
 
-    for (name in listOf("woods", "rack", "shop", "settings", "designs")) {
+    for (name in listOf("lumber", "shop", "woods", "settings", "designs")) {
       onNodeWithTag("rail-$name").performClick()
       onNodeWithTag("rail-$name").assertIsSelected()
       onNodeWithTag("screen-$name").assertExists()
-      for (other in listOf("designs", "woods", "rack", "shop", "settings") - name) {
+      for (other in listOf("designs", "lumber", "shop", "woods", "settings") - name) {
         onNodeWithTag("rail-$other").assertIsNotSelected()
         onNodeWithTag("screen-$other").assertDoesNotExist()
       }
@@ -33,11 +34,17 @@ class AppShellTest {
   }
 
   @Test
-  fun railHasRackBetweenWoodsAndShop() = runComposeUiTest {
+  fun railListsDesignsLumberShopWoodsAndSettings() = runComposeUiTest {
     setContent { App(FakePlatform().graph) }
-    val top = { name: String -> onNodeWithTag("rail-$name").getUnclippedBoundsInRoot().top }
-    assertTrue(top("woods") < top("rack"))
-    assertTrue(top("rack") < top("shop"))
+    val names = listOf("Designs", "Lumber", "Shop", "Woods", "Settings")
+    val tops = names.map { name ->
+      onNodeWithTag("rail-${name.lowercase()}")
+        .assertTextContains(name)
+        .getUnclippedBoundsInRoot()
+        .top
+    }
+    assertEquals(tops.sorted(), tops)
+    assertEquals(tops.size, tops.distinct().size)
   }
 
   @Test

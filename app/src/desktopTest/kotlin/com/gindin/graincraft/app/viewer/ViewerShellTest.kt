@@ -12,6 +12,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
+private val IN_ORDER = listOf("designs", "lumber", "shop", "woods", "settings")
+
 /** The destinations, back between them, and what the shell does around every screen. */
 @OptIn(ExperimentalTestApi::class)
 class ViewerShellTest {
@@ -20,12 +22,16 @@ class ViewerShellTest {
     viewer(PHONE) {
       val tops = Destination.entries.map { bounds("nav-${it.tagName}").top }
       assertEquals(1, tops.distinct().size, "$tops")
+      val lefts = IN_ORDER.map { bounds("nav-$it").left }
+      assertEquals(lefts.sorted(), lefts)
       assertTrue(tops[0] > PHONE_HEIGHT - 120, "$tops")
     }
     viewer(TABLET) {
       val items = Destination.entries.map { bounds("nav-${it.tagName}") }
       assertEquals(1, items.map { it.left }.distinct().size, "$items")
       assertTrue(items.all { it.right < 120 }, "$items")
+      val tops = IN_ORDER.map { bounds("nav-$it").top }
+      assertEquals(tops.sorted(), tops)
     }
   }
 

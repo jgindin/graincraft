@@ -36,7 +36,7 @@ class RackScreenTest {
     runDesktopComposeUiTest(1280, 800) {
       val platform = FakePlatform(FakeWorkspaceStore(rack = rack, clock = { 9L }))
       setContent { App(platform.graph) }
-      onNodeWithTag("rail-rack").performClick()
+      onNodeWithTag("rail-lumber").performClick()
       waitForIdle()
       test(platform)
     }
@@ -44,7 +44,7 @@ class RackScreenTest {
   @Test
   fun woodRowsOpenInPlace() =
     open(RackLoad.Ready(mockupRack())) {
-      onNodeWithText("Lumber Rack").assertExists()
+      onNode(hasText("Lumber") and hasAnyAncestor(hasTestTag("screen-lumber"))).assertExists()
       // Each wood is one row until it is opened.
       onNodeWithTag("rack-row-CHE_1").assertDoesNotExist()
       onNodeWithTag("rack-total-american-cherry", useUnmergedTree = true)
