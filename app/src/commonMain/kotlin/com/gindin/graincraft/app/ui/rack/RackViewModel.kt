@@ -28,7 +28,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** What the Rack screen shows. */
+/** What the Lumber screen shows. */
 sealed interface RackUiState {
   data object Loading : RackUiState
 
@@ -66,7 +66,7 @@ sealed interface RackUiState {
 }
 
 /**
- * One wood's row on the Rack screen.
+ * One wood's row on the Lumber screen.
  *
  * @param total the wood's pieces in the rack, whatever the search or Show removed.
  * @param rows the wood's pieces the search and Show removed leave.

@@ -2,6 +2,13 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.120 (not yet released)
+
+- **The Rack screen is called Lumber.** Its pieces, labels and file are the same.
+- **The navigation goes Designs, Lumber, Shop, Woods, Settings.**
+- **The Android app has a new application id,** `com.gindin.graincraft`. An earlier test build is a
+  separate app to Android: it keeps its own data, and can be uninstalled.
+
 ## 0.119 (not yet released)
 
 - **The rack's forms take a size as you type it.** Add, Save and the check's verdict use the size on

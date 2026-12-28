@@ -26,7 +26,7 @@ class SyncedDialogTest {
     runDesktopComposeUiTest(1280, 1000) {
       val platform = FakePlatform(FakeWorkspaceStore(rack = RackLoad.Ready(rack)))
       setContent { App(platform.graph) }
-      onNodeWithTag("rail-rack").performClick()
+      onNodeWithTag("rail-lumber").performClick()
       waitForIdle()
       test(platform)
     }

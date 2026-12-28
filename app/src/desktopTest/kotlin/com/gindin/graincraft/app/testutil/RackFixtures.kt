@@ -141,7 +141,7 @@ fun reviewRack(): Rack {
   )
 }
 
-/** Opens a wood's row on the Rack screen, so its pieces' rows show. */
+/** Opens a wood's row on the Lumber screen, so its pieces' rows show. */
 @OptIn(ExperimentalTestApi::class)
 fun ComposeUiTest.openWood(woodId: String) {
   onNodeWithTag("rack-wood-$woodId").performClick()

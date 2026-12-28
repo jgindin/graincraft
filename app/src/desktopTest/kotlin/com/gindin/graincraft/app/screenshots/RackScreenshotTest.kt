@@ -24,7 +24,7 @@ import com.gindin.graincraft.core.stock.Rack
 import io.github.takahirom.roborazzi.captureRoboImage
 import kotlin.test.Test
 
-/** The whole app on the Rack screen, after [setUp], with the dialog it opens if [dialog]. */
+/** The whole app on the Lumber screen, after [setUp], with the dialog it opens if [dialog]. */
 @OptIn(ExperimentalTestApi::class)
 internal fun rackShot(
   theme: ThemeChoice,
@@ -36,7 +36,7 @@ internal fun rackShot(
   runDesktopComposeUiTest(SCREENSHOT_WIDTH, SCREENSHOT_HEIGHT) {
     val store = FakeWorkspaceStore(AppSettings(theme = theme), rack = RackLoad.Ready(rack))
     setContent { AppShell(FakePlatform(store).graph, version = SCREENSHOT_VERSION) }
-    onNodeWithTag("rail-rack").performClick()
+    onNodeWithTag("rail-lumber").performClick()
     setUp()
     waitForIdle()
     // A dialog is its own root; its layer is drawn over the whole window.

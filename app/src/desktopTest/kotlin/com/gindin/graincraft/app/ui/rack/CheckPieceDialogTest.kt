@@ -24,7 +24,7 @@ class CheckPieceDialogTest {
     runDesktopComposeUiTest(1280, 1000) {
       val platform = FakePlatform(FakeWorkspaceStore(rack = RackLoad.Ready(Rack())))
       setContent { App(platform.graph) }
-      onNodeWithTag("rail-rack").performClick()
+      onNodeWithTag("rail-lumber").performClick()
       // Example O: a narrow walnut rip.
       onNodeWithTag("rack-check").performClick()
       onNodeWithTag("piece-wood").performClick()
@@ -56,13 +56,13 @@ class CheckPieceDialogTest {
     runDesktopComposeUiTest(1280, 1000) {
       val platform = FakePlatform(FakeWorkspaceStore(rack = RackLoad.Ready(Rack())))
       setContent { App(platform.graph) }
-      onNodeWithTag("rail-rack").performClick()
+      onNodeWithTag("rail-lumber").performClick()
       onNodeWithTag("rack-empty").assertExists()
       // The top bar has Add and Check a piece; the empty rack doesn't repeat them.
       onAllNodesWithText("Add").assertCountEquals(1)
       onAllNodesWithText("Check a piece").assertCountEquals(1)
       onNodeWithTag("rack-add").performClick()
-      onNodeWithText("Add to Lumber Rack").assertExists()
+      onNodeWithText("Add to Lumber").assertExists()
       onNodeWithTag("piece-add").assertExists()
       onNodeWithText("Cancel").performClick()
       onNodeWithTag("rack-check").performClick()

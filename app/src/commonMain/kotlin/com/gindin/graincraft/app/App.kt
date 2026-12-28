@@ -229,7 +229,7 @@ internal fun RailScreen(
       }
     Destination.WOODS -> WoodsScreen(woodsViewModel, woodSearch)
     Destination.SHOP -> ShopScreen(shopViewModel)
-    Destination.RACK ->
+    Destination.LUMBER ->
       RackScreen(
         viewModel {
           RackViewModel(

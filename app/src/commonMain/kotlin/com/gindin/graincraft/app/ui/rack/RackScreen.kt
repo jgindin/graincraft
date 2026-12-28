@@ -132,7 +132,7 @@ private fun RackAndPiece(
 // What Material gives the pane beside a list.
 private val PANE_WIDTH = 360.dp
 
-/** The dialog the Rack screen has open. */
+/** The dialog the Lumber screen has open. */
 private sealed interface RackDialog {
   data class Add(val draft: PieceDraft = PieceDraft()) : RackDialog
 
@@ -223,7 +223,7 @@ private fun RackScaffold(
   Scaffold(
     topBar = {
       TopAppBar(
-        title = { Text("Lumber Rack", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        title = { Text("Lumber", maxLines = 1, overflow = TextOverflow.Ellipsis) },
         actions = {
           actions()
           Spacer(Modifier.width(if (isNarrow()) Spacing.xs else Spacing.lg))
@@ -236,7 +236,7 @@ private fun RackScaffold(
     },
     floatingActionButton = floating,
     containerColor = MaterialTheme.colorScheme.background,
-    modifier = Modifier.fillMaxSize().testTag("screen-rack"),
+    modifier = Modifier.fillMaxSize().testTag("screen-lumber"),
   ) { padding ->
     Column(
       verticalArrangement = Arrangement.spacedBy(Spacing.md),

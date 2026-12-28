@@ -26,7 +26,7 @@ class RemoveDialogTest {
       val store = FakeWorkspaceStore(rack = RackLoad.Ready(mockupRack()))
       val platform = FakePlatform(store, nowMillis = 77L)
       setContent { App(platform.graph) }
-      onNodeWithTag("rail-rack").performClick()
+      onNodeWithTag("rail-lumber").performClick()
       waitForIdle()
       test(platform)
     }

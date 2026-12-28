@@ -22,7 +22,7 @@ step-by-step build guide based on the user's shop tools.
   and face grain: face-grain stripes and a bookmatch, cathedral figure, bandsaw shop settings,
   face-grain warnings and ring direction in the build guide), and from phase 9 the Windows MSIs and
   a GitHub release with the packages on every version bump, and phase 2c's lumber rack: its domain
-  in `core.stock` and a Rack screen to add, edit, check, cut, remove and review pieces, each with
+  in `core.stock` and a Lumber screen to add, edit, check, cut, remove and review pieces, each with
   its keep-or-toss verdict, and from phase 6 a choice of storage: everything but the theme, window
   and sign-in can sync through Google Drive. See `README.md` for what it does and
   [docs/CODE-TOUR.md](docs/CODE-TOUR.md) for where each part lives.

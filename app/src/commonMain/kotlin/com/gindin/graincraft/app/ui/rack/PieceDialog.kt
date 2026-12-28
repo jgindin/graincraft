@@ -68,7 +68,7 @@ internal fun PieceDialog(
     }
   val entry = PieceEntry(form, state.rack, state.woods.byId(form.woodId)?.name)
   FormDialog(
-    title = editing?.let { "Edit ${it.label}" } ?: "Add to Lumber Rack",
+    title = editing?.let { "Edit ${it.label}" } ?: "Add to Lumber",
     maxWidth = 640.dp,
     dismissLabel = "Cancel",
     dismissTag = "piece-cancel",
