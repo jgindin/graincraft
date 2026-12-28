@@ -67,14 +67,14 @@ measured size and returns non-overlapping positions; the app measures with Compo
 **Status:** `StageStep` (`Text` | `Table`) and `plainText()` in `core.guide`; the app and the packet render tables; as planned.
 
 **Files:**
-- Modify: `core/src/commonMain/kotlin/com/jaygindin/graincraft/core/guide/Diagram.kt` (the
+- Modify: `core/src/commonMain/kotlin/com/gindin/graincraft/core/guide/Diagram.kt` (the
   `Stage` type), `StagePlanner.kt` (`stage(...)`), every stage builder in `core.guide` that passes
   `List<String>` (wrap as `StageStep.Text`), `core/packet/ShopPacketExporter.kt`
-- Modify: `app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/editor/BuildTab.kt`
-- Create: `app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/editor/StepTable.kt`
-- Test: `core/src/commonTest/kotlin/com/jaygindin/graincraft/core/guide/StageStepTest.kt`,
-  `core/src/commonTest/kotlin/com/jaygindin/graincraft/core/packet/ShopPacketExporterTest.kt`,
-  `app/src/desktopTest/kotlin/com/jaygindin/graincraft/app/ui/editor/BuildTabTest.kt` (create if
+- Modify: `app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/editor/BuildTab.kt`
+- Create: `app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/editor/StepTable.kt`
+- Test: `core/src/commonTest/kotlin/com/gindin/graincraft/core/guide/StageStepTest.kt`,
+  `core/src/commonTest/kotlin/com/gindin/graincraft/core/packet/ShopPacketExporterTest.kt`,
+  `app/src/desktopTest/kotlin/com/gindin/graincraft/app/ui/editor/BuildTabTest.kt` (create if
   absent), and every test that reads `stage.steps` as strings
 
 **Interfaces:**
@@ -233,7 +233,7 @@ without generations keep today's wording.
   draws a legend), `CubesDiagrams.kt` (`bandDiagram`), `StageDiagramSvgBuilder.kt`,
   `core/packet/ShopPacketExporter.kt`, `app/.../ui/diagram/DiagramCanvas.kt`,
   `app/.../ui/editor/BuildTab.kt`
-- Create: `app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/diagram/DiagramLegend.kt`
+- Create: `app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/diagram/DiagramLegend.kt`
 - Test: `StageDiagramsTest.kt` (create if absent), `ShopPacketExporterTest.kt`,
   `app/src/desktopTest/.../ui/diagram/DiagramLegendTest.kt`
 
@@ -264,7 +264,7 @@ without generations keep today's wording.
 **Status:** `LabelPlacer.kt` (`place`, `LabelMeasure`, `PlacedLabel`, `PlacedDiagram`) and the SVG use it. It also added align, gap and tick to the measure and grows the bounds up and left, which the steps did not say.
 
 **Files:**
-- Create: `core/src/commonMain/kotlin/com/jaygindin/graincraft/core/guide/LabelPlacer.kt`
+- Create: `core/src/commonMain/kotlin/com/gindin/graincraft/core/guide/LabelPlacer.kt`
 - Modify: `StageDiagramSvgBuilder.kt` (draw from the placed diagram; leader lines as thin
   `<line>`s), `StageDiagrams.kt` / `CubesDiagrams.kt` only where a label's anchor is wrong
 - Test: `core/src/commonTest/.../guide/LabelPlacerTest.kt`, `StageDiagramSvgBuilderTest.kt`
@@ -331,7 +331,7 @@ without generations keep today's wording.
 **Status:** `DiagramCanvas` draws placed labels at the small label size, fitted to the pane with a 15 dp/in floor and a desktop scrollbar (`HorizontalScrollIndicator`). It took four review rounds: stacked the cubes bevel-rip blanks, added the floor, the scrollbar and the label limit.
 
 **Files:**
-- Modify: `app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/diagram/DiagramCanvas.kt`
+- Modify: `app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/diagram/DiagramCanvas.kt`
 - Test: `app/src/desktopTest/.../ui/diagram/DiagramCanvasTest.kt` (create if absent), the diagram
   goldens
 

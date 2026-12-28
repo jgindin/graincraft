@@ -25,7 +25,7 @@ release in Task 1, and record what you used in the catalog.
 
 ## Global Constraints
 
-- Package root `com.jaygindin.graincraft`; `:core` code under `...graincraft.core`, `:app` code
+- Package root `com.gindin.graincraft`; `:core` code under `...graincraft.core`, `:app` code
   under `...graincraft.app`.
 - `:core` has no platform code and builds for `jvm()` and `wasmJs { nodejs() }`. No `java.*` or
   `javax.*` import in any `commonMain` (detekt `ForbiddenImport`, Task 1).
@@ -140,11 +140,11 @@ mortar 1/4.
   `gradle/libs.versions.toml`, `gradle/wrapper/*`, `gradlew`, `gradlew.bat` (copy the wrapper from
   `~/src/gindin/straphanger`), `config/detekt/detekt.yml`, `version.properties`, `CHANGELOG.md`,
   `docs/CODE-TOUR.md`, `scripts/ci.sh`, `scripts/run-desktop.sh`
-- Create: `core/build.gradle.kts`, `core/src/commonMain/kotlin/com/jaygindin/graincraft/core/Core.kt`,
-  `core/src/commonTest/kotlin/com/jaygindin/graincraft/core/CoreSmokeTest.kt`
-- Create: `app/build.gradle.kts`, `app/src/desktopMain/kotlin/com/jaygindin/graincraft/app/Main.kt`,
-  `app/src/commonMain/kotlin/com/jaygindin/graincraft/app/App.kt`,
-  `app/src/desktopTest/kotlin/com/jaygindin/graincraft/app/AppSmokeTest.kt`
+- Create: `core/build.gradle.kts`, `core/src/commonMain/kotlin/com/gindin/graincraft/core/Core.kt`,
+  `core/src/commonTest/kotlin/com/gindin/graincraft/core/CoreSmokeTest.kt`
+- Create: `app/build.gradle.kts`, `app/src/desktopMain/kotlin/com/gindin/graincraft/app/Main.kt`,
+  `app/src/commonMain/kotlin/com/gindin/graincraft/app/App.kt`,
+  `app/src/desktopTest/kotlin/com/gindin/graincraft/app/AppSmokeTest.kt`
 - Modify: `.github/workflows/ci.yml` (drop every `if: hashFiles('gradlew') != ''`, run
   `./scripts/ci.sh`), `AGENTS.md` (replace "Current state" and "once the build exists" with what
   now exists)
@@ -169,7 +169,7 @@ mortar 1/4.
   `kotlinx-coroutines-swing` in `desktopMain`), FileKit dialogs, `project(":core")`. `desktopTest`:
   `compose.desktop.uiTestJUnit4`, `compose.desktop.currentOs`, `kotlin-test`, Roborazzi
   `roborazzi-compose-desktop`. Apply the Roborazzi plugin with `outputDir = file("screenshots")`.
-  `compose.desktop.application`: `mainClass = "com.jaygindin.graincraft.app.MainKt"`,
+  `compose.desktop.application`: `mainClass = "com.gindin.graincraft.app.MainKt"`,
   `nativeDistributions { targetFormats(TargetFormat.Deb); packageName = "graincraft-studio";
   packageVersion = "<versionName>.0" }` read from `version.properties`.
 - [ ] **Step 4: detekt config.** Copy straphanger's `MagicNumber` and `FunctionNaming` overrides
@@ -204,9 +204,9 @@ mortar 1/4.
 **Status:** Done (0.4). As planned, except the lumber file is `Nominal.kt` (detekt's `MatchingDeclarationName`) and detekt's `MagicNumber` ignores enum arguments. The parser does not accept `.5` or `1.` (left for the final review).
 
 **Files:**
-- Create: `core/src/commonMain/kotlin/com/jaygindin/graincraft/core/units/Length.kt`,
+- Create: `core/src/commonMain/kotlin/com/gindin/graincraft/core/units/Length.kt`,
   `LengthParser.kt`, `UnitFormatter.kt`, `Lumber.kt` (nominal sizes and board feet)
-- Test: `core/src/commonTest/kotlin/com/jaygindin/graincraft/core/units/LengthTest.kt`,
+- Test: `core/src/commonTest/kotlin/com/gindin/graincraft/core/units/LengthTest.kt`,
   `LengthParseTest.kt`, `UnitFormatterTest.kt`, `BoardFeetTest.kt`
 - Delete: `Core.kt`, `CoreSmokeTest.kt`
 
@@ -760,11 +760,11 @@ mortar 1/4.
 **Status:** Done (0.16). Font: Noto Sans copied from the system's Noto package (OFL text beside it); icons hand-drawn as Material-Symbols-style vectors, no downloads.
 
 **Files:**
-- Create: `app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/theme/GrainCraftTheme.kt`
+- Create: `app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/theme/GrainCraftTheme.kt`
   (light and dark schemes, `GrainCraftTheme`), `Type.kt`, `Dimens.kt` (`GrainCraftShapes`,
   `Spacing`), `RatingColors.kt`, `app/src/commonMain/composeResources/font/<font>.ttf` (+ its
   licence file in the same folder), `composeResources/drawable/ic_*.xml`
-- Test: `app/src/desktopTest/kotlin/com/jaygindin/graincraft/app/ui/theme/ThemeTest.kt`,
+- Test: `app/src/desktopTest/kotlin/com/gindin/graincraft/app/ui/theme/ThemeTest.kt`,
   `app/src/desktopTest/.../testutil/Contrast.kt`
 
 **Interfaces:**
@@ -789,7 +789,7 @@ mortar 1/4.
   primary/background, onPrimaryContainer/primaryContainer, error/surfaceContainer, and each
   rating's on-colour on its colour); `bodyAndLabelTextAreNotTooSmall` (bodySmall ≥ 13 sp,
   labelSmall ≥ 11 sp); `usesTheBundledFont`; `screensUseTheThemeNotLiterals` (scan
-  `src/commonMain/kotlin/com/jaygindin/graincraft/app` for `Color(0x`, `Color.White`, `Color.Black`,
+  `src/commonMain/kotlin/com/gindin/graincraft/app` for `Color(0x`, `Color.White`, `Color.Black`,
   `Color.Gray`, `Color.LightGray`, `Color.DarkGray`, `fontSize =`, excluding `/ui/theme/`,
   `/ui/preview/` and `/ui/diagram/`).
 - [ ] **Step 2: Run, expect FAIL; implement** a warm, wood-toned palette; **run**

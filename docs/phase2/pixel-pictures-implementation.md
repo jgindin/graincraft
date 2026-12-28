@@ -60,11 +60,11 @@ holds the repository's rules.
 Bookmark `pixel-pictures-core`.
 
 **Files:**
-- Create: `core/src/commonMain/kotlin/com/jaygindin/graincraft/core/design/PixelPictures.kt`
+- Create: `core/src/commonMain/kotlin/com/gindin/graincraft/core/design/PixelPictures.kt`
 - Modify: `core/.../design/PatternConversions.kt` (make `FALLBACK_WOODS` `internal`)
 - Modify: `core/.../fabrication/PatternFitValidation.kt` (make `LENGTH_RANGE` `internal`;
   `MIN_PIXEL_CELL` is already internal)
-- Test: `core/src/commonTest/kotlin/com/jaygindin/graincraft/core/design/PixelPicturesTest.kt`
+- Test: `core/src/commonTest/kotlin/com/gindin/graincraft/core/design/PixelPicturesTest.kt`
 
 **Interfaces:**
 - Produces:
@@ -188,9 +188,9 @@ Bookmark `pixel-pictures-core`.
 Bookmark `pixel-pictures-app`, on top of `pixel-pictures-core`.
 
 **Files:**
-- Create: `app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/editor/Pictures.kt` (the view
+- Create: `app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/editor/Pictures.kt` (the view
   model operation)
-- Create: `app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/editor/PicturesDialog.kt`
+- Create: `app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/editor/PicturesDialog.kt`
 - Create: `app/src/commonMain/composeResources/drawable/ic_image.xml` (Material Symbols "image",
   the same format as `ic_grid_view.xml`)
 - Modify: `PaintCanvas.kt` (make `cellColours` `internal` for the thumbnails; `PaintPane` opens
@@ -286,8 +286,8 @@ Bookmark `pixel-pictures-app`, on top of `pixel-pictures-core`.
 Bookmark `pixel-initials-core`, on top of `pixel-pictures-app`.
 
 **Files:**
-- Create: `core/src/commonMain/kotlin/com/jaygindin/graincraft/core/design/PixelInitials.kt`
-- Test: `core/src/commonTest/kotlin/com/jaygindin/graincraft/core/design/PixelInitialsTest.kt`
+- Create: `core/src/commonMain/kotlin/com/gindin/graincraft/core/design/PixelInitials.kt`
+- Test: `core/src/commonTest/kotlin/com/gindin/graincraft/core/design/PixelInitialsTest.kt`
 
 **Interfaces:**
 - Consumes: `Motif` and `fitMotif` from Task 1.
@@ -341,7 +341,7 @@ Bookmark `pixel-initials-core`, on top of `pixel-pictures-app`.
 Bookmark `pixel-initials-app`, on top of `pixel-initials-core`.
 
 **Files:**
-- Create: `app/src/commonMain/kotlin/com/jaygindin/graincraft/app/ui/editor/InitialsCards.kt`
+- Create: `app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/editor/InitialsCards.kt`
 - Modify: `PixelGridParams.kt` and `PaintCanvas.kt` (pass `extraCards = { s, on -> InitialsCards(…) }`
   to the dialog)
 - Test: `InitialsCardsTest.kt`; add `pictures_initials_light` and `pictures_initials_dark` to

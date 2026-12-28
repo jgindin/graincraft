@@ -32,7 +32,7 @@ fun signing(name: String): String? =
 val ownKeystore: String? = signing("storeFile")
 
 android {
-  namespace = "com.jaygindin.graincraft"
+  namespace = "com.gindin.graincraft"
   compileSdk {
     version =
       release(libs.versions.android.compileSdk.get().toInt()) {
@@ -42,7 +42,7 @@ android {
 
   defaultConfig {
     // Android identifies the app by this, so it can never change once a release is out.
-    applicationId = "com.jaygindin.graincraft"
+    applicationId = "com.gindin.graincraft"
     minSdk = libs.versions.android.minSdk.get().toInt()
     targetSdk = libs.versions.android.targetSdk.get().toInt()
     versionName = appVersion
