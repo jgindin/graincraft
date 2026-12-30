@@ -3,7 +3,7 @@ java = "25"
 kotlin = "2.5.0"
 compose-multiplatform = "1.13.0"
 # The newest Android Gradle plugin that Kotlin 2.5.0 lists as supported.
-agp = "9.4.1"
+agp = "9.5.3"
 # Compose 1.13 needs API 37.1 to compile against.
 android-compileSdk = "37"
 android-compileSdkMinor = "1"
