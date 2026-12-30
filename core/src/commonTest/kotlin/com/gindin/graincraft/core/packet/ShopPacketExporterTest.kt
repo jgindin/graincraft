@@ -228,6 +228,13 @@ class ShopPacketExporterTest {
   }
 
   @Test
+  fun theShoppingListHasALineForEachThickness() {
+    val page = html(Examples.c)
+    assertTrue(page.contains("Hard Maple</td><td>4/4</td><td>2.6 BF</td>"), page)
+    assertTrue(page.contains("Hard Maple</td><td>8/4</td><td>0.5 BF</td>"), page)
+  }
+
+  @Test
   fun defaultFileNameReplacesPathCharacters() {
     assertEquals(
       "Walnut-Maple - shop packet.html",

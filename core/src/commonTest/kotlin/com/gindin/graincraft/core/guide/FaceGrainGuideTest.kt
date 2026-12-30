@@ -6,7 +6,6 @@ import com.gindin.graincraft.core.design.BoardDesign
 import com.gindin.graincraft.core.design.PatternSpec
 import com.gindin.graincraft.core.design.Strip
 import com.gindin.graincraft.core.fabrication.cutListOf
-import com.gindin.graincraft.core.fabrication.lumber
 import com.gindin.graincraft.core.patterns.build
 import com.gindin.graincraft.core.patterns.run
 import com.gindin.graincraft.core.shop.ShopProfile
@@ -40,7 +39,6 @@ class FaceGrainGuideTest {
       design,
       run(result),
       parts,
-      lumber(parts, profile),
       Woods(emptyList()),
       profile,
       Examples.fmt,
@@ -144,7 +142,7 @@ class FaceGrainGuideTest {
     val examples = listOf(Examples.a, Examples.b, Examples.c, Examples.d, Examples.e, Examples.f)
     // Fingerprints of each example's stage titles, steps and callouts.
     assertEquals(
-      listOf(-1046871918, 397975655, -2022599487, 1774177681, 847195238, -312642604),
+      listOf(-724442909, 1662356883, -2100194083, -1965668381, -247671757, -1911676888),
       examples.map { text(stages(it)).hashCode() },
     )
     assertTrue(examples.all { d -> stages(d).all { it.diagram?.arcs().orEmpty().isEmpty() } })

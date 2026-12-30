@@ -112,7 +112,7 @@ enum class CalloutKind {
 data class Callout(val kind: CalloutKind, val text: String)
 
 enum class StageKind {
-  BUY_AND_MILL,
+  MILL,
   PREPARE,
   RIP_BEVELS,
   RESAW,

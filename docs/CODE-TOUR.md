@@ -257,8 +257,8 @@ In [core/.../fabrication/](../core/src/commonMain/kotlin/com/gindin/graincraft/c
   thickness (a lamination's two boards are separate parts); on a face-grain top every strip lies
   flat, so its height is; any other part takes whichever orientation needs fewer board feet
   (`PartOrientation` and `cutPart` in `CutList.kt`).
-- `CutList.kt` has `CutPart`, `lumber`, which sums board feet per species with kerf and milling
-  waste (a part no stock fits is priced at its thickness rounded up to a quarter inch), and
+- `CutList.kt` has `CutPart`, `lumber`, which sums board feet per species, and per species and
+  stock thickness (`byStock`, the shopping list), with kerf and milling waste (a part no stock fits is priced at its thickness rounded up to a quarter inch), and
   `formatBoardFeet`, which shows them to 0.1 BF.
 - `CutListTable.kt` has `cutListTable(parts, woods, formatter)`, the one written form of the cut
   list (Wood, Qty, Size W × H × L, Mill from, Panels, and a legend). A laminated part says "glued
@@ -1035,7 +1035,7 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/editor
   `StripListEditor` has the strip rows (tags count from 0), "Add strip", the presets menu over
   `StripePresets`, and the row height for end grain.
 - `ResultsPane.kt` switches between `BuildTab` (a card per stage with steps, tables, callouts and
-  `DiagramCanvas`), `LumberTab` (board feet per species, the total, and the cut list from core's
+  `DiagramCanvas`), `LumberTab` (board feet per species and thickness, the total, and the cut list from core's
   `cutListTable`, the same rows the packet prints) and `IssuesTab` (compile errors, then issues
   with severity icons in rating colours, then fit notes). The editor opens on Build. The Issues
   tab label carries a badge (`tab-issues-badge`) from `issueCount`: the compile errors, else the

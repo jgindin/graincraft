@@ -7,7 +7,6 @@ import com.gindin.graincraft.core.design.GrainMode
 import com.gindin.graincraft.core.design.PatternSpec
 import com.gindin.graincraft.core.design.Strip
 import com.gindin.graincraft.core.fabrication.cutListOf
-import com.gindin.graincraft.core.fabrication.lumber
 import com.gindin.graincraft.core.patterns.build
 import com.gindin.graincraft.core.patterns.run
 import com.gindin.graincraft.core.shop.ShopProfile
@@ -25,7 +24,6 @@ class ListTablesTest {
       design,
       run(result),
       parts,
-      lumber(parts, profile),
       Woods(emptyList()),
       profile,
       Examples.fmt,
@@ -40,11 +38,8 @@ class ListTablesTest {
 
   @Test
   fun millListIsATable() {
-    val mill = stages(Examples.a).single { it.kind == StageKind.BUY_AND_MILL }
-    assertTrue(mill.steps[0] is StageStep.Text && mill.steps[1] is StageStep.Text)
-    assertTrue(mill.stepTexts.first().startsWith("Buy "), mill.stepTexts.toString())
-    assertTrue(mill.stepTexts[mill.steps.lastIndex - 1].startsWith("That is "))
-    val table = mill.steps.last() as StageStep.Table
+    val mill = stages(Examples.a).single { it.kind == StageKind.MILL }
+    val table = mill.steps.single() as StageStep.Table
     assertEquals("Mill these parts:", table.intro)
     assertEquals(listOf("Parts", "Wood", "Size", "For", "How"), table.columns)
     assertEquals(
@@ -69,7 +64,7 @@ class ListTablesTest {
           listOf(Strip("african-padauk", inch(4)), Strip("hard-maple", inch(4, 1, 4))),
         ),
       )
-    val table = stages(padauk).tables(StageKind.BUY_AND_MILL).single()
+    val table = stages(padauk).tables(StageKind.MILL).single()
     assertEquals(
       listOf(
         "2",
@@ -91,7 +86,7 @@ class ListTablesTest {
         Examples.b.finished,
         PatternSpec.Stripes(listOf(Strip("hard-maple", inch(4)))),
       )
-    val mill = stages(one).single { it.kind == StageKind.BUY_AND_MILL }
+    val mill = stages(one).single { it.kind == StageKind.MILL }
     assertTrue(mill.steps.none { it is StageStep.Table }, mill.stepTexts.toString())
     assertTrue(
       mill.stepTexts.any { it.startsWith("Mill 2 Hard Maple parts ") },

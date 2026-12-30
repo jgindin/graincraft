@@ -268,6 +268,33 @@ class RecipeCutListTest {
     assertEquals("8.6 BF", formatBoardFeet(lumber.total))
   }
 
+  @Test
+  fun eachThicknessOfASpeciesIsItsOwnLine() {
+    val byStock = lumber(partsC, profile).byStock
+    // Mortar strips: 4 x 2 x (1/4 + 1/8) x 19-1/2 / 144 x 1.3 of 8/4, and mortar boards:
+    // 2 x 1 x (8 + 1/8) x 17-3/4 / 144 x 1.3 of 4/4.
+    val expected =
+      listOf(
+        Triple("american-cherry", Nominal.EIGHT_QUARTER, 5.501302),
+        Triple("hard-maple", Nominal.FOUR_QUARTER, 2.603950),
+        Triple("hard-maple", Nominal.EIGHT_QUARTER, 0.528125),
+      )
+    assertEquals(
+      expected.map { it.first to it.second },
+      byStock.map { it.speciesId to it.stock },
+    )
+    expected.zip(byStock).forEach { (e, a) -> assertEquals(e.third, a.boardFeet, 1e-6) }
+  }
+
+  @Test
+  fun partsNoStockFitsAreALineOfTheirOwnAfterTheRest() {
+    val thick = cutListOf(singlePart(View.END_GRAIN_FACE, inch(2), inch(2, 1, 2)), profile).single()
+    val thin = thick.copy(stock = Nominal.FOUR_QUARTER, fromThickness = inch(0, 3, 4))
+    val byStock = lumber(listOf(thick, thin), profile).byStock
+    assertEquals(listOf("4/4", "laminated or thicker"), byStock.map { it.stockLabel })
+    assertEquals(2 * 2.625 * 20 / 144 * 1.3, byStock.last().boardFeet, 1e-9)
+  }
+
   /** One milled part in a recipe of the given view, with `count` strips. */
   private fun singlePart(
     view: View,

@@ -2,6 +2,14 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.121 (not yet released)
+
+- **The shopping list says how much to buy in each thickness.** A wood cut from both 4/4 and 8/4
+  boards has a line for each, in the Lumber tab and in the shop packet, where it had one amount for
+  both.
+- **The build guide starts with milling.** Its first stage no longer repeats what to buy, which the
+  Lumber tab has.
+
 ## 0.120 (not yet released)
 
 - **The Rack screen is called Lumber.** Its pieces, labels and file are the same.

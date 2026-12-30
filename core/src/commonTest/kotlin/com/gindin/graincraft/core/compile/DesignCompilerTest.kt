@@ -80,7 +80,7 @@ class DesignCompilerTest {
     assertEquals(listOf("2.7 BF", "2.7 BF", "5.5 BF"), compiled.boardFeet())
     assertEquals(
       listOf(
-        StageKind.BUY_AND_MILL,
+        StageKind.MILL,
         StageKind.PREPARE,
         StageKind.GLUE_PANELS,
         StageKind.FLATTEN_PANELS,
@@ -102,7 +102,7 @@ class DesignCompilerTest {
     assertEquals(listOf("0.9 BF", "0.7 BF", "0.9 BF", "2.6 BF"), compiled.boardFeet())
     assertEquals(
       listOf(
-        StageKind.BUY_AND_MILL,
+        StageKind.MILL,
         StageKind.PREPARE,
         StageKind.GLUE_PANELS,
         StageKind.FLATTEN_PANELS,
@@ -120,7 +120,7 @@ class DesignCompilerTest {
     assertEquals(listOf("1"), compiled.panels())
     assertEquals(
       listOf(
-        StageKind.BUY_AND_MILL,
+        StageKind.MILL,
         StageKind.PREPARE,
         StageKind.GLUE_PANELS,
         StageKind.FLATTEN_PANELS,
@@ -140,7 +140,7 @@ class DesignCompilerTest {
     assertEquals(listOf("1"), compiled.panels())
     assertEquals(
       listOf(
-        StageKind.BUY_AND_MILL,
+        StageKind.MILL,
         StageKind.PREPARE,
         StageKind.RESAW,
         StageKind.PLANE_SAWN_FACES,
@@ -406,7 +406,7 @@ class DesignCompilerTest {
         embeddedCustomWoods = listOf(olive),
       )
     val compiled = ok(design)
-    val buy = compiled.stages.single { it.kind == StageKind.BUY_AND_MILL }
+    val buy = compiled.stages.single { it.kind == StageKind.MILL }
     assertTrue(
       buy.steps.map { it.plainText() }.any { "Olive" in it },
       "steps were ${buy.steps.map { it.plainText() }}",

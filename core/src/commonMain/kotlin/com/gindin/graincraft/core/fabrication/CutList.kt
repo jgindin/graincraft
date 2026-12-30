@@ -40,18 +40,40 @@ data class CutPart(
 /** Board feet to buy for one species, milling waste included. */
 data class SpeciesLumber(val speciesId: String, val boardFeet: Double)
 
-/** `total` is the unrounded sum of `bySpecies`. */
-data class Lumber(val bySpecies: List<SpeciesLumber>, val total: Double)
+/**
+ * Board feet to buy of one species in one rough thickness, milling waste included. A null `stock`
+ * is for the parts no stock in the profile is thick enough for.
+ */
+data class StockLumber(val speciesId: String, val stock: Nominal?, val boardFeet: Double) {
+  /** What to ask for at the lumberyard, as in `"8/4"`. */
+  val stockLabel: String
+    get() = stock?.label ?: "laminated or thicker"
+}
 
-/** Board feet per species in order of first appearance, with the profile's milling waste. */
+/**
+ * `byStock` splits each species of `bySpecies` by thickness, thinnest first, because each thickness
+ * is bought as its own boards. `total` is the unrounded sum of either.
+ */
+data class Lumber(
+  val bySpecies: List<SpeciesLumber>,
+  val byStock: List<StockLumber>,
+  val total: Double,
+)
+
+/** Board feet with the profile's milling waste, its species in order of first appearance. */
 fun lumber(parts: List<CutPart>, profile: ShopProfile): Lumber {
-  val bySpecies = LinkedHashMap<String, Double>()
-  for (part in parts) {
-    val bf = part.count * partBoardFeet(part, profile.kerf) * (1 + profile.millingWaste)
-    bySpecies[part.speciesId] = (bySpecies[part.speciesId] ?: 0.0) + bf
+  fun boardFeet(of: List<CutPart>) = of.sumOf {
+    it.count * partBoardFeet(it, profile.kerf) * (1 + profile.millingWaste)
   }
-  val list = bySpecies.map { (id, bf) -> SpeciesLumber(id, bf) }
-  return Lumber(list, list.sumOf { it.boardFeet })
+  val species = parts.groupBy { it.speciesId }
+  val bySpecies = species.map { (id, of) -> SpeciesLumber(id, boardFeet(of)) }
+  val byStock = species.flatMap { (id, of) ->
+    of
+      .groupBy { it.stock }
+      .map { (stock, cut) -> StockLumber(id, stock, boardFeet(cut)) }
+      .sortedBy { it.stock?.quarters ?: Int.MAX_VALUE }
+  }
+  return Lumber(bySpecies, byStock, bySpecies.sumOf { it.boardFeet })
 }
 
 /** One decimal, rounded half up: `"5.5 BF"`. */

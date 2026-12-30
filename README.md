@@ -46,10 +46,11 @@ Phases 1, 2a, 2b and 9 (see [the roadmap](docs/roadmap.md),
   direction; and a board showing wider than 6" is warned that it will cup.
 - **Editor:** size, pattern, woods and edge details on the left; a preview of the finished board
   in the centre, with grain textures in raw or oiled tones; and the results on the right as three
-  tabs: Build (the step-by-step build guide, which opens first), Lumber (board feet and the cut
-  list) and Issues, whose badge counts the warnings and errors so one is seen while another tab is
-  open. The guide lists strips, parts and rows as tables, dry-fits each glue-up, names the panel
-  each step works on, and draws diagrams whose labels keep clear of each other. Undo and redo.
+  tabs: Build (the step-by-step build guide, which opens first), Lumber (board feet to buy in each
+  thickness, and the cut list) and Issues, whose badge counts the warnings and errors so one is
+  seen while another tab is open. The guide lists strips, parts and rows as tables, dry-fits each
+  glue-up, names the panel each step works on, and draws diagrams whose labels keep clear of each
+  other. Undo and redo.
 - **Suggest woods:** under each pattern's woods, a dialog proposes combinations that keep touching
   pieces apart in lightness and in colour harmony. Pin the woods you want to keep, allow Caution
   woods if you like, and apply a suggestion as one undo step.
