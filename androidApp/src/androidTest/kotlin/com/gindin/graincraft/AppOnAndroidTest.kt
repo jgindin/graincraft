@@ -40,6 +40,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 private const val WAIT = 20_000L
+private const val CLOSINGS = 10
 
 /** What only a device can show: its file picker's answer, its files, turning it, and printing. */
 @OptIn(ExperimentalTestApi::class)
@@ -117,6 +118,25 @@ class AppOnAndroidTest {
     val jobs = app.activity.getSystemService(PrintManager::class.java).printJobs
     assertEquals(listOf("Printed"), jobs.map { it.info.label })
     device.pressBack()
+  }
+
+  /** Someone who goes back while Android still writes the pages must not take the app down. */
+  @Test
+  fun closingThePrintScreenEarlyKeepsTheAppRunning() {
+    openBoard("Closed early")
+    Intents.release()
+    Intents.init()
+    val printScreen = By.pkg("com.android.printspooler")
+    repeat(CLOSINGS) { time ->
+      app.waitUntilAtLeastOneExists(hasTestTag("board-print") and isEnabled(), WAIT)
+      app.onNodeWithTag("board-print").performClick()
+      assertTrue("opening $time", device.wait(Until.hasObject(printScreen), WAIT))
+      // The pages are written at some moment after the screen appears, so each time waits longer.
+      Thread.sleep(time % 10 * 100L)
+      device.pressBack()
+      assertTrue("closing $time", device.wait(Until.gone(printScreen), WAIT))
+    }
+    app.onNodeWithTag("board-name").assertTextEquals("Closed early")
   }
 
   private companion object {

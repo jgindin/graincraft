@@ -3,6 +3,8 @@ package com.gindin.graincraft.app.platform
 import android.app.Activity
 import android.os.Bundle
 import android.os.CancellationSignal
+import android.os.Handler
+import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.print.PageRange
 import android.print.PrintAttributes
@@ -93,6 +95,9 @@ private class PrintWhenLoaded(
  */
 private const val PAGE_MARGINS = "<style>@page { margin: 0.5in; }</style>"
 
+/** How long a closed print screen's view is kept, far longer than writing a packet takes. */
+private const val LATE_ANSWER_MILLIS = 60_000L
+
 /**
  * [pages], completing [result] when the print screen closes. It holds [view], which draws the pages
  * and has no other owner once the screen that asked for them is gone.
@@ -128,7 +133,9 @@ private class ClosingAdapter(
 
   override fun onFinish() {
     pages.onFinish()
-    view.destroy()
+    // The screen can close while WebView still writes the pages. Its answer then comes later, and
+    // crashes the app if the view is gone, and Android has no public way to hear of it.
+    Handler(Looper.getMainLooper()).postDelayed({ view.destroy() }, LATE_ANSWER_MILLIS)
     result.complete(PrintResult.Closed)
   }
 }
