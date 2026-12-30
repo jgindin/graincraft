@@ -77,7 +77,10 @@ Packages under `com.gindin.graincraft`:
 
 Always use the Gradle wrapper from the repository root (`./gradlew`). Versions live in
 `gradle/libs.versions.toml`; do not hardcode them in build scripts. The build uses Java 25
-(`java` in the version catalog; CI sets the same version). The Android SDK is found
+(`java` in the version catalog; CI sets the same version). Gradle itself runs on it too, whatever
+`JAVA_HOME` is, so a terminal and Android Studio share one daemon: change
+`gradle/gradle-daemon-jvm.properties` along with it, with
+`./gradlew updateDaemonJvm --jvm-version=25`. The Android SDK is found
 through `ANDROID_HOME` or `sdk.dir` in `local.properties`, which is never committed; the Android
 targets are compiled to Java 17 class files.
 
