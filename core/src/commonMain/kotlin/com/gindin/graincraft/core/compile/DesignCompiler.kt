@@ -98,7 +98,7 @@ object DesignCompiler {
         layout = layoutOf(run, actual),
         cutList = parts,
         lumber = lumber,
-        stages = planStages(design, run, parts, lumber, woods, profile, formatter),
+        stages = planStages(design, run, parts, woods, profile, formatter),
         issues =
           (audit(design.grainMode, actual, run, woods, formatter) +
               auditEdges(design.edges, actual, formatter))

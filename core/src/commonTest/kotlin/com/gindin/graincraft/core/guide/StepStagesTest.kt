@@ -4,7 +4,6 @@ import com.gindin.graincraft.core.Examples
 import com.gindin.graincraft.core.Examples.inch
 import com.gindin.graincraft.core.design.BoardDesign
 import com.gindin.graincraft.core.fabrication.cutListOf
-import com.gindin.graincraft.core.fabrication.lumber
 import com.gindin.graincraft.core.patterns.build
 import com.gindin.graincraft.core.patterns.run
 import com.gindin.graincraft.core.shop.ShopProfile
@@ -21,7 +20,6 @@ class StepStagesTest {
       design,
       run(result),
       parts,
-      lumber(parts, profile),
       Woods(emptyList()),
       profile,
       Examples.fmt,
@@ -35,7 +33,7 @@ class StepStagesTest {
     val guide = stages(Examples.exampleH)
     assertEquals(
       listOf(
-        "Buy and mill stock",
+        "Mill the stock",
         "Prepare for glue-up",
         "Resaw the blank",
         "Plane the sawn faces",

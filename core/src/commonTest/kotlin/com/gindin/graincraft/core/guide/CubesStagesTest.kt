@@ -5,7 +5,6 @@ import com.gindin.graincraft.core.Examples.inch
 import com.gindin.graincraft.core.design.BoardDesign
 import com.gindin.graincraft.core.design.Dimensions
 import com.gindin.graincraft.core.fabrication.cutListOf
-import com.gindin.graincraft.core.fabrication.lumber
 import com.gindin.graincraft.core.patterns.build
 import com.gindin.graincraft.core.patterns.run
 import com.gindin.graincraft.core.shop.ShopProfile
@@ -28,7 +27,6 @@ class CubesStagesTest {
       d,
       run(result),
       parts,
-      lumber(parts, profile),
       Woods(emptyList()),
       profile,
       Examples.fmt,
@@ -62,7 +60,7 @@ class CubesStagesTest {
   fun cubesStagesBevelRipThenGlueOneBand() {
     assertEquals(
       listOf(
-        StageKind.BUY_AND_MILL,
+        StageKind.MILL,
         StageKind.PREPARE,
         StageKind.RIP_BEVELS,
         StageKind.GLUE_PANELS,
@@ -80,7 +78,7 @@ class CubesStagesTest {
 
   @Test
   fun cubesMillTheBlanksToTheSixtyFourth() {
-    val mill = cubes.of(StageKind.BUY_AND_MILL)
+    val mill = cubes.of(StageKind.MILL)
     val rows = mill.steps.filterIsInstance<StageStep.Table>().single().rows
     assertEquals(
       listOf(

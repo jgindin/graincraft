@@ -35,7 +35,10 @@ private const val WOOD_WEIGHT = 1f
 private const val SIZE_WEIGHT = 1.4f
 private const val MILL_WEIGHT = 1.4f
 
-/** What to buy, per species with milling waste, and the cut list of every milled part. */
+/**
+ * What to buy of each wood in each thickness, milling waste included, and the cut list of every
+ * milled part.
+ */
 @Composable
 internal fun LumberTab(compiled: CompiledDesign, woods: Woods, modifier: Modifier) {
   ScrollingColumn(
@@ -45,7 +48,7 @@ internal fun LumberTab(compiled: CompiledDesign, woods: Woods, modifier: Modifie
     contentPadding = PaddingValues(Spacing.lg),
   ) {
     Text("Shopping list", style = MaterialTheme.typography.titleSmall)
-    compiled.lumber.bySpecies.forEach { species ->
+    compiled.lumber.byStock.forEach { line ->
       Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
@@ -53,16 +56,16 @@ internal fun LumberTab(compiled: CompiledDesign, woods: Woods, modifier: Modifie
           Modifier.fillMaxWidth()
             .semantics(mergeDescendants = true) {}
             .testTag(
-              "lumber-${species.speciesId}",
+              "lumber-${line.speciesId}-${line.stock?.quarters ?: "thicker"}",
             ),
       ) {
-        ColorSwatch(woods.byId(species.speciesId)?.raw?.base, size = SWATCH)
+        ColorSwatch(woods.byId(line.speciesId)?.raw?.base, size = SWATCH)
         Text(
-          woods.nameOf(species.speciesId),
+          "${woods.nameOf(line.speciesId)}, ${line.stockLabel}",
           style = MaterialTheme.typography.bodyMedium,
           modifier = Modifier.weight(1f),
         )
-        Text(formatBoardFeet(species.boardFeet), style = MaterialTheme.typography.bodyMedium)
+        Text(formatBoardFeet(line.boardFeet), style = MaterialTheme.typography.bodyMedium)
       }
     }
     HorizontalDivider()
@@ -73,7 +76,7 @@ internal fun LumberTab(compiled: CompiledDesign, woods: Woods, modifier: Modifie
       Text(formatBoardFeet(compiled.lumber.total), style = MaterialTheme.typography.titleSmall)
     }
     Text(
-      "Board feet include milling waste. Mill from names the rough stock to buy.",
+      "Board feet include extra for defects and milling, as set in Shop.",
       style = MaterialTheme.typography.bodySmall,
       color = MaterialTheme.colorScheme.onSurfaceVariant,
     )

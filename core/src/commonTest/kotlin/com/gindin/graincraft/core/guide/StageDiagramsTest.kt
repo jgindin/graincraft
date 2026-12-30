@@ -3,7 +3,6 @@ package com.gindin.graincraft.core.guide
 import com.gindin.graincraft.core.Examples
 import com.gindin.graincraft.core.design.BoardDesign
 import com.gindin.graincraft.core.fabrication.cutListOf
-import com.gindin.graincraft.core.fabrication.lumber
 import com.gindin.graincraft.core.patterns.build
 import com.gindin.graincraft.core.patterns.run
 import com.gindin.graincraft.core.shop.ShopProfile
@@ -24,7 +23,6 @@ class StageDiagramsTest {
       design,
       run(result),
       parts,
-      lumber(parts, profile),
       Woods(emptyList()),
       profile,
       Examples.fmt,

@@ -2,7 +2,6 @@ package com.gindin.graincraft.core.guide
 
 import com.gindin.graincraft.core.design.BoardDesign
 import com.gindin.graincraft.core.fabrication.CutPart
-import com.gindin.graincraft.core.fabrication.Lumber
 import com.gindin.graincraft.core.recipe.RecipeRun
 import com.gindin.graincraft.core.recipe.Step
 import com.gindin.graincraft.core.recipe.View
@@ -25,7 +24,6 @@ fun planStages(
   design: BoardDesign,
   run: RecipeRun,
   parts: List<CutPart>,
-  lumber: Lumber,
   woods: Woods,
   profile: ShopProfile,
   formatter: UnitFormatter,
@@ -42,9 +40,7 @@ fun planStages(
       formatter,
     )
   val stages =
-    listOf(buyAndMill(g, parts, lumber), prepare(g)) +
-      reader.stages(g) +
-      listOfNotNull(edgeDetails(g), finish(g))
+    listOf(mill(g, parts), prepare(g)) + reader.stages(g) + listOfNotNull(edgeDetails(g), finish(g))
   return stages.mapIndexed { i, s -> s.copy(number = i + 1) }
 }
 

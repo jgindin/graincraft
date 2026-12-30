@@ -152,15 +152,9 @@ private class PacketContext(
   fun shoppingList(): String =
     section("Shopping list") {
       append("<table>\n<tr><th>Species</th><th>Stock</th><th>Board feet</th></tr>\n")
-      for (s in compiled.lumber.bySpecies) {
-        val stock =
-          compiled.cutList
-            .filter { it.speciesId == s.speciesId }
-            .mapNotNull { it.stock?.label }
-            .distinct()
-            .joinToString(", ")
+      for (s in compiled.lumber.byStock) {
         append("<tr><td>${swatch(s.speciesId)}${speciesName(s.speciesId)}</td>")
-        append("<td>$stock</td><td>${formatBoardFeet(s.boardFeet)}</td></tr>\n")
+        append("<td>${s.stockLabel}</td><td>${formatBoardFeet(s.boardFeet)}</td></tr>\n")
       }
       append("<tr><th>Total</th><th></th><th>${formatBoardFeet(compiled.lumber.total)}</th></tr>\n")
       append("</table>\n")

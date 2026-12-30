@@ -10,7 +10,6 @@ import com.gindin.graincraft.core.design.JuiceGroove
 import com.gindin.graincraft.core.design.PatternSpec
 import com.gindin.graincraft.core.design.Strip
 import com.gindin.graincraft.core.fabrication.cutListOf
-import com.gindin.graincraft.core.fabrication.lumber
 import com.gindin.graincraft.core.layout.layoutOf
 import com.gindin.graincraft.core.patterns.build
 import com.gindin.graincraft.core.patterns.mill
@@ -39,7 +38,6 @@ class StagePlannerTest {
       design,
       run(result),
       parts,
-      lumber(parts, profile),
       woods,
       profile,
       Examples.fmt,
@@ -103,7 +101,7 @@ class StagePlannerTest {
     val stages = stages(Examples.b)
     assertEquals(
       listOf(
-        StageKind.BUY_AND_MILL,
+        StageKind.MILL,
         StageKind.PREPARE,
         StageKind.GLUE_PANELS,
         StageKind.FLATTEN_PANELS,
@@ -121,7 +119,7 @@ class StagePlannerTest {
     val stages = stages(design)
     assertEquals(
       listOf(
-        StageKind.BUY_AND_MILL,
+        StageKind.MILL,
         StageKind.PREPARE,
         StageKind.GLUE_PANELS,
         StageKind.FLATTEN_PANELS,
@@ -161,11 +159,10 @@ class StagePlannerTest {
   }
 
   @Test
-  fun buyAndMillListsLumberAndParts() {
-    val text = stages(Examples.a).of(StageKind.BUY_AND_MILL).text()
-    assertTrue("2.7 BF of Black Walnut" in text, text)
-    assertTrue("2.7 BF of Hard Maple" in text, text)
-    assertTrue("5.5 BF" in text, text)
+  fun millListsPartsAndLeavesBuyingToTheShoppingList() {
+    val text = stages(Examples.a).of(StageKind.MILL).text()
+    assertFalse("BF" in text, text)
+    assertFalse("Buy" in text, text)
     assertTrue("""1-1/2" × 1-9/16" × 23"""" in text, text)
     assertTrue("8/4" in text, text)
   }
@@ -292,7 +289,7 @@ class StagePlannerTest {
   fun twoGenerationStagesRepeatKindsInOrderAndNumberSequentially() {
     assertEquals(
       listOf(
-        StageKind.BUY_AND_MILL,
+        StageKind.MILL,
         StageKind.PREPARE,
         StageKind.GLUE_PANELS,
         StageKind.FLATTEN_PANELS,
@@ -398,7 +395,6 @@ class StagePlannerTest {
         Examples.f,
         run(f.copy(recipe = recipe)),
         parts,
-        lumber(parts, profile),
         woods,
         profile,
         Examples.fmt,
@@ -423,7 +419,7 @@ class StagePlannerTest {
   fun pixelGridGluesEachPanelAsItsSubPanels() {
     assertEquals(
       listOf(
-        StageKind.BUY_AND_MILL,
+        StageKind.MILL,
         StageKind.PREPARE,
         StageKind.GLUE_PANELS,
         StageKind.FLATTEN_PANELS,
@@ -541,7 +537,7 @@ class StagePlannerTest {
   fun chevronStagesFollowBothGenerations() {
     assertEquals(
       listOf(
-        StageKind.BUY_AND_MILL,
+        StageKind.MILL,
         StageKind.PREPARE,
         StageKind.GLUE_PANELS,
         StageKind.FLATTEN_PANELS,

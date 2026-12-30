@@ -5,7 +5,6 @@ import com.gindin.graincraft.core.Examples.inch
 import com.gindin.graincraft.core.design.BoardDesign
 import com.gindin.graincraft.core.design.Dimensions
 import com.gindin.graincraft.core.fabrication.cutListOf
-import com.gindin.graincraft.core.fabrication.lumber
 import com.gindin.graincraft.core.patterns.build
 import com.gindin.graincraft.core.patterns.run
 import com.gindin.graincraft.core.shop.ShopProfile
@@ -26,7 +25,6 @@ class PanelLineageTest {
       design,
       run(result),
       parts,
-      lumber(parts, profile),
       Woods(emptyList()),
       profile,
       Examples.fmt,

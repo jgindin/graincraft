@@ -2,32 +2,12 @@ package com.gindin.graincraft.core.guide
 
 import com.gindin.graincraft.core.design.EdgeProfile
 import com.gindin.graincraft.core.fabrication.CutPart
-import com.gindin.graincraft.core.fabrication.Lumber
-import com.gindin.graincraft.core.fabrication.formatBoardFeet
 import com.gindin.graincraft.core.units.Length
-import kotlin.math.roundToInt
 
-private const val PERCENT = 100
+// The stages that concern the whole board rather than one shop step: milling the stock,
+// preparing for glue-up, then the edge details and the finish once the board is to size.
 
-// The stages that concern the whole board rather than one shop step: buying and milling the
-// stock, preparing for glue-up, then the edge details and the finish once the board is to size.
-
-internal fun buyAndMill(g: GuideContext, parts: List<CutPart>, lumber: Lumber): Stage {
-  val buy =
-    lumber.bySpecies.map { s ->
-      val stocks =
-        parts
-          .filter { it.speciesId == s.speciesId }
-          .mapNotNull { it.stock }
-          .distinct()
-          .sortedBy { it.quarters }
-          .map { it.label }
-      val stock = if (stocks.isEmpty()) "" else " in ${joinAnd(stocks)} stock"
-      "Buy ${formatBoardFeet(s.boardFeet)} of ${g.name(s.speciesId)}$stock."
-    }
-  val waste = (g.profile.millingWaste * PERCENT).roundToInt()
-  val total =
-    "That is ${formatBoardFeet(lumber.total)} in all, with $waste% extra for defects and milling."
+internal fun mill(g: GuideContext, parts: List<CutPart>): Stage {
   val irritants = g.species.filter { g.woods.byId(it)?.irritant == true }
   val callouts =
     listOfNotNull(
@@ -46,8 +26,7 @@ internal fun buyAndMill(g: GuideContext, parts: List<CutPart>, lumber: Lumber): 
           "of one size at one machine setting so they match.",
       ),
     )
-  val steps = (buy + total).map { StageStep.Text(it) } + millSteps(g, parts)
-  return stage(StageKind.BUY_AND_MILL, "Buy and mill stock", steps, callouts)
+  return stage(StageKind.MILL, "Mill the stock", millSteps(g, parts), callouts)
 }
 
 /** One part's sentence when it is the only one, else a table of every part to mill. */

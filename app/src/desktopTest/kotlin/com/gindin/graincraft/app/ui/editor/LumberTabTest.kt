@@ -17,12 +17,23 @@ import com.gindin.graincraft.core.units.UnitFormatter
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
-/** The Lumber tab and the printed packet show the same cut list, row for row. */
+/** What the Lumber tab says to buy, and that it shows the printed packet's cut list. */
 @OptIn(ExperimentalTestApi::class)
 class LumberTabTest {
   private val fmt = UnitFormatter(LengthUnit.INCH, FractionPrecision.SIXTEENTH)
 
   private fun escape(s: String) = s.replace("&", "&amp;").replace("\"", "&quot;")
+
+  @Test
+  fun theShoppingListHasALineForEachThickness() =
+    runDesktopComposeUiTest(1600, 1200) {
+      val compiled = PreviewExamples.compile(PreviewExamples.c)
+      setContent {
+        PreviewHost { LumberTab(compiled, PreviewExamples.woods, Modifier.fillMaxSize()) }
+      }
+      onNodeWithTag("lumber-hard-maple-4").assertTextEquals("Hard Maple, 4/4", "2.6 BF")
+      onNodeWithTag("lumber-hard-maple-8").assertTextEquals("Hard Maple, 8/4", "0.5 BF")
+    }
 
   @Test
   fun theTabAndThePacketShowTheSameRowsForExamplesAToC() {
