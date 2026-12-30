@@ -2,6 +2,11 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.122 (not yet released)
+
+- **The New design dialog is easier to use.** The sizes sit side by side, a custom size is one row of
+  fields, and in a short window the dialog scrolls instead of squashing the last field.
+
 ## 0.121 (not yet released)
 
 - **The shopping list says how much to buy in each thickness.** A wood cut from both 4/4 and 8/4
