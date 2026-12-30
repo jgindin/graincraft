@@ -1,14 +1,20 @@
 package com.gindin.graincraft.app.ui.library
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import androidx.compose.ui.unit.dp
 import com.gindin.graincraft.app.ui.theme.GrainCraftTheme
 import com.gindin.graincraft.core.compile.CompileResult
 import com.gindin.graincraft.core.compile.DesignCompiler
@@ -60,6 +66,44 @@ class NewDesignDialogTest {
     onNodeWithTag("new-create").performClick()
     assertEquals(GrainMode.END_GRAIN to PatternKind.STRIPES, created.last())
   }
+
+  @Test
+  fun theCustomSizeIsOneRowOfFullHeightFields() =
+    runDesktopComposeUiTest(1280, 800) {
+      setContent { GrainCraftTheme(false) { NewDesignDialog({ _, _, _, _ -> }, {}) } }
+      onNodeWithTag("new-size-custom").performClick()
+      val (length, width, thickness) =
+        listOf("length", "width", "thickness").map {
+          onNodeWithTag("new-custom-$it").getUnclippedBoundsInRoot()
+        }
+      assertEquals(length.top, thickness.top)
+      assertEquals(length.top, width.top)
+      onNodeWithTag("new-custom-thickness").assertIsDisplayed().assertHeightIsAtLeast(56.dp)
+    }
+
+  @Test
+  fun aShortWindowScrollsToTheCustomSizeInsteadOfSquashingIt() =
+    runDesktopComposeUiTest(1280, 480) {
+      setContent { GrainCraftTheme(false) { NewDesignDialog({ _, _, _, _ -> }, {}) } }
+      onNodeWithTag("new-size-custom").performScrollTo().performClick()
+      onNodeWithTag("new-custom-thickness")
+        .performScrollTo()
+        .assertIsDisplayed()
+        .assertHeightIsAtLeast(56.dp)
+    }
+
+  @Test
+  fun theSizesSitSideBySide() =
+    runDesktopComposeUiTest(1280, 800) {
+      setContent { GrainCraftTheme(false) { NewDesignDialog({ _, _, _, _ -> }, {}) } }
+      val tops =
+        sizePresets(GrainMode.END_GRAIN)
+          .filter { it.size != null }
+          .map {
+            onNodeWithTag("new-size-${it.tag}").getUnclippedBoundsInRoot().top
+          }
+      assertEquals(1, tops.distinct().size, "tops were $tops")
+    }
 
   /** A preset is a board the default shop can build, whatever the dialog lets the user pick. */
   @Test

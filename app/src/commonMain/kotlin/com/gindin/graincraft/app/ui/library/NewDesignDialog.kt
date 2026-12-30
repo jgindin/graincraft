@@ -1,9 +1,9 @@
 package com.gindin.graincraft.app.ui.library
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -25,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.gindin.graincraft.app.ui.LocalUnitFormatter
+import com.gindin.graincraft.app.ui.components.ScrollingColumn
 import com.gindin.graincraft.app.ui.editor.GRAIN_SEGMENTS
 import com.gindin.graincraft.app.ui.editor.title
 import com.gindin.graincraft.app.ui.theme.Spacing
@@ -58,6 +59,27 @@ private fun check(
       else null to "Use ${f.format(range.start)} to ${f.format(range.endInclusive)}"
   }
 
+/** What the custom size's fields currently hold. */
+private class CustomSize {
+  var length by mutableStateOf("")
+  var width by mutableStateOf("")
+  var thickness by mutableStateOf("")
+
+  fun checkLength(f: UnitFormatter) = check(length, LENGTH_RANGE, f)
+
+  fun checkWidth(f: UnitFormatter) = check(width, WIDTH_RANGE, f)
+
+  fun checkThickness(mode: GrainMode, f: UnitFormatter) = check(thickness, thicknessRange(mode), f)
+
+  /** Null until all three are acceptable. */
+  fun dimensions(mode: GrainMode, f: UnitFormatter): Dimensions? {
+    val l = checkLength(f).first
+    val w = checkWidth(f).first
+    val t = checkThickness(mode, f).first
+    return if (l != null && w != null && t != null) Dimensions(l, w, t) else null
+  }
+}
+
 /** Asks for the name, grain, pattern and size of a new design. */
 @Composable
 internal fun NewDesignDialog(
@@ -70,22 +92,20 @@ internal fun NewDesignDialog(
   var kind by remember { mutableStateOf(PatternKind.CHECKERBOARD) }
   // The place in the list, so a grain with other sizes keeps the choice in the same place.
   var presetIndex by remember { mutableIntStateOf(0) }
-  var length by remember { mutableStateOf("") }
-  var width by remember { mutableStateOf("") }
-  var thickness by remember { mutableStateOf("") }
+  val custom = remember { CustomSize() }
 
-  val l = check(length, LENGTH_RANGE, formatter)
-  val w = check(width, WIDTH_RANGE, formatter)
-  val t = check(thickness, thicknessRange(mode), formatter)
   val presets = sizePresets(mode)
   val preset = presets[presetIndex]
-  val chosen = preset.size ?: customSize(l.first, w.first, t.first)
+  val chosen = preset.size ?: custom.dimensions(mode, formatter)
 
   AlertDialog(
     onDismissRequest = onDismiss,
     title = { Text("New design") },
     text = {
-      Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+      ScrollingColumn(
+        "new-scrollbar",
+        verticalArrangement = Arrangement.spacedBy(Spacing.md),
+      ) {
         OutlinedTextField(
           value = name,
           onValueChange = { name = it },
@@ -104,9 +124,7 @@ internal fun NewDesignDialog(
         Label("Size")
         SizePicker(presets, preset, formatter) { presetIndex = presets.indexOf(it) }
         if (preset.size == null) {
-          SizeField("Length", length, { length = it }, l.second, "new-custom-length")
-          SizeField("Width", width, { width = it }, w.second, "new-custom-width")
-          SizeField("Thickness", thickness, { thickness = it }, t.second, "new-custom-thickness")
+          CustomSizeFields(custom, mode, formatter)
         }
       }
     },
@@ -135,11 +153,32 @@ private fun Label(text: String) {
 }
 
 @Composable
+private fun CustomSizeFields(size: CustomSize, mode: GrainMode, f: UnitFormatter) {
+  Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+    val each = Modifier.weight(1f)
+    val lengthError = size.checkLength(f).second
+    val widthError = size.checkWidth(f).second
+    val thicknessError = size.checkThickness(mode, f).second
+    SizeField("Length", size.length, { size.length = it }, lengthError, each, "new-custom-length")
+    SizeField("Width", size.width, { size.width = it }, widthError, each, "new-custom-width")
+    SizeField(
+      "Thickness",
+      size.thickness,
+      { size.thickness = it },
+      thicknessError,
+      each,
+      "new-custom-thickness",
+    )
+  }
+}
+
+@Composable
 private fun SizeField(
   label: String,
   value: String,
   onChange: (String) -> Unit,
   error: String?,
+  modifier: Modifier,
   tag: String,
 ) {
   OutlinedTextField(
@@ -149,7 +188,7 @@ private fun SizeField(
     singleLine = true,
     isError = value.isNotEmpty() && error != null,
     supportingText = { if (value.isNotEmpty() && error != null) Text(error) },
-    modifier = Modifier.fillMaxWidth().testTag(tag),
+    modifier = modifier.testTag(tag),
   )
 }
 
@@ -170,7 +209,7 @@ private fun GrainPicker(mode: GrainMode, onPick: (GrainMode) -> Unit) {
   }
 }
 
-// The chips wrap onto a second line when the patterns outgrow the dialog's width.
+// The chips wrap onto another line when they outgrow the dialog's width.
 @OptIn(ExperimentalLayoutApi::class) // FlowRow is still experimental in Compose foundation
 @Composable
 private fun PatternPicker(kind: PatternKind, mode: GrainMode, onPick: (PatternKind) -> Unit) {
@@ -187,6 +226,7 @@ private fun PatternPicker(kind: PatternKind, mode: GrainMode, onPick: (PatternKi
   }
 }
 
+@OptIn(ExperimentalLayoutApi::class) // FlowRow is still experimental in Compose foundation
 @Composable
 private fun SizePicker(
   presets: List<SizePreset>,
@@ -194,7 +234,7 @@ private fun SizePicker(
   formatter: UnitFormatter,
   onPick: (SizePreset) -> Unit,
 ) {
-  Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+  FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
     presets.forEach { p ->
       FilterChip(
         selected = selected === p,
@@ -205,10 +245,3 @@ private fun SizePicker(
     }
   }
 }
-
-private fun customSize(length: Length?, width: Length?, thickness: Length?): Dimensions? =
-  if (length != null && width != null && thickness != null) {
-    Dimensions(length, width, thickness)
-  } else {
-    null
-  }

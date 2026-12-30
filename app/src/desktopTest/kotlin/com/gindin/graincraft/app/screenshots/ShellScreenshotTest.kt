@@ -36,7 +36,13 @@ class ShellScreenshotTest {
 
   @Test fun settingsDark() = settings(ThemeChoice.DARK, "settings_dark")
 
-  private fun library(theme: ThemeChoice, name: String, designs: Boolean, dialog: Boolean = false) =
+  private fun library(
+    theme: ThemeChoice,
+    name: String,
+    designs: Boolean,
+    dialog: Boolean = false,
+    custom: Boolean = false,
+  ) =
     runDesktopComposeUiTest(SCREENSHOT_WIDTH, SCREENSHOT_HEIGHT) {
       val platform = FakePlatform(FakeWorkspaceStore(AppSettings(theme = theme)))
       if (designs) {
@@ -57,6 +63,7 @@ class ShellScreenshotTest {
       if (dialog) {
         onNodeWithTag("library-new").performClick()
         onNodeWithTag("new-name").performTextInput("Serving board")
+        if (custom) onNodeWithTag("new-size-custom").performClick()
         waitForIdle()
       }
       // A dialog is its own root; its layer is drawn over the whole window.
@@ -81,4 +88,14 @@ class ShellScreenshotTest {
   @Test
   fun newDesignDialogDark() =
     library(ThemeChoice.DARK, "new_design_dark", designs = true, dialog = true)
+
+  @Test
+  fun newDesignDialogCustomSize() =
+    library(
+      ThemeChoice.DARK,
+      "new_design_custom_dark",
+      designs = true,
+      dialog = true,
+      custom = true,
+    )
 }
