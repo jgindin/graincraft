@@ -1136,7 +1136,9 @@ that the desktop tests and goldens cover it.
 - `rememberPacketPrint` hands the board's shop packet, the same HTML the desktop exports, to a
   `PacketPrinter` (in `app.platform`), one job at a time, and says why in a snackbar when it fails.
   `AndroidPacketPrinter` lays the packet out in a `WebView` that is never shown and opens Android's
-  print screen, which also saves PDFs. It adds the half-inch page margins that a browser would.
+  print screen, which also saves PDFs. It adds the half-inch page margins that a browser would,
+  gives up on pages that are not laid out within 30 seconds, and keeps the view for a minute after
+  the print screen closes, because `WebView` can still answer then.
 - `ViewerApp` is the whole app: `NavigationSuiteScaffold` puts the destinations in a bar on a phone
   and a rail on a tablet, and `NavDisplay` shows the screen `ViewerNavigation` is at. Its
   `ListDetailSceneStrategy` puts an open board beside the designs in a window 840 dp wide or more.
