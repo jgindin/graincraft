@@ -22,6 +22,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
+import com.gindin.graincraft.app.platform.AndroidPacketPrinter
+import com.gindin.graincraft.app.platform.PrintResult
 import com.gindin.graincraft.core.design.BoardDesign
 import com.gindin.graincraft.core.design.DesignDecode
 import com.gindin.graincraft.core.design.DesignJson
@@ -31,6 +33,8 @@ import com.gindin.graincraft.core.design.GrainMode
 import com.gindin.graincraft.core.design.PatternSpec
 import com.gindin.graincraft.core.units.Length
 import java.io.File
+import kotlin.time.Duration
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -137,6 +141,16 @@ class AppOnAndroidTest {
       assertTrue("closing $time", device.wait(Until.gone(printScreen), WAIT))
     }
     app.onNodeWithTag("board-name").assertTextEquals("Closed early")
+  }
+
+  /** WebView never answers when the process that lays the pages out dies while it starts. */
+  @Test
+  fun printingGivesUpOnPagesThatAreNeverLaidOut() {
+    val printer = AndroidPacketPrinter(app.activity, layoutLimit = Duration.ZERO)
+    val result = runBlocking {
+      printer.print("Never", "<html><head></head><body>Never</body></html>")
+    }
+    assertEquals(PrintResult.Failed("the pages could not be laid out"), result)
   }
 
   private companion object {

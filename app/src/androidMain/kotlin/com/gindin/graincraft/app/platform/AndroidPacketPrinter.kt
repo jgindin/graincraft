@@ -14,17 +14,25 @@ import android.util.AndroidRuntimeException
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Prints through a [WebView] that is never shown, which lays the packet's HTML out in pages. The
  * packet is a page of its own with nothing to fetch, so scripts and the network are off.
  *
  * @param activity the one on screen: Android opens its print screen only for an activity.
+ * @param layoutLimit how long the pages may take before printing is given up. WebView says nothing
+ *   when the process that lays them out dies while it starts.
  */
-class AndroidPacketPrinter(private val activity: Activity) : PacketPrinter {
+class AndroidPacketPrinter(
+  private val activity: Activity,
+  private val layoutLimit: Duration = 30.seconds,
+) : PacketPrinter {
   override suspend fun print(jobName: String, html: String): PrintResult =
     withContext(Dispatchers.Main) {
       try {
@@ -46,7 +54,8 @@ class AndroidPacketPrinter(private val activity: Activity) : PacketPrinter {
             "UTF-8",
             null,
           )
-          result.await()
+          withTimeoutOrNull(layoutLimit) { client.laidOut.await() }
+          if (client.laidOut.isCompleted) result.await() else PrintResult.Failed(NOT_LAID_OUT)
         } finally {
           // Someone who leaves the board while its pages load gets no print screen later on.
           if (!client.opened) page.destroy()
@@ -64,11 +73,15 @@ private class PrintWhenLoaded(
   private val jobName: String,
   private val result: CompletableDeferred<PrintResult>,
 ) : WebViewClient() {
+  /** Completes when the page is laid out, or is known never to be. */
+  val laidOut = CompletableDeferred<Unit>()
+
   /** Whether the print screen was asked for, which then owns the view until it closes. */
   var opened = false
     private set
 
   override fun onPageFinished(view: WebView, url: String?) {
+    laidOut.complete(Unit)
     // The board may have closed while the page loaded, and a page can report finishing twice.
     if (opened || activity.isFinishing || activity.isDestroyed) return
     val manager = activity.getSystemService(PrintManager::class.java)
@@ -82,7 +95,8 @@ private class PrintWhenLoaded(
   }
 
   override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
-    result.complete(PrintResult.Failed("the pages could not be laid out"))
+    result.complete(PrintResult.Failed(NOT_LAID_OUT))
+    laidOut.complete(Unit)
     // Android would otherwise close the whole app.
     return true
   }
@@ -94,6 +108,8 @@ private class PrintWhenLoaded(
  * attributes, whose margins WebView scales up several times over.
  */
 private const val PAGE_MARGINS = "<style>@page { margin: 0.5in; }</style>"
+
+private const val NOT_LAID_OUT = "the pages could not be laid out"
 
 /** How long a closed print screen's view is kept, far longer than writing a packet takes. */
 private const val LATE_ANSWER_MILLIS = 60_000L
