@@ -95,7 +95,6 @@ targets are compiled to Java 17 class files.
 ./gradlew :app:run                 # run the desktop app
 ./gradlew :app:packageDeb          # build the .deb (app/build/compose/binaries/main/deb/)
 ./gradlew :androidApp:assembleDebug   # build the Android debug APK (needs an Android SDK)
-./gradlew :androidApp:assembleDebug            # the Android test build
 ./gradlew :androidApp:phoneUiTestAndroidTest   # Android tests, on an emulator Gradle starts
 ./scripts/ci.sh                    # everything CI runs, in order
 ./scripts/run-desktop.sh           # same as ./gradlew :app:run

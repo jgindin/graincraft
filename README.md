@@ -27,10 +27,13 @@ your designs stay in `%APPDATA%`.
 
 ## What it does now
 
-Phases 1, 2a, 2b and 9 (see [the roadmap](docs/roadmap.md),
+Phases 1, 2a, 2b, 2c (the lumber rack), 6 (a choice of storage) and 9 (see
+[the roadmap](docs/roadmap.md),
 [the phase 1 design](docs/phase1/phase-1-design.md),
-[the phase 2 design](docs/phase2/phase-2-patterns-design.md) and
-[the face grain design](docs/phase2/phase-2b-face-grain-design.md)):
+[the phase 2 design](docs/phase2/phase-2-patterns-design.md),
+[the face grain design](docs/phase2/phase-2b-face-grain-design.md),
+[the lumber rack design](docs/phase2/phase-2c-lumber-rack-design.md) and
+[the storage design](docs/phase6/phase-6-storage-design.md)):
 
 - **Designs:** edge-grain stripes; face-grain stripes and bookmatch; and end-grain stripes,
   checkerboard, brick, basketweave, pixel grid, chaotic, chevron (30° to 60°) and tumbling cubes.
