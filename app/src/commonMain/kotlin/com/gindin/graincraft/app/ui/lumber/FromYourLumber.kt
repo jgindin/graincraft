@@ -1,0 +1,163 @@
+package com.gindin.graincraft.app.ui.lumber
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import com.gindin.graincraft.app.ui.LocalUnitFormatter
+import com.gindin.graincraft.app.ui.diagram.DiagramCanvas
+import com.gindin.graincraft.app.ui.diagram.LocalDiagramDispatcher
+import com.gindin.graincraft.app.ui.preview.ColorSwatch
+import com.gindin.graincraft.app.ui.theme.Spacing
+import com.gindin.graincraft.core.guide.Diagram
+import com.gindin.graincraft.core.guide.cuttingDiagram
+import com.gindin.graincraft.core.guide.cuttingSteps
+import com.gindin.graincraft.core.guide.joinAnd
+import com.gindin.graincraft.core.guide.leavesText
+import com.gindin.graincraft.core.stock.PlannedPiece
+import com.gindin.graincraft.core.units.UnitFormatter
+import com.gindin.graincraft.core.wood.Woods
+import graincraft.app.generated.resources.Res
+import graincraft.app.generated.resources.ic_expand_less
+import graincraft.app.generated.resources.ic_expand_more
+import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.painterResource
+
+/** Each piece the plan cuts; the [open] ones show how to cut them. */
+@Composable
+internal fun FromYourLumber(
+  lumber: BoardLumberState,
+  woods: Woods,
+  open: Set<String>,
+  onToggle: (String) -> Unit,
+) {
+  Text("From your lumber", style = MaterialTheme.typography.titleSmall)
+  lumber.plan.pieces.forEach { planned ->
+    // Keyed so that a piece never shows for a moment the cuts of one that has left the plan.
+    key(planned.piece.id) {
+      PlannedPieceCard(planned, lumber, woods, planned.piece.id in open) {
+        onToggle(planned.piece.id)
+      }
+    }
+  }
+}
+
+@Composable
+private fun PlannedPieceCard(
+  planned: PlannedPiece,
+  lumber: BoardLumberState,
+  woods: Woods,
+  open: Boolean,
+  onClick: () -> Unit,
+) {
+  val piece = planned.piece
+  Card(
+    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+    modifier = Modifier.fillMaxWidth(),
+  ) {
+    ListItem(
+      leadingContent = { ColorSwatch(woods.byId(piece.woodId)?.raw?.base) },
+      headlineContent = { Text(piece.label.toString()) },
+      supportingContent = {
+        val strips = strips(planned.sections.sumOf { it.strips.size })
+        Text(listOf(strips, piece.location).filter { it.isNotBlank() }.joinToString(" · "))
+      },
+      trailingContent = {
+        Icon(
+          painterResource(if (open) Res.drawable.ic_expand_less else Res.drawable.ic_expand_more),
+          contentDescription = if (open) "Hide cuts" else "Show cuts",
+        )
+      },
+      colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+      modifier = Modifier.clickable(onClick = onClick).testTag("plan-piece-${piece.id}"),
+    )
+    if (open) Cuts(planned, lumber, woods)
+  }
+}
+
+/** How to cut one piece: its diagram, its steps and what they leave. */
+private class PieceCuts(val diagram: Diagram, val steps: List<String>, val leaves: String?)
+
+@Composable
+private fun Cuts(planned: PlannedPiece, lumber: BoardLumberState, woods: Woods) {
+  val f = LocalUnitFormatter.current
+  val dispatcher = LocalDiagramDispatcher.current
+  // Off the main thread, as the diagram's labels are placed: a pixel grid has hundreds of strips.
+  val cuts by
+    produceState<PieceCuts?>(null, lumber, woods, f) {
+      value = withContext(dispatcher) { cutsOf(planned, lumber, woods, f) }
+    }
+  val shown = cuts ?: return
+  Column(
+    Modifier.fillMaxWidth()
+      .padding(start = Spacing.md, end = Spacing.md, bottom = Spacing.md)
+      .testTag("plan-cuts-${planned.piece.id}"),
+    verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+  ) {
+    // A plain surface of its own, as the build guide's diagrams have.
+    Surface(
+      color = MaterialTheme.colorScheme.surfaceContainerLowest,
+      shape = MaterialTheme.shapes.small,
+      modifier = Modifier.fillMaxWidth(),
+    ) {
+      DiagramCanvas(shown.diagram, Modifier.padding(Spacing.sm))
+    }
+    shown.steps.forEachIndexed { i, step ->
+      Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        Text("${i + 1}.", style = MaterialTheme.typography.bodySmall)
+        Text(step, style = MaterialTheme.typography.bodySmall)
+      }
+    }
+    shown.leaves?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+  }
+}
+
+private fun cutsOf(
+  planned: PlannedPiece,
+  lumber: BoardLumberState,
+  woods: Woods,
+  f: UnitFormatter,
+): PieceCuts {
+  val strips = lumber.plan.strips
+  return PieceCuts(
+    cuttingDiagram(planned, strips, woods, lumber.profile, f),
+    cuttingSteps(planned, strips, lumber.profile, f),
+    leavesText(lumber.leftovers.getValue(planned.piece.id), f),
+  )
+}
+
+private fun strips(n: Int): String = if (n == 1) "1 strip" else "$n strips"
+
+/**
+ * The strips still to buy although the rack has their wood, or null when there are none. A cleverer
+ * layout might fit them, so it does not say that they can't be cut from it.
+ */
+internal fun notPlannedText(lumber: BoardLumberState, woods: Woods): String? {
+  val owned = lumber.pieces.map { it.woodId }.toSet()
+  val byWood =
+    lumber.plan.unplaced
+      .filter { it.woodId in owned }
+      .groupBy { it.woodId }
+      .map { (id, unplaced) ->
+        val word = if (unplaced.size == 1) "strip" else "strips"
+        "${unplaced.size} ${woods.byId(id)?.name ?: id} $word"
+      }
+  return if (byWood.isEmpty()) null else "Not planned from your lumber: ${joinAnd(byWood)}."
+}

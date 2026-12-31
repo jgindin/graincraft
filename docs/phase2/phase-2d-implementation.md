@@ -288,6 +288,13 @@ It takes over `RackViewModel`'s `StoredValue`, `save`, `update` and `startNewRac
 
 ## Task 5: The Lumber tab, in both apps
 
+**Status:** Built as written. `BoardLumber` is a view model, so its scope is optional and comes last.
+`BoardLumberState` also has the profile and the pieces the plan was offered, and is not a data class:
+the tab uses a state only for the very compile it shows, so states are compared by identity.
+`EditorRoute`, which keeps the editor's, is in `AppController.kt`. A rack with no pieces in it shows
+the tab as it was. A long piece's diagram is wider than the tab and opens at the labelled end, so its
+strips are reached by scrolling it sideways.
+
 **Files:** Create `ui/lumber/BoardLumber.kt`, `ui/lumber/FromYourLumber.kt`. Modify `LumberTab.kt`,
 `ResultsPane.kt`, `EditorScreen.kt`, `BoardScreen.kt`, `App.kt`, `ViewerApp.kt`. Test
 `BoardLumberTest`, `LumberTabTest`, `BoardScreenTest`, screenshots.
@@ -298,11 +305,12 @@ It takes over `RackViewModel`'s `StoredValue`, `save`, `update` and `startNewRac
 
 ```kotlin
 class BoardLumber(rack: SharedRack, compiled: Flow<CompiledDesign?>, profile: StateFlow<ShopProfile>,
-                  scope: CoroutineScope, compute: CoroutineDispatcher) {
+                  compute: CoroutineDispatcher, scope: CoroutineScope? = null) : ViewModel() {
   val state: StateFlow<BoardLumberState?>         // null: loading, a locked rack, or no compiled design
 }
-data class BoardLumberState(val compiled: CompiledDesign, val plan: LumberPlan,
-                            val leftovers: Map<String, Leftovers>, val shopping: Shopping)
+class BoardLumberState(val compiled: CompiledDesign, val profile: ShopProfile,
+                       val pieces: List<StockPiece>, val plan: LumberPlan,
+                       val leftovers: Map<String, Leftovers>, val shopping: Shopping)
 ```
 
 The editor's and the phone's board routes each make one beside their view model. `LumberTab` takes

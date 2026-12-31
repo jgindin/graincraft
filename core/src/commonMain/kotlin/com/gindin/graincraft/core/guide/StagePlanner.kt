@@ -103,7 +103,7 @@ internal class GuideContext(
     }
 }
 
-internal fun joinAnd(items: List<String>, last: String = " and "): String =
+fun joinAnd(items: List<String>, last: String = " and "): String =
   when (items.size) {
     0 -> ""
     1 -> items.single()

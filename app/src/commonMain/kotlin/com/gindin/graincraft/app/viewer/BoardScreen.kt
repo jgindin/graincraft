@@ -39,6 +39,7 @@ import com.gindin.graincraft.app.ui.editor.FinishPicker
 import com.gindin.graincraft.app.ui.editor.ResultContent
 import com.gindin.graincraft.app.ui.editor.ResultTabs
 import com.gindin.graincraft.app.ui.editor.issueSummary
+import com.gindin.graincraft.app.ui.lumber.BoardLumberState
 import com.gindin.graincraft.app.ui.preview.BoardPreview
 import com.gindin.graincraft.app.ui.theme.Spacing
 import com.gindin.graincraft.core.compile.CompileResult
@@ -53,12 +54,14 @@ import org.jetbrains.compose.resources.painterResource
  * One board to look at: its preview, build guide, lumber and issues in tabs, and a button that
  * prints its shop packet. Nothing here changes the design.
  *
+ * @param lumber how the board comes from the owner's lumber.
  * @param snackbars where a message such as a failed print shows.
  * @param onBack leaves the board, or null when the list of designs shows beside it.
  */
 @Composable
 fun BoardScreen(
   viewModel: BoardViewModel,
+  lumber: BoardLumberState?,
   onBack: (() -> Unit)?,
   onPrint: () -> Unit,
   snackbars: SnackbarHostState = remember { SnackbarHostState() },
@@ -82,7 +85,8 @@ fun BoardScreen(
       when (state) {
         BoardUiState.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
         BoardUiState.Gone -> Unit
-        is BoardUiState.Ready -> ready?.let { BoardTabs(it, besideTheList = onBack == null) }
+        is BoardUiState.Ready ->
+          ready?.let { BoardTabs(it, lumber, besideTheList = onBack == null) }
       }
     }
   }
@@ -127,7 +131,11 @@ private fun BoardTopBar(
 }
 
 @Composable
-private fun BoardTabs(board: BoardUiState.Ready, besideTheList: Boolean) {
+private fun BoardTabs(
+  board: BoardUiState.Ready,
+  lumber: BoardLumberState?,
+  besideTheList: Boolean,
+) {
   var tab by rememberSaveable { mutableStateOf(EditorTab.PREVIEW) }
   // Kept here, not in the Preview tab, which leaves the composition while another tab shows.
   val finish = rememberSaveable { mutableStateOf(Finish.RAW) }
@@ -153,7 +161,15 @@ private fun BoardTabs(board: BoardUiState.Ready, besideTheList: Boolean) {
         BoardPreviewTab(compiled, board.woods, finish, showDimensions, Modifier.weight(1f))
       }
     } else {
-      ResultContent(tab, board.compile, board.woods, compiled, errors, Modifier.weight(1f))
+      ResultContent(
+        tab,
+        board.compile,
+        board.woods,
+        compiled,
+        errors,
+        lumber,
+        Modifier.weight(1f),
+      )
     }
   }
 }

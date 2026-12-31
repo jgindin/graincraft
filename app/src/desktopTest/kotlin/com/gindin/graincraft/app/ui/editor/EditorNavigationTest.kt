@@ -11,6 +11,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import com.gindin.graincraft.app.testutil.FakePlatform
+import com.gindin.graincraft.app.ui.lumber.PlanLumber
+import com.gindin.graincraft.app.ui.lumber.storeWith
 import com.gindin.graincraft.app.ui.preview.PreviewExamples.inch
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -42,6 +44,14 @@ class EditorNavigationTest {
       onNodeWithTag("preview-canvas").assertDoesNotExist()
     }
   }
+
+  @Test
+  fun theLumberTabPlansFromTheAppsRack() =
+    runDesktopComposeUiTest(WIDE, TALL) {
+      openInApp(FakePlatform(storeWith(PlanLumber.w)))
+      onNodeWithTag("tab-lumber").performClick()
+      awaitTag("plan-piece-wal14")
+    }
 
   @Test
   fun resultsTabsAreBuildLumberIssuesLeftToRight() =

@@ -20,6 +20,7 @@ import com.gindin.graincraft.app.data.WindowPlacement
 import com.gindin.graincraft.app.ui.editor.EditorScreen
 import com.gindin.graincraft.app.ui.editor.EditorViewModel
 import com.gindin.graincraft.app.ui.editor.rememberPacketExport
+import com.gindin.graincraft.app.ui.lumber.BoardLumber
 import com.gindin.graincraft.app.ui.settings.SettingsViewModel
 import com.gindin.graincraft.app.ui.shop.ShopViewModel
 import com.gindin.graincraft.app.ui.woods.WoodsViewModel
@@ -31,6 +32,7 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** How long closing the window waits for each write before it exits anyway. */
@@ -224,6 +226,7 @@ internal fun EditorRoute(
   load: suspend (String) -> BoardDesign?,
   controller: AppController,
   graph: AppGraph,
+  rack: SharedRack,
   onBack: () -> Unit,
   newEditor: (BoardDesign) -> EditorViewModel,
 ) {
@@ -238,6 +241,16 @@ internal fun EditorRoute(
   DisposableEffect(owner) { onDispose { owner.viewModelStore.clear() } }
   CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
     val editor = viewModel(key = "editor-$id") { newEditor(design) }
+    val lumber =
+      viewModel(key = "lumber-$id") {
+        BoardLumber(
+          rack,
+          editor.state.map { (it.compile as? CompileResult.Ok)?.compiled },
+          editor.shopProfile,
+          graph.compute,
+        )
+      }
+    val lumberState by lumber.state.collectAsState()
     DisposableEffect(editor) {
       controller.openEditor = editor
       onDispose { if (controller.openEditor === editor) controller.openEditor = null }
@@ -270,6 +283,7 @@ internal fun EditorRoute(
     )
     EditorScreen(
       editor,
+      lumberState,
       onBack = onBack,
       onExport = export,
       snackbars = snackbars,

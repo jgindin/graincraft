@@ -14,6 +14,7 @@ import com.gindin.graincraft.core.design.BoardDesign
 import com.gindin.graincraft.core.design.Dimensions
 import com.gindin.graincraft.core.design.PatternSpec
 import com.gindin.graincraft.core.design.Strip
+import com.gindin.graincraft.core.stock.StockPiece
 import io.github.takahirom.roborazzi.captureRoboImage
 import kotlin.test.Test
 
@@ -25,10 +26,11 @@ internal fun editorShot(
   dark: Boolean = false,
   width: Int = 1400,
   height: Int = 900,
+  pieces: List<StockPiece> = emptyList(),
   setUp: ComposeUiTest.() -> Unit = {},
 ) =
   runDesktopComposeUiTest(width, height) {
-    withEditor(design, dark = dark) {
+    withEditor(design, dark = dark, pieces = pieces) {
       setUp()
       waitForIdle()
       onAllNodes(isRoot())[0].captureRoboImage("screenshots/$name.png", screenshotOptions)

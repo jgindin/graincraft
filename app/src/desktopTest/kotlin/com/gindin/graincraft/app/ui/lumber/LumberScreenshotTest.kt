@@ -1,0 +1,23 @@
+package com.gindin.graincraft.app.ui.lumber
+
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import com.gindin.graincraft.app.ui.editor.editorShot
+import com.gindin.graincraft.app.ui.preview.PreviewExamples
+import kotlin.test.Test
+
+/** The editor's Lumber tab over a rack the board can come from, in both themes. */
+@OptIn(ExperimentalTestApi::class)
+class LumberScreenshotTest {
+  /** Example W: the walnut comes from two pieces, and the maple is to buy. */
+  private fun plannedLumber(name: String, dark: Boolean) =
+    editorShot(name, PreviewExamples.a, dark, pieces = PlanLumber.w) {
+      onNodeWithTag("tab-lumber").performClick()
+      showCuts(PlanLumber.wal14)
+    }
+
+  @Test fun plannedLumberLight() = plannedLumber("editor_a_lumber_plan_light", dark = false)
+
+  @Test fun plannedLumberDark() = plannedLumber("editor_a_lumber_plan_dark", dark = true)
+}
