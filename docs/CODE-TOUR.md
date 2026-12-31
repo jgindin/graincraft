@@ -544,7 +544,7 @@ of, which the desktop and Android share) and under `desktopMain` (`AppDataRoot.k
   whose id does not match its name (a copy made by hand) is listed as `Unreadable`, and a save
   never replaces a file holding another design. `isValidDesignId` says whether an id can name a
   file.
-- `SettingsFile.kt` (desktop) writes the profile, settings and custom woods as
+- `SettingsFile.kt` (`jvmSharedMain`) writes the profile, settings and custom woods as
   `{"schemaVersion": 1, ...}` (custom woods under `"woods"`); a file without a version, or a bare
   woods list, is version 1. A file that cannot be read or was written by a newer version is
   renamed to `<name>.unreadable-<millis>.json` before defaults load, and a sentence for the user
@@ -592,7 +592,7 @@ it yet; signing in and Google Drive come next.
 ## 12b. Signing in
 
 In [app/.../sync/auth/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/sync/auth/) and the
-same folder under `desktopMain`. Nothing offers it yet; the Storage card will.
+same folder under `desktopMain`. The Storage card in Settings offers it.
 
 - `BrowserSignIn` opens Google's page in the user's browser, waits up to five minutes for the answer
   on `LoopbackListener` (a port on `127.0.0.1`, which refuses an answer without the right state), and
@@ -611,7 +611,7 @@ same folder under `desktopMain`. Nothing offers it yet; the Storage card will.
 ## 12c. Google Drive
 
 In [app/.../sync/drive/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/sync/drive/).
-`DesktopStorageHost` makes the `GoogleDriveFiles` (section 12d).
+`desktopStorageHost` and `androidStorageHost` make the `GoogleDriveFiles` (section 12d).
 
 - `GoogleDriveFiles` is the `RemoteFiles` of the app's folder. Drive never refuses a write over a
   changed file, so it looks at the file just before, and the engine checks the history afterwards.
@@ -639,7 +639,8 @@ In `app.sync`, with the card in `ui/settings/`.
 - A change `Storage` or `Syncing` can't save is told through `StorageHost.notices`.
 - `StorageHost` is what a computer provides: its files, password store, device settings (in
   `device.json`) and the `CloudProvider`, which is null in a build without Google's values.
-  `DesktopStorageHost` is the real one and `FakeStorageHost` the one in tests.
+  `StoreStorageHost` is the real one, made by `desktopStorageHost` or `androidStorageHost`, and
+  `FakeStorageHost` the one in tests.
 - `StorageCard`, `JoinDialog`, `StorageText`, `SyncNotice` and `FieldText` hold every word the owner
   reads. `fieldValues` shows two lengths fine enough to tell apart, whatever the chosen precision.
 - `App.kt` turns each `SyncEvent` into a store notice, except a copy of the open board, which its
@@ -661,7 +662,7 @@ In [app/.../app/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/) and
   and `FakeWorkspaceStore.kt`.
 - `App(graph)` creates the `SettingsViewModel`, picks light or dark from the theme setting,
   provides `LocalUnitFormatter` (in `ui/LocalUnitFormatter.kt`) and shows `AppScaffold`: the
-  `NavigationRail` with the four `Destination`s (`Destination.kt`, with their icons and test-tag
+  `NavigationRail` with the five `Destination`s (`Destination.kt`, with their icons and test-tag
   names) and the current screen beside it. Each screen brings its own top bar.
   `ShellNavigation` holds the destination, the open design and the shortcut requests, and makes
   every way out of the editor await its `flush()` first.
@@ -1166,8 +1167,8 @@ that the desktop tests and goldens cover it.
   and the cards' menus.
 - `GrainCraftApplication` keeps the one `AppGraph`, which `androidAppGraph` builds: the files are in
   `workspace/` in the app's private folder, `AndroidFileDialogs` picks a file through FileKit, and
-  `DeviceOnlyHost` is a `StorageHost` without Google Drive, so nothing syncs yet. `MainActivity`
-  shows `ViewerApp`.
+  `androidStorageHost` signs in to Google Drive through `GooglePlayGrants`. `MainActivity` shows
+  `ViewerApp`.
 - `ViewerHost.kt` in the tests shows the whole app on a `FakeDevice` that can be turned, go back and
   be left. `BoardScreenHost.kt` shows a design at 411 × 891, and `BoardScreenshotTest` records
   all four tabs on a phone and the preview in a tablet's detail pane.
