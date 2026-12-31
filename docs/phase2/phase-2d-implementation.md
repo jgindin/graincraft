@@ -1,0 +1,543 @@
+# Phase 2d and 2e Implementation Plan: boards from your lumber
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`)
+> syntax for tracking. When a task is finished, add a **Status:** line under its heading saying what
+> was done and where it differs from the steps.
+
+**Goal:** Plan any board from the owner's lumber, claim pieces when it is started, put its leftovers
+back in the list when they are cut, and mark it built.
+
+**Architecture:** One pure function in `core.stock`, `planLumber`, matches strips to pieces. The
+Lumber tab, build guide, packet, library and suggestions all read the `LumberPlan` it returns. Boards
+in progress are `BoardBuild`s inside `Rack`, saved with the pieces they claim. In the app, one
+`SharedRack` replaces the Lumber screen's private copy, so every screen sees the same lumber.
+
+**Tech Stack:** as phase 6 (see `gradle/libs.versions.toml`). No new dependencies.
+
+**Spec:** [phase-2d-boards-from-lumber-design.md](phase-2d-boards-from-lumber-design.md). Read it
+first; where this plan and the design disagree, the design wins.
+
+**Start after** the open code review fixes (jgindin/graincraft#164 to #168 and #173 to #179) are
+merged. They change `StoredValue`, `RackViewModel`, `AppController`, `App.kt` and `ViewerApp.kt`,
+which Task 4 builds on: `StoreNotices.attempt`, `StoredValue.flush` and `finishBeforeClosing`.
+
+## Global Constraints
+
+- Everything in `AGENTS.md` binds: `:core` pure (JVM and Wasm), no `java.*` in `commonMain`, Material
+  3 components and Material Symbols only, no colour literals or `fontSize =` in screens, a `testTag`
+  on every interactive element, no detekt suppressions, test first, every new test mutation-checked.
+- **An empty rack changes nothing:** the same board feet to the last digit, the same guide and packet,
+  and no existing golden changes. Fakes start with an empty rack, so `verifyRoborazziDesktop` proves
+  it.
+- Tests assert `Length` values, not displayed text, except in tests of the text.
+- Matching, compiling and planning never run on the main thread: use `AppGraph.compute`.
+- An ordinary design's plan is never saved. The rack changes only when the owner confirms.
+- `rack.json` goes to schema 3 once, in Task 9. A newer or unreadable rack locks planning: every
+  screen shows what it shows today.
+- The words in quotes below are the design's proposals; put new ones in the PR for the owner.
+- **Version control:** `jj`, one PR per task on its own bookmark, "Rebase and merge", merged by the
+  owner. Each PR takes the next version (0.001 up), adds a `CHANGELOG.md` entry and updates
+  `docs/CODE-TOUR.md`.
+- Tests run with `./gradlew :core:jvmTest --tests '<Class>'` and
+  `./gradlew :app:desktopTest --tests '*<Class>'`. Every task ends with `./scripts/ci.sh`.
+
+## Review Focus
+
+1. **A piece is added, cut or removed on the Lumber screen, then a board is opened or shown again:**
+   its plan uses the new lumber without a restart. Test: `SharedRackTest.bothScreensSeeOneRack`
+   (Task 4).
+2. **The kerf or rough edge allowance is changed after a board is started:** the strips are the same
+   but may no longer fit, so the board asks for Plan again. Test:
+   `BoardLumberTest.aWiderKerfMakesTheClaimStale` (Task 11).
+3. **A sync claims a piece while the Start dialog is open:** Start claims nothing that is taken; the
+   dialog plans again. Test: `StartBoardDialogTest.aPieceTakenMeanwhileIsNotClaimed` (Task 11).
+4. **Every strip from a piece is spoiled:** its leftovers are saved, and all its strips are needed
+   again. Test: `BoardBuildTest.spoilingEveryStripStillCutsThePiece` (Task 9).
+5. **The window closes right after Start or Record cuts:** the change is on disk. Test:
+   `SharedRackTest.closingWaitsForTheLastChange` (Task 4).
+
+## File map
+
+| File | Change |
+|---|---|
+| `core/.../fabrication/CutList.kt` | `PartOrientation` public and serializable; `CutPart.orientation` |
+| `core/.../stock/StripNeed.kt` | new: a strip to find lumber for, to and from `CutPart` |
+| `core/.../stock/LumberPlan.kt` | new: `planLumber` and its result |
+| `core/.../stock/Leftovers.kt`, `Shopping.kt` | new: what each piece leaves; what to buy |
+| `core/.../stock/PieceCuts.kt` | new: cutting steps and diagram |
+| `core/.../guide/LumberGuide.kt` | new: the milling stage from a plan |
+| `core/.../stock/BoardBuild.kt`, `Builds.kt` | new: the record, and what `Rack` does with it |
+| `core/.../sync/BuildCombine.kt`, `RackCombine.kt` | combining boards in progress |
+| `app/.../data/SharedRack.kt` | new: the one rack the app edits |
+| `app/.../ui/lumber/` | new: `BoardLumber`, Start and Record cuts dialogs, piece cards |
+| `app/.../ui/editor/LumberTab.kt`, `viewer/BoardScreen.kt` | the tab, in both apps |
+| `app/.../ui/library/`, `ui/rack/`, `ui/editor/Suggest*` | badges, filter, claims, woods I have |
+
+Each task's tests sit in the matching test package. Examples V to Z go in
+`core/src/commonTest/.../stock/PlanExamples.kt` as `wal14`, `wal9`, `map3`, `wal20` and the compiled
+`Examples.a`, and later tasks use them.
+
+---
+
+## Task 1: Matching strips to pieces (core)
+
+**Files:** Create `StripNeed.kt`, `LumberPlan.kt`. Modify `CutList.kt`, `RecipeCutList.kt`,
+`Recipe.kt` (`BevelRip` becomes `@Serializable`). Test `StripNeedTest`, `LumberPlanTest`,
+`PlanExamples.kt`.
+
+**Produces:**
+
+```kotlin
+// CutPart gains: val orientation: PartOrientation   (what cutPart() was given)
+@Serializable
+data class StripNeed(
+  val id: Int, val woodId: String, val width: Length, val height: Length, val length: Length,
+  val orientation: PartOrientation, val panelNames: List<String>,
+  val laminated: Boolean = false, val bevel: BevelRip? = null,
+)
+fun stripsOf(parts: List<CutPart>): List<StripNeed>          // one per copy; ids 0, 1, … in order
+fun partsOf(strips: List<StripNeed>, profile: ShopProfile): List<CutPart>  // alike but for the id → one row
+
+@Serializable data class PlacedStrip(val stripId: Int, val thickness: Length, val rip: Length)
+@Serializable data class PlanSection(val length: Length, val strips: List<PlacedStrip>) {
+  val planedTo: Length   // the thickest strip
+}
+data class PlannedPiece(val piece: StockPiece, val sections: List<PlanSection>, val cut: Boolean = false)
+data class LumberPlan(val strips: List<StripNeed>, val pieces: List<PlannedPiece>,
+                      val unplaced: List<StripNeed>)          // pieces by label, unplaced by id
+fun planLumber(strips: List<StripNeed>, pieces: List<StockPiece>, profile: ShopProfile): LumberPlan
+fun StripNeed.fits(size: UsableSize): Boolean                 // either way it may lie
+```
+
+`planLumber` takes strips by `length` descending, `width × height` descending, then `id`. For each it
+picks the smallest candidate by this order, or leaves the strip unplaced:
+
+```kotlin
+compareBy<Candidate>(
+  { it.usable.thickness.nanometres * (it.rip + kerf).nanometres }, // waste; the strip's own area is constant
+  { it.section == null },                                          // a started section first
+  { it.sectionLength - strip.length },
+  { it.usable.length }, { it.usable.width },
+  { it.piece.label }, { it.piece.id }, { it.sectionIndex },
+  { it.thickness != strip.width },                                 // a tie between the ways: on edge
+)
+```
+
+A candidate is a (piece, section or new section, way round) that satisfies the design's three
+inequalities. The caller filters removed and claimed pieces; `planLumber` matches the wood.
+
+- [ ] **Step 1: Write the failing tests.**
+  - `StripNeedTest.partsSurviveTheRoundTrip`: `partsOf(stripsOf(parts), profile) == parts` for every
+    design in `Examples`.
+  - `LumberPlanTest.exampleV` to `exampleY`: every section's length, `planedTo`, and each strip's
+    thickness and rip, as the design gives them. For W:
+
+    ```kotlin
+    val plan = planLumber(walnutOf(Examples.a), listOf(wal14, wal9), ShopProfile())
+    assertEquals(listOf("WAL 9", "WAL 14"), plan.pieces.map { it.piece.label.toString() })
+    assertEquals(listOf(inch(23)), plan.pieces[1].sections.map { it.length })
+    assertEquals(List(3) { inch(1, 1, 2) }, plan.pieces[1].sections[0].strips.map { it.rip })
+    assertEquals(emptyList(), plan.unplaced)
+    ```
+  - `exactFitAndOneNanometreShort`: two strips and one kerf exactly fill a width, and then a length;
+    1 nm less leaves one unplaced.
+  - `edgeGrainNeverTurns`, `faceGrainNeverTurns`, `endGrainTurns`: a piece that fits only the other
+    way round.
+  - `aShorterStripSharesASection`; `tiesTakeTheLowestLabel`; `otherWoodsAreIgnored`;
+    `anEmptyRackPlacesNothing`; `theOrderOfPiecesDoesNotMatter`.
+  - `everyPatternPlansSoundly`: for every design in `Examples`, against 40 seeded random pieces of
+    its woods: the design's inequalities hold, and each strip is placed or unplaced exactly once.
+  - `agreesWithTheCheck`: over the same pieces, one whose `checkPiece(...).fits` has no `Fits` never
+    gets an edge- or face-grain strip, or an end-grain strip at least 1/4" both ways.
+- [ ] **Step 2:** Run both classes; they fail to compile.
+- [ ] **Step 3:** Implement, one file per type as in the file map.
+- [ ] **Step 4:** Run `./gradlew :core:allTests koverVerify`; all pass, `CutListTest` unchanged.
+- [ ] **Step 5: Measure.** In a throwaway test, plan 200 designs (`Examples` repeated) against 500
+  random pieces on the JVM, and write the time in this task's Status. Over 2 seconds: group pieces by
+  wood once and skip pieces no strip fits before anything else, then measure again.
+- [ ] **Step 6: Commit** (`plan-lumber`).
+
+## Task 2: Leftovers and what to buy (core)
+
+**Files:** Create `Leftovers.kt`, `Shopping.kt`. Test `LeftoversTest`, `ShoppingTest`.
+
+**Consumes:** Task 1.
+
+**Produces:**
+
+```kotlin
+/** [edges] has one entry per section; null where nothing usable is left. */
+data class Leftovers(val end: PieceSize?, val edges: List<PieceSize?>)
+fun leftovers(size: PieceSize, sections: List<PlanSection>, profile: ShopProfile): Leftovers
+
+data class ToBuy(val lumber: StockLumber, val minWidth: Length?, val minLength: Length)
+data class Shopping(val lines: List<ToBuy>, val total: Double)
+fun shoppingFor(strips: List<StripNeed>, profile: ShopProfile): Shopping
+```
+
+A leftover with `errors()` of `TOO_SMALL` is null. `end` keeps the piece's own thickness and full
+entered width; an edge is `Surfaced(planedTo)` and usable-width based. `shoppingFor` is
+`lumber(partsOf(strips), profile)`, with `minWidth` = widest rip + `roughEdgeAllowance` and
+`minLength` = longest strip. `minWidth` is null when that rip is over `WIDE_LUMBER` (12", made
+`internal` in `LumberWidthAuditor`): the part is glued up.
+
+- [ ] **Step 1: Write the failing tests.** `LeftoversTest`: V, both pieces of W (`WAL 9`: a 7/8" end
+  and a 1/16" edge), a piece used to its exact length and width, one a kerf short of that.
+  `ShoppingTest`: Y (8/4, 2.725 BF within 1e-3, 1-13/16", 23"); `nothingPlacedIsTodaysLumber`, which
+  is `assertEquals(compiled.lumber.byStock, shopping.lines.map { it.lumber })` with no tolerance, and
+  the same for `total`, for every design in `Examples`; `aPartWiderThan12InchesHasNoWidth`.
+- [ ] **Step 2:** Run; they fail. **Step 3:** Implement. **Step 4:** `./gradlew :core:allTests`.
+- [ ] **Step 5: Commit** (`plan-leftovers`).
+
+## Task 3: Cutting steps and diagram (core)
+
+**Files:** Create `PieceCuts.kt`; move `PieceSize.text(f)` from the app's `RackText.kt` to
+`StockPiece.kt`, public. Test `PieceCutsTest`, `LabelPlacerTest` (the new diagrams keep labels apart).
+
+**Produces:**
+
+```kotlin
+fun cuttingSteps(planned: PlannedPiece, strips: List<StripNeed>, f: UnitFormatter): List<String>
+fun leavesText(leftovers: Leftovers, f: UnitFormatter): String?      // null when nothing is left
+fun cuttingDiagram(planned: PlannedPiece, woods: Woods, f: UnitFormatter): Diagram
+```
+
+Steps, per section in order, sections started by "Section 2: " when there are several:
+
+| When | Text |
+|---|---|
+| the section is shorter than the piece | `Crosscut 23" from the end without the label.` |
+| rough | `Joint one edge, and plane to 1-9/16".` |
+| surfaced and thicker than `planedTo` | `Plane to 1-9/16".` |
+| always | `Rip 3 strips 1-1/2" wide.` or `Rip 1 strip 1-9/16" wide and 2 strips 1-1/2" wide.` |
+| a strip thinner than `planedTo` | `Plane the 1-1/2" strips to 1-9/16" thick.` |
+| a strip shorter than the section | `Cut 2 strips to 18" long.` |
+
+Cross-sections use `formatFine`, lengths `format`. `leavesText` is
+`Leaves 8/4 × 6-1/4" × 26-7/8", and 1-9/16" × 1-1/8" × 23"`.
+
+The diagram is the piece's wide face, length across: the label's end at the left with the label as
+`Text`, sections from the right, strips as filled numbered `Box`es, leftovers `hatched`, dashed
+`Line`s at crosscuts, and a `Dimension` for the length, the width and each section.
+
+- [ ] **Step 1: Write the failing tests.** The exact steps for V (two sections), W's `WAL 14`
+  (the design's three lines) and X; a surfaced piece already to thickness; a shared section with a
+  shorter strip. For the diagram of V: 4 numbered boxes, 3 hatched ones, none overlapping or outside
+  50 × 6-1/4.
+- [ ] **Step 2:** Run; they fail. **Step 3:** Implement. **Step 4:** `./gradlew :core:allTests`.
+- [ ] **Step 5: Commit** (`piece-cuts`).
+
+## Task 4: One rack for the whole app
+
+Today the Lumber screen owns the only live copy, and the store reports only a sync's changes. A
+second screen editing the rack would not be seen.
+
+**Files:** Create `data/SharedRack.kt`. Modify `RackViewModel`, `App.kt`, `ViewerModels.kt`,
+`ViewerApp.kt`. Test `SharedRackTest`, `RackViewModelTest`.
+
+**Produces:**
+
+```kotlin
+class SharedRack(private val store: RackStore, private val clock: Clock, private val newId: () -> String) : ViewModel() {
+  val load: StateFlow<RackLoad?>                  // null while loading
+  fun update(change: (Rack) -> Rack): Boolean     // false: locked, or the change no longer applies
+  fun now(): Long
+  fun newId(): String
+  suspend fun startNew(): String?                 // the name the old file was kept under
+  suspend fun flush()
+}
+```
+
+It takes over `RackViewModel`'s `StoredValue`, `save`, `update` and `startNewRack` unchanged.
+`RackViewModel` takes a `SharedRack` in place of `store`, `clock` and `newId`. `AppShell` and
+`rememberViewerModels` make one with `viewModel {}`; `AppShell` registers its `flush` with
+`finishBeforeClosing`, replacing `onRackOpened`.
+
+- [ ] **Step 1: Write the failing tests:** `bothScreensSeeOneRack` (a piece added through one
+  `RackViewModel` is in a second one's rows), `closingWaitsForTheLastChange` (a slow save finishes
+  before `prepareToClose` returns), `aLockedRackIsNeverWritten`, `aStaleChangeReturnsFalse`.
+- [ ] **Step 2:** Run; they fail. **Step 3:** Implement. **Step 4:** Run the `ui.rack` and `viewer`
+  tests; no expectation changes.
+- [ ] **Step 5: Commit** (`shared-rack`).
+
+## Task 5: The Lumber tab, in both apps
+
+**Files:** Create `ui/lumber/BoardLumber.kt`, `ui/lumber/FromYourLumber.kt`. Modify `LumberTab.kt`,
+`ResultsPane.kt`, `EditorScreen.kt`, `BoardScreen.kt`, `App.kt`, `ViewerApp.kt`. Test
+`BoardLumberTest`, `LumberTabTest`, `BoardScreenTest`, screenshots.
+
+**Consumes:** Tasks 1 to 4.
+
+**Produces:**
+
+```kotlin
+class BoardLumber(rack: SharedRack, compiled: Flow<CompiledDesign?>, profile: StateFlow<ShopProfile>,
+                  scope: CoroutineScope, compute: CoroutineDispatcher) {
+  val state: StateFlow<BoardLumberState?>         // null: loading, a locked rack, or no compiled design
+}
+data class BoardLumberState(val compiled: CompiledDesign, val plan: LumberPlan,
+                            val leftovers: Map<String, Leftovers>, val shopping: Shopping)
+```
+
+The editor's and the phone's board routes each make one beside their view model. `LumberTab` takes
+`lumber: BoardLumberState?`; null, or one whose `compiled` isn't the design shown, shows today's
+shopping list. Otherwise:
+
+- "From your lumber", only when `plan.pieces` is not empty: a row per piece (tag `plan-piece-<id>`)
+  with swatch, label, "3 strips" and location. It opens in place to the diagram, steps and leaves
+  line.
+- "Shopping list" from `shopping`, each line with "Boards at least 1-13/16" wide and 23" long", or
+  "Glue up from narrower boards, at least 23" long". With nothing to buy: "Nothing to buy."
+- When a piece of the board's woods exists but strips are unplaced: "Not planned from your lumber: 4
+  Black Walnut strips."
+- The cut list, unchanged.
+
+- [ ] **Step 1: Write the failing tests:** `BoardLumberTest`: W's state; a piece removed plans again;
+  a kerf change plans again; a newer rack gives null. `LumberTabTest`: the existing tests pass with
+  `lumber = null` and with an empty rack; W shows both pieces, and maple alone to buy; Y shows its
+  "Not planned" line. `BoardScreenTest`: the same tab on the phone.
+- [ ] **Step 2:** Run; they fail. **Step 3:** Implement.
+- [ ] **Step 4:** Record new goldens of W's tab with `WAL 14` open, light and dark, desktop and phone.
+  Look at each. No existing golden changes.
+- [ ] **Step 5: Commit** (`lumber-tab-plan`).
+
+## Task 6: The build guide and shop packet
+
+**Files:** Create `guide/LumberGuide.kt`. Modify `BoardStages.kt`, `ShopPacketExporter.kt`,
+`BoardLumber.kt`, `ExportPacket.kt`, `BoardViewModel.kt`. Test `LumberGuideTest`,
+`ShopPacketExporterTest`, `ExportPacketTest`, `PrintPacketTest`.
+
+**Produces:**
+
+```kotlin
+/** The same design with its milling stage telling which piece each strip comes from. */
+fun CompiledDesign.withLumber(plan: LumberPlan, woods: Woods, profile: ShopProfile, f: UnitFormatter): CompiledDesign
+// ShopPacketExporter.html gains: lumber: PacketLumber? = null
+data class PacketLumber(val plan: LumberPlan, val shopping: Shopping, val held: Boolean)
+```
+
+`mill` works on rows of a part, a count and a source, a piece or lumber to buy. Rows split by source,
+thickness, rip and the section's planing, in cut-list order, owned pieces first. "How" reads
+`Plane WAL 14 to 1-9/16", then rip to 1-1/2".`, with ` Then plane to 1-9/16".` when the section was
+planed thicker; rows to buy keep today's text. With no pieces the same `CompiledDesign` comes back.
+`BoardLumberState.compiled` becomes this design, so the Build tab needs no change; compare designs by
+`compiled.design`.
+
+The packet adds "From your lumber" before the shopping list: each piece's label, where it is,
+diagram, steps and leaves line. When not `held` it says "These pieces are not held for this board."
+
+- [ ] **Step 1: Write the failing tests:** W's rows (1 walnut from `WAL 9`, 3 from `WAL 14`, maple
+  from 8/4 stock); X says `Plane MAP 3 to 3/4"` and never "4/4 stock"; an empty plan returns
+  `assertSame`; the counts per part add up for every example; the packet has the section and escapes
+  a location with `<`; without `lumber` the packet is byte for byte today's.
+- [ ] **Step 2:** Run; they fail. **Step 3:** Implement. **Step 4:** Run the guide, packet, export
+  and print tests. Open one exported packet in a browser and look at its print preview.
+- [ ] **Step 5: Commit** (`guide-from-lumber`).
+
+## Task 7: What can I build now (library)
+
+**Files:** Create `ui/library/LibraryLumber.kt`. Modify `LibraryViewModel.kt`, `LibraryWork.kt`,
+`LibraryScreen.kt`, `BoardLumber.kt`. Test `LibraryLumberTest`, `LibraryScreenTest`, `DesignsScreenTest`.
+
+**Produces:**
+
+```kotlin
+data class DesignLumber(val pieceIds: Set<String>, val shopping: Shopping) { val canBuild: Boolean }
+fun shortText(shopping: Shopping, woods: Woods): String
+// LibraryViewModel: val lumber: StateFlow<Map<String, DesignLumber>>, by design id
+```
+
+It is worked out on `graph.compute` after `items` are shown, and again when the items, the rack or
+the shop change. It is empty while the rack is locked or has no pieces, and cards then look as today.
+Cards show "You have the lumber" or `shortText`: "Short 2.7 BF Hard Maple", two woods joined by
+"and", more as "Short 5.4 BF in 3 woods". A `FilterChip` "Can build now" (tag `library-can-build`)
+shows only with lumber in the rack. `BoardLumberState` gains `alsoPlannedBy: Map<String, List<String>>`,
+piece id to other designs' names, for "Cherry checkerboard also plans on this piece."
+
+- [ ] **Step 1: Write the failing tests:** each text; the filter and its empty state ("No design can
+  be built from your lumber yet."); a rack change updates a card without another compile (count the
+  compiles); cards show before the plans do; Z's first bullet, each design naming the other.
+- [ ] **Step 2:** Run; they fail. **Step 3:** Implement. **Step 4:** Goldens of the library with W's
+  rack, light and dark; look at them.
+- [ ] **Step 5: Commit** (`library-can-build`).
+
+## Task 8: Suggest woods you have
+
+**Files:** Modify `SuggestWoods.kt`, `WoodSuggester.kt`, `SuggestWoodsDialog.kt`, `EditorScreen.kt`.
+Test `SuggestWoodsTest`, `SuggestWoodsDialogTest`.
+
+**Produces:** `SuggestRequest.only: Set<String>? = null`, which limits free roles and never a pin;
+`WoodSuggester.preview` returns `SuggestionPreview(val board: PatternThumbnail, val haveLumber: Boolean)`.
+
+The switch "Only woods I have" (tag `suggest-owned`) sits under Include Caution woods, hidden with no
+lumber. A suggestion whose plan leaves nothing unplaced shows "You have the lumber".
+
+- [ ] **Step 1: Write the failing tests:** only owned woods come back; a pinned wood not owned stays;
+  too few owned woods gives the existing empty message; turning it on starts again from page one; the
+  mark shows only for a full plan.
+- [ ] **Step 2:** Run; they fail. **Step 3:** Implement. **Step 4:** Run the suggestion tests and
+  update that dialog's goldens only if the switch shows in them.
+- [ ] **Step 5: Commit** (`suggest-owned-woods`).
+
+## Task 9: Boards in progress (core and the file)
+
+**Files:** Create `BoardBuild.kt`, `Builds.kt`. Modify `Rack.kt`, `StockPiece.kt`, `RackJson.kt`. Test
+`BoardBuildTest`, `RackJsonTest`, `FileWorkspaceStoreRackTest`.
+
+**Produces:**
+
+```kotlin
+enum class LostReason { RELEASED, CLAIMED_ELSEWHERE, CHANGED, REMOVED }
+@Serializable data class BuildPiece(val sections: List<PlanSection>, val claimedAtMillis: Long,
+                                    val cutAtMillis: Long? = null, val lost: LostReason? = null)
+@Serializable data class BoardBuild(val id: String, val designId: String, val designName: String,
+                                    val startedAtMillis: Long, val builtAtMillis: Long? = null,
+                                    val strips: List<StripNeed>, val pieces: Map<String, BuildPiece>)
+// Rack gains builds: List<BoardBuild> = emptyList(); two with one id make the file unreadable.
+// StockPiece gains cutAtMillis: Long? = null, set by Rack.cut, and checkLeftovers: Boolean = false.
+
+fun Rack.buildOf(designId: String): BoardBuild?            // in progress, else the last built
+fun Rack.claims(): Map<String, BoardBuild>                 // piece id → the board holding it
+fun Rack.unclaimed(): List<StockPiece>
+fun BoardBuild.missing(): List<StripNeed>                  // in no claimed or cut piece
+fun Rack.planOf(build: BoardBuild): LumberPlan             // cut pieces have cut = true
+
+fun Rack.start(id: String, design: BoardDesign, plan: LumberPlan, nowMillis: Long): Rack
+fun Rack.claim(buildId: String, plan: LumberPlan, nowMillis: Long): Rack       // for strips still missing
+fun Rack.planAgain(buildId: String, strips: List<StripNeed>, profile: ShopProfile, nowMillis: Long): Rack
+fun Rack.release(buildId: String, pieceId: String, reason: LostReason): Rack
+fun Rack.releaseMisfits(profile: ShopProfile): Rack        // CHANGED or REMOVED
+fun Rack.recordCuts(buildId: String, pieceId: String, marked: PieceSize?, leftovers: List<PieceSize>,
+                    spoiled: Set<Int>, newId: () -> String, nowMillis: Long): Rack
+fun Rack.stop(buildId: String): Rack                       // removes the record
+fun Rack.markBuilt(buildId: String, nowMillis: Long): Rack
+```
+
+- `start` fails with `IllegalArgumentException` when the design is in progress or a piece is claimed
+  or removed; `markBuilt` when a piece is still claimed. `SharedRack.update` turns that into false.
+- `recordCuts` is `Rack.cut`, and the build's piece gets `cutAtMillis` with the spoiled strips taken
+  out of its sections. `Rack.cut` and `Rack.remove` refuse a claimed piece.
+- `planAgain` gives a new strip the id of an old one that is equal but for the id, cut ones first,
+  and numbers the rest from the highest id up. Cut pieces keep the strips whose id survives. Uncut
+  claims are released, then the missing strips are planned over `unclaimed()`.
+- `RACK_SCHEMA_VERSION = 3`, with a comment naming the new fields as version 2's does.
+
+- [ ] **Step 1: Write the failing tests:** Z, all three steps; `startRefusesAClaimedPiece`;
+  `recordCuts` on W's `WAL 14`: it is 8/4 × 6-1/4" × 26-7/8" and `WAL 14.1` is 1-9/16" × 1-1/8" × 23";
+  `spoilingEveryStripStillCutsThePiece`; used up; `planAgainKeepsMatchingCutStrips` and drops one of
+  another width; stop frees uncut pieces and leaves cut ones; `markBuiltNeedsNoClaims`; a second start
+  after built; `releaseMisfits` for a narrower piece, a removed one and a wider kerf. `RackJsonTest`:
+  a round trip; a schema 2 file loads with no builds; two builds claiming one piece load.
+  `FileWorkspaceStoreRackTest`: schema 4 is newer and not written.
+- [ ] **Step 2:** Run; they fail. **Step 3:** Implement. **Step 4:** `./gradlew :core:allTests` and the
+  `data` tests.
+- [ ] **Step 5: Commit** (`board-builds`).
+
+## Task 10: Combining boards in progress (core)
+
+**Files:** Create `BuildCombine.kt`. Modify `RackCombine.kt`. Test `BuildCombineTest`, `RackCombineTest`,
+`SyncRackTest`.
+
+**Produces:** `internal fun combineBuilds(base: Rack?, a: RackSide, b: RackSide): List<BoardBuild>` and
+`internal fun Rack.settled(): Rack`, which `combineRacks` applies last.
+
+`combineBuilds` works as `combineItems`, with the build's `pieces` as a table so two devices' pieces
+are both kept. For one piece, recorded cuts beat an uncut or lost claim, whichever side is newer.
+`settled` then goes through the boards in progress by `startedAtMillis`, then `id`:
+
+1. Of two for one design, keep both only if both have recorded cuts; else the one with cuts, else the
+   earlier.
+2. An uncut claim is lost as `REMOVED` when its piece is removed or gone; as `CHANGED` when the piece's
+   `cutAtMillis` is later than `claimedAtMillis`, or a section names a strip the build doesn't have or
+   whose sizes differ; as `CLAIMED_ELSEWHERE` when an earlier board holds the piece.
+3. A strip in two pieces stays in the cut one, else the lower piece id's.
+
+A piece both sides cut since `base`, at different times, gets `checkLeftovers = true`.
+
+- [ ] **Step 1: Write the failing tests,** each in both orders and combined again with itself, through
+  `RackCombineTest`'s existing helper: two pieces of one board cut on two devices; one piece claimed
+  by two boards; one design started twice, for each of the three outcomes; one piece cut twice keeps
+  all leftovers and is flagged; Plan again on one side while the other records cuts; stopped on one
+  and cut on the other stays; a side with no builds changes nothing. `SyncRackTest`: two devices
+  through the engine end the same.
+- [ ] **Step 2:** Run; they fail. **Step 3:** Implement. **Step 4:** `./gradlew :core:allTests` and the
+  `sync` tests, `SyncRandomTest` with builds among its random changes.
+- [ ] **Step 5: Commit** (`combine-builds`).
+
+## Task 11: Start, Plan again and Stop
+
+**Files:** Create `ui/lumber/StartBoardDialog.kt`, `ui/lumber/BoardActions.kt`. Modify `BoardLumber.kt`,
+`FromYourLumber.kt`, the library and `ui/rack` screens. Test `BoardLumberTest`, `StartBoardDialogTest`,
+`LibraryScreenTest`, `RackScreenTest`, `ViewerBoardTest`.
+
+**Produces:** `BoardLumberState` gains `build: BoardBuild?`, `stale: Boolean`,
+`inUse: List<Pair<StockPiece, String>>` (pieces the plan would use if unclaimed, with the board
+holding each) and `offer: LumberPlan?` (unclaimed pieces for `build.missing()`). `BoardLumber` gains
+`start(without: Set<String>): Boolean`, `claimOffer()`, `planAgain()` and `stop()`.
+
+- In progress, `plan` is `planOf(build)` and `shopping` is for `missing()`. `stale` is true when the
+  design's strips differ from the build's but for ids, or a claim no longer fits this shop. The guide
+  and packet then follow the design without the lumber, and the tab says "This lumber plan is for an
+  earlier version of the board." with **Plan again**.
+- **Start board** (tag `board-start`) shows in the tab whenever there is a state and nothing is in
+  progress. Its dialog lists each unclaimed piece of the board's woods that `fits` a strip, ticked,
+  with "3 strips" or "Not needed"; unticking plans again. Below is the shopping list. **Start** calls
+  `start`; when that is false the dialog plans again and stays open.
+- In progress it is a menu: **Mark as built** (Task 12), **Plan again**, **Stop**. Stop confirms:
+  "Its lumber is released. Pieces already cut stay cut."
+- "WAL 14 is in use for Walnut end grain." for each of `inUse`. For an `offer`: "WAL 21 can give 1
+  strip." with **Use it**. For a claim lost other than `RELEASED`, one line: "WAL 14 went to Cherry
+  checkerboard, which was started first.", "WAL 14 has changed, and its strips no longer fit.", or
+  "WAL 14 is no longer in your lumber."
+- Library cards show "In progress" or "Built" with the date in place of the lumber line, and such a
+  design is not under Can build now. Deleting one in progress asks first: "Walnut end grain is in
+  progress. Its lumber will be released." and calls `stop`; Undo brings back only the design.
+- The Lumber screen's row and details say "In use for Walnut end grain", with **Open board** and
+  **Release**. Removing a claimed piece confirms and releases it as `REMOVED`; an edit is followed by
+  `releaseMisfits`. A `checkLeftovers` piece says "Cut on two devices. Check its leftovers." with
+  **Checked**. In this task Cut is disabled on a claimed piece.
+
+- [ ] **Step 1: Write the failing tests:** each bullet, plus `aWiderKerfMakesTheClaimStale` and
+  `aPieceTakenMeanwhileIsNotClaimed`; starting without `WAL 9` uses V's plan; a board starts with
+  strips still to buy; starting on the phone saves no design (`FakeWorkspaceStore` counts saves).
+- [ ] **Step 2:** Run; they fail. **Step 3:** Implement. **Step 4:** Goldens of the dialog, the tab in
+  progress and stale, the library and the Lumber screen, light and dark; the phone's tab.
+- [ ] **Step 5: Commit** (`start-board`).
+
+## Task 12: Record cuts and Mark as built
+
+**Files:** Create `ui/lumber/RecordCutsDialog.kt`, `ui/lumber/MarkBuiltDialog.kt`. Modify
+`CutDialog.kt`, `BoardLumber.kt`, `RackScreen.kt`, `README.md`, `AGENTS.md`, `docs/roadmap.md`. Test
+`RecordCutsDialogTest`, `MarkBuiltDialogTest`, `CutDialogTest`, `SyncedDialogTest`, `ViewerBoardTest`.
+
+**Produces:** `CutForm(piece, planned: Leftovers? = null, strips: List<StripNeed> = emptyList())`, each
+leftover with a `kept` tick and each strip with a `good` tick. `BoardLumber` gains
+`record(pieceId, marked, leftovers, spoiled): Boolean` and `markBuilt(): Boolean`.
+
+- The dialog is `CutDialog`'s form filled in: the end is the marked piece, or Used up without one;
+  each edge is a leftover, ticked when `checkPiece` says `WORTH_KEEPING`. Under them, "Strips you got
+  from it", all ticked, with "Untick a spoiled strip to plan it again." Only ticked leftovers are
+  saved. With `planned = null` the plain Cut dialog is as today.
+- **Record cuts** is on each claimed piece in the tab, and is what Cut opens on the Lumber screen for
+  a claimed piece.
+- **Mark as built** with claims left lists each piece with **Record cuts** and **Release**, and its
+  button is enabled when none is left. Strips never found in the list don't stop it.
+
+- [ ] **Step 1: Write the failing tests:** W's `WAL 14` recorded as offered gives the pieces of Task
+  9's test, and Z's second board is then offered the 26-7/8" end; `WAL 9`'s 1/16" edge is not ticked;
+  a corrected size is saved; a leftover bigger than its piece can't be; a spoiled strip is back under
+  the shopping list; a sync that takes the piece closes the dialog; built shows its date and offers
+  **Start board** again; the whole path on the phone.
+- [ ] **Step 2:** Run; they fail. **Step 3:** Implement. **Step 4:** Goldens of both dialogs, light and
+  dark, and on the phone.
+- [ ] **Step 5:** Update the documents: 2d and 2e done in the roadmap, what the app does in `README.md`,
+  the packages in `AGENTS.md`.
+- [ ] **Step 6: Try it by hand** with a copy of a data folder: start example A on W's rack, record
+  both pieces, mark it built, restart the app, and check the lumber list.
+- [ ] **Step 7: Commit** (`record-cuts`).
+
+## Before releasing
+
+Schema 3 locks the lumber list in any older version sharing the same Google Drive, so update every
+device. The change log for Task 9 says so.
