@@ -46,10 +46,11 @@ class BookmatchBuilder(private val pattern: PatternSpec.Bookmatch) : PatternBuil
     // Validation bounds the size first, so the book's arithmetic cannot overflow.
     val book by lazy {
       val seam = pattern.seam?.width ?: Length.ZERO
-      val height = target.thickness + profile.edgeGrainFlattenAllowance
+      val half = halfWidth(target.width + profile.edgeTrimPerSide * 2 - seam)
+      val height = longGrainPartHeight(target.thickness, half * 2 + seam, profile)
       Book(
         target,
-        half = halfWidth(target.width + profile.edgeTrimPerSide * 2 - seam),
+        half = half,
         seam = seam,
         height = height,
         blank = height * 2 + profile.bandsawKerf + profile.resawCleanup * 2,
