@@ -21,6 +21,7 @@ import com.gindin.graincraft.core.units.Length
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 
 /** The rack's forms and details, which a phone gives the whole screen. */
 @OptIn(ExperimentalTestApi::class)
@@ -143,4 +144,30 @@ class RackPaneTest {
     rack(IntSize(840, 1000)) { onNodeWithTag("piece-pane").assertIsDisplayed() }
     rack(IntSize(839, 1000)) { onNodeWithTag("piece-pane").assertDoesNotExist() }
   }
+}
+
+/** The viewer's rack outlives the Lumber screen, which is gone once it is left. */
+@OptIn(ExperimentalTestApi::class)
+class RackLeftScreenTest {
+  private val store = FakeWorkspaceStore(rack = RackLoad.Ready(mockupRack()))
+
+  @Test
+  fun aNewPieceIsStillListedAfterLeavingLumberBeforeItIsSaved() =
+    viewer(PHONE, FakePlatform(store, registered = false)) {
+      store.rackSaveGate = CompletableDeferred()
+      tap("nav-lumber")
+      tap("rack-add")
+      tap("piece-wood")
+      tap("piece-wood-black-walnut")
+      onNodeWithTag("piece-width").performTextReplacement("5")
+      onNodeWithTag("piece-length").performTextReplacement("30")
+      tap("piece-add")
+
+      tap("nav-designs")
+      tap("nav-lumber")
+      tap("rack-wood-black-walnut")
+
+      onNodeWithTag("rack-row-WAL_5").assertExists()
+      assertTrue(store.savedRacks.isEmpty())
+    }
 }

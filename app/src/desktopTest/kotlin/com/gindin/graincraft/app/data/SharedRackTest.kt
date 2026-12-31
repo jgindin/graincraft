@@ -22,6 +22,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -124,6 +125,26 @@ class SharedRackTest {
       listOf("Couldn't start a new rack: Permission denied."),
       inner.notices.pending.value,
     )
+  }
+
+  @Test
+  fun leavingTheScreenDoesNotStopTheNewRack() = runTest {
+    val inner = FakeWorkspaceStore(rack = RackLoad.Unreadable("rack.json"))
+    val renaming = CompletableDeferred<Unit>()
+    val store =
+      object : RackStore by inner {
+        override suspend fun startNewRack(): String {
+          renaming.await()
+          return inner.startNewRack()
+        }
+      }
+    val rack = sharedRack(store)
+    val screen = launch(UnconfinedTestDispatcher(testScheduler)) { rack.startNew() }
+
+    screen.cancel()
+    renaming.complete(Unit)
+
+    assertEquals(RackLoad.Ready(Rack()), rack.load.value)
   }
 
   @Test

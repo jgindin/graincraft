@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gindin.graincraft.app.platform.Clock
 import com.gindin.graincraft.core.stock.Rack
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -65,18 +66,24 @@ class SharedRack(
   fun newId(): String = newId.invoke()
 
   /**
-   * Sets the unreadable rack file aside under a new name and starts an empty rack.
+   * Sets the unreadable rack file aside under a new name and starts an empty rack. It runs to the
+   * end even if the caller is cancelled, as a screen is when it is left: a file set aside but not
+   * read again would leave the rack locked.
    *
    * @return the name the old file was kept under, or null when the rack is not unreadable or the
    *   attempt failed, which a notice then says.
    */
   suspend fun startNew(): String? {
     if (stored.value.value !is RackLoad.Unreadable) return null
-    return store.notices.attempt("start a new rack") {
-      val kept = store.startNewRack()
-      stored.read()
-      kept
-    }
+    return viewModelScope
+      .async {
+        store.notices.attempt("start a new rack") {
+          val kept = store.startNewRack()
+          stored.read()
+          kept
+        }
+      }
+      .await()
   }
 
   /** Waits for the last change to be written; the window calls this before it closes. */
