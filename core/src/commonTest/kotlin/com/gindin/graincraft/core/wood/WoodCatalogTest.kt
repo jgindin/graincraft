@@ -34,15 +34,16 @@ class WoodCatalogTest {
       "western-red-cedar" to Triple(350, Rating.NOT_SUITABLE, Rating.NOT_SUITABLE),
       "spalted-maple" to Triple(700, Rating.NOT_SUITABLE, Rating.NOT_SUITABLE),
       "cocobolo" to Triple(1136, Rating.NOT_SUITABLE, Rating.NOT_SUITABLE),
+      "poplar" to Triple(540, Rating.NOT_SUITABLE, Rating.NOT_SUITABLE),
     )
 
   private fun idsWhere(predicate: (WoodSpecies) -> Boolean) =
     WoodCatalog.builtIns.filter(predicate).map { it.id }.toSet()
 
   @Test
-  fun hasTwentySixSpecies() {
-    assertEquals(26, WoodCatalog.builtIns.size)
-    assertEquals(26, WoodCatalog.builtIns.map { it.id }.toSet().size)
+  fun hasTwentySevenSpecies() {
+    assertEquals(27, WoodCatalog.builtIns.size)
+    assertEquals(27, WoodCatalog.builtIns.map { it.id }.toSet().size)
   }
 
   @Test
@@ -108,6 +109,6 @@ class WoodCatalogTest {
     val woods = Woods(listOf(clash, mine))
     assertEquals("Hard Maple", woods.byId("hard-maple")?.name)
     assertEquals("Mine", woods.byId("my-wood")?.name)
-    assertEquals(27, woods.all.size)
+    assertEquals(28, woods.all.size)
   }
 }

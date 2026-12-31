@@ -2,6 +2,11 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.125 (not yet released)
+
+- **Poplar is a built-in wood,** with the label code `POP`. It is rated not suitable for cutting
+  boards, because it is too soft.
+
 ## 0.124 (not yet released)
 
 - **A length or price can start with the decimal point,** like .75, which was refused as not a

@@ -60,6 +60,7 @@ object WoodCodes {
       "western-red-cedar" to "CED",
       "spalted-maple" to "SPM",
       "cocobolo" to "COC",
+      "poplar" to "POP",
     )
 
   fun isValidCustom(code: String): Boolean = CUSTOM_CODE.matches(code)

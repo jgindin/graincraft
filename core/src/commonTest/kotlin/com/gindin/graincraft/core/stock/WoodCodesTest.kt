@@ -38,6 +38,7 @@ class WoodCodesTest {
         "western-red-cedar" to "CED",
         "spalted-maple" to "SPM",
         "cocobolo" to "COC",
+        "poplar" to "POP",
       ),
       WoodCodes.catalog,
     )

@@ -140,7 +140,7 @@ A label is a **wood code** and a **number path**: `WAL 14`, `WAL 14.1`, `WAL 14.
   birch `BIR`, purpleheart `PUR`, African padauk `PAD`, yellowheart `YEL`, bloodwood `BLO`,
   zebrawood `ZEB`, wenge `WEN`, sapele `SAP`, jatoba `JAT`, teak `TEA`, bubinga `BUB`, osage
   orange `OSA`, bocote `BOC`, eastern white pine `PIN`, western red cedar `CED`, spalted maple
-  `SPM`, cocobolo `COC`. Catalog codes are always exactly three letters; a wood added to the
+  `SPM`, cocobolo `COC`, poplar `POP`. Catalog codes are always exactly three letters; a wood added to the
   catalog later gets a three-letter code no catalog wood has used.
 - A **custom wood** gets its code when its first piece is added: **two or four** letters A to Z,
   never three, so a future catalog code can never clash with a custom code the app can't see.
