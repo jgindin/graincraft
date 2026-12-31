@@ -61,11 +61,22 @@ android {
     for (type in listOf("debug", "release")) buildTypes.getByName(type).signingConfig = own
   }
 
+  buildTypes.getByName("release") {
+    isMinifyEnabled = true
+    isShrinkResources = true
+    proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+  }
+
   // The emulator tests run in an app of their own: Android's test runner uninstalls the app it
-  // tests, which on a phone in use would erase its boards and rack.
+  // tests, which on a phone in use would erase its boards and rack. It is shrunk as the release is,
+  // so code that R8 wrongly removes fails a test, and keeps only what the tests themselves call.
   buildTypes.create("uiTest") {
-    initWith(buildTypes.getByName("debug"))
+    initWith(buildTypes.getByName("release"))
     applicationIdSuffix = ".uitest"
+    signingConfig = buildTypes.getByName("debug").signingConfig
+    matchingFallbacks += "release"
+    proguardFile("proguard-androidTest-app.pro")
+    testProguardFile("proguard-androidTest.pro")
   }
   testBuildType = "uiTest"
   // An image with Google's apps has the print screen that the smaller test images leave out.
