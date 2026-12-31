@@ -41,6 +41,7 @@ enum class IssueCode {
   FACE_GRAIN_WIDE_BOARD,
   FACE_GRAIN_KNIFE_MARKS,
   TOO_WIDE_FOR_DRUM_SANDER,
+  WIDER_THAN_LUMBER,
 }
 
 data class Issue(

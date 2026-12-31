@@ -2,6 +2,12 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.141 (not yet released)
+
+- **A part wider than most lumber gets a warning.** A big tumbling cubes board could ask for blanks
+  over 18" wide without a word, and so could a pixel grid for one wide strip in a shop whose planer
+  and saw take wide panels. Issues now says how wide, and how to make it from narrower boards.
+
 ## 0.140 (not yet released)
 
 - **Settings links to the privacy policy,** under About.
