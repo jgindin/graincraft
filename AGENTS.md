@@ -229,6 +229,8 @@ If `publish` fails, delete any draft release `v<version>` on GitHub and re-run t
 
 ## Planning documents
 
+- `docs/play-store/`: the Google Play listing, declarations, pictures and release steps. A change to
+  what the app stores or sends has to change the declarations too.
 - `docs/roadmap.md`: the phases (1 core and Linux desktop, 2 more patterns, 3 3D viewer, 4 photo
   import, 5 Android, 6 choice of storage, 7 web, 8 prompts, 9 Windows).
 - `docs/phase1/phase-1-design.md` and `phase-1-implementation.md`: the phase 1 design and its
