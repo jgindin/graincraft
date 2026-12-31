@@ -166,6 +166,7 @@ private fun ViewerScreens(
             models.settings,
             models.woods,
             models.shop,
+            models.rack,
             graph,
             version,
             woodSearch,

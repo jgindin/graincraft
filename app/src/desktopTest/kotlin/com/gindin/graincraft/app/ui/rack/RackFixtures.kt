@@ -2,6 +2,7 @@ package com.gindin.graincraft.app.ui.rack
 
 import com.gindin.graincraft.app.data.RackLoad
 import com.gindin.graincraft.app.data.RackStore
+import com.gindin.graincraft.app.data.SharedRack
 import com.gindin.graincraft.app.testutil.FakeWorkspaceStore
 import com.gindin.graincraft.app.testutil.mockupRack
 import com.gindin.graincraft.core.shop.ShopProfile
@@ -10,17 +11,24 @@ import kotlin.test.assertIs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 
+/** The app's rack over [store], with a fixed time and id for new pieces. */
+internal fun sharedRack(store: RackStore) = SharedRack(store, clock = { 42L }, newId = { "new" })
+
 /** A rack view model over [store], checking on the calling thread. */
 internal fun rackViewModel(
   store: RackStore,
   profile: MutableStateFlow<ShopProfile> = MutableStateFlow(ShopProfile()),
+) = rackViewModel(sharedRack(store), profile)
+
+/** A rack view model over a [rack] that other screens may share. */
+internal fun rackViewModel(
+  rack: SharedRack,
+  profile: MutableStateFlow<ShopProfile> = MutableStateFlow(ShopProfile()),
 ) =
   RackViewModel(
-    store,
+    rack,
     MutableStateFlow(Woods(emptyList())),
     profile,
-    clock = { 42L },
-    newId = { "new" },
     compute = Dispatchers.Unconfined,
   )
 
