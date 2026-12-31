@@ -68,7 +68,9 @@ internal fun AppShell(
   val libraryViewModel = libraryViewModel(graph, woodsViewModel, shopViewModel) { formatterNow }
   // Thumbnails are compiled from these, so they are rebuilt when any of them changes.
   LaunchedEffect(formatter, woods, profile) { libraryViewModel.inputsChanged() }
-  LaunchedEffect(Unit) { graph.store.purgeTrash(graph.clock()) }
+  LaunchedEffect(Unit) {
+    graph.store.notices.attempt("empty the trash") { graph.store.purgeTrash(graph.clock()) }
+  }
   val nav = rememberShellNavigation(controller, onLeftEditor = libraryViewModel::refresh)
   val woodSearch = rememberWoodSearchFocus(nav)
   val notices = rememberStoreNotices(graph)

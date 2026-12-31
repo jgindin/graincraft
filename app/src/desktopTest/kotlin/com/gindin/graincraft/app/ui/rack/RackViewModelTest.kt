@@ -10,6 +10,7 @@ import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.stock.Rack
 import com.gindin.graincraft.core.stock.RemovalReason
 import com.gindin.graincraft.core.wood.Woods
+import java.io.IOException
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -134,5 +135,21 @@ class RackViewModelTest {
     assertEquals(listOf(0, 2), vm.ready().groups.map { it.relabelCount })
     vm.search("WAL 2.1")
     assertEquals(listOf("WAL 4.1"), vm.ready().labels())
+  }
+
+  @Test
+  fun aRackThatCannotBeSetAsideSaysSo() {
+    val inner = FakeWorkspaceStore(rack = RackLoad.Unreadable("rack.json"))
+    val store =
+      object : RackStore by inner {
+        override suspend fun startNewRack(): String = throw IOException("Permission denied")
+      }
+    val vm = rackViewModel(store)
+    vm.startNewRack()
+    assertIs<RackUiState.Unreadable>(vm.state.value)
+    assertEquals(
+      listOf("Couldn't start a new rack: Permission denied."),
+      inner.notices.pending.value,
+    )
   }
 }

@@ -114,7 +114,15 @@ class RackViewModel(
 ) : ViewModel() {
   // Null while loading.
   private val stored =
-    StoredValue<RackLoad?>(null, viewModelScope, store.outsideChanges, store::loadRack, ::save)
+    StoredValue<RackLoad?>(
+      null,
+      viewModelScope,
+      store.outsideChanges,
+      store.notices,
+      "your lumber rack",
+      store::loadRack,
+      ::save,
+    )
   private val filters = MutableStateFlow(Filters("", false))
   private val keptFile = MutableStateFlow<String?>(null)
 
@@ -170,8 +178,10 @@ class RackViewModel(
   fun startNewRack() {
     if (stored.value.value !is RackLoad.Unreadable) return
     viewModelScope.launch {
-      keptFile.value = store.startNewRack()
-      stored.read()
+      store.notices.attempt("start a new rack") {
+        keptFile.value = store.startNewRack()
+        stored.read()
+      }
     }
   }
 }

@@ -19,6 +19,12 @@ sealed interface RackLoad {
 
 /** Where the rack is kept. Part of [WorkspaceStore]; a separate interface to keep each small. */
 interface RackStore {
+  /**
+   * What the user should know about the files: one that could not be read and was kept aside, or a
+   * change that could not be saved.
+   */
+  val notices: StoreNotices
+
   /** Counts the changes made to the files by a sync, so that open screens know to look again. */
   val outsideChanges: StateFlow<Int>
 

@@ -15,6 +15,8 @@ class ShopViewModel(store: WorkspaceStore) : ViewModel() {
       ShopProfile(),
       viewModelScope,
       store.outsideChanges,
+      store.notices,
+      "your shop setup",
       store::loadShopProfile,
       store::saveShopProfile,
     )
@@ -32,8 +34,12 @@ class ShopViewModel(store: WorkspaceStore) : ViewModel() {
 
   fun resetToDefaults() = update { ShopProfile() }
 
-  /** Waits for the last change to be written; the window calls this before it closes. */
+  /**
+   * Waits for the last change to be written, and tries again if it could not be; the window calls
+   * this before it closes.
+   */
   suspend fun flush() {
     lastSave?.join()
+    stored.flush()
   }
 }

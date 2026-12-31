@@ -553,7 +553,9 @@ of, which the desktop and Android share) and under `desktopMain` (`AppDataRoot.k
   have written, and every save can name the version it is `basedOn`. For the settings files the store
   then combines both changes and returns the result; `saveDesign` writes nothing and returns false.
 - `StoredValue` is the shop profile, custom woods or settings in memory: read again after each
-  outside change, saved in order, and never replaced under an edit that is still to be saved.
+  outside change, saved in order, and never replaced under an edit that is still to be saved. One
+  that can't be read or saved is told through `StoreNotices.attempt`, and an unsaved change is
+  saved with the next one.
 
 ## 12a. Syncing
 
