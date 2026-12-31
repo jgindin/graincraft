@@ -223,6 +223,9 @@ tests.
 `privacy.html` is the policy that Google Play and Google's sign-in page link to, so a change to what
 the app stores or sends has to change that page too, with its date.
 
+Actions in `ci.yml` and `release.yml` are pinned by commit, with the version in a comment, because a
+tag can be moved and the package jobs see the Google secrets. Dependabot updates both.
+
 If `publish` fails, delete any draft release `v<version>` on GitHub and re-run the failed jobs.
 
 ## Planning documents
