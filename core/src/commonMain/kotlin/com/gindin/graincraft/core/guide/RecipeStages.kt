@@ -2,6 +2,7 @@ package com.gindin.graincraft.core.guide
 
 import com.gindin.graincraft.core.design.Dimensions
 import com.gindin.graincraft.core.geometry.Affine2
+import com.gindin.graincraft.core.geometry.Rect2
 import com.gindin.graincraft.core.layout.Piece
 import com.gindin.graincraft.core.layout.layoutOf
 import com.gindin.graincraft.core.recipe.ArrangeRule
@@ -55,8 +56,8 @@ internal class RecipeStages(private val run: RecipeRun) {
   private val chevron = ChevronPieces(run)
   private val cubes = CubesPieces(run)
 
-  /** Glue-ups of bands shifted half a period, whose sides are ragged where they are trimmed. */
-  private val banded = HashSet<String>()
+  /** Each arranged glue-up of slices, for what is trimmed off its sides. */
+  private val blocks = HashMap<String, Block>()
 
   /** The length and width of each glue-up a trim may cut down. */
   private val sizes = HashMap<String, Pair<Length, Length>>()
@@ -149,7 +150,14 @@ internal class RecipeStages(private val run: RecipeRun) {
       is Step.FlattenEndGrain -> flattenBoard(g, first.method, first.allowance)
       is Step.Trim -> {
         val (length, width) = checkNotNull(sizes[first.assembly]) { "no ${first.assembly}" }
-        trim(g, TrimCut(first.ends, length, width, raggedSides = first.assembly in banded))
+        trim(
+          g,
+          TrimCut(
+            first.ends,
+            length,
+            sideTrim(blocks[first.assembly], first.keep, width, g.design.finished.width),
+          ),
+        )
       }
       is Step.RipAssembly ->
         ripSticks(
@@ -242,33 +250,28 @@ internal class RecipeStages(private val run: RecipeRun) {
     val used = cuts.map { it.panel }.distinct()
     val panel1 = used.filter { !it.mortar }
     val painted = glue.rule == ArrangeRule.PAINTED_ROWS
-    val bands = glue.rule == ArrangeRule.BANDS_SHIFTED_HALF
     val rows = if (painted) rowsOf(glue) else emptyList()
-    // A painted row is one panel's slices, so the block is as wide as one row. Shifted bands nest
-    // along zigzags, so their block is as wide as the rows reach.
-    val width =
-      when {
-        painted -> rows.first().map { cuts[it].panel.width }.sum()
-        bands -> null
-        else -> panel1.map { it.width }.sum()
-      }
-    if (bands) banded += glue.into
-    val (size, pieces) = glueUp(g, glue, width)
-    val (length, across) = size
-    sizes[glue.into] = size
+    // A painted row is one panel's slices.
+    val rowWidth =
+      if (painted) rows.first().map { cuts[it].panel.width }.sum()
+      else panel1.map { it.width }.sum()
+    val block = glueUp(g, glue, rowWidth)
+    blocks[glue.into] = block
+    sizes[glue.into] = block.length to block.width
     return Arrangement(
       rule = glue.rule,
       panels = panel1,
       mortar = used.filter { it.mortar },
       rows = if (painted) rows.size else cuts.first { !it.panel.mortar }.count,
       shift = shift(glue, cuts, panel1.first()),
-      length = length,
-      width = across,
-      pieces = pieces,
+      length = block.length,
+      width = block.width,
+      pieces = block.pieces,
+      ragged = block.ragged,
       painted = if (painted) panelRows(glue, cuts, rows) else emptyList(),
       drawn =
         if (glue.rule == ArrangeRule.RANDOM_FLIPS_AND_SHIFTS) {
-          rowDraws(glue, across, g.design.finished.width)
+          rowDraws(glue, rowWidth, g.design.finished.width)
         } else emptyList(),
     )
   }
@@ -281,17 +284,16 @@ internal class RecipeStages(private val run: RecipeRun) {
   }
 
   /**
-   * The glue-up's length and width and its pieces from above, before the sides are trimmed: the
-   * slices the run cut, placed as the glue-up places them, which later steps leave as they are. The
-   * glue-up is moved so its first row's band starts at the origin, then laid out at `width` across
-   * as the board of the steps so far, so rows shifted past that band show ragged where they are cut
-   * off; a null `width` is as wide as the rows reach.
+   * The glue-up and its pieces from above, before the sides are trimmed: the slices the run cut,
+   * placed as the glue-up places them, which later steps leave as they are. It is as wide as its
+   * rows, each `rowWidth` wide, reach together, and is moved so it starts at the origin, then laid
+   * out as the board of the steps so far.
    */
   private fun glueUp(
     g: GuideContext,
     glue: Step.Glue,
-    width: Length?,
-  ): Pair<Pair<Length, Length>, List<Piece>> {
+    rowWidth: Length,
+  ): Block {
     val placed =
       glue.placements.flatMap { p ->
         run.assemblies.getValue(p.assembly).parts.map { it.moved(p.transform) }
@@ -300,7 +302,8 @@ internal class RecipeStages(private val run: RecipeRun) {
     val x0 = bounds.minOf { it.x0 }
     val y0 = bounds.minOf { it.y0 }
     val length = Length((bounds.maxOf { it.x1 } - x0).roundToLong())
-    val across = width ?: Length((bounds.maxOf { it.y1 } - y0).roundToLong())
+    val y1 = bounds.maxOf { it.y1 }
+    val across = Length((y1 - y0).roundToLong())
     val toOrigin = Affine2.translate(-x0, -y0)
     val glued = Assembly(glue.into, placed.map { it.moved(toOrigin) }, length)
     val steps = recipe.steps.take(recipe.steps.indexOf(glue) + 1)
@@ -312,12 +315,17 @@ internal class RecipeStages(private val run: RecipeRun) {
     val size = Dimensions(length, across, g.design.finished.thickness)
     // The layout lists rows in order along the length, each from one side across, as they are
     // glued.
-    return (length to across) to layoutOf(laidOut, size).pieces
+    val angled = glue.rule == ArrangeRule.BANDS_SHIFTED_HALF
+    val ragged = angled || across - rowWidth > ROW_WIDTH_SLACK
+    return Block(length, across, layoutOf(laidOut, size).pieces, y0, y1, ragged, angled)
   }
 
   private fun Part.moved(t: Affine2) = copy(shape = shape.transformed(t), fromStrip = t * fromStrip)
 
   private companion object {
+    /** Rows closer than this in reach line up; rounding to the nanometre leaves less. */
+    val ROW_WIDTH_SLACK = Length.inches(0, 1, 64)
+
     /**
      * A book glue-up opens resawn halves; a panel glue-up joins flattened panels edge to edge only
      * when every one it places was flattened; glue-ups of milled strips, and of sticks (turned or
@@ -342,3 +350,26 @@ internal class RecipeStages(private val run: RecipeRun) {
       )
   }
 }
+
+/** An arranged glue-up of slices, `y0` to `y1` across in the coordinates the recipe trims it in. */
+private class Block(
+  val length: Length,
+  val width: Length,
+  val pieces: List<Piece>,
+  private val y0: Double,
+  private val y1: Double,
+  val ragged: Boolean,
+  private val angled: Boolean,
+) {
+  fun trimmedTo(keep: Rect2) =
+    SideTrim(
+      left = Length((keep.y0 - y0).roundToLong()),
+      right = Length((y1 - keep.y1).roundToLong()),
+      ragged = ragged,
+      angled = angled,
+    )
+}
+
+/** What a trim to `keep` takes off the sides of a glue-up `width` wide, arranged as `block`. */
+private fun sideTrim(block: Block?, keep: Rect2, width: Length, finished: Length): SideTrim =
+  block?.trimmedTo(keep) ?: SideTrim.even(width, finished)
