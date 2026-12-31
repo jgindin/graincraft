@@ -1,6 +1,6 @@
 package com.gindin.graincraft.core.wood
 
-/** The 26 built-in species. Colours are chosen to be recognisable, not measured. */
+/** The 27 built-in species. Colours are chosen to be recognisable, not measured. */
 object WoodCatalog {
   val builtIns: List<WoodSpecies> =
     listOf(
@@ -348,6 +348,19 @@ object WoodCatalog {
         edge = Rating.NOT_SUITABLE,
         end = Rating.NOT_SUITABLE,
         notes = listOf("Strong sensitiser; very oily."),
+      ),
+      species(
+        id = "poplar",
+        name = "Poplar",
+        botanical = "Liriodendron tulipifera",
+        janka = 540,
+        raw = "#D9D0A3",
+        oiled = "#BDB07A",
+        pore = PoreType.DIFFUSE,
+        flags = Flags(oily = false, bleeds = false, irritant = false),
+        edge = Rating.NOT_SUITABLE,
+        end = Rating.NOT_SUITABLE,
+        notes = listOf("Too soft; knives scar it quickly. Fine for jigs and shop projects."),
       ),
     )
 

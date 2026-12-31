@@ -16,7 +16,7 @@ Part of the [roadmap](../roadmap.md), which explains what GrainCraft Studio is f
 
 - Design a board in **edge grain** (stripes) or **end grain** (stripes, checkerboard, brick) from a
   target finished length, width and thickness.
-- A **wood catalog** of 26 built-in species, each with a cutting-board rating for edge grain and
+- A **wood catalog** of 27 built-in species, each with a cutting-board rating for edge grain and
   for end grain and the reasons for it. You can add your own species.
 - **Woodworking warnings** that never block you: unsuitable species, Janka hardness spread, oily
   woods, colour bleed, too-thin strips, too-thin boards.
@@ -159,6 +159,7 @@ review this table before it's coded; the ratings are my call from common woodwor
 | Western Red Cedar | 350 | Not suitable | Not suitable | Far too soft; strong irritant; aromatic taste. |
 | Spalted Maple | 700 | Not suitable | Not suitable | Fungal decay leaves soft, punky areas. |
 | Cocobolo | 1136 | Not suitable | Not suitable | Strong sensitiser; very oily. |
+| Poplar | 540 | Not suitable | Not suitable | Too soft; knives scar it quickly. Fine for jigs and shop projects. |
 
 Oily species (acetone wipe before glue): Teak, Wenge, Bocote, Cocobolo. Colour-bleeding species:
 African Padauk, Bloodwood.

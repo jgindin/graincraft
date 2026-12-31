@@ -70,7 +70,7 @@ Phases 1, 2a, 2b and 9 (see [the roadmap](docs/roadmap.md),
   worth keeping, to remove them or keep them anyway. If two of your devices gave two boards the same
   label while apart, the later one gets a new label and its row says which board to mark again.
 - **Shop:** your saws, bandsaw, planer, sander and allowances, which the build math follows.
-- **Woods:** 26 built-in species rated for edge- and end-grain boards (face grain uses the
+- **Woods:** 27 built-in species rated for edge- and end-grain boards (face grain uses the
   edge-grain rating), plus your own custom woods.
 - **Shop packet:** Export packet saves one HTML page (cover, issues, shopping and cut lists, every
   stage with its diagram, and the shop settings) that you open in a browser to print or save as
