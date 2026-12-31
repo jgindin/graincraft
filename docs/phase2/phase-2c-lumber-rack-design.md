@@ -540,7 +540,9 @@ the label stays retired. Removed pieces can be **Restored** from their details w
 
 ## Later phases, outlined
 
-These are outlines so 2c doesn't paint them into a corner; each gets its own design.
+These are outlines so 2c doesn't paint them into a corner. Both are now designed in
+[phase-2d-boards-from-lumber-design.md](phase-2d-boards-from-lumber-design.md), which wins where they
+differ.
 
 **2d. Stock in designs.**
 
