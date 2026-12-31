@@ -1,5 +1,6 @@
 package com.gindin.graincraft.app.sync
 
+import com.gindin.graincraft.app.data.StoreNotices
 import com.gindin.graincraft.app.sync.auth.SignIn
 import com.gindin.graincraft.app.sync.auth.TokenStore
 import com.gindin.graincraft.app.sync.auth.Tokens
@@ -28,6 +29,9 @@ interface CloudProvider {
 interface StorageHost {
   val computerName: String
   val files: SyncedFiles
+
+  /** Where the user is told that something could not be saved. */
+  val notices: StoreNotices
   val tokens: TokenStore
 
   /** Null when this build is not registered with Google. */

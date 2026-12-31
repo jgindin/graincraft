@@ -132,7 +132,14 @@ class EditorViewModel(
 
   init {
     val seen = store.outsideChanges.value
-    this.scope.launch { store.outsideChanges.collect { if (it != seen) followFile() } }
+    this.scope.launch {
+      store.outsideChanges.collect {
+        // A file that can't be read now is looked at after the next change, or when it is saved.
+        if (it != seen) {
+          store.notices.attempt("read “${mutable.value.design.name}” again") { followFile() }
+        }
+      }
+    }
     this.scope.launch {
       var first = true
       var compiled: CompileInputs? = null

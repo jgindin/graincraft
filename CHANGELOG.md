@@ -2,6 +2,13 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.135 (not yet released)
+
+- **The app says when a change to Google Drive storage can't be saved,** such as this device's name,
+  disconnecting or uploading everything again. It could crash the Android app. Disconnecting now
+  takes effect only once it is saved.
+- **An open design keeps following changes from other devices** after its file couldn't be read once.
+
 ## 0.134 (not yet released)
 
 - **Warnings for a juice groove or an edge profile too big for the board's thickness.** A groove

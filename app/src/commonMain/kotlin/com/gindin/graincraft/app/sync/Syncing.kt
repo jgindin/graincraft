@@ -90,8 +90,10 @@ internal constructor(
   fun uploadAgain() {
     val now = running ?: return
     scope.launch {
-      now.engine.uploadAgain()
-      now.schedule.syncNow()
+      host.notices.attempt("upload your data again") {
+        now.engine.uploadAgain()
+        now.schedule.syncNow()
+      }
     }
   }
 

@@ -14,6 +14,7 @@ import com.gindin.graincraft.app.testutil.TestDevice
 import com.gindin.graincraft.app.ui.library.sampleDesign
 import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.wood.Woods
+import java.io.IOException
 import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -55,6 +56,26 @@ class EditorOutsideChangeTest {
     advance(1000)
     assertEquals(setOf("d1"), store.designs.keys)
     assertEquals("Mine again", store.designs.getValue("d1").name)
+  }
+
+  @Test
+  fun aFileThatCannotBeReadIsToldAndTheNextChangeStillShows() = runTest {
+    var broken = true
+    val failing =
+      object : WorkspaceStore by store {
+        override suspend fun listDesigns(): List<StoredDesign> =
+          if (broken) throw IOException("Input/output error") else store.listDesigns()
+      }
+    val vm = editor(opened, EditorInputs(failing))
+    store.changeOutside { designs["d1"] = theirs }
+    advance(150)
+    assertEquals(opened, vm.state.value.design)
+    assertEquals(listOf("Couldn't read \u201cBoard\u201d again: Input/output error."), notices)
+
+    broken = false
+    store.changeOutside {}
+    advance(150)
+    assertEquals(theirs, vm.state.value.design)
   }
 
   @Test

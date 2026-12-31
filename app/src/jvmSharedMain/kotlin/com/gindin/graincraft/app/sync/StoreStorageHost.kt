@@ -1,6 +1,7 @@
 package com.gindin.graincraft.app.sync
 
 import com.gindin.graincraft.app.data.FileWorkspaceStore
+import com.gindin.graincraft.app.data.StoreNotices
 import com.gindin.graincraft.app.sync.auth.TokenStore
 import java.io.IOException
 
@@ -12,6 +13,7 @@ internal class StoreStorageHost(
   override val provider: CloudProvider?,
 ) : StorageHost {
   override val files: SyncedFiles = store.synced
+  override val notices: StoreNotices = store.notices
 
   override suspend fun load(): StorageSettings = store.loadStorage()
 

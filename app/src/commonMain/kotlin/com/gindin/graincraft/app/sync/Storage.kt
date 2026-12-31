@@ -193,10 +193,13 @@ class Storage(
     scope.launch {
       changing.withLock {
         val account = state.value.account ?: return@withLock
+        // Saved first, so a failure leaves the account syncing, as the card says it is.
+        host.notices.attempt("disconnect from Google Drive") {
+          host.save(StorageSettings(account = null, state.value.enteredName))
+        } ?: return@withLock
         syncing.stop()
-        host.save(StorageSettings(account = null, state.value.enteredName))
-        host.tokens.clear(account)
         mutableState.update { it.copy(account = null, signInInFile = false) }
+        host.notices.attempt("remove the saved sign-in") { host.tokens.clear(account) }
       }
     }
   }
@@ -206,7 +209,9 @@ class Storage(
     scope.launch {
       changing.withLock {
         val now = state.value
-        host.save(StorageSettings(now.account, now.enteredName?.trim()?.ifEmpty { null }))
+        host.notices.attempt("save this device's name") {
+          host.save(StorageSettings(now.account, now.enteredName?.trim()?.ifEmpty { null }))
+        }
       }
     }
   }
