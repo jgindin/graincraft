@@ -2,6 +2,12 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.134 (not yet released)
+
+- **Warnings for a juice groove or an edge profile too big for the board's thickness.** A groove
+  deeper than half the board, or right through it, and a chamfer or roundover over half the
+  thickness were accepted without a word.
+
 ## 0.133 (not yet released)
 
 - **A warning when a glued board is too wide for your drum sander.** It shows when you flatten end

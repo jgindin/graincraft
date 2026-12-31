@@ -315,7 +315,8 @@ In [core/.../audit/](../core/src/commonMain/kotlin/com/gindin/graincraft/core/au
 - `SanderAuditor.kt` warns of an end-grain glue-up wider than the shop's drum sander, measured before
   the trim and across its narrowest side. It is silent when the sander's width isn't set.
 - `EdgeAuditor.kt` holds `auditEdges(edges, finished, formatter)`: a juice groove that does not
-  fit the board is a warning (the preview leaves it out).
+  fit the board is a warning (the preview leaves it out). So are a groove deeper than half
+  the thickness and an edge profile bigger than half of it.
 
 ## 8. Build guide and compiler
 
