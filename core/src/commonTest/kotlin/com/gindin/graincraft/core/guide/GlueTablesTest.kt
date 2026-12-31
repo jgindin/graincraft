@@ -1,7 +1,10 @@
 package com.gindin.graincraft.core.guide
 
 import com.gindin.graincraft.core.Examples
+import com.gindin.graincraft.core.Examples.inch
 import com.gindin.graincraft.core.design.BoardDesign
+import com.gindin.graincraft.core.design.PatternSpec
+import com.gindin.graincraft.core.design.Strip
 import com.gindin.graincraft.core.fabrication.cutListOf
 import com.gindin.graincraft.core.patterns.build
 import com.gindin.graincraft.core.patterns.run
@@ -121,6 +124,34 @@ class GlueTablesTest {
     val table = glue.steps.filterIsInstance<StageStep.Table>().single()
     assertEquals(7, table.rows.size)
     assertTrue(table.intro.startsWith("Glue up the board, left to right. It is 8-1/2\" wide"))
+  }
+
+  /** A printed length such as `1-3/64"`, in 64ths of an inch. */
+  private fun sixtyFourths(text: String): Int {
+    val parts = text.removeSuffix("\"").split('-')
+    fun fraction(f: String) = f.split('/').let { (n, d) -> n.toInt() * 64 / d.toInt() }
+    return parts.sumOf { if ('/' in it) fraction(it) else it.toInt() * 64 }
+  }
+
+  @Test
+  fun printedStripWidthsAddUpToThePrintedPanel() {
+    for ((count, width) in listOf(17 to 8, 13 to 10, 7 to 11)) {
+      val strips = List(count) { Strip(if (it % 2 == 0) "black-walnut" else "hard-maple", inch(1)) }
+      val design =
+        Examples.b.copy(
+          finished = Examples.b.finished.copy(width = inch(width)),
+          pattern = PatternSpec.Stripes(strips),
+        )
+      val table =
+        stages(design).of(StageKind.GLUE_PANELS).steps.filterIsInstance<StageStep.Table>().single()
+      assertTrue("It is $width-1/4\" wide" in table.intro, table.intro)
+      assertEquals(width * 64 + 16, table.rows.sumOf { sixtyFourths(it[2]) }, "$count strips")
+      // The mill step gives the same widths.
+      val milled =
+        stages(design).of(StageKind.MILL).steps.filterIsInstance<StageStep.Table>().single()
+      val total = milled.rows.sumOf { it[0].toInt() * sixtyFourths(it[2].substringBefore(" ×")) }
+      assertEquals(width * 64 + 16, total, "$count strips")
+    }
   }
 
   @Test

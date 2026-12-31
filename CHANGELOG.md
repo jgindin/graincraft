@@ -2,6 +2,11 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.129 (not yet released)
+
+- **Strip sizes in the cut list and build guide add up to the panel.** They are shown to 1/64"
+  where they need it. Rounded to 1/16", many narrow strips could leave the board too narrow.
+
 ## 0.128 (not yet released)
 
 - **The build guide trims boards with shifted rows correctly.** Basketweave, brick and chaotic

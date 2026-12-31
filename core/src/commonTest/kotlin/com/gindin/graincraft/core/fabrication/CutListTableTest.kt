@@ -82,4 +82,14 @@ class CutListTableTest {
     assertEquals("""9-51/64" (9.799") × 55/64" (0.866") × 19-1/2"""", row.cells[2])
     assertEquals("""5/4 stock, 55/64" (0.866") thick, rip 9-51/64" (9.799")""", row.cells[3])
   }
+
+  @Test
+  fun aStripOffTheRulersMarksIsShownToTheSixtyFourth() {
+    // 17 equal strips on a 12" board are 45/64" each: shown as 11/16", they come out 1/4" short.
+    val strip =
+      part(Nominal.FOUR_QUARTER).copy(width = inch(0, 45, 64), fromThickness = inch(0, 45, 64))
+    val row = cutListTable(listOf(strip), woods, Examples.fmt).rows.single()
+    assertEquals("""45/64" × 1-9/16" × 23"""", row.cells[2])
+    assertEquals("""4/4 stock, 45/64" thick, rip 1-1/2"""", row.cells[3])
+  }
 }

@@ -38,7 +38,7 @@ internal fun glueDiagram(g: GuideContext, panels: List<GuidePanel>): Diagram {
       strip.heartUp?.let { elements += DiagramElement.Arc(right, top, w, height, it, fill) }
       right += w
     }
-    elements += DiagramElement.Dimension(x, dimensionY, right, dimensionY, g.f(panel.width))
+    elements += DiagramElement.Dimension(x, dimensionY, right, dimensionY, g.fine(panel.width))
     x = right + PANEL_GAP
   }
   val panelsRight = x - PANEL_GAP

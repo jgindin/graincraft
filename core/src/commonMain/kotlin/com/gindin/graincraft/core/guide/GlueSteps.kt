@@ -51,19 +51,19 @@ internal fun glueSteps(g: GuideContext, subPanels: List<GuidePanel>): List<Stage
     next = range.last + 1
     val which = if (subPanels.size > 1) " from ${numbered("strip", range)}" else ""
     val size =
-      "It is ${g.f(panel.width)} wide, with strips ${g.f(panel.millHeight)} tall and " +
+      "It is ${g.fine(panel.width)} wide, with strips ${g.fine(panel.millHeight)} tall and " +
         "${g.f(panel.length)} long."
     if (panel.strips.size == 1) {
       val strip = panel.strips.single()
       StageStep.Text(
-        "Glue up ${g.label(panel)}$which: ${g.name(strip.speciesId)} ${g.f(strip.millWidth)}. $size",
+        "Glue up ${g.label(panel)}$which: ${g.name(strip.speciesId)} ${g.fine(strip.millWidth)}. $size",
       )
     } else {
       StageStep.Table(
         "Glue up ${g.label(panel)}$which, left to right. $size",
         listOf("Strip", "Wood", "Width"),
         panel.strips.mapIndexed { i, strip ->
-          listOf("${range.first + i}", g.name(strip.speciesId), g.f(strip.millWidth))
+          listOf("${range.first + i}", g.name(strip.speciesId), g.fine(strip.millWidth))
         },
       )
     }
@@ -77,7 +77,7 @@ internal fun mortarStep(g: GuideContext, mortar: List<GuidePanel>): String {
   val which =
     if (mortar.size > 1) "Mill ${joinAnd(mortar.map { it.name })} for the mortar rows"
     else "Mill the mortar panel"
-  return "$which: ${each}one $wood board ${g.f(m.width)} wide, ${g.f(m.millHeight)} thick and " +
+  return "$which: ${each}one $wood board ${g.fine(m.width)} wide, ${g.fine(m.millHeight)} thick and " +
     "${g.f(m.length)} long. If you have no board that wide, glue ${each}one up from $wood " +
     "strips first."
 }

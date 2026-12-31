@@ -70,7 +70,8 @@ All in [core/.../units/](../core/src/commonMain/kotlin/com/gindin/graincraft/cor
 - `UnitFormatter.kt` is the only way a `Length` becomes text: inches at 1/16 or 1/32, or
   millimetres with one decimal. `formatPrecise` is for lengths that come from angles: the nearest
   1/64 plus three decimals (`55/64" (0.866")`), or millimetres as before. `formatFine` is for
-  settings finer than the user's precision, such as a resaw fence: the nearest 1/64.
+  sizes finer than the user's precision, such as a resaw fence and the strips of a panel, whose
+  roundings would add up: the nearest 1/64.
 - `Nominal.kt` has the nominal thickness grades (4/4 to 8/4) and `boardFeet`, which prices on the
   nominal thickness.
 

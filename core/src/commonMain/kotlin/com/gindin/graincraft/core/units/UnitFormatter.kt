@@ -26,8 +26,9 @@ class UnitFormatter(val unit: LengthUnit, val precision: FractionPrecision) {
     }
 
   /**
-   * A setting the shop makes finer than the user's precision, such as a resaw fence, where a 32nd
-   * either way would leave one half too thin: inches to the 64th, millimetres as [format] gives.
+   * A size the shop makes finer than the user's precision: a resaw fence, where a 32nd either way
+   * would leave one half too thin, or one of many strips, whose roundings would add up. Inches to
+   * the 64th, millimetres as [format] gives.
    */
   fun formatFine(length: Length): String =
     when (unit) {
