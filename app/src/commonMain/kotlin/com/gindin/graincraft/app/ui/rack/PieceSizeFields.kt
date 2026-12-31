@@ -42,7 +42,11 @@ import com.gindin.graincraft.core.units.UnitFormatter
 import com.gindin.graincraft.core.wood.WoodSpecies
 
 private const val MOST_AT_ONCE = 50
-private val PRICE = Regex("""\d+(\.\d{1,2})?|\.\d{1,2}""")
+private val PRICE = Regex("""\d+(\.\d{0,2})?|\.\d{1,2}""")
+private val TOO_MANY_DECIMALS = Regex("""\s*\d*\.\d{3,}\s*""")
+
+/** Hundredths. Far above any lumber, and a rack full of it still adds up in a Long. */
+private const val DEAREST = 99_999_999_999
 private const val CENTS = 100
 
 /** What a dialog starts with: a piece's wood, size and the rest, or an empty entry. */
@@ -84,12 +88,27 @@ internal class PieceForm(draft: PieceDraft) {
   val sizeErrors: Map<String, SizeError>
     get() = size.errors()
 
-  /** Hundredths, or null when no price is typed. */
+  /** Hundredths, or null when no price is typed or it can't be used. */
   val priceHundredths: Long?
     get() = price.trim().takeIf { PRICE.matches(it) }?.let(::hundredths)
 
   val priceError: String?
-    get() = if (price.isBlank() || PRICE.matches(price.trim())) null else "A price like 9.50"
+    get() =
+      when {
+        price.isBlank() || priceHundredths != null -> null
+        PRICE.matches(price.trim()) -> "At most ${formatMoney(DEAREST)}"
+        else -> "A price like 9.50"
+      }
+
+  /** Takes [text] as the price, unless it has a third digit after the point. */
+  fun typePrice(text: String) {
+    if (!TOO_MANY_DECIMALS.matches(text)) price = text
+  }
+
+  /** Writes the price with both decimals, so `9` becomes `9.00`. */
+  fun finishPrice() {
+    priceHundredths?.let { price = formatMoney(it) }
+  }
 
   val countValue: Int?
     get() = count.trim().toIntOrNull()?.takeIf { it in 1..MOST_AT_ONCE }
@@ -100,9 +119,14 @@ internal class PieceForm(draft: PieceDraft) {
   fun draft() = PieceDraft(woodId, size, location, priceHundredths, note)
 }
 
-private fun hundredths(text: String): Long {
+/** Null when the price is above [DEAREST]. */
+private fun hundredths(text: String): Long? {
   val (whole, fraction) = (text.split('.') + "").let { it[0] to it[1] }
-  return whole.ifEmpty { "0" }.toLong() * CENTS + fraction.padEnd(2, '0').toLong()
+  return whole
+    .ifEmpty { "0" }
+    .toLongOrNull()
+    ?.takeIf { it <= DEAREST / CENTS }
+    ?.let { it * CENTS + fraction.padEnd(2, '0').toLong() }
 }
 
 /**

@@ -1,6 +1,7 @@
 package com.gindin.graincraft.app.ui.rack
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
@@ -11,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.gindin.graincraft.app.ui.components.DecimalKeys
@@ -216,10 +218,23 @@ private fun PieceFields(
         form.count = it
       }
     LocationField(form.location, state.rack.locations()) { form.location = it }
-    TextEntry("Price per BF", form.price, "piece-price", form.priceError, DecimalKeys) {
-      form.price = it
-    }
+    PriceField(form)
     TextEntry("Note", form.note, "piece-note") { form.note = it }
+  }
+}
+
+@Composable
+internal fun PriceField(form: PieceForm) {
+  // Told when the focus leaves the field inside it.
+  Box(Modifier.onFocusChanged { if (!it.hasFocus) form.finishPrice() }) {
+    TextEntry(
+      "Price per BF",
+      form.price,
+      "piece-price",
+      form.priceError,
+      DecimalKeys,
+      form::typePrice,
+    )
   }
 }
 
