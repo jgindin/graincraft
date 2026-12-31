@@ -65,7 +65,7 @@ which Task 4 builds on: `StoreNotices.attempt`, `StoredValue.flush` and `finishB
 | `core/.../stock/StripNeed.kt` | new: a strip to find lumber for, to and from `CutPart` |
 | `core/.../stock/LumberPlan.kt` | new: `planLumber` and its result |
 | `core/.../stock/Leftovers.kt`, `Shopping.kt` | new: what each piece leaves; what to buy |
-| `core/.../stock/PieceCuts.kt` | new: cutting steps and diagram |
+| `core/.../guide/PieceCuts.kt` | new: cutting steps and diagram |
 | `core/.../guide/LumberGuide.kt` | new: the milling stage from a plan |
 | `core/.../stock/BoardBuild.kt`, `Builds.kt` | new: the record, and what `Rack` does with it |
 | `core/.../sync/BuildCombine.kt`, `RackCombine.kt` | combining boards in progress |
@@ -200,7 +200,12 @@ in `fabrication/CutList.kt`, for the lumber width auditor to use too): the part 
 
 ## Task 3: Cutting steps and diagram (core)
 
-**Files:** Create `PieceCuts.kt`; move `PieceSize.text(f)` from the app's `RackText.kt` to
+**Status:** Built in `core.guide`, not `core.stock`: the guide may read the rack's types, never the
+other way round. `cuttingDiagram` also takes the strips, for their lengths, and the shop profile,
+whose kerf and rough edge allowance place the strips and leftovers. A strip's number is its id plus
+one, so a wood's numbers need not run on.
+
+**Files:** Create `core/.../guide/PieceCuts.kt`; move `PieceSize.text(f)` from the app's `RackText.kt` to
 `StockPiece.kt`, public. Test `PieceCutsTest`, `LabelPlacerTest` (the new diagrams keep labels apart).
 
 **Produces:**
@@ -208,7 +213,10 @@ in `fabrication/CutList.kt`, for the lumber width auditor to use too): the part 
 ```kotlin
 fun cuttingSteps(planned: PlannedPiece, strips: List<StripNeed>, f: UnitFormatter): List<String>
 fun leavesText(leftovers: Leftovers, f: UnitFormatter): String?      // null when nothing is left
-fun cuttingDiagram(planned: PlannedPiece, woods: Woods, f: UnitFormatter): Diagram
+fun cuttingDiagram(
+  planned: PlannedPiece, strips: List<StripNeed>, woods: Woods, profile: ShopProfile,
+  f: UnitFormatter,
+): Diagram
 ```
 
 Steps, per section in order, sections started by "Section 2: " when there are several:

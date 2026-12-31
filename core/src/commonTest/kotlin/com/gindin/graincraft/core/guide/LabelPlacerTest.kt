@@ -6,6 +6,9 @@ import com.gindin.graincraft.core.compile.DesignCompiler
 import com.gindin.graincraft.core.design.BoardDesign
 import com.gindin.graincraft.core.packet.STAGE_PIXELS_PER_INCH
 import com.gindin.graincraft.core.shop.ShopProfile
+import com.gindin.graincraft.core.stock.PlanExamples
+import com.gindin.graincraft.core.stock.planLumber
+import com.gindin.graincraft.core.stock.walnutOf
 import com.gindin.graincraft.core.wood.Rgb
 import com.gindin.graincraft.core.wood.Woods
 import kotlin.math.sqrt
@@ -178,6 +181,31 @@ class LabelPlacerTest {
       }
     }
     assertTrue(diagrams > examples.size, "only $diagrams diagrams")
+  }
+
+  /** At the packet's scale and at one where a long board's labels are large beside it. */
+  @Test
+  fun noOverlapInACuttingDiagram() {
+    val profile = ShopProfile()
+    val strips = walnutOf(Examples.a)
+    val plans =
+      listOf(listOf(PlanExamples.wal14), listOf(PlanExamples.wal14, PlanExamples.wal9)).map {
+        planLumber(strips, it, profile)
+      }
+    var diagrams = 0
+    for (plan in plans) {
+      for (planned in plan.pieces) {
+        val diagram =
+          cuttingDiagram(planned, plan.strips, Woods(emptyList()), profile, Examples.fmt)
+        diagrams++
+        for (ppi in listOf(STAGE_PIXELS_PER_INCH, NARROW_PIXELS_PER_INCH)) {
+          val measure = StageDiagramSvgBuilder.labelMeasure(ppi)
+          val what = "${planned.piece.label} at $ppi"
+          assertApart(diagram, place(diagram, measure), what, measure)
+        }
+      }
+    }
+    assertEquals(3, diagrams)
   }
 
   @Test
@@ -570,5 +598,6 @@ class LabelPlacerTest {
 
   private companion object {
     const val TOLERANCE = 1e-9
+    const val NARROW_PIXELS_PER_INCH = 8.0
   }
 }

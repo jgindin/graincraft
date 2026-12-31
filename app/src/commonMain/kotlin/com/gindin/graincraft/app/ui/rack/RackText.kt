@@ -1,27 +1,14 @@
 package com.gindin.graincraft.app.ui.rack
 
-import com.gindin.graincraft.core.stock.PieceSize
-import com.gindin.graincraft.core.stock.PieceThickness
 import com.gindin.graincraft.core.stock.RemovalReason
 import com.gindin.graincraft.core.stock.StockPiece
 import com.gindin.graincraft.core.stock.Verdict
-import com.gindin.graincraft.core.units.UnitFormatter
 
 private const val CENTS = 100
 
 /** Hundredths as `12.37`; prices carry no currency, as the owner types them. */
 internal fun formatMoney(hundredths: Long): String =
   "${hundredths / CENTS}.${(hundredths % CENTS).toString().padStart(2, '0')}"
-
-/** `4/4 × 6-1/4" × 30"` for a rough piece, `13/16" × 2-1/2" × 20"` for a surfaced one. */
-internal fun PieceSize.text(f: UnitFormatter): String {
-  val t =
-    when (val t = thickness) {
-      is PieceThickness.Rough -> "${t.nominal.quarters}/4"
-      is PieceThickness.Surfaced -> f.format(t.thickness)
-    }
-  return "$t × ${f.format(width)} × ${f.format(length)}"
-}
 
 /** The verdict in a few words, for the mark on a row. */
 internal fun Verdict.label(): String =

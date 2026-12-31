@@ -29,6 +29,7 @@ import com.gindin.graincraft.app.ui.components.ScrollingColumn
 import com.gindin.graincraft.app.ui.theme.Spacing
 import com.gindin.graincraft.core.stock.StockPiece
 import com.gindin.graincraft.core.stock.fitsIn
+import com.gindin.graincraft.core.stock.text
 import graincraft.app.generated.resources.Res
 import graincraft.app.generated.resources.ic_add
 import graincraft.app.generated.resources.ic_delete

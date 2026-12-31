@@ -3,6 +3,7 @@ package com.gindin.graincraft.core.stock
 import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.units.Length
 import com.gindin.graincraft.core.units.Nominal
+import com.gindin.graincraft.core.units.UnitFormatter
 import com.gindin.graincraft.core.units.boardFeet
 import kotlin.math.floor
 import kotlinx.serialization.SerialName
@@ -37,6 +38,16 @@ sealed interface PieceThickness {
  */
 @Serializable
 data class PieceSize(val thickness: PieceThickness, val width: Length, val length: Length)
+
+/** `4/4 × 6-1/4" × 30"` for a rough piece, `13/16" × 2-1/2" × 20"` for a surfaced one. */
+fun PieceSize.text(f: UnitFormatter): String {
+  val t =
+    when (val t = thickness) {
+      is PieceThickness.Rough -> "${t.nominal.quarters}/4"
+      is PieceThickness.Surfaced -> f.format(t.thickness)
+    }
+  return "$t × ${f.format(width)} × ${f.format(length)}"
+}
 
 /** What can actually be milled from a piece. */
 data class UsableSize(val thickness: Length, val width: Length, val length: Length)
