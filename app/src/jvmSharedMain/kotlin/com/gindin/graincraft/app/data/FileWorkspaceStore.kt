@@ -97,7 +97,8 @@ class FileWorkspaceStore(root: Path, private val clock: () -> Long) : WorkspaceS
 
   /**
    * Clears the trash of a design that is in the library again, because an edit outlived its
-   * deletion. A version nobody has seen since [known] stays there under an id of its own.
+   * deletion or its file was imported once more. A version other than [known] stays there under an
+   * id of its own.
    */
   private fun replaceTrashed(known: BoardDesign) {
     val file = trashDir.resolve(designFileName(known.id))
@@ -112,7 +113,13 @@ class FileWorkspaceStore(root: Path, private val clock: () -> Long) : WorkspaceS
 
   override suspend fun trashDesign(id: String) {
     val name = designFileName(id)
-    move(designsDir.resolve(name), trashDir.resolve(name), "The trash already holds $name") {
+    val live = designsDir.resolve(name)
+    move(
+      live,
+      trashDir.resolve(name),
+      "The trash already holds $name",
+      before = { (decodeOrNull(live) as? DesignDecode.Ok)?.let { replaceTrashed(it.design) } },
+    ) {
       Files.setLastModifiedTime(it, FileTime.fromMillis(clock()))
     }
   }
@@ -211,11 +218,20 @@ class FileWorkspaceStore(root: Path, private val clock: () -> Long) : WorkspaceS
       }
     }
 
-  /** Moves [from] to [to] unless [to] exists, then runs [after] on the moved file. */
-  private suspend fun move(from: Path, to: Path, clash: String, after: (Path) -> Unit) {
+  /**
+   * Runs [before], moves [from] to [to] unless [to] exists, then runs [after] on the moved file.
+   */
+  private suspend fun move(
+    from: Path,
+    to: Path,
+    clash: String,
+    before: () -> Unit = {},
+    after: (Path) -> Unit,
+  ) {
     withContext(Dispatchers.IO) {
       lock.withLock {
         if (!Files.exists(from)) return@withLock
+        before()
         // A rename would silently replace the target, so refuse first.
         check(!Files.exists(to)) { clash }
         Files.createDirectories(to.parent)

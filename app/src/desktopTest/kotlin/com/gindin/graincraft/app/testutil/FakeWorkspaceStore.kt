@@ -5,6 +5,7 @@ import com.gindin.graincraft.app.data.RackLoad
 import com.gindin.graincraft.app.data.StoreNotices
 import com.gindin.graincraft.app.data.StoredDesign
 import com.gindin.graincraft.app.data.WorkspaceStore
+import com.gindin.graincraft.app.sync.conflictCopyId
 import com.gindin.graincraft.core.design.BoardDesign
 import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.stock.Rack
@@ -81,7 +82,10 @@ class FakeWorkspaceStore(
   override suspend fun trashDesign(id: String) {
     writeFailure?.let { throw it }
     val design = designs.remove(id) ?: return
-    check(id !in trash) { "The trash already holds $id" }
+    trash[id]?.let { (older, at) ->
+      if (!older.sameBoard(design))
+        conflictCopyId(older).let { trash[it] = older.copy(id = it) to at }
+    }
     trash[id] = design to clock()
   }
 
