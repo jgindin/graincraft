@@ -86,9 +86,13 @@ fun main() {
         if (!closing) {
           closing = true
           scope.launch {
-            controller.prepareToClose(placementOf(state))
-            storage.syncing.finish()
-            exitApplication()
+            // Whatever fails, the window must close: later clicks on the button do nothing.
+            try {
+              controller.prepareToClose(placementOf(state))
+              storage.syncing.finish()
+            } finally {
+              exitApplication()
+            }
           }
         }
       },
