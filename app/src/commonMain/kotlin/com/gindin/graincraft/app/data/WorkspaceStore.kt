@@ -3,6 +3,7 @@ package com.gindin.graincraft.app.data
 import com.gindin.graincraft.core.design.BoardDesign
 import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.wood.WoodSpecies
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -33,6 +34,23 @@ class StoreNotices {
   fun add(notice: String) = state.update { it + notice }
 
   fun dismiss(notice: String) = state.update { it - notice }
+
+  /**
+   * [action]'s result, or null when it failed, which a notice then says: "Couldn't [what]: reason."
+   * and [after]. Files fail with platform exceptions (an IOException) that common code cannot name,
+   * so everything but cancellation is caught.
+   */
+  @Suppress("TooGenericExceptionCaught")
+  suspend fun <T> attempt(what: String, after: String = "", action: suspend () -> T): T? =
+    try {
+      action()
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      val reason = (e.message ?: e::class.simpleName).orEmpty().removeSuffix(".")
+      add("Couldn't $what: $reason.$after")
+      null
+    }
 }
 
 /**
@@ -44,9 +62,6 @@ class StoreNotices {
 interface WorkspaceStore : RackStore {
   /** Where the data lives, for showing the user. */
   val rootDescription: String
-
-  /** One sentence for each settings file that could not be read and was kept aside. */
-  val notices: StoreNotices
 
   /**
    * Readable designs newest first, then unreadable files by name. A design is listed by its file

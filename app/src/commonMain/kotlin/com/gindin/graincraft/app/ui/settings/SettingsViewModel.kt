@@ -15,6 +15,8 @@ class SettingsViewModel(store: WorkspaceStore) : ViewModel() {
       AppSettings(),
       viewModelScope,
       store.outsideChanges,
+      store.notices,
+      "your settings",
       store::loadSettings,
       store::saveSettings,
     )

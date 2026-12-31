@@ -39,6 +39,8 @@ class WoodsViewModel(private val store: WorkspaceStore) : ViewModel() {
       emptyList(),
       viewModelScope,
       store.outsideChanges,
+      store.notices,
+      "your custom woods",
       store::loadCustomWoods,
       store::saveCustomWoods,
     )
@@ -95,7 +97,9 @@ class WoodsViewModel(private val store: WorkspaceStore) : ViewModel() {
   /** Deletes the custom wood [id] unless [deleteBlockedReason] says it can't be. */
   fun deleteCustom(id: String) {
     viewModelScope.launch {
-      if (deleteBlockedReason(id) == null) change(stored.value.value.filterNot { it.id == id })
+      store.notices.attempt("delete the wood") {
+        if (deleteBlockedReason(id) == null) change(stored.value.value.filterNot { it.id == id })
+      }
     }
   }
 

@@ -14,8 +14,12 @@ import kotlinx.coroutines.sync.withLock
  * A value a screen edits in memory and the store keeps: read at the start and after every change
  * from outside, and saved on every edit.
  *
+ * A read or a save that fails is told in [notices]. A change that could not be saved stays in
+ * memory, still based on the version it was made from, and is saved with the next one.
+ *
  * @param initial what is shown until the first read.
  * @param outsideChanges the store's [WorkspaceStore.outsideChanges].
+ * @param name the value as a notice calls it, such as "your shop setup".
  * @param save writes the first value, which was changed from the second, and returns what is
  *   stored.
  */
@@ -23,6 +27,8 @@ internal class StoredValue<T>(
   initial: T,
   private val scope: CoroutineScope,
   outsideChanges: StateFlow<Int>,
+  private val notices: StoreNotices,
+  private val name: String,
   private val load: suspend () -> T,
   private val save: suspend (T, T) -> T,
 ) {
@@ -39,7 +45,7 @@ internal class StoredValue<T>(
   init {
     scope.launch {
       outsideChanges.collect {
-        read()
+        notices.attempt("read $name") { read() }
         firstRead.complete(Unit)
       }
     }
@@ -59,13 +65,22 @@ internal class StoredValue<T>(
     state.value = value
   }
 
-  /** Shows [value] at once and saves it; the job ends when it is saved. */
+  /** Shows [value] at once and saves it; the job ends when it is saved or has failed. */
   fun update(value: T): Job {
     state.value = value
     return scope.launch { write() }
   }
 
-  /** Applies [change] once the stored value has been read, and returns when it is saved. */
+  /** Waits for the saves under way, then saves a change that an earlier save could not. */
+  suspend fun flush() {
+    val unsaved = saving.withLock { state.value != stored }
+    if (unsaved) write()
+  }
+
+  /**
+   * Applies [change] once the stored value has been read, and returns when it is saved or has
+   * failed.
+   */
   suspend fun updateAndWait(change: (T) -> T) {
     firstRead.await()
     state.value = change(state.value)
@@ -75,9 +90,15 @@ internal class StoredValue<T>(
   private suspend fun write() {
     saving.withLock {
       val sent = state.value
-      val written = save(sent, stored)
+      val written =
+        notices.attempt("save $name", " The app tries again with your next change.") {
+          Saved(save(sent, stored))
+        } ?: return
       stored = sent
-      if (state.value == sent) keep(written)
+      if (state.value == sent) keep(written.value)
     }
   }
+
+  /** Tells a saved null from a failed save. */
+  private class Saved<T>(val value: T)
 }

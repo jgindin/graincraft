@@ -2,6 +2,12 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.132 (not yet released)
+
+- **The app says when it can't save your shop setup, settings, custom woods or lumber rack,** and
+  tries again with your next change. The change used to be lost without a word when the app closed,
+  and could crash the Android app.
+
 ## 0.131 (not yet released)
 
 - **The window closes even when the disk fails.** An error while saving the window's place left

@@ -63,7 +63,9 @@ internal fun ViewerShell(graph: AppGraph, printer: PacketPrinter, version: Strin
   val navigation = rememberViewerNavigation()
   val notices = rememberStoreNotices(graph)
   CommitTypingWhenTheAppIsLeft()
-  LaunchedEffect(Unit) { graph.store.purgeTrash(graph.clock()) }
+  LaunchedEffect(Unit) {
+    graph.store.notices.attempt("empty the trash") { graph.store.purgeTrash(graph.clock()) }
+  }
   FollowSyncEvents(
     graph,
     HostDevice.MOBILE,
