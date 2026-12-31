@@ -25,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.gindin.graincraft.app.ui.LocalUnitFormatter
+import com.gindin.graincraft.app.ui.components.LengthKeys
 import com.gindin.graincraft.app.ui.components.ScrollingColumn
 import com.gindin.graincraft.app.ui.editor.GRAIN_SEGMENTS
 import com.gindin.graincraft.app.ui.editor.title
@@ -188,6 +189,7 @@ private fun SizeField(
     singleLine = true,
     isError = value.isNotEmpty() && error != null,
     supportingText = { if (value.isNotEmpty() && error != null) Text(error) },
+    keyboardOptions = LengthKeys,
     modifier = modifier.testTag(tag),
   )
 }

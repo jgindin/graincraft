@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.gindin.graincraft.app.ui.components.ScrollingColumn
+import com.gindin.graincraft.app.ui.components.WholeNumberKeys
 import com.gindin.graincraft.app.ui.components.WideDialogProperties
 import com.gindin.graincraft.app.ui.components.wideDialog
 import com.gindin.graincraft.app.ui.preview.ColorSwatch
@@ -185,6 +186,7 @@ private fun CustomWoodFields(
         isError = janka == null,
         supportingText = { Text(if (janka == null) "Whole number, 1 to $MAX_JANKA" else "") },
         singleLine = true,
+        keyboardOptions = WholeNumberKeys,
         modifier = Modifier.weight(1f).testTag("custom-janka"),
       )
       EnumDropdown(

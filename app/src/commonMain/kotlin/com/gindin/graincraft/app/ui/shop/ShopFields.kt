@@ -19,7 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import com.gindin.graincraft.app.ui.components.DoneKey
+import com.gindin.graincraft.app.ui.components.DecimalKeys
 import com.gindin.graincraft.app.ui.components.LengthField
 import com.gindin.graincraft.app.ui.components.Typing
 import com.gindin.graincraft.app.ui.components.commitsOnDone
@@ -156,7 +156,7 @@ private fun BoundedNumberField(
     isError = invalid,
     supportingText = { Text(if (invalid) "Enter 0 to ${tenthsText(max)}" else help) },
     singleLine = true,
-    keyboardOptions = DoneKey,
+    keyboardOptions = DecimalKeys,
     keyboardActions = commitsOnDone(typing, ::parse),
     modifier = Modifier.fillMaxWidth().testTag(tag).commitsTyping(typing, ::parse, onCommit),
   )

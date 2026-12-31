@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -32,10 +31,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.gindin.graincraft.app.ui.LocalUnitFormatter
+import com.gindin.graincraft.app.ui.components.WholeNumberKeys
 import com.gindin.graincraft.app.ui.preview.ColorSwatch
 import com.gindin.graincraft.app.ui.theme.Spacing
 import com.gindin.graincraft.core.compile.message
@@ -213,8 +211,7 @@ private fun CountField(
     label = { Text(label) },
     isError = text.trim().toIntOrNull()?.let { it !in GRID_SIZE } ?: true,
     supportingText = { Text("$direction\n${GRID_SIZE.first} to ${GRID_SIZE.last}") },
-    keyboardOptions =
-      KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+    keyboardOptions = WholeNumberKeys,
     keyboardActions = KeyboardActions(onDone = { commit() }),
     modifier =
       modifier.testTag(tag).onFocusChanged {
