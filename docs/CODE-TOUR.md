@@ -1107,8 +1107,9 @@ and [desktopMain/.../Shortcuts.kt](../app/src/desktopMain/kotlin/com/gindin/grai
   and export (each clears focus first, as clicking the button does). An action nobody registered returns false, so
   the key goes on to the focused field.
 - Closing: `AppController.prepareToClose(placement)` commits the field being typed in, awaits
-  the open editor's `flush()` and `ShopViewModel.flush()` (`RegisterTyping` hands both over), and
-  then writes the window placement through `SettingsViewModel.saveWindow`, the same queue the Settings
+  the open editor's `flush()` and `ShopViewModel.flush()` (`RegisterTyping` hands both over), then
+  the custom woods' and the lumber rack's (each is given to `finishBeforeClosing` once, when its view
+  model is made, since a save can outlast the screen it was made on), and then writes the window placement through `SettingsViewModel.saveWindow`, the same queue the Settings
   screen writes through (`RegisterSettings` hands it over). Each write gets 5 s
   (`CLOSE_TIMEOUT_MILLIS`) and runs apart from the caller, so a stuck disk delays the exit but
   cannot block it.

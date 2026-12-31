@@ -174,6 +174,9 @@ class RackViewModel(
     stored.update(RackLoad.Ready(next))
   }
 
+  /** Waits for the last change to be written; the window calls this before it closes. */
+  suspend fun flush() = stored.flush()
+
   /** Sets the unreadable rack file aside under a new name and starts an empty rack. */
   fun startNewRack() {
     if (stored.value.value !is RackLoad.Unreadable) return

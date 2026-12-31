@@ -82,6 +82,17 @@ class AppController {
    */
   internal var commitTyping: () -> Unit = {}
 
+  private val lastWrites = mutableListOf<suspend () -> Unit>()
+
+  /** How many writes [prepareToClose] finishes besides the open design's and the settings'. */
+  internal val finishing: Int
+    get() = lastWrites.size
+
+  /** Finishes [write] before the window closes. It is for what lives as long as the window. */
+  internal fun finishBeforeClosing(write: suspend () -> Unit) {
+    lastWrites += write
+  }
+
   // Later registrations win, so the editor's undo is used while it is open.
   private val handlers = mutableListOf<Map<AppAction, () -> Unit>>()
 
@@ -109,9 +120,10 @@ class AppController {
   }
 
   /**
-   * Writes the open design, the shop profile and then [placement] before the window closes. Each
-   * write gets [CLOSE_TIMEOUT_MILLIS], so a disk that has stopped answering cannot keep the app
-   * open forever. One that fails is left out: the others are still written, and the window closes.
+   * Writes the open design, the shop profile, what [finishBeforeClosing] was given and then
+   * [placement] before the window closes. Each write gets [CLOSE_TIMEOUT_MILLIS], so a disk that
+   * has stopped answering cannot keep the app open forever. One that fails is left out: the others
+   * are still written, and the window closes.
    */
   suspend fun prepareToClose(placement: WindowPlacement?) {
     commitTyping()
@@ -120,6 +132,7 @@ class AppController {
     val detached = CoroutineScope(currentCoroutineContext().minusKey(Job))
     awaitAtMost(detached.async { attempt { flushOpenEditor() } })
     awaitAtMost(detached.async { attempt { shop?.flush() ?: Unit } })
+    for (write in lastWrites.toList()) awaitAtMost(detached.async { attempt(write) })
     val settings = settings
     if (placement != null && settings != null) {
       awaitAtMost(detached.async { attempt { settings.saveWindow(placement) } })

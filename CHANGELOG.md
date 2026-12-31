@@ -2,6 +2,12 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.137 (not yet released)
+
+- **Closing the window waits for the lumber rack and your own woods.** A piece or a wood changed just
+  before closing could be lost: only the open design, the shop setup and the window's place were
+  waited for.
+
 ## 0.136 (not yet released)
 
 - **A lumber price always has two decimals.** A third one can't be typed, and `9` becomes `9.00`
