@@ -7,6 +7,7 @@ import com.gindin.graincraft.core.geometry.Rect2
 import com.gindin.graincraft.core.geometry.Vec2
 import com.gindin.graincraft.core.shop.LongGrainFlattening
 import com.gindin.graincraft.core.units.Length
+import kotlinx.serialization.Serializable
 
 enum class StripRole {
   PLAIN,
@@ -70,6 +71,7 @@ enum class ArrangeRule {
  * rises through the stock's thickness, its width when it stands on edge, unless the cut stops
  * `depth` up.
  */
+@Serializable
 data class BevelRip(
   val tiltDegrees: Double,
   val fenceAdvance: Length,

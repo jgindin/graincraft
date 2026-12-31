@@ -56,7 +56,11 @@ class RecipeCutListTest {
       ripWidth,
       laminated,
       panelNames,
+      PartOrientation.CHEAPEST,
     )
+
+  /** The rows of an edge-grain top, whose parts all stand on edge. */
+  private fun List<CutPart>.edgeOn() = map { it.copy(orientation = PartOrientation.EDGE_ON) }
 
   private fun assertLumber(expected: List<Pair<String, Double>>, total: Double, actual: Lumber) {
     assertEquals(expected.map { it.first }, actual.bySpecies.map { it.speciesId })
@@ -99,20 +103,21 @@ class RecipeCutListTest {
     val parts = recipeParts(laminated)
     assertEquals(
       listOf(
-        part("black-walnut", 2, walnut, h, l, Nominal.EIGHT_QUARTER, walnut, h, listOf("1")),
-        part(
-          "hard-maple",
-          2,
-          half,
-          h,
-          l,
-          Nominal.SIX_QUARTER,
-          half,
-          h,
-          listOf("1"),
-          laminated = true,
-        ),
-      ),
+          part("black-walnut", 2, walnut, h, l, Nominal.EIGHT_QUARTER, walnut, h, listOf("1")),
+          part(
+            "hard-maple",
+            2,
+            half,
+            h,
+            l,
+            Nominal.SIX_QUARTER,
+            half,
+            h,
+            listOf("1"),
+            laminated = true,
+          ),
+        )
+        .edgeOn(),
       parts,
     )
     // 2 x 2 x (1-5/16 + 1/8) x 18 / 144 x 1.3, and the maple from 6/4 at 1-1/2.
@@ -139,10 +144,11 @@ class RecipeCutListTest {
     val parts = recipeParts(oddNanometre)
     assertEquals(
       listOf(
-        part("black-walnut", 2, walnut, h, l, Nominal.FIVE_QUARTER, walnut, h, names, true),
-        part("american-cherry", 1, first, h, l, six, first, h, names, laminated = true),
-        part("american-cherry", 1, second, h, l, six, second, h, names, laminated = true),
-      ),
+          part("black-walnut", 2, walnut, h, l, Nominal.FIVE_QUARTER, walnut, h, names, true),
+          part("american-cherry", 1, first, h, l, six, first, h, names, laminated = true),
+          part("american-cherry", 1, second, h, l, six, second, h, names, laminated = true),
+        )
+        .edgeOn(),
       parts,
     )
     assertLumber(
@@ -208,10 +214,11 @@ class RecipeCutListTest {
     val names = listOf("1")
     assertEquals(
       listOf(
-        part("black-walnut", 2, walnut, h, l, e8, walnut, h, names),
-        part("hard-maple", 3, maple, h, l, Nominal.FOUR_QUARTER, maple, h, names),
-        part("american-cherry", 2, cherry, h, l, e8, cherry, h, names),
-      ),
+          part("black-walnut", 2, walnut, h, l, e8, walnut, h, names),
+          part("hard-maple", 3, maple, h, l, Nominal.FOUR_QUARTER, maple, h, names),
+          part("american-cherry", 2, cherry, h, l, e8, cherry, h, names),
+        )
+        .edgeOn(),
       partsB,
     )
   }
@@ -358,19 +365,20 @@ class RecipeCutListTest {
     val recipe = singlePart(View.EDGE_GRAIN_TOP, half, height, count = 2, laminated = true)
     assertEquals(
       listOf(
-        part(
-          "cherry",
-          2,
-          half,
-          height,
-          inch(20),
-          Nominal.SIX_QUARTER,
-          half,
-          height,
-          listOf("1"),
-          laminated = true,
-        ),
-      ),
+          part(
+            "cherry",
+            2,
+            half,
+            height,
+            inch(20),
+            Nominal.SIX_QUARTER,
+            half,
+            height,
+            listOf("1"),
+            laminated = true,
+          ),
+        )
+        .edgeOn(),
       cutListOf(recipe, profile),
     )
   }

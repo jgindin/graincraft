@@ -82,6 +82,12 @@ Each task's tests sit in the matching test package. Examples V to Z go in
 
 ## Task 1: Matching strips to pieces (core)
 
+**Status:** Built as written, in `core.stock` (`StripNeed.kt`, `LumberPlan.kt`), with
+`PartOrientation` public and `CutPart.orientation` as the file map says. Planning 200 designs against
+500 random pieces on the JVM takes 0.29 s cold and 0.13 s warm, so pieces are only grouped by wood.
+The comparator's last key, on edge when the two ways tie, never decides anything: on one piece the
+ways tie only when they are the same, so it has no test of its own.
+
 **Files:** Create `StripNeed.kt`, `LumberPlan.kt`. Modify `CutList.kt`, `RecipeCutList.kt`,
 `Recipe.kt` (`BevelRip` becomes `@Serializable`). Test `StripNeedTest`, `LumberPlanTest`,
 `PlanExamples.kt`.

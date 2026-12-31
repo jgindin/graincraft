@@ -25,6 +25,7 @@ class CutListTableTest {
       ripWidth = inch(1, 1, 2),
       laminated = laminated,
       panelNames = listOf("1A", "1B"),
+      orientation = PartOrientation.CHEAPEST,
     )
 
   @Test
