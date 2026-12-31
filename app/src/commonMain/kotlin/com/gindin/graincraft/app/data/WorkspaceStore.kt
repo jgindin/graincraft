@@ -67,9 +67,10 @@ interface WorkspaceStore : RackStore {
   suspend fun saveDesign(design: BoardDesign, basedOn: BoardDesign? = null): Boolean
 
   /**
-   * Moves a design to the trash.
+   * Moves a design to the trash. Another version already there under this id, from before the
+   * design was imported again, stays in the trash under an id of its own.
    *
-   * @throws IllegalStateException if the trash already holds a design with this id.
+   * @throws IllegalStateException if the trash holds a file with this id that can't be read.
    */
   suspend fun trashDesign(id: String)
 

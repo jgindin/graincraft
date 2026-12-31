@@ -2,6 +2,11 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.130 (not yet released)
+
+- **A design that was deleted and imported again can be deleted again.** This failed until the
+  first copy left the trash, up to 30 days later.
+
 ## 0.129 (not yet released)
 
 - **Strip sizes in the cut list and build guide add up to the panel.** They are shown to 1/64"

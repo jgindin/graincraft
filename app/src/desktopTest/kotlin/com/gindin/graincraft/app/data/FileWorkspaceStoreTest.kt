@@ -1,5 +1,6 @@
 package com.gindin.graincraft.app.data
 
+import com.gindin.graincraft.app.sync.conflictCopyId
 import com.gindin.graincraft.app.ui.theme.ThemeChoice
 import com.gindin.graincraft.core.design.BoardDesign
 import com.gindin.graincraft.core.design.DesignJson
@@ -204,10 +205,42 @@ class WorkspaceStoreTrashTest : StoreTestBase() {
     runBlocking<Unit> {
       store.saveDesign(design("a", name = "First"))
       store.trashDesign("a")
+      val first = design("a", name = "First")
+      val trashedAt = file("trash", "a").getLastModifiedTime()
+      now += 1000
       store.saveDesign(design("a", name = "Second"))
-      assertFailsWith<IllegalStateException> { store.trashDesign("a") }
-      assertTrue(file("trash", "a").readText().contains("First"))
+      store.trashDesign("a")
+      assertFalse(file("designs", "a").exists())
+      assertTrue(file("trash", "a").readText().contains("Second"))
+      // The earlier one stays under an id of its own, for as long as it would have.
+      val kept = file("trash", conflictCopyId(first))
+      assertTrue(kept.readText().contains("First"))
+      assertEquals(trashedAt, kept.getLastModifiedTime())
+      // Undo brings back the one just deleted.
+      store.restoreDesign("a")
       assertTrue(file("designs", "a").readText().contains("Second"))
+    }
+
+  @Test
+  fun aDesignImportedAgainCanBeTrashedAgain() =
+    runBlocking<Unit> {
+      repeat(2) {
+        store.saveDesign(design("a", name = "Same"))
+        store.trashDesign("a")
+      }
+      assertEquals(1, file("trash", "a").parent.listDirectoryEntries().size)
+    }
+
+  @Test
+  fun aDamagedFileInTheTrashIsNotReplaced() =
+    runBlocking<Unit> {
+      store.saveDesign(design("a"))
+      store.trashDesign("a")
+      file("trash", "a").writeText("{ damaged")
+      store.saveDesign(design("a"))
+      assertFailsWith<IllegalStateException> { store.trashDesign("a") }
+      assertEquals("{ damaged", file("trash", "a").readText())
+      assertTrue(file("designs", "a").exists())
     }
 
   @Test
