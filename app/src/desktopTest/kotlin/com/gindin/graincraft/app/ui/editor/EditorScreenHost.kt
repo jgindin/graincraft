@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -12,6 +13,8 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -38,6 +41,7 @@ import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.stock.StockPiece
 import com.gindin.graincraft.core.units.UnitFormatter
 import com.gindin.graincraft.core.wood.Woods
+import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -111,8 +115,9 @@ fun EditorHost(
 }
 
 /**
- * Shows [design] in an editor over a rack of [pieces], waits for its first compile and its plan,
- * runs [block], then stops it.
+ * Shows [design] in an editor over a rack of [pieces], waits until the screen has its first
+ * compile, and its plan when there are pieces, runs [block], then stops it. The view model has a
+ * compile before the screen does, so its state alone doesn't tell.
  */
 @OptIn(ExperimentalTestApi::class)
 fun ComposeUiTest.withEditor(
@@ -125,18 +130,35 @@ fun ComposeUiTest.withEditor(
   block: ComposeUiTest.(LiveEditor) -> Unit,
 ) {
   val editor = LiveEditor(design, formatter, storeWith(pieces), compile = compile)
+  val shown = AtomicReference<BoardLumberState?>()
   try {
     setContent {
       val lumber by editor.lumber.state.collectAsState()
       EditorHost(editor.viewModel, formatter, dark, lumber)
+      SideEffect { shown.set(lumber) }
     }
-    waitUntil(timeoutMillis = WAIT_MILLIS) { editor.viewModel.state.value.compile != null }
+    awaitUntil { showsCompile(editor.viewModel.state.value.compile) }
+    val compiled = (editor.viewModel.state.value.compile as? CompileResult.Ok)?.compiled
+    if (pieces.isNotEmpty() && compiled != null) awaitUntil { shown.get()?.compiled === compiled }
     waitForIdle()
     block(editor)
   } finally {
     editor.close()
   }
 }
+
+/** Whether the editor shows [compile]: a board that can be exported, or the count of its errors. */
+@OptIn(ExperimentalTestApi::class)
+private fun ComposeUiTest.showsCompile(compile: CompileResult?): Boolean =
+  when (compile) {
+    is CompileResult.Ok ->
+      onAllNodes(hasTestTag("editor-export") and isEnabled()).fetchSemanticsNodes().isNotEmpty()
+    is CompileResult.Failed ->
+      onAllNodesWithTag("tab-issues-badge", useUnmergedTree = true)
+        .fetchSemanticsNodes()
+        .isNotEmpty()
+    null -> false
+  }
 
 @OptIn(ExperimentalTestApi::class)
 fun ComposeUiTest.awaitTag(tag: String) {

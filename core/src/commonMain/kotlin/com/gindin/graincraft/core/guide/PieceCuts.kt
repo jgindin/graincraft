@@ -157,7 +157,11 @@ fun cuttingDiagram(
     )
   left.end?.let { elements += face.leftover(Length.ZERO, Length.ZERO, it) }
   for ((i, span) in spans.withIndex()) {
-    elements += face.section(planned.sections[i], left.edges[i], span)
+    val further = spans.size - 1 - i
+    // Sections run from the right. A middle one, or the only one, goes by where it is drawn.
+    val fromLeft =
+      if (i == further) along.at(span.start) - MARGIN < right - along.at(span.end) else i > further
+    elements += face.section(planned.sections[i], left.edges[i], span, fromLeft)
     if (span.start > Length.ZERO) {
       val cut = along.at(maxOf(span.start - kerf / 2, Length.ZERO))
       elements += DiagramElement.Line(cut, top, cut, bottom, dashed = true)
@@ -286,32 +290,48 @@ private class Face(
   private val jointed: Length,
   private val kerf: Length,
 ) {
-  /** The strips of the section at [span], then its [edge] offcut beyond the last rip. */
-  fun section(section: PlanSection, edge: PieceSize?, span: Span): List<DiagramElement> {
+  /**
+   * The strips of the section at [span], then its [edge] offcut beyond the last rip. The number of
+   * a strip that a break splits is on its left side when [fromLeft], else on its right one. A
+   * number with no room is written outside the board, and its leader comes in from the margin
+   * nearer to that side. So with two sections it comes from the strip's own end of the board and
+   * crosses no other strip. It may cross one when the strip's section is between two others, or
+   * when the strip is too short to be split and lies past the middle of the drawing.
+   */
+  fun section(
+    section: PlanSection,
+    edge: PieceSize?,
+    span: Span,
+    fromLeft: Boolean,
+  ): List<DiagramElement> {
     var y = jointed
     val strips =
       section.strips.flatMap { strip ->
         val length = lengths.getValue(strip.stripId)
-        val box = box(span.end - length, y, length, strip.rip, "${strip.number}", false)
+        val sides = box(span.end - length, y, length, strip.rip, hatched = false)
         y += strip.rip + kerf
-        box
+        val numbered = if (fromLeft) 0 else sides.lastIndex
+        sides.mapIndexed { i, side -> if (i == numbered) side.numbered(strip.number) else side }
       }
     return strips + edge?.let { leftover(span.start, y, it) }.orEmpty()
   }
 
   fun leftover(x: Length, y: Length, size: PieceSize): List<DiagramElement> =
-    box(x, y, size.length, size.width, null, hatched = true)
+    box(x, y, size.length, size.width, hatched = true)
 
-  /**
-   * A box, or its sides when breaks split it. The last side has the [label]: any is long enough,
-   * and a leader from the drawing's near margin reaches that one without crossing another.
-   */
+  private fun DiagramElement.numbered(number: Int): DiagramElement =
+    when (this) {
+      is DiagramElement.Box -> copy(label = "$number")
+      is DiagramElement.Polygon -> copy(label = "$number")
+      else -> this
+    }
+
+  /** A box, or its sides from the left when breaks split it. */
   private fun box(
     x: Length,
     y: Length,
     w: Length,
     h: Length,
-    label: String?,
     hatched: Boolean,
   ): List<DiagramElement> {
     val left = along.at(x)
@@ -319,16 +339,15 @@ private class Face(
     val top = MARGIN + LABEL_HEIGHT + y.inches
     val breaks = along.breaks.filter { it.x > left && it.x < right }
     if (breaks.isEmpty()) {
-      return listOf(DiagramElement.Box(left, top, right - left, h.inches, fill, label, hatched))
+      return listOf(DiagramElement.Box(left, top, right - left, h.inches, fill, null, hatched))
     }
     val bottom = top + h.inches
     val starts =
       listOf(listOf(left to top, left to bottom)) + breaks.map { it.rightEdge(top, bottom) }
     val ends =
       breaks.map { it.leftEdge(top, bottom) } + listOf(listOf(right to top, right to bottom))
-    return starts.zip(ends).mapIndexed { i, (start, end) ->
-      val number = label.takeIf { i == breaks.size }
-      DiagramElement.Polygon(end + start.reversed(), fill, number, hatched)
+    return starts.zip(ends).map { (start, end) ->
+      DiagramElement.Polygon(end + start.reversed(), fill, null, hatched)
     }
   }
 }
