@@ -136,7 +136,7 @@ review this table before it's coded; the ratings are my call from common woodwor
 | Hard Maple | 1450 | Recommended | Recommended | Closed pores, hard, the standard choice. |
 | Ambrosia Maple | 950 | Caution | Caution | Beetle holes can trap food and moisture; fill voids with epoxy. Softer than hard maple. |
 | Black Walnut | 1010 | Recommended | Recommended | |
-| American Cherry | 950 | Recommended | Recommended | Darkens noticeably with light. |
+| Black Cherry | 950 | Recommended | Recommended | Darkens noticeably with light. |
 | White Oak | 1360 | Recommended | Recommended | Pores are closed by tyloses. |
 | Red Oak | 1290 | Caution | Not suitable | Open pores with no tyloses wick moisture and trap bacteria, worst on end grain. Use white oak or hard maple. |
 | White Ash | 1320 | Caution | Caution | Large open pores. |

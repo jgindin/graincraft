@@ -4,6 +4,7 @@ import com.gindin.graincraft.core.Examples
 import com.gindin.graincraft.core.Examples.inch
 import com.gindin.graincraft.core.design.BoardDesign
 import com.gindin.graincraft.core.design.Dimensions
+import com.gindin.graincraft.core.design.PatternSpec
 import com.gindin.graincraft.core.fabrication.cutListOf
 import com.gindin.graincraft.core.patterns.build
 import com.gindin.graincraft.core.patterns.run
@@ -110,7 +111,7 @@ class CubesStagesTest {
         "a side." in rip.stepTexts,
       text,
     )
-    assertTrue("Rip the American Cherry blank into 8 strips" in text, text)
+    assertTrue("Rip the Black Cherry blank into 8 strips" in text, text)
     assertTrue(
       "After 8 strips, the band should measure 13-55/64\" (13.856\"); set the fence from a test " +
         "strip." in rip.stepTexts,
@@ -173,10 +174,18 @@ class CubesStagesTest {
         "spread any glue." in glue.stepTexts,
       text,
     )
-    assertTrue("a Black Walnut left parallelogram and an American Cherry right" in text, text)
+    assertTrue("a Black Walnut left parallelogram and a Black Cherry right" in text, text)
     assertTrue("The band stands 1-9/16\" tall, and every piece is 19-1/2\" long." in text, text)
     val diagram = assertNotNull(glue.diagram)
     assertEquals(33, diagram.elements.count { it is DiagramElement.Polygon })
+  }
+
+  @Test
+  fun aWoodsNameTakesTheArticleItsFirstLetterNeeds() {
+    val pattern = Examples.d.pattern as PatternSpec.TumblingCubes
+    val glue = stagesOf(Examples.d.copy(pattern = pattern.copy(right = "osage-orange")))
+    val text = glue.of(StageKind.GLUE_PANELS).text()
+    assertTrue("a Black Walnut left parallelogram and an Osage Orange right" in text, text)
   }
 
   @Test

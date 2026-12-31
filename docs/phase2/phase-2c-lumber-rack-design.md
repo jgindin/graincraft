@@ -135,7 +135,7 @@ currency setting and the owner knows their currency.)*
 A label is a **wood code** and a **number path**: `WAL 14`, `WAL 14.1`, `WAL 14.1.2`.
 
 - **Codes.** Every catalog wood has a fixed three-letter code, pinned by a test so it never
-  changes: hard maple `MAP`, ambrosia maple `AMB`, black walnut `WAL`, American cherry `CHE`,
+  changes: hard maple `MAP`, ambrosia maple `AMB`, black walnut `WAL`, black cherry `CHE`,
   white oak `WOK`, red oak `ROK`, white ash `ASH`, hickory `HIC`, European beech `BEE`, yellow
   birch `BIR`, purpleheart `PUR`, African padauk `PAD`, yellowheart `YEL`, bloodwood `BLO`,
   zebrawood `ZEB`, wenge `WEN`, sapele `SAP`, jatoba `JAT`, teak `TEA`, bubinga `BUB`, osage
@@ -468,7 +468,7 @@ tag like the others.
 ```
  Lumber Rack                            [Review (1)] [Check a piece] [+ Add]
  [Search label, wood, location…]    [ ] Show removed
- ■ American Cherry   1 piece              1.3 BF 12.37   ▸
+ ■ Black Cherry   1 piece              1.3 BF 12.37   ▸
  ■ Black Walnut      2 pieces          ⚠  0.5 BF         ▾
      WAL 4    13/16" × 2-1/2" × 20" · offcut bin 2       0.3 BF
      WAL 4.1  13/16" × 3" × 10" · offcut bin 2        ⚠  0.2 BF

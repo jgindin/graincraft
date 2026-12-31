@@ -48,7 +48,7 @@ object WoodCatalog {
       ),
       species(
         id = "american-cherry",
-        name = "American Cherry",
+        name = "Black Cherry",
         botanical = "Prunus serotina",
         janka = 950,
         raw = "#C58A5E",

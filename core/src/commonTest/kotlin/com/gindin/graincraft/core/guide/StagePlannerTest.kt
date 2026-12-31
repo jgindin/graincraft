@@ -148,9 +148,9 @@ class StagePlannerTest {
       listOf(
         "Black Walnut",
         "Hard Maple",
-        "American Cherry",
+        "Black Cherry",
         "Hard Maple",
-        "American Cherry",
+        "Black Cherry",
         "Hard Maple",
         "Black Walnut",
       ),

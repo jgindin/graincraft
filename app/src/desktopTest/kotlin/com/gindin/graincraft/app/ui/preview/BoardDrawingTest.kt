@@ -142,7 +142,7 @@ class BoardDrawingTest {
     val first = a.layout.pieces.first()
     assertEquals("Black Walnut · strip 1 · slice 1", first.label(PreviewExamples.woods))
     val brick = c.layout.pieces.first { it.role == StripRole.BRICK && it.seedIndex == 2 }
-    assertEquals("American Cherry · strip 3 · slice 1", brick.label(PreviewExamples.woods))
+    assertEquals("Black Cherry · strip 3 · slice 1", brick.label(PreviewExamples.woods))
     val b = PreviewExamples.compile(PreviewExamples.b)
     assertEquals("Hard Maple · strip 2", b.layout.pieces[1].label(PreviewExamples.woods))
   }
