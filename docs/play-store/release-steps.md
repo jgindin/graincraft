@@ -26,7 +26,9 @@ What is left to do by hand, in order. The texts are in [listing.md](listing.md),
    first, because it has a different signature. Check these, since the automated tests cannot:
    - connecting Google Drive, and a change on the computer reaching the phone and back
    - printing a board
-7. **Fill in the store listing and the declarations**, and add the pictures.
+7. **Fill in the store listing and the declarations**, and add the pictures. The sign-in details need a
+   Google account made only for the review; check that it can connect Google Drive in the internal
+   test.
 8. **Choose the countries, and send the release for review.** A personal account made after
    November 13, 2023 must first run a closed test with 12 people for 14 days. An older one can go
    straight to production.
