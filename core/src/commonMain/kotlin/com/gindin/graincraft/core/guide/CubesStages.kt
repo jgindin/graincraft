@@ -158,7 +158,7 @@ internal class CubesPieces(private val run: RecipeRun) {
 private val Double.inches: Double
   get() = this / Length.NM_PER_INCH
 
-/** "a Black Walnut", "an American Cherry". */
+/** "a Black Walnut", "an Osage Orange". */
 private fun withArticle(name: String): String =
   if (name.first().lowercaseChar() in "aeiou") "an $name" else "a $name"
 

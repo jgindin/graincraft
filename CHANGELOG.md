@@ -2,6 +2,11 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.126 (not yet released)
+
+- **American Cherry is now called Black Cherry,** which is the same tree.
+  Designs, lumber and `CHE` labels are unchanged.
+
 ## 0.125 (not yet released)
 
 - **Poplar is a built-in wood,** with the label code `POP`. It is rated not suitable for cutting

@@ -22,7 +22,7 @@ class PaintModeTest {
   fun hoverNamesTheCell() = paintEditor { editor ->
     val point = cellCentre(editor, Cell(5, 1))
     onNodeWithTag("paint-canvas").performMouseInput { moveTo(point) }
-    awaitUntil { textOf("paint-hover") == "Row 2, column 6: American Cherry" }
+    awaitUntil { textOf("paint-hover") == "Row 2, column 6: Black Cherry" }
   }
 
   @Test

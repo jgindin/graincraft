@@ -49,7 +49,7 @@ class SuggestWoodsDialogTest {
         open()
         assertEquals("Black Walnut", textOf("suggest-current-0"))
         assertEquals("Hard Maple", textOf("suggest-current-1"))
-        assertEquals("American Cherry", textOf("suggest-current-2"))
+        assertEquals("Black Cherry", textOf("suggest-current-2"))
         assertEquals(PAGE, (0 until PAGE * 2).count { has("suggest-card-$it") })
       }
     }

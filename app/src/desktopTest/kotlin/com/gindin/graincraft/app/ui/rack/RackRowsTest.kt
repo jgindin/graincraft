@@ -37,7 +37,7 @@ class RackRowsTest {
   fun rowsSortedAndChecked() {
     val ready = rackViewModel(mockupStore(), profile).ready()
     assertEquals(listOf("CHE 1", "WAL 4", "WAL 4.1"), ready.labels())
-    assertEquals("American Cherry", ready.row("CHE 1").woodName)
+    assertEquals("Black Cherry", ready.row("CHE 1").woodName)
     assertEquals(Verdict.NOT_WORTH_KEEPING, ready.row("WAL 4.1").check.verdict)
     assertEquals(Verdict.WORTH_KEEPING, ready.row("WAL 4").check.verdict)
     assertEquals(1, ready.reviewCount)
