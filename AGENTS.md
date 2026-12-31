@@ -200,6 +200,11 @@ targets are compiled to Java 17 class files.
 | `package-android` | `:androidApp:assembleDebug`, on every PR and push; a test build, which `publish` does not attach | No |
 | `publish` | creates the tag and the GitHub release with the packages, for a new version only | No |
 
+Android release builds are shrunk by R8, code and resources. The emulator tests run against a build
+shrunk the same way (`uiTest`), so they fail when R8 removes something the app needs. The app looks
+nothing up by name, so `androidApp/proguard-rules.pro` has no rules; one added there must say what
+needs it. Rules only the tests need go in `proguard-androidTest-app.pro`.
+
 Android's `versionCode` comes from `versionName` (0.95 is 95, 1.0 is 1000). Test and release builds
 are signed with the owner's keystore, alias `graincraft`, through the Gradle properties
 `gindin.signing.storeFile`, `gindin.signing.storePassword` and `gindin.signing.keyPassword` in
