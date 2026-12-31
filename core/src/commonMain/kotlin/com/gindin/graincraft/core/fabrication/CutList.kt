@@ -13,6 +13,9 @@ private const val BOARD_FOOT_DIVISOR = 144.0
 private const val TENTHS = 10
 private val QUARTER_INCH = Length.inches(0, 1, 4)
 
+/** Wider boards are sold, but few yards have them in every wood and thickness. */
+internal val WIDE_LUMBER = Length.inches(12)
+
 /** Guards half-up rounding against products like 0.35 x 10 landing just under 3.5. */
 private const val ROUNDING_EPSILON = 1e-9
 

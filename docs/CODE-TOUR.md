@@ -485,6 +485,12 @@ matching of a design's strips to it, from the
 - `LumberPlan.kt`: `planLumber(strips, pieces, profile)`, a pure function giving a `LumberPlan`: the
   sections to crosscut from each piece, the strips to rip from each, and the strips not placed.
   Strips go longest first, each where it wastes least. The caller leaves out removed pieces.
+- `Leftovers.kt`: `leftovers(size, sections, profile)`, what a piece leaves once its sections are
+  cut: the end, at the piece's own thickness and width, and an edge offcut per section, surfaced at
+  the thickness the section was planed to. Anything below the smallest piece size is dropped.
+- `Shopping.kt`: `shoppingFor(strips, profile)`, what to buy for the strips not placed: the cut
+  list's board feet (`lumber`), and for each wood and thickness the smallest board that gives all of
+  its strips. A rip wider than `WIDE_LUMBER` names no width, since that part is glued up.
 
 ## 10. Shop packet
 

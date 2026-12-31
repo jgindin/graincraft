@@ -165,6 +165,9 @@ inequalities. The caller filters removed and claimed pieces; `planLumber` matche
 
 ## Task 2: Leftovers and what to buy (core)
 
+**Status:** Built as written, in `core.stock` (`Leftovers.kt`, `Shopping.kt`). `WIDE_LUMBER` is
+declared in `fabrication/CutList.kt`, and `LumberWidthAuditor` uses it too.
+
 **Files:** Create `Leftovers.kt`, `Shopping.kt`. Test `LeftoversTest`, `ShoppingTest`.
 
 **Consumes:** Task 1.

@@ -1,12 +1,9 @@
 package com.gindin.graincraft.core.audit
 
 import com.gindin.graincraft.core.fabrication.CutPart
+import com.gindin.graincraft.core.fabrication.WIDE_LUMBER
 import com.gindin.graincraft.core.recipe.View
-import com.gindin.graincraft.core.units.Length
 import com.gindin.graincraft.core.units.UnitFormatter
-
-/** Wider boards are sold, but few yards have them in every wood and thickness. */
-private val WIDE_LUMBER = Length.inches(12)
 
 /**
  * Warnings about end-grain [parts] ripped wider than lumber usually is: a tumbling cubes blank,
