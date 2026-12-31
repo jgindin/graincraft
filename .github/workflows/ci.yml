@@ -65,4 +65,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: android-emulator-reports
-          path: androidApp/build/reports/androidTests/**
+          # The results hold the device's log for each test, which says why an app was closed.
+          path: |
+            androidApp/build/reports/androidTests/**
+            androidApp/build/outputs/androidTest-results/**

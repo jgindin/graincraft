@@ -85,7 +85,9 @@ android {
   testOptions.managedDevices.localDevices.create("phone") {
     device = "Pixel 6"
     apiLevel = 34
-    systemImageSource = "google"
+    // Without Google's apps: they update themselves just after the start, and Android then closes
+    // the app under test along with Google Play services.
+    systemImageSource = "aosp"
     testedAbi = "x86_64"
   }
 

@@ -11,7 +11,7 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -21,7 +21,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.Until
 import com.gindin.graincraft.app.platform.AndroidPacketPrinter
 import com.gindin.graincraft.app.platform.PrintResult
 import com.gindin.graincraft.core.design.BoardDesign
@@ -81,6 +80,15 @@ class AppOnAndroidTest {
     app.waitUntilAtLeastOneExists(hasTestTag("board-name"), WAIT)
   }
 
+  /**
+   * Waits for Android's print screen to open or close. The app's own work only moves on while
+   * Compose waits, so waiting with [device] instead would leave Print pressed and nothing printed.
+   */
+  private fun awaitPrintScreen(open: Boolean, moment: String) =
+    app.waitUntil("print screen open = $open, $moment", WAIT) {
+      device.hasObject(By.pkg("com.android.printspooler")) == open
+    }
+
   @Test
   fun theAppStartsOnDesigns() {
     app.onNodeWithTag("screen-designs").assertIsDisplayed()
@@ -118,7 +126,7 @@ class AppOnAndroidTest {
     // Print is off until the board is worked out.
     app.waitUntilAtLeastOneExists(hasTestTag("board-print") and isEnabled(), WAIT)
     app.onNodeWithTag("board-print").performClick()
-    assertTrue(device.wait(Until.hasObject(By.pkg("com.android.printspooler")), WAIT))
+    awaitPrintScreen(open = true, "after Print")
     val jobs = app.activity.getSystemService(PrintManager::class.java).printJobs
     assertEquals(listOf("Printed"), jobs.map { it.info.label })
     device.pressBack()
@@ -130,15 +138,14 @@ class AppOnAndroidTest {
     openBoard("Closed early")
     Intents.release()
     Intents.init()
-    val printScreen = By.pkg("com.android.printspooler")
     repeat(CLOSINGS) { time ->
       app.waitUntilAtLeastOneExists(hasTestTag("board-print") and isEnabled(), WAIT)
       app.onNodeWithTag("board-print").performClick()
-      assertTrue("opening $time", device.wait(Until.hasObject(printScreen), WAIT))
+      awaitPrintScreen(open = true, "time $time")
       // The pages are written at some moment after the screen appears, so each time waits longer.
       Thread.sleep(time % 10 * 100L)
       device.pressBack()
-      assertTrue("closing $time", device.wait(Until.gone(printScreen), WAIT))
+      awaitPrintScreen(open = false, "time $time")
     }
     app.onNodeWithTag("board-name").assertTextEquals("Closed early")
   }
