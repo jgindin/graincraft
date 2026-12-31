@@ -60,7 +60,9 @@ internal fun AppShell(
   val formatterNow by rememberUpdatedState(formatter)
   val formatterFlow = rememberFlowOf(formatter)
   // One of each for the whole app, so the library and the editor see the same woods and profile.
-  val woodsViewModel = viewModel { WoodsViewModel(graph.store) }
+  val woodsViewModel = viewModel {
+    WoodsViewModel(graph.store).also { controller.finishBeforeClosing(it::flush) }
+  }
   val shopViewModel = viewModel { ShopViewModel(graph.store) }
   RegisterTyping(controller, shopViewModel)
   val woods by woodsViewModel.woods.collectAsState()
@@ -102,6 +104,7 @@ internal fun AppShell(
               graph,
               version,
               woodSearch,
+              onRackOpened = { controller.finishBeforeClosing(it::flush) },
             )
         }
       }
@@ -203,7 +206,11 @@ internal fun appLocals(formatter: UnitFormatter, graph: AppGraph) =
     LocalDiagramDispatcher provides graph.compute,
   )
 
-/** The screen of a [destination] other than Designs, in the desktop app and the viewer alike. */
+/**
+ * The screen of a [destination] other than Designs, in the desktop app and the viewer alike.
+ *
+ * @param onRackOpened gets the lumber rack once, when it is first shown; it lives on after that.
+ */
 @Composable
 internal fun RailScreen(
   destination: Destination,
@@ -214,6 +221,7 @@ internal fun RailScreen(
   version: String,
   woodSearch: FocusRequester,
   onDesktop: Boolean = true,
+  onRackOpened: (RackViewModel) -> Unit = {},
 ) {
   when (destination) {
     Destination.SETTINGS ->
@@ -235,13 +243,14 @@ internal fun RailScreen(
       RackScreen(
         viewModel {
           RackViewModel(
-            graph.store,
-            woodsViewModel.woods,
-            shopViewModel.profile,
-            graph.clock,
-            graph.newId,
-            graph.compute,
-          )
+              graph.store,
+              woodsViewModel.woods,
+              shopViewModel.profile,
+              graph.clock,
+              graph.newId,
+              graph.compute,
+            )
+            .also(onRackOpened)
         },
         detailsBeside = !onDesktop && isExpanded(),
       )

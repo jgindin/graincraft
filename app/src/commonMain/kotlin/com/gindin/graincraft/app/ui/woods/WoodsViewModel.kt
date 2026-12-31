@@ -103,6 +103,9 @@ class WoodsViewModel(private val store: WorkspaceStore) : ViewModel() {
     }
   }
 
+  /** Waits for the last change to be written; the window calls this before it closes. */
+  suspend fun flush() = stored.flush()
+
   private fun change(customs: List<WoodSpecies>) {
     stored.update(customs)
   }
