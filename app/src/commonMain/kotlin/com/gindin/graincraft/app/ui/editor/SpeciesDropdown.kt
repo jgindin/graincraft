@@ -3,6 +3,7 @@ package com.gindin.graincraft.app.ui.editor
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
@@ -80,7 +81,12 @@ internal fun SpeciesDropdown(
           .fillMaxWidth()
           .testTag(tag),
     )
-    ExposedDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+    // Not ExposedDropdownMenu, whose popup keeps Android's keyboard away from the search field.
+    DropdownMenu(
+      expanded = open,
+      onDismissRequest = { open = false },
+      modifier = Modifier.exposedDropdownSize(),
+    ) {
       WoodSearch(query, { query = it }, "$tag-search")
       val shown =
         speciesMenuOrder(woods).filter { it.name.contains(query.trim(), ignoreCase = true) }

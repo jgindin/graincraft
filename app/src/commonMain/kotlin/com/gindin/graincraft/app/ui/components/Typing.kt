@@ -15,6 +15,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 
 /** What the user has typed into a field for a number and not yet committed or dropped. */
 internal class Typing {
@@ -62,8 +63,20 @@ internal fun <T : Any> Modifier.commitsTyping(
     }
 }
 
-/** For the fields with [commitsTyping]: an on-screen keyboard then shows its Done key. */
-internal val DoneKey = KeyboardOptions(imeAction = ImeAction.Done)
+/**
+ * For a length: the phone's number pad, because Android's plain number pads have no slash for a
+ * fraction like 1-3/4. An on-screen keyboard then also shows its Done key.
+ */
+internal val LengthKeys =
+  KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Done)
+
+/** For a number that may have a decimal point, on an on-screen keyboard. */
+internal val DecimalKeys =
+  KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done)
+
+/** For a whole number, on an on-screen keyboard. */
+internal val WholeNumberKeys =
+  KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done)
 
 /**
  * Makes an on-screen keyboard's Done key do what Enter does in [commitsTyping], because pressing it

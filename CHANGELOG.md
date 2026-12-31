@@ -2,6 +2,13 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.123 (not yet released)
+
+- **On Android, searching for a wood opens the keyboard,** when adding lumber and wherever else a
+  wood is picked. It never appeared before.
+- **On Android, number fields open a number pad.** For lengths it is the phone's, with the slash for
+  fractions behind its `*#` key.
+
 ## 0.122 (not yet released)
 
 - **The New design dialog is easier to use.** The sizes sit side by side, a custom size is one row of

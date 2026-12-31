@@ -19,6 +19,8 @@ import androidx.compose.ui.unit.dp
 import com.gindin.graincraft.app.ui.LocalUnitFormatter
 import com.gindin.graincraft.app.ui.components.LengthField
 import com.gindin.graincraft.app.ui.components.Typing
+import com.gindin.graincraft.app.ui.components.WholeNumberKeys
+import com.gindin.graincraft.app.ui.components.commitsOnDone
 import com.gindin.graincraft.app.ui.components.commitsTyping
 import com.gindin.graincraft.app.ui.theme.Spacing
 import com.gindin.graincraft.core.compile.message
@@ -138,6 +140,8 @@ private fun AngleControls(
         label = { Text("Angle (°)") },
         singleLine = true,
         isError = problem != null || notNumber,
+        keyboardOptions = WholeNumberKeys,
+        keyboardActions = commitsOnDone(typing, ::parse),
         modifier =
           Modifier.width(ANGLE_FIELD)
             .testTag("chevron-angle")

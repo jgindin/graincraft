@@ -65,7 +65,7 @@ fun LengthField(
     placeholder = if (blankWhenZero) ({ Text(formatter.format(Length.ZERO)) }) else null,
     enabled = enabled,
     singleLine = true,
-    keyboardOptions = DoneKey,
+    keyboardOptions = LengthKeys,
     keyboardActions = commitsOnDone(typing, ::usable),
     isError = problem != null,
     supportingText = (problem ?: supportingText)?.let { { Text(it) } },

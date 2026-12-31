@@ -3,6 +3,7 @@ package com.gindin.graincraft.app.ui.rack
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -12,8 +13,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.gindin.graincraft.app.ui.components.DecimalKeys
 import com.gindin.graincraft.app.ui.components.FormDialog
 import com.gindin.graincraft.app.ui.components.ScrollingColumn
+import com.gindin.graincraft.app.ui.components.WholeNumberKeys
 import com.gindin.graincraft.app.ui.editor.SpeciesDropdown
 import com.gindin.graincraft.app.ui.theme.Spacing
 import com.gindin.graincraft.core.stock.NewPiece
@@ -209,9 +212,13 @@ private fun PieceFields(
       VerdictInputs(state.woods.byId(form.woodId), state.profile, warningsOnly = true),
     )
     if (adding)
-      TextEntry("How many", form.count, "piece-count", form.countError) { form.count = it }
+      TextEntry("How many", form.count, "piece-count", form.countError, WholeNumberKeys) {
+        form.count = it
+      }
     LocationField(form.location, state.rack.locations()) { form.location = it }
-    TextEntry("Price per BF", form.price, "piece-price", form.priceError) { form.price = it }
+    TextEntry("Price per BF", form.price, "piece-price", form.priceError, DecimalKeys) {
+      form.price = it
+    }
     TextEntry("Note", form.note, "piece-note") { form.note = it }
   }
 }
@@ -222,6 +229,7 @@ internal fun TextEntry(
   value: String,
   tag: String,
   error: String? = null,
+  keyboard: KeyboardOptions = KeyboardOptions.Default,
   onChange: (String) -> Unit,
 ) {
   OutlinedTextField(
@@ -231,6 +239,7 @@ internal fun TextEntry(
     singleLine = true,
     isError = error != null,
     supportingText = error?.let { { Text(it) } },
+    keyboardOptions = keyboard,
     modifier = Modifier.fillMaxWidth().testTag(tag),
   )
 }
