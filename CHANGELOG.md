@@ -2,6 +2,11 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.127 (not yet released)
+
+- **Wide edge- and face-grain boards can be built with a small flattening allowance.** A board
+  glued up in parts failed with an error when the allowance in Shop was under 1/32".
+
 ## 0.126 (not yet released)
 
 - **American Cherry is now called Black Cherry,** which is the same tree.

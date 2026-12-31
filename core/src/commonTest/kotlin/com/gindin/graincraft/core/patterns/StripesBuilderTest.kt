@@ -518,4 +518,40 @@ class StripesBuilderTest {
       assertTrue(r.recipe.mill().parts.flatMap { it.strips }.all { it.heartUp == null })
     }
   }
+
+  /** Sixteen 1" strips on an 18 × 16 board, too wide for the 12" planer. */
+  private val wide = stripes(List(16) { inch(1) })
+
+  @Test
+  fun splitBoardIsMilledThickEnoughToBeJoinedProud() {
+    for (allowance in listOf(Length.ZERO, inch(0, 1, 64), inch(0, 1, 32))) {
+      val profile = ShopProfile(edgeGrainFlattenAllowance = allowance)
+      val r = build(edge, dims(inch(18), inch(16)), wide, profile)
+      assertTrue(r.recipe.mill().parts.flatMap { it.strips }.all { it.height == inch(1, 17, 32) })
+      run(r)
+    }
+    // More than the joint needs stays as it was set.
+    val r = build(edge, dims(inch(18), inch(16)), wide, ShopProfile())
+    assertEquals(inch(1, 9, 16), r.recipe.mill().parts.first().strips.first().height)
+  }
+
+  @Test
+  fun unsplitBoardKeepsASmallAllowance() {
+    val profile = ShopProfile(edgeGrainFlattenAllowance = Length.ZERO)
+    val r = build(edge, dims(inch(18), inch(8)), stripes(List(8) { inch(1) }), profile)
+    assertEquals(inch(1, 1, 2), r.recipe.mill().parts.first().strips.first().height)
+    run(r)
+  }
+
+  @Test
+  fun splitFaceGrainBoardNeedsStockForTheProudJoint() {
+    // 1-3/4" stock makes a 1-3/4" board only while it is not split.
+    val profile = ShopProfile(edgeGrainFlattenAllowance = Length.ZERO)
+    val thick = dims(inch(18), inch(16), inch(1, 3, 4))
+    val error = outcome(GrainMode.FACE_GRAIN, thick, stripes(List(4) { inch(4) }), profile)
+    assertEquals(
+      BuildOutcome.Failed(CompileError.FaceGrainTooThick(inch(1, 25, 32), inch(1, 3, 4))),
+      error,
+    )
+  }
 }

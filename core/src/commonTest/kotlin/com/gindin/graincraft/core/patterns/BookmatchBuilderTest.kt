@@ -355,6 +355,14 @@ class BookmatchBuilderTest {
     )
   }
 
+  @Test
+  fun splitBookIsResawnThickEnoughToBeJoinedProud() {
+    val profile = ShopProfile(planerMaxWidth = inch(6), edgeGrainFlattenAllowance = Length.ZERO)
+    val r = built(Examples.exampleH, profile)
+    assertEquals(inch(0, 25, 32), r.recipe.flatten("1A").to)
+    run(r)
+  }
+
   /** A glue-up's width across as glued, from a run of the recipe up to that glue-up. */
   private fun BuildResult.panelWidth(name: String): Length {
     val glue = recipe.glue(name)

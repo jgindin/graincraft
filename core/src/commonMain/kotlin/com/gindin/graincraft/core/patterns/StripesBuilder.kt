@@ -125,7 +125,7 @@ private fun writeFaceGrain(
   columns: List<Column>,
   profile: ShopProfile,
 ): Written {
-  val height = target.thickness + profile.edgeGrainFlattenAllowance
+  val height = longGrainPartHeight(target.thickness, columns.map { it.width }.sum(), profile)
   val thickest = profile.surfacedThickness.values.maxOrNull()
   if (thickest != null && height > thickest) {
     return Written.Failed(CompileError.FaceGrainTooThick(height, thickest))
@@ -155,8 +155,7 @@ private fun writeLongGrain(
   val groups = splitPanel(widths, limit) ?: return noValidSplit(limit)
   val names = subPanelNames(PANEL_1, groups.size)
   val panelOf = panelOfEach(groups, names)
-  val t = target.thickness
-  val height = t + profile.edgeGrainFlattenAllowance
+  val height = longGrainPartHeight(target.thickness, widths.sum(), profile)
   val length = max(target.length + profile.endTrim, profile.minPanelLength)
   val writer = RecipeWriter()
   val milled = columns.indices.map { i -> mill(writer, i, MillTarget(panelOf[i], height, length)) }

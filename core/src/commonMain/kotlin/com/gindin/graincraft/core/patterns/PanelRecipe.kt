@@ -228,6 +228,19 @@ internal class RecipeWriter {
 private val SPLIT_BOARD_PROUD = Length.inches(0, 1, 32)
 
 /**
+ * How thick the parts of a long-grain board `width` wide as glued are milled, to finish at
+ * `thickness`: the profile's flattening allowance over it. A board too wide for the flattening tool
+ * is split, and its parts are never thinner than the proud height they are joined at, however small
+ * the allowance.
+ */
+internal fun longGrainPartHeight(thickness: Length, width: Length, profile: ShopProfile): Length {
+  val limit = splitLimit(longGrainFlattening(width, profile), endGrainPanel = false, profile)
+  val split = limit != null && width > limit
+  val allowance = profile.edgeGrainFlattenAllowance
+  return thickness + if (split) max(allowance, SPLIT_BOARD_PROUD) else allowance
+}
+
+/**
  * Flattens long-grain panel 1, made as the sub-panels `names` and milled `height` thick, to `T`,
  * then trims it to the target's width and length from `left` across; returns the board's name.
  * Split boards are flattened proud, joined, and levelled by trimming to `T`.
