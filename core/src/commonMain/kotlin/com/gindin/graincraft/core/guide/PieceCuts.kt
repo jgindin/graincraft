@@ -127,9 +127,10 @@ private const val LENGTH_DROP = 4 * DIMENSION_GAP
  * one, since people count from 1; the leftovers are hatched, and what is lost to the saw, the
  * jointed edge and the ends of short strips is left blank.
  *
- * It is to scale across the board. Along it, only the order of the ends and cuts matters at the
- * saw, so a long stretch between two of them is shortened and marked as broken ([Along]), and the
- * whole of a long piece shows at once. The measurements give the true lengths.
+ * Across the board everything is in proportion, and stretched when a strip is too narrow for its
+ * number ([Across]). Along it, only the order of the ends and cuts matters at the saw, so a long
+ * stretch between two of them is shortened and marked as broken ([Along]), and the whole of a long
+ * piece shows at once. The measurements give the true sizes.
  */
 fun cuttingDiagram(
   planned: PlannedPiece,
@@ -145,10 +146,12 @@ fun cuttingDiagram(
   val left = leftovers(size, planned.sections, profile)
   val along = Along(endsAndCuts(planned, spans, lengths, left))
   val fill = woods.byId(planned.piece.woodId)?.raw?.base
+  val across = Across(planned.sections.flatMap { it.strips }.minOf { it.rip }, kerf)
   // A rough board's allowance comes off the edge that is jointed.
-  val face = Face(along, lengths, fill, size.width - size.usable(profile).width, kerf)
-  val top = MARGIN + LABEL_HEIGHT
-  val bottom = top + size.width.inches
+  val jointed = size.width - size.usable(profile).width
+  val face = Face(along, across, lengths, fill, jointed, kerf)
+  val top = across.at(Length.ZERO)
+  val bottom = across.at(size.width)
   val right = along.at(size.length)
   val sectionY = bottom + DIMENSION_GAP
   val elements =
@@ -238,6 +241,31 @@ private class Along(places: List<Length>) {
   }
 }
 
+/**
+ * The height a strip needs to hold its number. The canvas draws a label 15 dp tall, in the theme's
+ * `labelSmall`, and a wide drawing at 15 dp an inch or, to spare a sliver of scrolling, a little
+ * under: so an inch, and a tenth to spare.
+ */
+private const val NUMBER_HEIGHT = 1.1
+
+/** From one strip's number to the next: `LabelPlacer` keeps a fifth of a label between the two. */
+private const val NUMBER_PITCH = 1.2 * NUMBER_HEIGHT
+
+/** The most a board is stretched, so that one of very thin strips isn't drawn absurdly tall. */
+private const val MOST_STRETCH = 4.0
+
+/**
+ * Where a place across the board is drawn, from its top edge. One factor stretches it all, strips,
+ * kerfs and offcuts alike, until the [narrowest] strips hold their numbers, a [kerf] apart.
+ */
+private class Across(narrowest: Length, kerf: Length) {
+  private val stretch =
+    maxOf(NUMBER_HEIGHT / narrowest.inches, NUMBER_PITCH / (narrowest + kerf).inches)
+      .coerceIn(1.0, MOST_STRETCH)
+
+  fun at(place: Length): Double = MARGIN + LABEL_HEIGHT + place.inches * stretch
+}
+
 /** Half the width of the gap in a break, and how far its edges lean either way. */
 private const val BREAK_GAP = 0.15
 private const val BREAK_LEAN = 0.12
@@ -285,6 +313,7 @@ private class BreakMark(val x: Double) {
  */
 private class Face(
   private val along: Along,
+  private val across: Across,
   private val lengths: Map<Int, Length>,
   private val fill: Rgb?,
   private val jointed: Length,
@@ -336,12 +365,12 @@ private class Face(
   ): List<DiagramElement> {
     val left = along.at(x)
     val right = along.at(x + w)
-    val top = MARGIN + LABEL_HEIGHT + y.inches
+    val top = across.at(y)
+    val bottom = across.at(y + h)
     val breaks = along.breaks.filter { it.x > left && it.x < right }
     if (breaks.isEmpty()) {
-      return listOf(DiagramElement.Box(left, top, right - left, h.inches, fill, null, hatched))
+      return listOf(DiagramElement.Box(left, top, right - left, bottom - top, fill, null, hatched))
     }
-    val bottom = top + h.inches
     val starts =
       listOf(listOf(left to top, left to bottom)) + breaks.map { it.rightEdge(top, bottom) }
     val ends =

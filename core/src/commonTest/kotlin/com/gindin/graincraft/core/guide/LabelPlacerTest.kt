@@ -213,35 +213,70 @@ class LabelPlacerTest {
     assertEquals(3, diagrams)
   }
 
-  /** The cutting diagram of [count] strips 1/2" wide and 23" long, from a piece 2" wide. */
-  private fun narrowStrips(count: Int, length: Int, sections: Int): Diagram {
-    val profile = ShopProfile()
-    val thickness = Length.inches(0, 3, 4)
-    val strips =
-      List(count) {
-        val rip = Length.inches(0, 1, 2)
-        val part = PartOrientation.EDGE_ON
-        StripNeed(it, "hard-maple", thickness, rip, Length.inches(23), part, listOf("1"))
+  /**
+   * Strips cut from a piece [length] inches long, three to a section across all of its width but a
+   * little.
+   */
+  private class Narrow(val rip: Length, val strips: Int, val each: Int, val length: Int) {
+    val what = "$strips strips $rip wide and $each long from $length inches"
+
+    fun diagram(sections: Int): Diagram {
+      val profile = ShopProfile()
+      val thickness = Length.inches(0, 3, 4)
+      val part = PartOrientation.EDGE_ON
+      val needs =
+        List(strips) {
+          StripNeed(it, "hard-maple", thickness, rip, Length.inches(each), part, listOf("1"))
+        }
+      val width = rip * 3 + Length.inches(0, 1, 2)
+      val size = PlanExamples.surfaced(thickness, width, Length.inches(length))
+      val piece = PlanExamples.piece("map", PieceLabel("MAP", listOf(1)), "hard-maple", size)
+      val plan = planLumber(needs, listOf(piece), profile)
+      val planned = plan.pieces.single()
+      assertEquals(sections, planned.sections.size, what)
+      return cuttingDiagram(planned, plan.strips, Woods(emptyList()), profile, Examples.fmt)
+    }
+  }
+
+  @Test
+  fun aNarrowStripsNumberIsInsideIt() {
+    val half = Length.inches(0, 1, 2)
+    val measure = StageDiagramSvgBuilder.labelMeasure(SCREEN_PIXELS_PER_INCH)
+    for ((narrow, sections) in
+      listOf(
+        Narrow(half, strips = 6, each = 23, length = 50) to 2,
+        Narrow(half, strips = 9, each = 23, length = 73) to 3,
+        Narrow(half, strips = 6, each = 4, length = 40) to 2,
+        // Barely tall enough for a number, with the next strip's close under it.
+        Narrow(Length.inches(1), strips = 6, each = 23, length = 50) to 2,
+      )) {
+      val placed = place(narrow.diagram(sections), measure)
+      assertEquals(emptyList(), placed.labels.filter { it.leader != null }, narrow.what)
+      val numbers = placed.labels.filter { it.fill != null }
+      assertEquals(narrow.strips, numbers.size, narrow.what)
+      for (number in numbers) {
+        val (x, y, w, h) = extent(placed.shapes[number.owner!!])
+        val inside =
+          number.x > x &&
+            number.y > y &&
+            number.x + number.width < x + w &&
+            number.y + number.height < y + h
+        assertTrue(inside, "${narrow.what}: $number")
       }
-    val size = PlanExamples.surfaced(thickness, Length.inches(2), Length.inches(length))
-    val piece = PlanExamples.piece("map", PieceLabel("MAP", listOf(1)), "hard-maple", size)
-    val plan = planLumber(strips, listOf(piece), profile)
-    val planned = plan.pieces.single()
-    assertEquals(sections, planned.sections.size)
-    return cuttingDiagram(planned, plan.strips, Woods(emptyList()), profile, Examples.fmt)
+    }
   }
 
   /**
-   * Strips too narrow for their numbers, with leaders from the margins. The 80" piece has a long
-   * end left over, which puts its left-hand section in the middle of the drawing.
+   * Strips too thin for their numbers even when stretched, with leaders from the margins. The 80"
+   * piece has a long end left over, which puts its left-hand section in the middle of the drawing.
    */
   @Test
-  fun aNarrowStripsLeaderCrossesNoOtherStrip() {
+  fun aThinStripsLeaderCrossesNoOtherStrip() {
     val measure = StageDiagramSvgBuilder.labelMeasure(SCREEN_PIXELS_PER_INCH)
-    for ((count, length, sections) in
-      listOf(Triple(3, 23, 1), Triple(3, 50, 1), Triple(6, 50, 2), Triple(6, 80, 2))) {
-      val what = "$count strips from $length inches"
-      val placed = place(narrowStrips(count, length, sections), measure)
+    for ((length, sections) in listOf(23 to 1, 50 to 1, 50 to 2, 80 to 2)) {
+      val thin = Narrow(Length.inches(0, 1, 8), strips = 3 * sections, each = 23, length)
+      val what = thin.what
+      val placed = place(thin.diagram(sections), measure)
       val strips =
         placed.shapes.withIndex().filter { (_, e) ->
           e is DiagramElement.Polygon && !e.hatched

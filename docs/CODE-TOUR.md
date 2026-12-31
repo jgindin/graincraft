@@ -397,9 +397,10 @@ In [core/.../guide/](../core/src/commonMain/kotlin/com/gindin/graincraft/core/gu
   the glue-up, and in the opened book, carries its ring arc (`GuideStrip.heartUp`).
 - `PieceCuts.kt` is how one planned piece of rack lumber is broken down: `cuttingSteps`,
   `leavesText` and `cuttingDiagram`, the piece's wide face with its sections cut from the end without
-  the label, strips numbered and leftovers hatched. It is to scale across the board; along it,
-  `Along` shortens each stretch over 6" between two ends or cuts and marks it broken. It is
-  here because it reads `core.stock`, which never reads the guide.
+  the label, strips numbered and leftovers hatched. Across the board, `Across` keeps
+  everything in proportion and stretches it when strips are too narrow for their numbers; along it,
+  `Along` shortens each stretch over 6" between two ends or cuts and marks it broken. It is here
+  because it reads `core.stock`, which never reads the guide.
 - `StageDiagramSvgBuilder.kt` turns a `Diagram` into a self-contained SVG string, polygons as
   paths. Numbers are written by hand so the JVM and Wasm give identical text.
 - `DesignCompiler.kt` runs the whole pipeline. It adds the design's embedded custom woods and

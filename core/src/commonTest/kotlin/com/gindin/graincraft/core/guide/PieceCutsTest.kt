@@ -518,17 +518,59 @@ class PieceCutsTest {
     val piece = maple(inch(0, 3, 4), inch(3), inch(11))
     val strips =
       listOf(
-        strip(0, inch(0, 3, 4), inch(1), inch(8)),
-        strip(1, inch(0, 3, 4), inch(1), inch(6)),
+        strip(0, inch(0, 3, 4), inch(1, 1, 4), inch(8)),
+        strip(1, inch(0, 3, 4), inch(1, 1, 4), inch(6)),
       )
     val diagram = diagram(plan(strips, piece), piece)
     assertBoxes(
-      listOf(listOf(3.0, 0.0, 8.0, 1.0), listOf(5.0, 1.125, 6.0, 1.0)),
+      listOf(listOf(3.0, 0.0, 8.0, 1.25), listOf(5.0, 1.375, 6.0, 1.25)),
       diagram.shapes.filter { !it.hatched }.joined(),
     )
     assertTrue(diagram.shapes.none { it.broken })
     assertEquals(emptyList(), diagram.breaks)
     assertPlaces(listOf(2.9375), diagram.lines.map { it.x1 - MARGIN })
+  }
+
+  /**
+   * How much taller the board is drawn than it is wide, for three strips [rip] wide. The strips,
+   * the kerfs and the offcut are all that much taller too, and lengths are not.
+   */
+  private fun stretch(rip: Length, width: Length): Double {
+    val piece = maple(inch(0, 3, 4), width, inch(23))
+    val planned = plan(List(3) { strip(it, inch(0, 3, 4), rip, inch(23)) }, piece)
+    val drawn = diagram(planned, piece)
+    val board = drawn.elements.filterIsInstance<DiagramElement.Dimension>().last()
+    assertEquals(fmt.format(width), board.label)
+    val strips = List(3) { (rip + profile.kerf) * it to rip }
+    val offcut = (rip + profile.kerf) * 3 to width - (rip + profile.kerf) * 3
+    val boxes = drawn.shapes.joined()
+    val places = strips + offcut
+    assertEquals(places.size, boxes.size)
+    val factor = (board.y2 - board.y1) / width.inches
+    for ((box, place) in boxes.zip(places)) {
+      assertEquals(place.first.inches * factor, box[1], TOLERANCE)
+      assertEquals(place.second.inches * factor, box[3], TOLERANCE)
+      assertEquals(6.0, box[2], TOLERANCE)
+    }
+    return factor
+  }
+
+  @Test
+  fun narrowStripsAreStretchedInProportion() {
+    // A number needs 1.1", and 0.22" more to the next one, which these strips' kerfs give.
+    assertEquals(2.2, stretch(inch(0, 1, 2), inch(2)), TOLERANCE)
+    // 1" strips and 1/8" kerfs give the next number too little, so they decide.
+    assertEquals(1.32 / 1.125, stretch(inch(1), inch(4)), TOLERANCE)
+  }
+
+  @Test
+  fun wideStripsAreNotStretched() {
+    assertEquals(1.0, stretch(inch(1, 1, 4), inch(5)), TOLERANCE)
+  }
+
+  @Test
+  fun theThinnestStripsAreStretchedFourTimesAtMost() {
+    assertEquals(4.0, stretch(inch(0, 1, 8), inch(1)), TOLERANCE)
   }
 
   @Test

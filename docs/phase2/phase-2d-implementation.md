@@ -205,7 +205,8 @@ other way round. `cuttingDiagram` also takes the strips, for their lengths, and 
 `cuttingSteps` take the shop profile, whose kerf and rough edge allowance place the strips and
 leftovers. A strip's number, in the diagram and the steps, is its id plus one, so a wood's numbers
 need not run on. The owner later chose to shorten long pieces: between two neighbouring ends or cuts,
-a stretch over 6" is drawn 6" long with a break mark, and only across the board is it to scale.
+a stretch over 6" is drawn 6" long with a break mark. Across the board everything is in proportion,
+stretched by one factor, at most 4, when the narrowest strip is too narrow to hold its number.
 
 **Files:** Create `core/.../guide/PieceCuts.kt`; move `PieceSize.text(f)` from the app's `RackText.kt` to
 `StockPiece.kt`, public. Test `PieceCutsTest`, `LabelPlacerTest` (the new diagrams keep labels apart).
@@ -239,10 +240,11 @@ Steps, per section in order, sections started by "Section 2: " when there are se
 Cross-sections use `formatFine`, lengths `format`. `leavesText` is
 `Leaves 8/4 × 6-1/4" × 26-7/8", and 1-9/16" × 1-1/8" × 23"`.
 
-The diagram is the piece's wide face, to scale across the board and with long stretches along it
-shortened by a break mark, its length across the page: the label's end at the left with the label as
-`Text`, sections from the right, strips as filled numbered `Box`es, leftovers `hatched`, dashed
-`Line`s at crosscuts, and a `Dimension` for the length, the width and each section.
+The diagram is the piece's wide face, in proportion across the board, stretched when strips are
+narrow, and with long stretches along it shortened by a break mark, its length across the page: the
+label's end at the left with the label as `Text`, sections from the right, strips as filled numbered
+`Box`es, leftovers `hatched`, dashed `Line`s at crosscuts, and a `Dimension` for the length, the
+width and each section.
 
 - [ ] **Step 1: Write the failing tests.** The exact steps for V (two sections), W's `WAL 14`
   (the design's three lines) and X; a surfaced piece already to thickness; a shared section with a
@@ -301,6 +303,8 @@ It takes over `RackViewModel`'s `StoredValue`, `save`, `update` and `startNewRac
   precision can't round it down to a board that is too small.
 - `WAL 14` shows whole at both sizes, because its long stretches are drawn shortened with a break
   mark, as the owner decided (Task 3). A piece with many sections may still scroll sideways.
+- Narrow strips are drawn taller, with the whole board in proportion, so that their numbers fit inside
+  them. Strips thinner than about 1/4" may still have their numbers outside.
 - Which pieces are open is kept by the screens, so it outlasts a visit to the preview, and an open
   piece shows nothing while its new cuts are worked out, never the last plan's.
 
