@@ -107,7 +107,8 @@ internal class ChevronPieces(private val run: RecipeRun) {
       step is Step.RipAssembly && step.from in staircases -> ripColumns(g, rip(step))
       step is Step.Trim && step.assembly in ragged -> {
         val (length, width) = ragged.getValue(step.assembly)
-        trim(g, TrimCut(step.ends, length, width, Length(step.keep.x0.roundToLong())))
+        val sides = SideTrim.even(width, g.design.finished.width)
+        trim(g, TrimCut(step.ends, length, sides, Length(step.keep.x0.roundToLong())))
       }
       else -> null
     }

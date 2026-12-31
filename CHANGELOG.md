@@ -2,6 +2,12 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.128 (not yet released)
+
+- **The build guide trims boards with shifted rows correctly.** Basketweave, brick and chaotic
+  boards were told to cut too little off the sides, which could leave notches in the edge. The
+  guide now gives the block's full width and measures each side's cut from its outermost tip.
+
 ## 0.127 (not yet released)
 
 - **Wide edge- and face-grain boards can be built with a small flattening allowance.** A board

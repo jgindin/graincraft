@@ -210,7 +210,8 @@ class StagePlannerTest {
   fun trimEndGrainIsSidesOnly() {
     val text = stages(Examples.c).of(StageKind.TRIM).text()
     assertTrue("12\" wide" in text, text)
-    assertTrue("2\" from each side" in text, text)
+    // Panel 1 starts 2" outside the finished width; every other brick row shifts 1-5/8" right.
+    assertTrue("2\" from the left side and 3-5/8\" from the right" in text, text)
   }
 
   @Test
@@ -519,14 +520,37 @@ class StagePlannerTest {
     assertEquals(listOf("5", "Yes, 180°", "1\" right"), rows[4])
     assertEquals(listOf("8", "Yes, 180°", "5/16\" left"), rows[7])
     assertTrue(
-      "Glue the rows into a block 12\" long and 14-1/4\" wide; the sides are trimmed later." in
-        steps,
+      "Glue the rows into a block 12\" long and 16-3/16\" wide, measured across the outermost " +
+        "tips; the sides are trimmed later." in steps,
       arrange.text(),
     )
+    // Panel 1 is 14-1/4" wide, 1-1/8" over the board on each side. The rows shift at most 15/16"
+    // left and 1" right from there.
     val trim = stages(Examples.h).of(StageKind.TRIM)
     assertTrue(
-      "Trim both sides to make the board 12\" wide, taking 1-1/8\" from each side." in
-        trim.stepTexts,
+      """Trim both sides to make the board 12" wide, taking 2-1/16" from the left side and """ +
+        """2-1/8" from the right, each measured from that side's outermost tip, left and """ +
+        "right as panel 1 was glued up." in trim.stepTexts,
+      trim.text(),
+    )
+  }
+
+  @Test
+  fun basketweaveTrimIsMeasuredFromTheShiftedRowsTips() {
+    // A 24 × 16 board has 11 cells across a row, 1-1/2" each: rows start 1-3/4" and 1/4" outside
+    // the finished width, and end 1/4" and 1-3/4" past it.
+    val design =
+      Examples.f.copy(finished = Examples.f.finished.copy(length = inch(24), width = inch(16)))
+    val arrange = stages(design).of(StageKind.ARRANGE_AND_GLUE)
+    assertTrue(
+      "Glue the rows into a block 24\" long and 19-1/2\" wide, measured across the outermost " +
+        "tips; the sides are trimmed later." in arrange.stepTexts,
+      arrange.text(),
+    )
+    val trim = stages(design).of(StageKind.TRIM)
+    assertTrue(
+      "Trim both sides to make the board 16\" wide, taking 1-3/4\" from each side, measured " +
+        "from the outermost tips." in trim.stepTexts,
       trim.text(),
     )
   }

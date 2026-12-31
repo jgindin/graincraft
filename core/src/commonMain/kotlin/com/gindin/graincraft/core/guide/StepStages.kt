@@ -54,7 +54,8 @@ internal data class Cut(
 /**
  * Slices glued into a block `length × width`: each of `rows` rows takes one slice from each of
  * `panels`, with a row of `mortar` slices between rows when there is mortar. `shift` is how far
- * every other row moves across under a shifting rule. `pieces` lay the block out from above. Under
+ * every other row moves across under a shifting rule. `pieces` lay the block out from above. A
+ * `ragged` block has rows that start or end apart, so it is as wide as they reach together. Under
  * painted rows each row takes its slices from one of the panels instead, as `painted` lists. Under
  * random flips and shifts, `drawn` holds each row's turn and its shift from the centred position.
  */
@@ -67,6 +68,7 @@ internal class Arrangement(
   val length: Length,
   val width: Length,
   val pieces: List<Piece>,
+  val ragged: Boolean = false,
   val painted: List<PanelRows> = emptyList(),
   val drawn: List<RowDraw> = emptyList(),
 )
@@ -74,16 +76,32 @@ internal class Arrangement(
 /**
  * The glue-up a trim cuts to the finished size; `ends` is whether its ends are cut too. Ragged
  * ends, such as a chevron's slid columns, are cut `firstCut` from the tip of the first column's
- * first end, rather than evenly from each end. Ragged sides, such as tumbling cubes' shifted bands,
- * are measured from their outermost tips, a distance that comes from the angle.
+ * first end, rather than evenly from each end. `sides` is what comes off each side.
  */
 internal data class TrimCut(
   val ends: Boolean,
   val length: Length,
-  val width: Length,
+  val sides: SideTrim,
   val firstCut: Length? = null,
-  val raggedSides: Boolean = false,
 )
+
+/**
+ * What a trim takes off the sides, `left` and `right` as panel 1 was glued up. `ragged` sides, such
+ * as a basketweave's shifted rows, are measured from their outermost tips. `angled` ones come from
+ * an angle, as tumbling cubes' bands do, so they are shown to the 64th.
+ */
+internal data class SideTrim(
+  val left: Length,
+  val right: Length,
+  val ragged: Boolean = false,
+  val angled: Boolean = false,
+) {
+  companion object {
+    /** The same from each side of a glue-up `width` wide, to leave `finished`. */
+    fun even(width: Length, finished: Length): SideTrim =
+      ((width - finished) / 2).let { SideTrim(it, it) }
+  }
+}
 
 /** A board flattened before it is ripped, to `thickness`, rather than the finished board. */
 internal data class FirstBoard(val label: String, val thickness: Length)
@@ -249,9 +267,13 @@ internal fun arrangeAndGlue(g: GuideContext, a: Arrangement): Stage {
   steps += arrangeSteps(g, a)
   // Shifted bands are as wide as the angle makes them.
   val width = if (a.rule == ArrangeRule.BANDS_SHIFTED_HALF) g.fp(a.width) else g.f(a.width)
+  val across =
+    if (a.ragged && a.rule != ArrangeRule.BANDS_SHIFTED_HALF) {
+      ", measured across the outermost tips"
+    } else ""
   steps +=
     StageStep.Text(
-      "Glue the rows into a block ${g.f(a.length)} long and $width wide; the sides are " +
+      "Glue the rows into a block ${g.f(a.length)} long and $width wide$across; the sides are " +
         "trimmed later.",
     )
   val callouts =
@@ -384,17 +406,23 @@ internal fun flattenBoard(
   return stage(StageKind.FLATTEN_BOARD, title, steps, callouts)
 }
 
+private fun sideTrim(g: GuideContext, sides: SideTrim): String {
+  fun f(length: Length) = if (sides.angled) g.fp(length) else g.f(length)
+  val left = f(sides.left)
+  val right = f(sides.right)
+  return when {
+    !sides.ragged -> "$left from each side"
+    left == right -> "$left from each side, measured from the outermost tips"
+    else ->
+      "$left from the left side and $right from the right, each measured from that side's " +
+        "outermost tip, left and right as panel 1 was glued up"
+  }
+}
+
 internal fun trim(g: GuideContext, cut: TrimCut): Stage {
   val finished = g.design.finished
-  val each = (cut.width - finished.width) / 2
   val side =
-    if (cut.raggedSides) {
-      "Trim both sides to make the board ${g.f(finished.width)} wide, taking ${g.fp(each)} " +
-        "from each side, measured from the outermost tips."
-    } else {
-      "Trim both sides to make the board ${g.f(finished.width)} wide, taking ${g.f(each)} from " +
-        "each side."
-    }
+    "Trim both sides to make the board ${g.f(finished.width)} wide, taking ${sideTrim(g, cut.sides)}."
   val steps =
     if (cut.firstCut != null) {
       listOf(

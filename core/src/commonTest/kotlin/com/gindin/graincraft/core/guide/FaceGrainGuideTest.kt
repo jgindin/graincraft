@@ -142,7 +142,7 @@ class FaceGrainGuideTest {
     val examples = listOf(Examples.a, Examples.b, Examples.c, Examples.d, Examples.e, Examples.f)
     // Fingerprints of each example's stage titles, steps and callouts.
     assertEquals(
-      listOf(-724442909, 1262991638, -709543919, -386019022, -247671757, -1911676888),
+      listOf(-724442909, 1262991638, 1869189768, -386019022, -247671757, -318543392),
       examples.map { text(stages(it)).hashCode() },
     )
     assertTrue(examples.all { d -> stages(d).all { it.diagram?.arcs().orEmpty().isEmpty() } })

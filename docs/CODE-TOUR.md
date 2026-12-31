@@ -378,7 +378,8 @@ In [core/.../guide/](../core/src/commonMain/kotlin/com/gindin/graincraft/core/gu
   `CubesDiagrams.kt` draws the blanks' cross-sections with the cuts dashed, and the band with its
   sub-panels drawn apart along their zigzag. The shifted rows are worded in `StepStages.kt`
   (`BANDS_SHIFTED_HALF`, the shift and the block's width through `formatPrecise`), and their
-  ragged sides are trimmed "measured from the outermost tips" (`TrimCut.raggedSides`).
+  ragged sides, like those of every pattern that shifts its rows, are trimmed "measured from the
+  outermost tips" (`SideTrim`).
 - `BoardStages.kt` writes the whole-board stages: buying and milling (a bevelled blank's sizes to
   the 64th), preparing, edge details (groove, corner radius, profile, grips) and finish (feet
   last).
