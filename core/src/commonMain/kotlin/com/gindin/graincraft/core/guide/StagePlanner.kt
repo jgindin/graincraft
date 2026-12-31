@@ -103,11 +103,11 @@ internal class GuideContext(
     }
 }
 
-internal fun joinAnd(items: List<String>): String =
+internal fun joinAnd(items: List<String>, last: String = " and "): String =
   when (items.size) {
     0 -> ""
     1 -> items.single()
-    else -> items.dropLast(1).joinToString(", ") + " and " + items.last()
+    else -> items.dropLast(1).joinToString(", ") + last + items.last()
   }
 
 /** A run of numbered things, `strips 1–4`, or `strip 3` when the run is one. */

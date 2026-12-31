@@ -4,6 +4,7 @@ import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.stock.Leftovers
 import com.gindin.graincraft.core.stock.PieceSize
 import com.gindin.graincraft.core.stock.PieceThickness
+import com.gindin.graincraft.core.stock.PlacedStrip
 import com.gindin.graincraft.core.stock.PlanSection
 import com.gindin.graincraft.core.stock.PlannedPiece
 import com.gindin.graincraft.core.stock.StripNeed
@@ -18,63 +19,102 @@ import com.gindin.graincraft.core.wood.Woods
 /**
  * How to break down a planned piece, a section at a time: crosscut it, plane it, rip its strips,
  * then plane and cut to length the strips smaller than the section. [strips] holds at least those
- * the piece gives.
+ * the piece gives. A strip is named by its number in the diagram where its width alone would also
+ * name others.
  */
-fun cuttingSteps(planned: PlannedPiece, strips: List<StripNeed>, f: UnitFormatter): List<String> {
+fun cuttingSteps(
+  planned: PlannedPiece,
+  strips: List<StripNeed>,
+  profile: ShopProfile,
+  f: UnitFormatter,
+): List<String> {
   val byId = strips.associateBy { it.id }
+  var remaining = planned.piece.size.length
   return planned.sections.flatMapIndexed { i, section ->
-    val steps = sectionSteps(planned.piece.size, section, byId, f)
+    // A section that takes all that is left of the piece is already cut to length.
+    val crosscut = section.length < remaining
+    remaining -= section.length + profile.kerf
+    val steps = sectionSteps(planned.piece.size.thickness, section, crosscut, byId, f)
     if (planned.sections.size == 1) steps
     else listOf("Section ${i + 1}: ${steps.first()}") + steps.drop(1)
   }
 }
 
 private fun sectionSteps(
-  size: PieceSize,
+  thickness: PieceThickness,
   section: PlanSection,
+  crosscut: Boolean,
   strips: Map<Int, StripNeed>,
   f: UnitFormatter,
 ): List<String> = buildList {
-  if (section.length < size.length) {
+  if (crosscut) {
     add("Crosscut ${f.format(section.length)} from the end without the label.")
   }
   val planedTo = f.formatFine(section.planedTo)
-  when (val t = size.thickness) {
+  when (thickness) {
     is PieceThickness.Rough -> add("Joint one edge, and plane to $planedTo.")
-    is PieceThickness.Surfaced -> if (t.thickness > section.planedTo) add("Plane to $planedTo.")
+    is PieceThickness.Surfaced ->
+      if (thickness.thickness > section.planedTo) add("Plane to $planedTo.")
   }
   val rips =
     section.strips
       .groupBy { it.rip }
       .map { (rip, alike) -> "${stripCount(alike.size)} ${f.formatFine(rip)} wide" }
-  add("Rip ${listed(rips, " and ")}.")
+  add("Rip ${joinAnd(rips)}.")
+  addAll(planingSteps(section, f))
+  addAll(lengthSteps(section, strips, f))
+}
+
+/** For the strips thinner than their section, which is planed to its thickest. */
+private fun planingSteps(section: PlanSection, f: UnitFormatter): List<String> =
   section.strips
     .filter { it.thickness < section.planedTo }
     .groupBy { it.rip to it.thickness }
-    .forEach { (cross, alike) ->
+    .map { (cross, alike) ->
       val (rip, thickness) = cross
-      val which = if (alike.size == 1) "strip" else "strips"
-      add("Plane the ${f.formatFine(rip)} $which to ${f.formatFine(thickness)} thick.")
+      // The width names these strips only when no strip that wide is left thicker.
+      val which =
+        if (section.strips.count { it.rip == rip } == alike.size) {
+          "the ${f.formatFine(rip)} ${if (alike.size == 1) "strip" else "strips"}"
+        } else {
+          byNumber(alike)
+        }
+      "Plane $which to ${f.formatFine(thickness)} thick."
     }
-  section.strips
-    .map { strips.getValue(it.stripId).length }
-    .filter { it < section.length }
-    .groupingBy { it }
-    .eachCount()
-    .forEach { (length, n) -> add("Cut ${stripCount(n)} to ${f.format(length)} long.") }
+
+/** For the strips shorter than their section. */
+private fun lengthSteps(
+  section: PlanSection,
+  strips: Map<Int, StripNeed>,
+  f: UnitFormatter,
+): List<String> {
+  // A count is enough when any strip off the saw will do.
+  val alikeAcross = section.strips.distinctBy { it.rip to it.thickness }.size == 1
+  return section.strips
+    .groupBy { strips.getValue(it.stripId).length }
+    .filterKeys { it < section.length }
+    .map { (length, short) ->
+      val which = if (alikeAcross) stripCount(short.size) else byNumber(short)
+      "Cut $which to ${f.format(length)} long."
+    }
 }
 
 private fun stripCount(n: Int): String = if (n == 1) "1 strip" else "$n strips"
 
-/** `a`, `a and b` or `a, b and c`, with [last] before the final item. */
-private fun listed(items: List<String>, last: String): String =
-  if (items.size == 1) items.single()
-  else items.dropLast(1).joinToString(", ") + last + items.last()
+/** `strip 2`, or `strips 2 and 3`. */
+private fun byNumber(strips: List<PlacedStrip>): String {
+  val word = if (strips.size == 1) "strip" else "strips"
+  return "$word ${joinAnd(strips.map { "${it.number}" })}"
+}
+
+/** What the diagram and the steps call a strip: ids count from 0, and people from 1. */
+private val PlacedStrip.number: Int
+  get() = stripId + 1
 
 /** The sizes of what is left, the end first; null when nothing is. */
 fun leavesText(leftovers: Leftovers, f: UnitFormatter): String? {
   val sizes = (listOf(leftovers.end) + leftovers.edges).filterNotNull().map { it.text(f) }
-  return if (sizes.isEmpty()) null else "Leaves ${listed(sizes, ", and ")}"
+  return if (sizes.isEmpty()) null else "Leaves ${joinAnd(sizes, ", and ")}"
 }
 
 /** Far enough under the sections' sizes that the whole length's label has a row of its own. */
@@ -153,7 +193,7 @@ private class Face(
     val strips =
       section.strips.map { strip ->
         val length = lengths.getValue(strip.stripId)
-        val box = box(end - length, y, length, strip.rip, "${strip.stripId + 1}")
+        val box = box(end - length, y, length, strip.rip, "${strip.number}")
         y += strip.rip + kerf
         box
       }

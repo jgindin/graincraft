@@ -452,13 +452,13 @@ matching of a design's strips to it, from the
 [phase 2d design](phase2/phase-2d-boards-from-lumber-design.md); no screen shows a plan yet.
 
 - `StockPiece.kt`: `StockPiece` (a never-changing `id`, its pencil `label`, wood, `PieceSize`,
-  location, price per board foot in hundredths, parent, removal), `PieceThickness` (`Rough` by
-  grade or `Surfaced` as measured). The rough edge allowance and the shortest piece worth keeping
-  are `ShopProfile` fields, edited in the Shop screen's Allowances. `PieceSize.usable` gives what can be milled: a rough piece at the profile's surfaced
-  thickness for its grade, less the rough edge allowance on its width. `PieceSize.text` words a
-  size. `boardFeet` has no milling
-  waste (rough from the grade, surfaced from the measured thickness); `valueOf` rounds half up to a
-  hundredth; `errors` holds the entry bounds.
+  location, price per board foot in hundredths, parent, removal), `PieceThickness` (`Rough` by grade
+  or `Surfaced` as measured). The rough edge allowance and the shortest piece worth keeping are
+  `ShopProfile` fields, edited in the Shop screen's Allowances. `PieceSize.usable` gives what can be
+  milled: a rough piece at the profile's surfaced thickness for its grade, less the rough edge
+  allowance on its width. `PieceSize.text` words a size. `boardFeet` has no milling waste (rough
+  from the grade, surfaced from the measured thickness); `valueOf` rounds half up to a hundredth;
+  `errors` holds the entry bounds.
 - `PieceLabel.kt`: `PieceLabel`, a wood code and a number path written `WAL 14.1`, sorted by code
   then numerically; `WoodCodes`, the catalog's fixed three-letter codes (pinned by a test, since
   they are pencilled on boards) and the two- or four-letter rule for custom woods, so a later

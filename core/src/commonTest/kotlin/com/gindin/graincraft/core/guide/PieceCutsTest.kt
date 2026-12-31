@@ -35,7 +35,7 @@ class PieceCutsTest {
 
   private fun LumberPlan.of(piece: StockPiece): PlannedPiece = pieces.single { it.piece == piece }
 
-  private fun LumberPlan.steps(piece: StockPiece) = cuttingSteps(of(piece), strips, fmt)
+  private fun LumberPlan.steps(piece: StockPiece) = cuttingSteps(of(piece), strips, profile, fmt)
 
   private fun LumberPlan.leaves(piece: StockPiece) =
     leavesText(leftovers(piece.size, of(piece).sections, profile), fmt)
@@ -158,6 +158,86 @@ class PieceCutsTest {
     )
   }
 
+  /** A surfaced 1" maple piece, so that only the strips' own planing shows. */
+  private fun stepsFromOneInch(vararg strips: StripNeed): List<String> {
+    val piece = maple(inch(1), inch(12), inch(23))
+    return plan(strips.toList(), piece).steps(piece)
+  }
+
+  @Test
+  fun thinnerStripsSharingARipWithAThickOneArePlanedByNumber() {
+    val rip = inch(1, 5, 16)
+    assertEquals(
+      listOf("Rip 3 strips 1-5/16\" wide.", "Plane strips 2 and 3 to 3/4\" thick."),
+      stepsFromOneInch(
+        strip(0, inch(1), rip, inch(23)),
+        strip(1, inch(0, 3, 4), rip, inch(23)),
+        strip(2, inch(0, 3, 4), rip, inch(23)),
+      ),
+    )
+  }
+
+  @Test
+  fun twoThinnerThicknessesAtOneRipAreNamedOneByOne() {
+    assertEquals(
+      listOf(
+        "Rip 3 strips 2\" wide.",
+        "Plane strip 2 to 3/4\" thick.",
+        "Plane strip 3 to 1/2\" thick.",
+      ),
+      stepsFromOneInch(
+        strip(0, inch(1), inch(2), inch(23)),
+        strip(1, inch(0, 3, 4), inch(2), inch(23)),
+        strip(2, inch(0, 1, 2), inch(2), inch(23)),
+      ),
+    )
+  }
+
+  @Test
+  fun aShorterStripAmongDifferentRipsIsCutByNumber() {
+    assertEquals(
+      listOf(
+        "Rip 1 strip 2\" wide and 2 strips 1\" wide.",
+        "Cut strips 2 and 3 to 18\" long.",
+      ),
+      stepsFromOneInch(
+        strip(0, inch(1), inch(2), inch(23)),
+        strip(1, inch(1), inch(1), inch(18)),
+        strip(2, inch(1), inch(1), inch(18)),
+      ),
+    )
+  }
+
+  @Test
+  fun aShorterStripOfAnotherThicknessIsCutByNumber() {
+    assertEquals(
+      listOf(
+        "Rip 2 strips 1\" wide.",
+        "Plane strip 2 to 3/4\" thick.",
+        "Cut strip 2 to 18\" long.",
+      ),
+      stepsFromOneInch(
+        strip(0, inch(1), inch(1), inch(23)),
+        strip(1, inch(0, 3, 4), inch(1), inch(18)),
+      ),
+    )
+  }
+
+  @Test
+  fun theLastSectionThatUsesWhatRemainsIsNotCrosscut() {
+    val piece =
+      PlanExamples.wal14.copy(
+        size = PlanExamples.wal14.size.copy(length = inch(46) + profile.kerf),
+      )
+    val steps = plan(walnutOf(Examples.a), piece).steps(piece)
+    assertEquals("Section 1: Crosscut 23\" from the end without the label.", steps.first())
+    assertEquals(
+      listOf("Section 2: Joint one edge, and plane to 1-9/16\".", "Rip 1 strip 1-1/2\" wide."),
+      steps.takeLast(2),
+    )
+    assertEquals(1, steps.count { "Crosscut" in it })
+  }
+
   @Test
   fun nothingLeftHasNoText() {
     assertNull(leavesText(Leftovers(null, listOf(null)), fmt))
@@ -169,7 +249,7 @@ class PieceCutsTest {
   private val Diagram.boxes
     get() = elements.filterIsInstance<DiagramElement.Box>()
 
-  /** A box as `x, y, w, h` from the board's top-left corner, the top left of the length's end. */
+  /** A box as `x, y, w, h` from the board's top-left corner at the labelled end. */
   private fun onBoard(b: DiagramElement.Box) =
     listOf(b.x - MARGIN, b.y - MARGIN - LABEL_HEIGHT, b.w, b.h)
 

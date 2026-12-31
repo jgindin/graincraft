@@ -201,9 +201,10 @@ in `fabrication/CutList.kt`, for the lumber width auditor to use too): the part 
 ## Task 3: Cutting steps and diagram (core)
 
 **Status:** Built in `core.guide`, not `core.stock`: the guide may read the rack's types, never the
-other way round. `cuttingDiagram` also takes the strips, for their lengths, and the shop profile,
-whose kerf and rough edge allowance place the strips and leftovers. A strip's number is its id plus
-one, so a wood's numbers need not run on.
+other way round. `cuttingDiagram` also takes the strips, for their lengths, and both it and
+`cuttingSteps` take the shop profile, whose kerf and rough edge allowance place the strips and
+leftovers. A strip's number, in the diagram and the steps, is its id plus one, so a wood's numbers
+need not run on.
 
 **Files:** Create `core/.../guide/PieceCuts.kt`; move `PieceSize.text(f)` from the app's `RackText.kt` to
 `StockPiece.kt`, public. Test `PieceCutsTest`, `LabelPlacerTest` (the new diagrams keep labels apart).
@@ -211,7 +212,9 @@ one, so a wood's numbers need not run on.
 **Produces:**
 
 ```kotlin
-fun cuttingSteps(planned: PlannedPiece, strips: List<StripNeed>, f: UnitFormatter): List<String>
+fun cuttingSteps(
+  planned: PlannedPiece, strips: List<StripNeed>, profile: ShopProfile, f: UnitFormatter,
+): List<String>
 fun leavesText(leftovers: Leftovers, f: UnitFormatter): String?      // null when nothing is left
 fun cuttingDiagram(
   planned: PlannedPiece, strips: List<StripNeed>, woods: Woods, profile: ShopProfile,
@@ -223,12 +226,14 @@ Steps, per section in order, sections started by "Section 2: " when there are se
 
 | When | Text |
 |---|---|
-| the section is shorter than the piece | `Crosscut 23" from the end without the label.` |
+| the section is shorter than what is left of the piece after the earlier sections and kerfs | `Crosscut 23" from the end without the label.` |
 | rough | `Joint one edge, and plane to 1-9/16".` |
 | surfaced and thicker than `planedTo` | `Plane to 1-9/16".` |
 | always | `Rip 3 strips 1-1/2" wide.` or `Rip 1 strip 1-9/16" wide and 2 strips 1-1/2" wide.` |
-| a strip thinner than `planedTo` | `Plane the 1-1/2" strips to 1-9/16" thick.` |
-| a strip shorter than the section | `Cut 2 strips to 18" long.` |
+| strips thinner than `planedTo`, and every strip of that rip is as thin | `Plane the 1-1/2" strips to 1-9/16" thick.` |
+| strips thinner than `planedTo`, among thicker or thinner ones of that rip | `Plane strips 2 and 3 to 3/4" thick.` |
+| strips shorter than the section, all its strips of one rip and thickness | `Cut 2 strips to 18" long.` |
+| strips shorter than the section, its strips differing | `Cut strips 2 and 3 to 18" long.` |
 
 Cross-sections use `formatFine`, lengths `format`. `leavesText` is
 `Leaves 8/4 × 6-1/4" × 26-7/8", and 1-9/16" × 1-1/8" × 23"`.
