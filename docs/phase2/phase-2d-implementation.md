@@ -151,7 +151,7 @@ inequalities. The caller filters removed and claimed pieces; `planLumber` matche
     way round.
   - `aShorterStripSharesASection`; `tiesTakeTheLowestLabel`; `otherWoodsAreIgnored`;
     `anEmptyRackPlacesNothing`; `theOrderOfPiecesDoesNotMatter`.
-  - `everyPatternPlansSoundly`: for every design in `Examples`, against 40 seeded random pieces of
+  - `everyPatternPlansSoundly`: for every design in `Examples`, against 80 seeded random pieces of
     its woods: the design's inequalities hold, and each strip is placed or unplaced exactly once.
   - `agreesWithTheCheck`: over the same pieces, one whose `checkPiece(...).fits` has no `Fits` never
     gets an edge- or face-grain strip, or an end-grain strip at least 1/4" both ways.
@@ -187,8 +187,8 @@ fun shoppingFor(strips: List<StripNeed>, profile: ShopProfile): Shopping
 A leftover with `errors()` of `TOO_SMALL` is null. `end` keeps the piece's own thickness and full
 entered width; an edge is `Surfaced(planedTo)` and usable-width based. `shoppingFor` is
 `lumber(partsOf(strips), profile)`, with `minWidth` = widest rip + `roughEdgeAllowance` and
-`minLength` = longest strip. `minWidth` is null when that rip is over `WIDE_LUMBER` (12", made
-`internal` in `LumberWidthAuditor`): the part is glued up.
+`minLength` = longest strip. `minWidth` is null when that rip is over `WIDE_LUMBER` (12", `internal`
+in `fabrication/CutList.kt`, for the lumber width auditor to use too): the part is glued up.
 
 - [ ] **Step 1: Write the failing tests.** `LeftoversTest`: V, both pieces of W (`WAL 9`: a 7/8" end
   and a 1/16" edge), a piece used to its exact length and width, one a kerf short of that.
