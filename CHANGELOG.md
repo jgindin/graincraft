@@ -2,6 +2,12 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.133 (not yet released)
+
+- **A warning when a glued board is too wide for your drum sander.** It shows when you flatten end
+  grain on a drum sander and have set its width in Shop. The build guide used to send the board
+  through it whatever its size.
+
 ## 0.132 (not yet released)
 
 - **The app says when it can't save your shop setup, settings, custom woods or lumber rack,** and
