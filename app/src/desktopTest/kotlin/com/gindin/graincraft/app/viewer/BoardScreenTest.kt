@@ -10,8 +10,6 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
-import com.gindin.graincraft.app.ui.lumber.PlanLumber
 import com.gindin.graincraft.app.ui.preview.PreviewExamples
 import com.gindin.graincraft.app.ui.preview.PreviewExamples.inch
 import com.gindin.graincraft.core.design.Dimensions
@@ -41,17 +39,6 @@ class BoardScreenTest {
       open("issues")
       onNodeWithTag("tab-issues-badge", useUnmergedTree = true).assertIsDisplayed()
       onNodeWithTag("compile-error").assertDoesNotExist()
-    }
-
-  @Test
-  fun theLumberTabPlansFromTheRack() =
-    board(PreviewExamples.a, pieces = PlanLumber.w) {
-      open("lumber")
-      onNodeWithTag("plan-piece-wal9").assertTextEquals("WAL 9", "1 strip · bin 2")
-      onNodeWithTag("lumber-hard-maple-8").performScrollTo().assertIsDisplayed()
-      onNodeWithTag("lumber-black-walnut-8").assertDoesNotExist()
-      onNodeWithTag("plan-piece-wal14").performScrollTo().performClick()
-      onNodeWithText("Rip 3 strips 1-1/2\" wide.").performScrollTo().assertIsDisplayed()
     }
 
   @Test

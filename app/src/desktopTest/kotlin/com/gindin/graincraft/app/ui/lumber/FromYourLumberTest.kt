@@ -1,26 +1,22 @@
 package com.gindin.graincraft.app.ui.lumber
 
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import com.gindin.graincraft.app.testutil.inch
-import com.gindin.graincraft.app.ui.diagram.LocalDiagramDispatcher
-import com.gindin.graincraft.app.ui.editor.LumberTab
 import com.gindin.graincraft.app.ui.editor.awaitTag
 import com.gindin.graincraft.app.ui.editor.awaitUntil
 import com.gindin.graincraft.app.ui.editor.withEditor
 import com.gindin.graincraft.app.ui.preview.PreviewExamples
-import com.gindin.graincraft.app.ui.preview.PreviewHost
 import com.gindin.graincraft.core.stock.RemovalReason
 import kotlin.test.Test
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -59,22 +55,64 @@ class FromYourLumberTest {
     runDesktopComposeUiTest(1600, 1200) {
       val scheduler = TestCoroutineScheduler()
       val lumber = lumberFor(a, storeWith(PlanLumber.w))
-      setContent {
-        val open = remember { mutableStateOf(emptySet<String>()) }
-        PreviewHost {
-          CompositionLocalProvider(
-            LocalDiagramDispatcher provides StandardTestDispatcher(scheduler),
-          ) {
-            LumberTab(a, PreviewExamples.woods, lumber, open, Modifier.fillMaxSize())
-          }
-        }
-      }
+      setContent { LumberTabHost(a, lumber, StandardTestDispatcher(scheduler)) }
       onNodeWithTag("plan-piece-wal14").performClick()
       onNodeWithTag("plan-cuts-wal14").assertDoesNotExist()
 
       scheduler.runCurrent()
       waitForIdle()
       onNodeWithTag("plan-cuts-wal14").assertExists()
+    }
+
+  /** Steps for a plan that has gone would spoil the piece. */
+  @Test
+  fun aNewPlanNeverShowsTheLastPlansCuts() =
+    runDesktopComposeUiTest(1600, 1200) {
+      val scheduler = TestCoroutineScheduler()
+      var lumber by mutableStateOf(lumberFor(a, storeWith(PlanLumber.w)))
+      val dispatcher = StandardTestDispatcher(scheduler)
+      setContent { LumberTabHost(a, lumber, dispatcher) }
+      onNodeWithTag("plan-piece-wal14").performClick()
+      waitForIdle()
+      scheduler.runCurrent()
+      onNodeWithText("Rip 3 strips 1-1/2\" wide.").assertExists()
+
+      lumber = lumberFor(a, storeWith(listOf(PlanLumber.wal14)))
+      onNodeWithTag("plan-piece-wal14").assertTextContains("4 strips", substring = true)
+      onNodeWithTag("plan-cuts-wal14").assertDoesNotExist()
+
+      scheduler.runCurrent()
+      onNodeWithText("Section 2: Crosscut 23\" from the end without the label.").assertExists()
+    }
+
+  @Test
+  fun aNewPlanThatLeavesAPieceAsItWasKeepsItsCuts() =
+    runDesktopComposeUiTest(1600, 1200) {
+      val scheduler = TestCoroutineScheduler()
+      var lumber by mutableStateOf(lumberFor(a, storeWith(PlanLumber.w)))
+      val dispatcher = StandardTestDispatcher(scheduler)
+      setContent { LumberTabHost(a, lumber, dispatcher) }
+      onNodeWithTag("plan-piece-wal14").performClick()
+      waitForIdle()
+      scheduler.runCurrent()
+      onNodeWithTag("plan-cuts-wal14").assertExists()
+
+      lumber = lumberFor(a, storeWith(PlanLumber.w + PlanLumber.map2))
+      onNodeWithTag("plan-piece-map2").assertExists()
+      onNodeWithTag("plan-cuts-wal14").assertExists()
+    }
+
+  @Test
+  fun anOpenPieceStaysOpenWhileANarrowWindowShowsThePreview() =
+    runDesktopComposeUiTest(1100, 800) {
+      withEditor(PreviewExamples.a, pieces = PlanLumber.w) {
+        onNodeWithTag("tab-lumber").performClick()
+        onNodeWithTag("plan-piece-wal14").performClick()
+        onNodeWithTag("tab-preview").performClick()
+        onNodeWithTag("plan-cuts-wal14").assertDoesNotExist()
+        onNodeWithTag("tab-lumber").performClick()
+        onNodeWithTag("plan-cuts-wal14").assertExists()
+      }
     }
 
   @Test

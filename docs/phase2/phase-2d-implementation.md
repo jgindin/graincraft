@@ -288,12 +288,17 @@ It takes over `RackViewModel`'s `StoredValue`, `save`, `update` and `startNewRac
 
 ## Task 5: The Lumber tab, in both apps
 
-**Status:** Built as written. `BoardLumber` is a view model, so its scope is optional and comes last.
-`BoardLumberState` also has the profile and the pieces the plan was offered, and is not a data class:
-the tab uses a state only for the very compile it shows, so states are compared by identity.
-`EditorRoute`, which keeps the editor's, is in `AppController.kt`. A rack with no pieces in it shows
-the tab as it was. A long piece's diagram is wider than the tab and opens at the labelled end, so its
-strips are reached by scrolling it sideways.
+**Status:** Built, with these differences:
+
+- `BoardLumber` is a view model, so its scope is optional and comes last. `EditorRoute`, which keeps
+  the editor's, is in `AppController.kt`.
+- `BoardLumberState` also has the profile and the pieces the plan was offered, and is not a data
+  class: the tab uses a state only for the very compile it shows, so states are compared by identity.
+- A rack with no pieces in it shows the tab as it was.
+- The smallest board to buy is given to the 64th whatever the owner's precision, so that a coarse
+  precision can't round it down to a board that is too small.
+- Which pieces are open is kept by the screens, so it outlasts a visit to the preview, and an open
+  piece shows nothing while its new cuts are worked out, never the last plan's.
 
 **Files:** Create `ui/lumber/BoardLumber.kt`, `ui/lumber/FromYourLumber.kt`. Modify `LumberTab.kt`,
 `ResultsPane.kt`, `EditorScreen.kt`, `BoardScreen.kt`, `App.kt`, `ViewerApp.kt`. Test

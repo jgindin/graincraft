@@ -11,8 +11,7 @@ import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.MutableState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -119,6 +118,8 @@ internal fun issueSummary(
  * any; Build and Lumber wait for a design that compiles, rather than show a stale plan.
  *
  * @param lumber how the board comes from the owner's lumber, for the Lumber tab.
+ * @param openPieces the ids of the pieces whose cuts that tab shows. The screen keeps it, because
+ *   the results leave the composition while the preview shows.
  */
 @Composable
 internal fun ResultContent(
@@ -128,12 +129,10 @@ internal fun ResultContent(
   compiled: CompiledDesign?,
   errors: List<CompileError>,
   lumber: BoardLumberState?,
+  openPieces: MutableState<Set<String>>,
   modifier: Modifier,
 ) {
   val current = shownCompile(compile, compiled, errors)
-  // Kept here, not in the Lumber tab, which leaves the composition while another tab shows or the
-  // design has errors.
-  val openPieces = rememberSaveable { mutableStateOf(emptySet<String>()) }
   Box(modifier.fillMaxWidth()) {
     when {
       tab == EditorTab.ISSUES -> IssuesTab(current, errors, Modifier.fillMaxSize())

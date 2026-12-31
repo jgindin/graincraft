@@ -69,6 +69,22 @@ class ViewerBoardTest {
   }
 
   @Test
+  fun aSecondBoardShowsItsOwnPlan() {
+    val platform = platformWithBoards()
+    platform.store.rack = RackLoad.Ready(Rack(PlanLumber.w + PlanLumber.oak1))
+    viewer(TABLET, platform) {
+      tap("design-card-walnut")
+      tap("tab-lumber")
+      onNodeWithTag("plan-piece-wal14").assertExists()
+
+      tap("design-card-oak")
+      tap("tab-lumber")
+      onNodeWithTag("plan-piece-oak1").assertExists()
+      onNodeWithTag("plan-piece-wal14").assertDoesNotExist()
+    }
+  }
+
+  @Test
   fun sideBySideStartsAt840Wide() {
     viewer(IntSize(840, 1000)) { onNodeWithText("Choose a design").assertIsDisplayed() }
     viewer(IntSize(839, 1000)) { onNodeWithText("Choose a design").assertDoesNotExist() }

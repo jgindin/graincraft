@@ -14,6 +14,7 @@ import com.gindin.graincraft.app.testutil.FakePlatform
 import com.gindin.graincraft.app.ui.lumber.PlanLumber
 import com.gindin.graincraft.app.ui.lumber.storeWith
 import com.gindin.graincraft.app.ui.preview.PreviewExamples.inch
+import com.gindin.graincraft.app.viewer.oak
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -51,6 +52,24 @@ class EditorNavigationTest {
       openInApp(FakePlatform(storeWith(PlanLumber.w)))
       onNodeWithTag("tab-lumber").performClick()
       awaitTag("plan-piece-wal14")
+    }
+
+  @Test
+  fun aSecondBoardShowsItsOwnPlan() =
+    runDesktopComposeUiTest(WIDE, TALL) {
+      val platform = FakePlatform(storeWith(PlanLumber.w + PlanLumber.oak1))
+      platform.store.designs["oak"] = oak.copy(id = "oak")
+      openInApp(platform)
+      onNodeWithTag("tab-lumber").performClick()
+      awaitTag("plan-piece-wal14")
+
+      onNodeWithTag("editor-back").performClick()
+      awaitTag("design-card-oak")
+      onNodeWithTag("design-card-oak").performClick()
+      awaitTag("tab-lumber")
+      onNodeWithTag("tab-lumber").performClick()
+      awaitTag("plan-piece-oak1")
+      onNodeWithTag("plan-piece-wal14").assertDoesNotExist()
     }
 
   @Test

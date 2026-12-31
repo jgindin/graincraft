@@ -1084,7 +1084,7 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/editor
   `BoardLumberState` has the plan, the leftovers and the shopping list for one compile, made on
   `compute`, and is null while the rack loads or is locked. `LumberTab` uses it only for the compile
   it shows, and with no lumber to plan from it lists everything to buy. `FromYourLumber` has a row
-  per planned piece, which opens to its cutting diagram, steps and leftovers; `ResultContent` keeps
+  per planned piece, which opens to its cutting diagram, steps and leftovers; the screens keep
   which are open.
 - `DiagramCanvas` draws a core `Diagram` (inches) from `LabelPlacer`'s `PlacedDiagram`
   (`placedFor`, `FittedDiagram`): labels are at the theme's small label size however the drawing

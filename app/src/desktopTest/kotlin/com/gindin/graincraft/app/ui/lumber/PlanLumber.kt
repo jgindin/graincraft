@@ -2,19 +2,16 @@ package com.gindin.graincraft.app.ui.lumber
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.SemanticsMatcher.Companion.keyIsDefined
-import androidx.compose.ui.test.hasAnyChild
-import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import com.gindin.graincraft.app.data.RackLoad
 import com.gindin.graincraft.app.data.RackStore
@@ -22,6 +19,7 @@ import com.gindin.graincraft.app.testutil.FakeWorkspaceStore
 import com.gindin.graincraft.app.testutil.inch
 import com.gindin.graincraft.app.testutil.stockPiece
 import com.gindin.graincraft.app.testutil.surfaced
+import com.gindin.graincraft.app.ui.diagram.LocalDiagramDispatcher
 import com.gindin.graincraft.app.ui.editor.LumberTab
 import com.gindin.graincraft.app.ui.preview.PreviewExamples
 import com.gindin.graincraft.app.ui.preview.PreviewHost
@@ -33,10 +31,18 @@ import com.gindin.graincraft.core.stock.PieceThickness
 import com.gindin.graincraft.core.stock.Rack
 import com.gindin.graincraft.core.stock.StockPiece
 import com.gindin.graincraft.core.units.Nominal
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+
+private const val WAIT_MILLIS = 10_000L
 
 /** The lumber of the phase 2d design's examples W and Y, which plan example A. */
 object PlanLumber {
@@ -65,49 +71,62 @@ object PlanLumber {
   /** Maple enough for all of example A's. */
   val map2 = stockPiece("map2", "MAP 2", "hard-maple", surfaced(inch(1, 3, 4), inch(8), inch(60)))
 
+  /** Red oak enough for all of a board of oak and maple. */
+  val oak1 = stockPiece("oak1", "OAK 1", "red-oak", surfaced(inch(1, 3, 4), inch(8), inch(60)))
+
   val w = listOf(wal14, wal9)
 }
 
 internal fun storeWith(pieces: List<StockPiece>) =
   FakeWorkspaceStore(rack = RackLoad.Ready(Rack(pieces)))
 
-/** The lumber of [compiled] planned at once from [store]'s rack, as the app plans it. */
+/**
+ * The lumber of [compiled] planned from [store]'s rack, as the app plans it. It waits for the plan,
+ * because the rack loads on the main thread and a test runs on another.
+ */
 internal fun lumberFor(
   compiled: CompiledDesign,
   store: RackStore,
   profile: ShopProfile = ShopProfile(),
-): BoardLumberState? =
-  BoardLumber(
+): BoardLumberState = runBlocking {
+  val scope = CoroutineScope(Dispatchers.Unconfined + Job())
+  val lumber =
+    BoardLumber(
       sharedRack(store),
       MutableStateFlow(compiled),
       MutableStateFlow(profile),
       Dispatchers.Unconfined,
-      CoroutineScope(Dispatchers.Unconfined + Job()),
+      scope,
     )
-    .state
-    .value
+  withTimeout(WAIT_MILLIS) { lumber.state.filterNotNull().first() }.also { scope.cancel() }
+}
 
-/**
- * Opens [piece] and scrolls its diagram to the end the strips are cut from, which a long board has
- * out of sight.
- */
+/** Opens [piece], and moves the pointer off its row, which would otherwise look hovered over. */
 @OptIn(ExperimentalTestApi::class)
 internal fun ComposeUiTest.showCuts(piece: StockPiece) {
-  onNodeWithTag("plan-piece-${piece.id}").performClick()
-  waitForIdle()
-  onNode(
-      hasAnyChild(hasTestTag("diagram-canvas")) and
-        keyIsDefined(SemanticsProperties.HorizontalScrollAxisRange),
-    )
-    .performSemanticsAction(SemanticsActions.ScrollBy) { check(it(Float.MAX_VALUE, 0f)) }
+  onNodeWithTag("plan-piece-${piece.id}").performClick().performMouseInput {
+    moveTo(Offset(-4f, -4f))
+  }
   waitForIdle()
 }
 
-/** The Lumber tab of [compiled] as the results pane holds it, with every piece closed at first. */
+/**
+ * The Lumber tab of [compiled] as the results pane holds it, with every piece closed at first.
+ *
+ * @param dispatcher where the cuts are worked out.
+ */
 @Composable
-internal fun LumberTabHost(compiled: CompiledDesign, lumber: BoardLumberState?) {
+internal fun LumberTabHost(
+  compiled: CompiledDesign,
+  lumber: BoardLumberState?,
+  dispatcher: CoroutineDispatcher = Dispatchers.Unconfined,
+) {
   val open = remember { mutableStateOf(emptySet<String>()) }
-  PreviewHost { LumberTab(compiled, PreviewExamples.woods, lumber, open, Modifier.fillMaxSize()) }
+  PreviewHost {
+    CompositionLocalProvider(LocalDiagramDispatcher provides dispatcher) {
+      LumberTab(compiled, PreviewExamples.woods, lumber, open, Modifier.fillMaxSize())
+    }
+  }
 }
 
 /** Shows [compiled]'s tab over a rack of [pieces], or with no plan for null. */

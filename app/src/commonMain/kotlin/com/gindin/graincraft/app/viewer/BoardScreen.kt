@@ -137,9 +137,10 @@ private fun BoardTabs(
   besideTheList: Boolean,
 ) {
   var tab by rememberSaveable { mutableStateOf(EditorTab.PREVIEW) }
-  // Kept here, not in the Preview tab, which leaves the composition while another tab shows.
+  // Kept here, not in the tabs they belong to, which leave the composition while another shows.
   val finish = rememberSaveable { mutableStateOf(Finish.RAW) }
   val showDimensions = rememberSaveable { mutableStateOf(true) }
+  val openPieces = rememberSaveable { mutableStateOf(emptySet<String>()) }
   val compiled = (board.compile as? CompileResult.Ok)?.compiled
   val errors = (board.compile as? CompileResult.Failed)?.errors.orEmpty()
   Column(Modifier.fillMaxSize()) {
@@ -168,6 +169,7 @@ private fun BoardTabs(
         compiled,
         errors,
         lumber,
+        openPieces,
         Modifier.weight(1f),
       )
     }

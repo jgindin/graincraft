@@ -222,4 +222,4 @@ private fun Cell(
   Text(text, style = style, textAlign = align, modifier = modifier)
 }
 
-private fun Woods.nameOf(id: String): String = byId(id)?.name ?: id
+internal fun Woods.nameOf(id: String): String = byId(id)?.name ?: id

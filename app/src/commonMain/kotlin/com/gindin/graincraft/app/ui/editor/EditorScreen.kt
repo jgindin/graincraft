@@ -93,6 +93,9 @@ fun EditorScreen(
   val compiled = rememberLastCompiled(state.compile)
   val errors = (state.compile as? CompileResult.Failed)?.errors.orEmpty()
   val tab = rememberSaveable { mutableStateOf(EditorTab.PREVIEW) }
+  // Kept here, not in the results, which leave the composition while a narrow window shows the
+  // preview and when the window's width changes the layout.
+  val openPieces = rememberSaveable { mutableStateOf(emptySet<String>()) }
   val centre =
     CentreState(rememberSaveable { mutableStateOf(CentreMode.PREVIEW) }, viewModel, paintKeys)
 
@@ -126,6 +129,7 @@ fun EditorScreen(
       compiled,
       errors,
       lumber,
+      openPieces,
       centre,
       tab,
       Modifier.padding(padding),
@@ -153,12 +157,13 @@ private fun EditorPanes(
   compiled: CompiledDesign?,
   errors: List<CompileError>,
   lumber: BoardLumberState?,
+  openPieces: MutableState<Set<String>>,
   centre: CentreState,
   tab: MutableState<EditorTab>,
   modifier: Modifier,
 ) {
   val results: @Composable (EditorTab, Modifier) -> Unit = { shown, place ->
-    ResultContent(shown, state.compile, state.woods, compiled, errors, lumber, place)
+    ResultContent(shown, state.compile, state.woods, compiled, errors, lumber, openPieces, place)
   }
   Box(modifier.fillMaxSize()) {
     // The window's width, not the editor's: the rail beside the editor does not count.

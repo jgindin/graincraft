@@ -23,7 +23,6 @@ import com.gindin.graincraft.core.units.FractionPrecision
 import com.gindin.graincraft.core.units.LengthUnit
 import com.gindin.graincraft.core.units.UnitFormatter
 import kotlin.test.Test
-import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /** What the Lumber tab says to buy, and that it shows the printed packet's cut list. */
@@ -113,7 +112,7 @@ class LumberTabTest {
   @Test
   fun aPartTooWideForOneBoardIsGluedUp() =
     runDesktopComposeUiTest(1600, 1200) {
-      val y = assertNotNull(lumberFor(a, storeWith(listOf(PlanLumber.wal20))))
+      val y = lumberFor(a, storeWith(listOf(PlanLumber.wal20)))
       val lines = y.shopping.lines.map { it.copy(minWidth = null, minLength = inch(23, 1, 64)) }
       val wide =
         BoardLumberState(a, y.profile, y.pieces, y.plan, y.leftovers, y.shopping.copy(lines))

@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.testTag
 import com.gindin.graincraft.app.ui.LocalUnitFormatter
 import com.gindin.graincraft.app.ui.diagram.DiagramCanvas
 import com.gindin.graincraft.app.ui.diagram.LocalDiagramDispatcher
+import com.gindin.graincraft.app.ui.editor.nameOf
 import com.gindin.graincraft.app.ui.preview.ColorSwatch
 import com.gindin.graincraft.app.ui.theme.Spacing
 import com.gindin.graincraft.core.guide.Diagram
@@ -99,10 +100,16 @@ private class PieceCuts(val diagram: Diagram, val steps: List<String>, val leave
 private fun Cuts(planned: PlannedPiece, lumber: BoardLumberState, woods: Woods) {
   val f = LocalUnitFormatter.current
   val dispatcher = LocalDiagramDispatcher.current
-  // Off the main thread, as the diagram's labels are placed: a pixel grid has hundreds of strips.
-  val cuts by
-    produceState<PieceCuts?>(null, lumber, woods, f) {
-      value = withContext(dispatcher) { cutsOf(planned, lumber, woods, f) }
+  // Keyed by all that the cuts are made from: a new plan never shows the last one's while its own
+  // are worked out, and one that leaves this piece as it was keeps them.
+  val cuts =
+    key(planned, lumber.plan.strips, lumber.profile, woods.byId(planned.piece.woodId), f) {
+      // Off the main thread, as the diagram's labels are placed: a pixel grid has hundreds of
+      // strips to number.
+      produceState<PieceCuts?>(null) {
+          value = withContext(dispatcher) { cutsOf(planned, lumber, woods, f) }
+        }
+        .value
     }
   val shown = cuts ?: return
   Column(
@@ -143,7 +150,9 @@ private fun cutsOf(
   )
 }
 
-private fun strips(n: Int): String = if (n == 1) "1 strip" else "$n strips"
+/** `1 strip`, or `4 Black Walnut strips` of a [wood]. */
+private fun strips(n: Int, wood: String? = null): String =
+  listOfNotNull("$n", wood, if (n == 1) "strip" else "strips").joinToString(" ")
 
 /**
  * The strips still to buy although the rack has their wood, or null when there are none. A cleverer
@@ -155,9 +164,6 @@ internal fun notPlannedText(lumber: BoardLumberState, woods: Woods): String? {
     lumber.plan.unplaced
       .filter { it.woodId in owned }
       .groupBy { it.woodId }
-      .map { (id, unplaced) ->
-        val word = if (unplaced.size == 1) "strip" else "strips"
-        "${unplaced.size} ${woods.byId(id)?.name ?: id} $word"
-      }
+      .map { (id, unplaced) -> strips(unplaced.size, woods.nameOf(id)) }
   return if (byWood.isEmpty()) null else "Not planned from your lumber: ${joinAnd(byWood)}."
 }
