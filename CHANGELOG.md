@@ -2,6 +2,11 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.131 (not yet released)
+
+- **The window closes even when the disk fails.** An error while saving the window's place left
+  the app open, and its close button did nothing more.
+
 ## 0.130 (not yet released)
 
 - **A design that was deleted and imported again can be deleted again.** This failed until the

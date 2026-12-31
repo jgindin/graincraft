@@ -13,6 +13,7 @@ import com.gindin.graincraft.app.ui.settings.SettingsViewModel
 import com.gindin.graincraft.app.ui.shop.ShopViewModel
 import com.gindin.graincraft.app.ui.theme.ThemeChoice
 import com.gindin.graincraft.core.shop.ShopProfile
+import java.io.IOException
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -107,6 +108,39 @@ class AppControllerTest {
   fun closeWithNothingOpenStillSavesThePlacement() = runTest {
     val store = FakeWorkspaceStore()
     val controller = AppController()
+    controller.settings = SettingsViewModel(store)
+
+    controller.prepareToClose(placement)
+
+    assertEquals(placement, store.settings.window)
+  }
+
+  @Test
+  fun aWriteThatFailsDoesNotStopTheClose() = runTest {
+    val inner = FakeWorkspaceStore()
+    val failing =
+      object : WorkspaceStore by inner {
+        override suspend fun saveSettings(s: AppSettings, basedOn: AppSettings?): AppSettings =
+          throw IOException("No space left on device")
+      }
+    val controller = AppController()
+    controller.settings = SettingsViewModel(failing)
+
+    // Returning is all the window needs: it exits next.
+    controller.prepareToClose(placement)
+
+    assertEquals(null, inner.settings.window)
+  }
+
+  @Test
+  fun aFailedWriteLeavesTheOthersToFinish() = runTest {
+    val store = FakeWorkspaceStore()
+    var typed = false
+    val controller = AppController()
+    controller.commitTyping = {
+      if (!typed) typed = true else error("the typed length can't be used")
+    }
+    controller.openEditor = editor(PreviewExamples.a, EditorInputs(store = store))
     controller.settings = SettingsViewModel(store)
 
     controller.prepareToClose(placement)

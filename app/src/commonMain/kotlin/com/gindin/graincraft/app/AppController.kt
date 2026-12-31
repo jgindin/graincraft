@@ -23,6 +23,7 @@ import com.gindin.graincraft.app.ui.settings.SettingsViewModel
 import com.gindin.graincraft.app.ui.shop.ShopViewModel
 import com.gindin.graincraft.core.compile.CompileResult
 import com.gindin.graincraft.core.design.BoardDesign
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
@@ -110,18 +111,31 @@ class AppController {
   /**
    * Writes the open design, the shop profile and then [placement] before the window closes. Each
    * write gets [CLOSE_TIMEOUT_MILLIS], so a disk that has stopped answering cannot keep the app
-   * open forever.
+   * open forever. One that fails is left out: the others are still written, and the window closes.
    */
   suspend fun prepareToClose(placement: WindowPlacement?) {
     commitTyping()
     // The writes run apart from the caller, since a write that has started cannot be cancelled
     // and the caller must be able to stop waiting for it.
     val detached = CoroutineScope(currentCoroutineContext().minusKey(Job))
-    awaitAtMost(detached.async { flushOpenEditor() })
-    awaitAtMost(detached.async { shop?.flush() ?: Unit })
+    awaitAtMost(detached.async { attempt { flushOpenEditor() } })
+    awaitAtMost(detached.async { attempt { shop?.flush() ?: Unit } })
     val settings = settings
     if (placement != null && settings != null) {
-      awaitAtMost(detached.async { settings.saveWindow(placement) })
+      awaitAtMost(detached.async { attempt { settings.saveWindow(placement) } })
+    }
+  }
+
+  // A failure must not reach the scope the writes share, since it would cancel the next writes.
+  // Store failures are platform exceptions that common code cannot name.
+  @Suppress("TooGenericExceptionCaught", "SwallowedException")
+  private suspend fun attempt(write: suspend () -> Unit) {
+    try {
+      write()
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      // The window is closing, so there is nowhere left to say so.
     }
   }
 
