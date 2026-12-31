@@ -209,7 +209,11 @@ Android's `versionCode` comes from `versionName` (0.95 is 95, 1.0 is 1000). Test
 are signed with the owner's keystore, alias `graincraft`, through the Gradle properties
 `gindin.signing.storeFile`, `gindin.signing.storePassword` and `gindin.signing.keyPassword` in
 `~/.gradle/gradle.properties`, which the owner's other Android apps share. Without them, as on
-GitHub, test builds have Android's debug key and there is no release build. The emulator tests run
+GitHub, test builds have Android's debug key and there is no release build. That key is
+the Play *upload* key: Play App Signing signs what people install with a key Google keeps. The
+Google project therefore needs an Android client for each fingerprint, the upload key's for test
+builds and Play's for the released app. `./gradlew :androidApp:bundleRelease` builds the bundle to
+upload, in `androidApp/build/outputs/bundle/release/`. The emulator tests run
 in an app of their own (`…graincraft.uitest`), because Android's test runner uninstalls the app it
 tests.
 

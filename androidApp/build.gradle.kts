@@ -25,10 +25,12 @@ fun versionCodeOf(version: String): Int {
 fun signing(name: String): String? =
   providers.gradleProperty("gindin.signing.$name").orNull?.ifBlank { null }
 
-// The owner's keystore is never in the repository. Test builds are signed with it as releases are,
-// so a release installs over a test build and Google sign-in knows both by one fingerprint. Without
-// it a test build has Android's debug key, and there is no release build, so nobody mistakes an
-// unsigned one for a release.
+// The owner's keystore is never in the repository. Its key is the upload key: Google Play knows a
+// release bundle by it, and then signs what people install with a key that Google keeps. So Google
+// sign-in has to know both fingerprints, this key's for test builds and Google's for the app from
+// Play, and neither of those installs over the other. Without the keystore a test build has
+// Android's debug key, and there is no release build, so nobody mistakes an unsigned one for a
+// release.
 val ownKeystore: String? = signing("storeFile")
 
 android {
