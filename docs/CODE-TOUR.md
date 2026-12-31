@@ -633,6 +633,7 @@ In `app.sync`, with the card in `ui/settings/`.
   account this device joined before goes on without asking. Leaving deletes nothing but the sign-in.
 - `Syncing` runs the engine and its schedule for one account at a time. `Main.kt` starts `Storage`
   before the window opens and awaits `syncing.finish()` when it closes.
+- A change `Storage` or `Syncing` can't save is told through `StorageHost.notices`.
 - `StorageHost` is what a computer provides: its files, password store, device settings (in
   `device.json`) and the `CloudProvider`, which is null in a build without Google's values.
   `DesktopStorageHost` is the real one and `FakeStorageHost` the one in tests.

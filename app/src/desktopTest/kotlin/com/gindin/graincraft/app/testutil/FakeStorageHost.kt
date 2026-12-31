@@ -1,5 +1,6 @@
 package com.gindin.graincraft.app.testutil
 
+import com.gindin.graincraft.app.data.StoreNotices
 import com.gindin.graincraft.app.sync.CloudProvider
 import com.gindin.graincraft.app.sync.LocalFile
 import com.gindin.graincraft.app.sync.RemoteFiles
@@ -27,6 +28,10 @@ fun signedInAs(account: String) =
 /** A computer called "Laptop" and a cloud with one folder for each account, in memory. */
 class FakeStorageHost(registered: Boolean = true) : StorageHost, CloudProvider {
   var saved = StorageSettings()
+
+  /** When set, saving the settings throws it, as a failing disk would. */
+  var saveFailure: Exception? = null
+  override val notices = StoreNotices()
 
   /** What the browser comes back with; complete it to finish signing in. */
   var browser = CompletableDeferred<SignInResult>()
@@ -57,6 +62,7 @@ class FakeStorageHost(registered: Boolean = true) : StorageHost, CloudProvider {
   override suspend fun load() = saved
 
   override suspend fun save(settings: StorageSettings) {
+    saveFailure?.let { throw it }
     saved = settings
   }
 

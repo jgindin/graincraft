@@ -6,6 +6,7 @@ import com.gindin.graincraft.app.testutil.FakeStorageHost
 import com.gindin.graincraft.app.testutil.InMemoryState
 import com.gindin.graincraft.app.testutil.OWNER
 import com.gindin.graincraft.app.testutil.signedInAs
+import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -346,5 +347,61 @@ class StorageRunningTest {
     computer.signIn()
     val asking = assertIs<Connecting.Asking>(computer.state.connecting)
     assertEquals(RackPreview(1, 1, relabelled = 1), asking.preview.rack)
+  }
+}
+
+/** The disk failing while where the data is kept changes. */
+class StorageFailureTest {
+  private val full = IOException("No space left on device")
+
+  @Test
+  fun aDeviceNameThatCannotBeSavedIsTold() = runTest {
+    val computer = Computer(this)
+    computer.signIn()
+    computer.host.saveFailure = full
+    computer.doing { rename("Shed") }
+    assertEquals("Shed", computer.state.deviceName)
+    assertEquals(
+      listOf("Couldn't save this device's name: No space left on device."),
+      computer.host.notices.pending.value,
+    )
+    // The next name is saved as usual.
+    computer.host.saveFailure = null
+    computer.doing { rename("Barn") }
+    assertEquals(StorageSettings(OWNER, "Barn"), computer.host.saved)
+  }
+
+  @Test
+  fun disconnectingThatCannotBeSavedLeavesTheAccountSyncing() = runTest {
+    val computer = Computer(this)
+    computer.signIn()
+    computer.host.saveFailure = full
+    computer.doing { disconnect() }
+    assertEquals(
+      listOf("Couldn't disconnect from Google Drive: No space left on device."),
+      computer.host.notices.pending.value,
+    )
+    assertEquals(OWNER, computer.state.account)
+    assertEquals(setOf(OWNER), computer.host.tokens.saved.keys)
+    computer.host.boardHere("a", "Walnut")
+    computer.doing { syncing.syncNow() }
+    assertEquals(listOf("a"), computer.host.namesThere())
+
+    computer.host.saveFailure = null
+    computer.doing { disconnect() }
+    assertNull(computer.state.account)
+    assertEquals(StorageSettings(), computer.host.saved)
+  }
+
+  @Test
+  fun uploadingAgainThatCannotStartIsTold() = runTest {
+    val computer = Computer(this)
+    computer.signIn()
+    computer.host.states.getValue(OWNER).savingFails = true
+    computer.doing { syncing.uploadAgain() }
+    assertEquals(
+      listOf("Couldn't upload your data again: No space left on device."),
+      computer.host.notices.pending.value,
+    )
   }
 }

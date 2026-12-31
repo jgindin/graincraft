@@ -98,7 +98,7 @@ class InMemoryState : SyncStateStore {
   }
 
   override suspend fun save(state: SyncState) {
-    if (savingFails) throw LocalFilesException(IOException())
+    if (savingFails) throw LocalFilesException(IOException("No space left on device"))
     this.state = state
   }
 }

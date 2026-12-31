@@ -18,7 +18,7 @@ enum class FileHealth {
 }
 
 /** This device's files could not be read or written, for example because the disk is full. */
-class LocalFilesException(cause: Throwable) : Exception(cause)
+class LocalFilesException(cause: Throwable) : Exception(cause.message, cause)
 
 /**
  * The files in the data folder that are synced, by their path in it. Each call is safe while the
