@@ -222,3 +222,26 @@ class EditorSyncTest {
       scope.cancel()
     }
 }
+
+/** The open design's file is damaged by something other than the app. */
+class EditorDamagedFileTest {
+  @Test
+  fun aDamagedFileIsNotTakenForADeletedDesign() = runTest {
+    val opened = sampleDesign("d1", "Board")
+    val store = FakeWorkspaceStore()
+    val damaged =
+      object : WorkspaceStore by store {
+        override suspend fun listDesigns(): List<StoredDesign> =
+          listOf(StoredDesign.Unreadable("d1.graincraft.json", "not JSON"))
+      }
+    val vm = editor(opened, EditorInputs(damaged))
+    store.changeOutside {}
+    advance(150)
+    assertFalse(vm.state.value.deleted)
+    assertEquals(emptyList(), store.notices.pending.value)
+    // The design is still here, and the next change writes it again.
+    vm.edit { it.copy(name = "Mine") }
+    advance(1000)
+    assertEquals("Mine", store.designs.getValue("d1").name)
+  }
+}

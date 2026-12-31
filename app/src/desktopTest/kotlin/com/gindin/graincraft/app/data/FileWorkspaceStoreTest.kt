@@ -129,13 +129,19 @@ class FileWorkspaceStoreTest : StoreTestBase() {
     }
 
   @Test
-  fun saveOverUnparseableFileIsAllowedButNewerIsNot() =
+  fun savingOverADamagedFileKeepsItAside() =
     runBlocking<Unit> {
       val f = file("designs", "x")
       f.parent.createDirectories()
       f.writeText("{")
       store.saveDesign(design("x"))
       assertIs<StoredDesign.Readable>(store.listDesigns().single())
+      val kept = f.resolveSibling("x.unreadable-$now.json")
+      assertEquals("{", kept.readText())
+      assertEquals(
+        listOf("Couldn't read the file of \u201cBoard x\u201d; it was kept as ${kept.fileName}"),
+        store.notices.pending.value,
+      )
     }
 
   @Test

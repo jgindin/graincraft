@@ -61,9 +61,10 @@ Packages under `com.gindin.graincraft`:
 
 - **Files on disk are never lost to a bug or a newer version.** A design is identified by its file
   name (`designs/<id>.graincraft.json`); a file whose id does not match is listed as unreadable,
-  and a save never replaces a newer-schema file or another design. The settings, shop profile and
-  custom woods files carry `schemaVersion`; one that cannot be read, or is newer, is renamed to
-  `<name>.unreadable-<millis>.json` and the user is told once. Keep these rules for any new file.
+  and a save never replaces a newer-schema file or another design, and sets a damaged one aside.
+  The settings, shop profile and custom woods files carry `schemaVersion`; one that cannot be read,
+  or is newer, is renamed to `<name>.unreadable-<millis>.json` and the user is told once. Keep these
+  rules for any new file.
 - Compiling never runs on the main thread: the editor and the library compile on
   `Dispatchers.Default` (`AppGraph.compute` for the library), and core validation bounds every
   pattern element so no saved design can make a compile run away.

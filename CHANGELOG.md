@@ -2,6 +2,14 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.138 (not yet released)
+
+- **A file that gets damaged while the app runs is kept.** Saving a design, the shop setup, your
+  woods or the settings over a file that can't be read as one first renames it, and says where it
+  went. If the file only can't be read for a moment, the save fails with a notice and is tried again;
+  it could have disconnected Google Drive storage. An open design whose file is damaged stays open,
+  where it closed as "deleted on another device".
+
 ## 0.137 (not yet released)
 
 - **Closing the window waits for the lumber rack and your own woods.** A piece or a wood changed just

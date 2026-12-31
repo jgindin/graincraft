@@ -1,6 +1,8 @@
 package com.gindin.graincraft.app.ui.editor
 
+import com.gindin.graincraft.app.data.StoredDesign
 import com.gindin.graincraft.app.data.WorkspaceStore
+import com.gindin.graincraft.app.data.findDesign
 import com.gindin.graincraft.app.data.loadDesign
 import com.gindin.graincraft.app.sync.conflictCopy
 import com.gindin.graincraft.app.sync.conflictCopyId
@@ -29,12 +31,13 @@ internal class EditorFile(
 
   /** What a sync has done to the file since the editor last saw it; null for nothing. */
   suspend fun change(): FileChange? {
-    val now = store.loadDesign(known.id)
-    val same = now?.sameBoard(known) == true
-    return when {
-      same -> null
-      now == null -> FileChange.Deleted
-      else -> movedCopy()?.let { FileChange.Moved(it) } ?: FileChange.Replaced(now)
+    return when (val now = store.findDesign(known.id)) {
+      null -> FileChange.Deleted
+      // Damaged, not deleted: the design is still here, and its next save sets the file aside.
+      is StoredDesign.Unreadable -> null
+      is StoredDesign.Readable ->
+        if (now.design.sameBoard(known)) null
+        else movedCopy()?.let { FileChange.Moved(it) } ?: FileChange.Replaced(now.design)
     }
   }
 
