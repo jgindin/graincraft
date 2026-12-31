@@ -9,13 +9,29 @@ time, so go by the meaning.
 |---|---|---|
 | Privacy policy | https://graincraft-studio.com/privacy.html | The app links to it too, in Settings under About. |
 | Ads | No, the app does not contain ads | It has no ad code. |
-| App access | All functionality is available without special access | There is no account with us. Connecting Google Drive is optional and works with any Google account. |
+| Sign-in details: is any part of your app restricted? | Yes | Google Drive sync needs a Google sign-in. It is optional, but Google asks about any part of the app and makes no exception for that. What to enter is under [Sign-in details](#sign-in-details). |
 | Target audience | 18 and over | It is for people who use power tools. A younger group brings in Google's rules for families. |
 | Advertising ID | No | The app does not ask for the permission. |
 | Government app | No | |
 | Financial features | None | Lumber prices are notes the user types. |
 | Health | None | |
 | News app | No | |
+
+## Sign-in details
+
+- **Name:** Google Drive sync (optional)
+- **Username and password:** those of a Google account made only for the review, with nothing personal
+  in it and 2-Step Verification off. They must keep working, from anywhere. They are typed into Play
+  Console and never kept in this repository.
+- **Any other instructions:**
+
+```text
+Signing in is optional. Everything except Google Drive sync works without an account.
+
+To test Google Drive sync: open Settings, choose Google Drive under Storage, and sign in with the Google account provided. The app only uses files it creates in that account's Google Drive.
+
+Boards are designed in our free desktop app, so Designs is empty until a design file is imported or synced. Lumber, Shop and Woods can be used right away.
+```
 
 ## Data safety
 
