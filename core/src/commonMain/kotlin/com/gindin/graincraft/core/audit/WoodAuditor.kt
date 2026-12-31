@@ -38,6 +38,7 @@ enum class IssueCode {
   EDGE_SLIVER,
   FACE_GRAIN_WIDE_BOARD,
   FACE_GRAIN_KNIFE_MARKS,
+  TOO_WIDE_FOR_DRUM_SANDER,
 }
 
 data class Issue(

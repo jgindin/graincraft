@@ -312,6 +312,8 @@ In [core/.../audit/](../core/src/commonMain/kotlin/com/gindin/graincraft/core/au
   kind: a chaotic board names the rows whose shift leaves less than 1/4" of a strip at a trimmed
   side, and any other trimmed piece under 1/8" across is reported as the trim's, its narrowest
   width to the 64th.
+- `SanderAuditor.kt` warns of an end-grain glue-up wider than the shop's drum sander, measured before
+  the trim and across its narrowest side. It is silent when the sander's width isn't set.
 - `EdgeAuditor.kt` holds `auditEdges(edges, finished, formatter)`: a juice groove that does not
   fit the board is a warning (the preview leaves it out).
 
