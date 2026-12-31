@@ -122,6 +122,10 @@ interface WorkspaceStore : RackStore {
   suspend fun saveSettings(s: AppSettings, basedOn: AppSettings? = null): AppSettings
 }
 
+/** What the library holds for this id, or null when it has no such file. */
+suspend fun WorkspaceStore.findDesign(id: String): StoredDesign? =
+  listDesigns().firstOrNull { it.fileName == "$id.graincraft.json" }
+
 /** The design in the library with this id, or null when there is none that can be read. */
 suspend fun WorkspaceStore.loadDesign(id: String): BoardDesign? =
   listDesigns().filterIsInstance<StoredDesign.Readable>().firstOrNull { it.design.id == id }?.design

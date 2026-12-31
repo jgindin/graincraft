@@ -536,7 +536,8 @@ of, which the desktop and Android share) and under `desktopMain` (`AppDataRoot.k
   on Windows, the XDG folder elsewhere). Each `SettingsFile` has its own schema version (the shop
   profile is at 2); an older file reads with defaults for new fields.
 - Every write goes to `<name>.tmp` and is renamed over the target. A design file that does not
-  parse, or was made by a newer version, is listed as `Unreadable` and never overwritten; trash
+  parse, or was made by a newer version, is listed as `Unreadable` and never overwritten
+  (a save of the same design first renames a damaged one to `<id>.unreadable-<millis>.json`); trash
   and restore refuse to replace an existing file. A design is identified by its file name: a file
   whose id does not match its name (a copy made by hand) is listed as `Unreadable`, and a save
   never replaces a file holding another design. `isValidDesignId` says whether an id can name a
