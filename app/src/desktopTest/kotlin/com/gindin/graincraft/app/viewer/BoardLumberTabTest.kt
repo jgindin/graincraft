@@ -35,4 +35,13 @@ class BoardLumberTabTest {
       open("lumber")
       onNodeWithTag("plan-cuts-wal14").assertExists()
     }
+
+  @Test
+  fun theWholeOfALongPieceShows() =
+    board(PreviewExamples.a, pieces = PlanLumber.w) {
+      open("lumber")
+      onNodeWithTag("plan-piece-wal14").performClick()
+      onNodeWithTag("diagram-canvas").assertExists()
+      onNodeWithTag("diagram-scrollbar").assertDoesNotExist()
+    }
 }

@@ -15,6 +15,7 @@ import com.gindin.graincraft.core.units.Length
 import com.gindin.graincraft.core.units.UnitFormatter
 import com.gindin.graincraft.core.wood.Rgb
 import com.gindin.graincraft.core.wood.Woods
+import kotlin.math.floor
 
 /**
  * How to break down a planned piece, a section at a time: crosscut it, plane it, rip its strips,
@@ -125,6 +126,10 @@ private const val LENGTH_DROP = 4 * DIMENSION_GAP
  * the right, so the end left over keeps the label. A strip's box carries its id in [strips] plus
  * one, since people count from 1; the leftovers are hatched, and what is lost to the saw, the
  * jointed edge and the ends of short strips is left blank.
+ *
+ * It is to scale across the board. Along it, only the order of the ends and cuts matters at the
+ * saw, so a long stretch between two of them is shortened and marked as broken ([Along]), and the
+ * whole of a long piece shows at once. The measurements give the true lengths.
  */
 fun cuttingDiagram(
   planned: PlannedPiece,
@@ -134,42 +139,34 @@ fun cuttingDiagram(
   f: UnitFormatter,
 ): Diagram {
   val size = planned.piece.size
-  val face =
-    Face(
-      strips.associate { it.id to it.length },
-      woods.byId(planned.piece.woodId)?.raw?.base,
-      // A rough board's allowance comes off the edge that is jointed.
-      size.width - size.usable(profile).width,
-      profile.kerf,
-    )
+  val kerf = profile.kerf
+  val lengths = strips.associate { it.id to it.length }
+  val spans = sectionSpans(planned, kerf)
+  val left = leftovers(size, planned.sections, profile)
+  val along = Along(endsAndCuts(planned, spans, lengths, left))
+  val fill = woods.byId(planned.piece.woodId)?.raw?.base
+  // A rough board's allowance comes off the edge that is jointed.
+  val face = Face(along, lengths, fill, size.width - size.usable(profile).width, kerf)
   val top = MARGIN + LABEL_HEIGHT
   val bottom = top + size.width.inches
-  val right = MARGIN + size.length.inches
+  val right = along.at(size.length)
   val sectionY = bottom + DIMENSION_GAP
-  val left = leftovers(size, planned.sections, profile)
   val elements =
     mutableListOf<DiagramElement>(
       DiagramElement.Text(MARGIN, MARGIN + LABEL_HEIGHT / 2, planned.piece.label.toString()),
     )
   left.end?.let { elements += face.leftover(Length.ZERO, Length.ZERO, it) }
-  var end = size.length
-  for ((section, edge) in planned.sections.zip(left.edges)) {
-    val start = end - section.length
-    elements += face.section(section, edge, end)
-    if (start > Length.ZERO) {
-      val cut = MARGIN + maxOf(start - profile.kerf / 2, Length.ZERO).inches
+  for ((i, span) in spans.withIndex()) {
+    elements += face.section(planned.sections[i], left.edges[i], span)
+    if (span.start > Length.ZERO) {
+      val cut = along.at(maxOf(span.start - kerf / 2, Length.ZERO))
       elements += DiagramElement.Line(cut, top, cut, bottom, dashed = true)
     }
+    val length = f.format(span.end - span.start)
     elements +=
-      DiagramElement.Dimension(
-        MARGIN + start.inches,
-        sectionY,
-        MARGIN + end.inches,
-        sectionY,
-        f.format(section.length),
-      )
-    end = start - profile.kerf
+      DiagramElement.Dimension(along.at(span.start), sectionY, along.at(span.end), sectionY, length)
   }
+  along.breaks.forEach { elements += it.lines(top, bottom) }
   val lengthY = sectionY + LENGTH_DROP
   val widthX = right + DIMENSION_GAP
   elements += DiagramElement.Dimension(MARGIN, lengthY, right, lengthY, f.format(size.length))
@@ -177,39 +174,161 @@ fun cuttingDiagram(
   return Diagram(widthX + MARGIN, lengthY + MARGIN, elements)
 }
 
+/** Where a section starts and ends along the board, from the labelled end. */
+private class Span(val start: Length, val end: Length)
+
+private fun sectionSpans(planned: PlannedPiece, kerf: Length): List<Span> {
+  var end = planned.piece.size.length
+  return planned.sections.map { section ->
+    val start = end - section.length
+    Span(start, end).also { end = start - kerf }
+  }
+}
+
+/** Every place along the board where something ends or is cut. */
+private fun endsAndCuts(
+  planned: PlannedPiece,
+  spans: List<Span>,
+  lengths: Map<Int, Length>,
+  left: Leftovers,
+): List<Length> =
+  listOf(Length.ZERO, planned.piece.size.length) +
+    listOfNotNull(left.end?.length) +
+    spans.flatMapIndexed { i, span ->
+      val strips = planned.sections[i].strips.map { span.end - lengths.getValue(it.stripId) }
+      strips + span.start + span.end
+    }
+
+/** The longest a stretch is drawn, and what a longer one is shortened to: room for a number. */
+private val LONGEST_STRETCH = Length.inches(6)
+
+/**
+ * Where a place along the board is drawn. A stretch between two neighbouring [places] is drawn to
+ * scale up to [LONGEST_STRETCH], and a longer one that long with a break in its middle, so every
+ * place keeps its order.
+ */
+private class Along(places: List<Length>) {
+  private class Stretch(val from: Length, val to: Length, val saved: Length)
+
+  private val stretches: List<Stretch> = run {
+    var saved = Length.ZERO
+    places.distinct().sorted().zipWithNext { from, to ->
+      Stretch(from, to, saved).also { saved += shortenedBy(from, to) }
+    }
+  }
+
+  /** The break marks, from the labelled end. */
+  val breaks: List<BreakMark> =
+    stretches
+      .filter { shortenedBy(it.from, it.to) > Length.ZERO }
+      .map { BreakMark(MARGIN + (it.from - it.saved + LONGEST_STRETCH / 2).inches) }
+
+  private fun shortenedBy(from: Length, to: Length): Length =
+    maxOf(to - from - LONGEST_STRETCH, Length.ZERO)
+
+  /** [place], an end or a cut or within a stretch drawn to scale, in the drawing. */
+  fun at(place: Length): Double {
+    val stretch = stretches.firstOrNull { place < it.to } ?: stretches.last()
+    val shortened = if (place < stretch.to) Length.ZERO else shortenedBy(stretch.from, stretch.to)
+    return MARGIN + (place - stretch.saved - shortened).inches
+  }
+}
+
+/** Half the width of the gap in a break, and how far its edges lean either way. */
+private const val BREAK_GAP = 0.15
+private const val BREAK_LEAN = 0.12
+
+/** The height of one slope of a break's zigzag, short enough that a narrow strip shows it. */
+private const val BREAK_SLOPE = 0.5
+
+/** The break mark with its middle at [x]: two zigzag edges with a gap between them. */
+private class BreakMark(val x: Double) {
+  fun leftEdge(from: Double, to: Double) = zigzag(x - BREAK_GAP, from, to)
+
+  fun rightEdge(from: Double, to: Double) = zigzag(x + BREAK_GAP, from, to)
+
+  /** Both edges between two heights: over the whole width, they also cross what is blank. */
+  fun lines(from: Double, to: Double): List<DiagramElement.Line> =
+    listOf(leftEdge(from, to), rightEdge(from, to)).flatMap { edge ->
+      edge.zipWithNext { (x1, y1), (x2, y2) -> DiagramElement.Line(x1, y1, x2, y2) }
+    }
+
+  /**
+   * An edge's corners between the heights [from] and [to]. It is one zigzag down the whole board,
+   * so the boxes it splits line up; a height between two corners is on the slope.
+   */
+  private fun zigzag(edge: Double, from: Double, to: Double): List<Pair<Double, Double>> {
+    val board = MARGIN + LABEL_HEIGHT
+    val first = floor((from - board) / BREAK_SLOPE).toInt() + 1
+    val corners =
+      generateSequence(first) { it + 1 }.map { board + it * BREAK_SLOPE }.takeWhile { it < to }
+    return (sequenceOf(from) + corners + to)
+      .map { edge + lean((it - board) / BREAK_SLOPE) to it }
+      .toList()
+  }
+
+  /** How far the edge leans [slopes] slopes down the board; every other one leans back. */
+  private fun lean(slopes: Double): Double {
+    val whole = floor(slopes)
+    val within = (slopes - whole) * 2 - 1
+    return BREAK_LEAN * if (whole.toInt() % 2 == 0) within else -within
+  }
+}
+
 /**
  * The boxes on a piece's face, each placed by how far it is along the board from the labelled end
  * and across it from the top.
  */
 private class Face(
+  private val along: Along,
   private val lengths: Map<Int, Length>,
   private val fill: Rgb?,
   private val jointed: Length,
   private val kerf: Length,
 ) {
-  /** The strips of the section ending at [end], then its [edge] offcut beyond the last rip. */
-  fun section(section: PlanSection, edge: PieceSize?, end: Length): List<DiagramElement.Box> {
+  /** The strips of the section at [span], then its [edge] offcut beyond the last rip. */
+  fun section(section: PlanSection, edge: PieceSize?, span: Span): List<DiagramElement> {
     var y = jointed
     val strips =
-      section.strips.map { strip ->
+      section.strips.flatMap { strip ->
         val length = lengths.getValue(strip.stripId)
-        val box = box(end - length, y, length, strip.rip, "${strip.number}")
+        val box = box(span.end - length, y, length, strip.rip, "${strip.number}", false)
         y += strip.rip + kerf
         box
       }
-    return strips + listOfNotNull(edge?.let { leftover(end - section.length, y, it) })
+    return strips + edge?.let { leftover(span.start, y, it) }.orEmpty()
   }
 
-  fun leftover(x: Length, y: Length, size: PieceSize): DiagramElement.Box =
-    box(x, y, size.length, size.width, null).copy(hatched = true)
+  fun leftover(x: Length, y: Length, size: PieceSize): List<DiagramElement> =
+    box(x, y, size.length, size.width, null, hatched = true)
 
-  private fun box(x: Length, y: Length, w: Length, h: Length, label: String?) =
-    DiagramElement.Box(
-      MARGIN + x.inches,
-      MARGIN + LABEL_HEIGHT + y.inches,
-      w.inches,
-      h.inches,
-      fill,
-      label,
-    )
+  /**
+   * A box, or its sides when breaks split it. The last side has the [label]: any is long enough,
+   * and a leader from the drawing's near margin reaches that one without crossing another.
+   */
+  private fun box(
+    x: Length,
+    y: Length,
+    w: Length,
+    h: Length,
+    label: String?,
+    hatched: Boolean,
+  ): List<DiagramElement> {
+    val left = along.at(x)
+    val right = along.at(x + w)
+    val top = MARGIN + LABEL_HEIGHT + y.inches
+    val breaks = along.breaks.filter { it.x > left && it.x < right }
+    if (breaks.isEmpty()) {
+      return listOf(DiagramElement.Box(left, top, right - left, h.inches, fill, label, hatched))
+    }
+    val bottom = top + h.inches
+    val starts =
+      listOf(listOf(left to top, left to bottom)) + breaks.map { it.rightEdge(top, bottom) }
+    val ends =
+      breaks.map { it.leftEdge(top, bottom) } + listOf(listOf(right to top, right to bottom))
+    return starts.zip(ends).mapIndexed { i, (start, end) ->
+      val number = label.takeIf { i == breaks.size }
+      DiagramElement.Polygon(end + start.reversed(), fill, number, hatched)
+    }
+  }
 }

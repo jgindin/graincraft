@@ -103,6 +103,17 @@ class FromYourLumberTest {
     }
 
   @Test
+  fun theWholeOfALongPieceShows() =
+    runDesktopComposeUiTest(1400, 900) {
+      withEditor(PreviewExamples.a, pieces = PlanLumber.w) {
+        onNodeWithTag("tab-lumber").performClick()
+        onNodeWithTag("plan-piece-wal14").performClick()
+        onNodeWithTag("diagram-canvas").assertExists()
+        onNodeWithTag("diagram-scrollbar").assertDoesNotExist()
+      }
+    }
+
+  @Test
   fun anOpenPieceStaysOpenWhileANarrowWindowShowsThePreview() =
     runDesktopComposeUiTest(1100, 800) {
       withEditor(PreviewExamples.a, pieces = PlanLumber.w) {
