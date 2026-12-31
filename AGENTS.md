@@ -208,6 +208,11 @@ GitHub, test builds have Android's debug key and there is no release build. The 
 in an app of their own (`…graincraft.uitest`), because Android's test runner uninstalls the app it
 tests.
 
+`.github/workflows/website.yml` publishes `site/` to GitHub Pages as `https://graincraft-studio.com`
+(the domain is set in the repository's Pages settings) when it changes on `main`. Its
+`privacy.html` is the policy that Google Play and Google's sign-in page link to, so a change to what
+the app stores or sends has to change that page too, with its date.
+
 If `publish` fails, delete any draft release `v<version>` on GitHub and re-run the failed jobs.
 
 ## Planning documents

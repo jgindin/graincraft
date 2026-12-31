@@ -1,0 +1,38 @@
+name: Publish website
+
+# Publishes site/ to GitHub Pages as https://graincraft-studio.com, which holds the privacy policy
+# that Google Play and Google's sign-in page link to. The domain is set in the repository's Pages
+# settings, not by a CNAME file: Pages deployments from Actions ignore one.
+on:
+  push:
+    branches: [main]
+    paths:
+      - site/**
+      - .github/workflows/website.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deployment at a time; a newer push replaces a queued one but never cancels one in progress.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v5
