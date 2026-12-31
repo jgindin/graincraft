@@ -191,11 +191,11 @@ internal fun flattenPanels(g: GuideContext, flattened: List<Flattened>, joined: 
       }
     } else {
       listOfNotNull(
-        "Flatten $names with the $tool, from ${g.f(first.panel.millHeight)} to " +
-          "${g.f(first.to)}, the row height.",
+        "Flatten $names with the $tool, from ${g.fine(first.panel.millHeight)} to " +
+          "${g.fine(first.to)}, the row height.",
         mortar.firstOrNull()?.let { m ->
           "Flatten ${joinAnd(mortar.map { it.panel.name })} with the ${g.tool(m.tool)}, " +
-            "from ${g.f(m.panel.millHeight)} to ${g.f(m.to)}, the mortar width."
+            "from ${g.fine(m.panel.millHeight)} to ${g.fine(m.to)}, the mortar width."
         },
       )
     }

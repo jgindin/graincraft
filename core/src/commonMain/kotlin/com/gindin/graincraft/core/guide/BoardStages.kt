@@ -51,9 +51,10 @@ private fun millSteps(g: GuideContext, parts: List<CutPart>): List<StageStep> =
     )
   }
 
-// A bevelled blank's cross-section comes from the angle, so it is shown to the 64th.
+// Strips are fitted to the 64th, and rounding each to the user's precision would add up across a
+// panel. A bevelled blank's cross-section comes from the angle, so its true size shows too.
 private fun millLength(g: GuideContext, part: CutPart, length: Length): String =
-  if (part.bevel != null) g.fp(length) else g.f(length)
+  if (part.bevel != null) g.fp(length) else g.fine(length)
 
 private fun millSize(g: GuideContext, part: CutPart): String =
   "${millLength(g, part, part.width)} × ${millLength(g, part, part.height)} × " + g.f(part.length)

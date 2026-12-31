@@ -22,9 +22,10 @@ private const val LEGEND =
  */
 fun cutListTable(parts: List<CutPart>, woods: Woods, formatter: UnitFormatter): CutListTable {
   val rows = parts.map { p ->
-    // A bevelled blank's cross-section comes from the angle, so it is shown to the 64th.
+    // Strips are fitted to the 64th, and rounding each to the user's precision would add up across
+    // a panel. A bevelled blank's cross-section comes from the angle, so its true size shows too.
     fun f(length: Length) =
-      if (p.bevel != null) formatter.formatPrecise(length) else formatter.format(length)
+      if (p.bevel != null) formatter.formatPrecise(length) else formatter.formatFine(length)
     val size = "${f(p.width)} × ${f(p.height)} × ${formatter.format(p.length)}"
     val millFrom =
       p.stock?.let { "${it.label} stock, ${f(p.fromThickness)} thick, rip ${f(p.ripWidth)}" }
