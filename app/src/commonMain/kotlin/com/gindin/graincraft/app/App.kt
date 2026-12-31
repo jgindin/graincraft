@@ -228,6 +228,7 @@ internal fun RailScreen(
       SettingsScreen(
         viewModel = settingsViewModel,
         version = version,
+        onOpenPage = graph.browser::openPage,
       ) {
         StorageCard(
           graph.storage,

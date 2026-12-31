@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.gindin.graincraft.app.App
 import com.gindin.graincraft.app.data.AppSettings
@@ -95,5 +96,15 @@ class SettingsScreenTest {
     onNodeWithTag("settings-open-folder").performClick()
 
     assertEquals(listOf(platform.store.rootDescription), platform.browser.openedFolders)
+  }
+
+  @Test
+  fun privacyPolicyOpensInTheBrowser() = runComposeUiTest {
+    val platform = FakePlatform()
+    openSettings(platform)
+
+    onNodeWithTag("settings-privacy").performScrollTo().performClick()
+
+    assertEquals(listOf("https://graincraft-studio.com/privacy.html"), platform.browser.openedPages)
   }
 }

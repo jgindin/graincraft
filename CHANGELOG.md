@@ -2,6 +2,10 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.140 (not yet released)
+
+- **Settings links to the privacy policy,** under About.
+
 ## 0.138 (not yet released)
 
 - **A file that gets damaged while the app runs is kept.** Saving a design, the shop setup, your
