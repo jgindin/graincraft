@@ -9,6 +9,7 @@ import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.units.Length
 import com.gindin.graincraft.core.units.Nominal
 import com.gindin.graincraft.core.wood.Woods
+import kotlin.test.assertIs
 
 /** The lumber of the design's worked examples V to Z, and the designs they plan. */
 object PlanExamples {
@@ -55,15 +56,21 @@ object PlanExamples {
     with(Examples) {
       listOf(a, b, c, d, e, e2, f, g, h, exampleG, exampleI, exampleH, exampleJ)
     }
+
+  /**
+   * The designs the default shop can build. `exampleI` is left out because it is meant to fail: its
+   * face grain is thicker than the thickest stock.
+   */
+  val buildable: List<BoardDesign> = designs - Examples.exampleI
 }
 
-/** The design compiled with the default shop, or null when it can't be built in it. */
-fun compiledOrNull(design: BoardDesign): CompiledDesign? =
-  (DesignCompiler.compile(design, Woods(emptyList()), ShopProfile(), Examples.fmt)
-      as? CompileResult.Ok)
-    ?.compiled
+/** The design compiled with the default shop; fails the test when it can't be built in it. */
+fun compiled(design: BoardDesign): CompiledDesign {
+  val result = DesignCompiler.compile(design, Woods(emptyList()), ShopProfile(), Examples.fmt)
+  return assertIs<CompileResult.Ok>(result, design.pattern.toString()).compiled
+}
 
-fun stripsFor(design: BoardDesign): List<StripNeed> = stripsOf(compiledOrNull(design)!!.cutList)
+fun stripsFor(design: BoardDesign): List<StripNeed> = stripsOf(compiled(design).cutList)
 
 fun walnutOf(design: BoardDesign): List<StripNeed> =
   stripsFor(design).filter { it.woodId == "black-walnut" }

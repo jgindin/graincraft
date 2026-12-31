@@ -11,8 +11,8 @@ class StripNeedTest {
   @Test
   fun partsSurviveTheRoundTrip() {
     var bevelled = 0
-    for (design in PlanExamples.designs) {
-      val parts = compiledOrNull(design)?.cutList ?: continue
+    for (design in PlanExamples.buildable) {
+      val parts = compiled(design).cutList
       bevelled += parts.count { it.bevel != null }
       assertEquals(parts, partsOf(stripsOf(parts), profile), design.pattern.toString())
     }
@@ -21,7 +21,7 @@ class StripNeedTest {
 
   @Test
   fun thereIsOneStripForEveryCopyNumberedInOrder() {
-    val parts = compiledOrNull(PlanExamples.designs.first())!!.cutList
+    val parts = compiled(PlanExamples.buildable.first()).cutList
     val strips = stripsOf(parts)
     assertEquals(parts.sumOf { it.count }, strips.size)
     assertEquals(List(strips.size) { it }, strips.map { it.id })

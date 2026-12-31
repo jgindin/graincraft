@@ -124,5 +124,4 @@ private fun leastWaste(strip: StripNeed, kerf: Length): Comparator<Candidate> =
     { it.board.piece.label },
     { it.board.piece.id },
     { it.sectionIndex },
-    { it.way.thickness != strip.width }, // a tie between the ways: on edge
   )

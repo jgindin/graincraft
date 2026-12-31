@@ -12,7 +12,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 private const val WALNUT = "black-walnut"
-private const val PIECES = 40
+private const val PIECES = 80
 private const val SEED = 2024
 
 class LumberPlanTest {
@@ -262,9 +262,7 @@ class LumberPlanTest {
 
   @Test
   fun everyPatternPlansSoundly() {
-    var placed = 0
-    for (design in PlanExamples.designs) {
-      if (compiledOrNull(design) == null) continue
+    for (design in PlanExamples.buildable) {
       val strips = stripsFor(design)
       val plan = planLumber(strips, randomPieces(strips.map { it.woodId }.distinct()), profile)
       val byId = strips.associateBy { it.id }
@@ -274,9 +272,8 @@ class LumberPlanTest {
         strips.map { it.id },
         (inPieces.map { it.stripId } + plan.unplaced.map { it.id }).sorted(),
       )
-      placed += inPieces.size
+      assertTrue(inPieces.isNotEmpty(), "nothing placed for ${design.pattern}")
     }
-    assertTrue(placed > 0)
   }
 
   private fun assertSound(planned: PlannedPiece, strips: Map<Int, StripNeed>) {
@@ -307,8 +304,7 @@ class LumberPlanTest {
   @Test
   fun agreesWithTheCheck() {
     var refused = 0
-    for (design in PlanExamples.designs) {
-      if (compiledOrNull(design) == null) continue
+    for (design in PlanExamples.buildable) {
       val strips = stripsFor(design)
       val useless =
         randomPieces(strips.map { it.woodId }.distinct()).filter { piece ->
@@ -332,13 +328,14 @@ class LumberPlanTest {
     val sixteenth = inch(0, 1, 16)
     fun sizeUpTo(sixteenths: Int) = sixteenth * random.nextInt(1, sixteenths + 1)
     return List(PIECES) { n ->
-      val narrow = n % 3 == 0
+      val narrow = random.nextInt(3) == 0
       val width = sizeUpTo(if (narrow) 16 else 128)
       val length = inch(random.nextInt(8, 61))
       val size =
-        if (n % 4 == 1) PlanExamples.rough(Nominal.entries.random(random), width, length)
+        if (random.nextInt(4) == 0)
+          PlanExamples.rough(Nominal.entries.random(random), width, length)
         else PlanExamples.surfaced(sizeUpTo(if (narrow) 16 else 32), width, length)
-      PlanExamples.piece("r$n", PieceLabel("WAL", listOf(n + 1)), woods[n % woods.size], size)
+      PlanExamples.piece("r$n", PieceLabel("WAL", listOf(n + 1)), woods.random(random), size)
     }
   }
 }
