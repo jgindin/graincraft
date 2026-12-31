@@ -42,7 +42,7 @@ import com.gindin.graincraft.core.units.UnitFormatter
 import com.gindin.graincraft.core.wood.WoodSpecies
 
 private const val MOST_AT_ONCE = 50
-private val PRICE = Regex("""\d+(\.\d{1,2})?""")
+private val PRICE = Regex("""\d+(\.\d{1,2})?|\.\d{1,2}""")
 private const val CENTS = 100
 
 /** What a dialog starts with: a piece's wood, size and the rest, or an empty entry. */
@@ -102,7 +102,7 @@ internal class PieceForm(draft: PieceDraft) {
 
 private fun hundredths(text: String): Long {
   val (whole, fraction) = (text.split('.') + "").let { it[0] to it[1] }
-  return whole.toLong() * CENTS + fraction.padEnd(2, '0').toLong()
+  return whole.ifEmpty { "0" }.toLong() * CENTS + fraction.padEnd(2, '0').toLong()
 }
 
 /**

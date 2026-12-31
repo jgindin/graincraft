@@ -22,7 +22,7 @@ private val VULGAR_FRACTIONS =
     '⅞' to "7/8",
   )
 
-private val DECIMAL = Regex("""\d{1,6}(?:\.\d{1,6})?""")
+private val DECIMAL = Regex("""\d{1,6}(?:\.\d{1,6})?|\.\d{1,6}""")
 private val MIXED = Regex("""(?:(\d{1,6})[- ])?(\d{1,6})/(\d{1,6})""")
 private const val MM_PER_CM = 10
 private val WHITESPACE = Regex("""\s+""")
@@ -35,8 +35,8 @@ private enum class Suffix(val text: String, val metric: Boolean) {
 }
 
 /**
- * Reads what a woodworker types: `1-3/4`, `1 3/4"`, `1.75 in`, `3/32`, `¾`, `44,5 mm`, `4.45cm`.
- * Fractions are always inches; a bare decimal uses [defaultUnit].
+ * Reads what a woodworker types: `1-3/4`, `1 3/4"`, `1.75 in`, `.75`, `3/32`, `¾`, `44,5 mm`,
+ * `4.45cm`. Fractions are always inches; a bare decimal uses [defaultUnit].
  */
 fun parseLength(text: String, defaultUnit: LengthUnit): LengthParse {
   val normalised = normalise(text)

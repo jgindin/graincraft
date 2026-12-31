@@ -35,6 +35,13 @@ class LengthParseTest {
   }
 
   @Test
+  fun aDecimalNeedsNoDigitBeforeThePoint() {
+    for (text in listOf(".75", ".75\"", ".75 in")) assertEquals(inch(0, 3, 4), ok(text), text)
+    assertEquals(Length.millimetres(0.5), ok(".5", LengthUnit.MILLIMETRE))
+    assertEquals(Length.millimetres(0.5), ok(",5 mm"))
+  }
+
+  @Test
   fun commonTypingVariants() {
     assertEquals(inch(1, 3, 4), ok("  1   3/4  "))
     assertEquals(inch(0, 3, 4), ok("¾"))
@@ -44,6 +51,8 @@ class LengthParseTest {
 
   @Test
   fun rejectsBadInput() {
-    for (text in listOf("", "abc", "1/0", "-2", "1/3", "2 ft", "1/2 mm")) assertError(text)
+    for (text in listOf("", "abc", "1/0", "-2", "1/3", "2 ft", "1/2 mm", ".", ".75.5")) assertError(
+      text,
+    )
   }
 }

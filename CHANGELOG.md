@@ -2,6 +2,11 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.124 (not yet released)
+
+- **A length or price can start with the decimal point,** like .75, which was refused as not a
+  length.
+
 ## 0.123 (not yet released)
 
 - **On Android, searching for a wood opens the keyboard,** when adding lumber and wherever else a
