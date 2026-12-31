@@ -119,9 +119,9 @@ As the cut list says (`partOrientation`, already shared with the keep-or-toss ch
 
 - **Edge grain:** the strip's width comes from the piece's thickness, and its height from the rip.
 - **Face grain:** the strip's height comes from the piece's thickness, and its width from the rip.
-- **End grain:** either way.
-- **A bevelled blank** (tumbling cubes) lies only the way its bevel was worked out for
-  (`stockOnEdge`), because the angle depends on it.
+- **End grain:** either way, a bevelled blank (tumbling cubes) included. Its bevels are cut on the
+  finished blank, so how it lay in the board doesn't matter; `stockOnEdge` says how the blank stands
+  at the saw.
 
 A strip needs a thickness `n` and a rip `r`. It fits a piece of usable size `t × w × l` when
 `n ≤ t`, `r ≤ w` and its length `≤ l`. The cap at the shop's thickest stock is for lumber still to
@@ -281,11 +281,13 @@ loads with no builds.
 | `id` | Random, never changes. |
 | `designId`, `designName` | The name is for when the design is gone. |
 | `startedAtMillis`, `builtAtMillis` | Built is null while in progress. |
-| `strips` | The strip list as started: wood, sizes, how it may lie, and whether it is cut. |
-| `pieces` | For each piece: its id, its sections and their strips, and when its cuts were recorded. |
+| `strips` | The strip list as started: an id, the wood, sizes and how each may lie. |
+| `pieces` | By piece id: its sections and their strips, when it was claimed, when its cuts were recorded, and why the claim was lost if it was. |
 
-A claim is a build in progress with an uncut piece in `pieces`; there is no second record of it on the
-piece. A file where two builds claim one piece still loads, and is settled as below.
+A strip is cut when a piece with recorded cuts holds it, so two devices can record different pieces
+and both count. A claim is a build in progress with an uncut, unlost piece in `pieces`; there is no
+second record of it on the piece. A piece gains two fields: when it was last cut, and whether its
+leftovers need checking. A file where two builds claim one piece still loads, and is settled as below.
 
 **Syncing.** Builds are combined by id and then field by field, as pieces are.
 
@@ -368,7 +370,7 @@ and woods with an unclaimed piece, and marks those the owner has all the lumber 
 
 ## Testing
 
-- **Core:** V to Z; each way a strip may lie; a bevelled blank; strips of two lengths sharing a
+- **Core:** V to Z; each way a strip may lie; strips of two lengths sharing a
   section; a fit that is exact and one short by the smallest unit; kerf counted between and never
   after an exact fit; ties in label order; an empty rack giving today's lumber to the last digit.
 - **Core, for every pattern:** no plan overlaps strips or leaves its piece, every strip is placed or
@@ -393,7 +395,8 @@ Each step is one or more pull requests, and each leaves the app usable.
 6. Recording cuts and Mark as built.
 
 The fixes to trim on shifted rows and to rounded strip widths (jgindin/graincraft#162 and
-jgindin/graincraft#163) should be merged first, since the plan and the guide rest on the same sizes.
+jgindin/graincraft#163), which the plan and the guide rest on, are merged. The tasks are in the
+[implementation plan](phase-2d-implementation.md).
 
 ## Phase 2f, outlined
 
