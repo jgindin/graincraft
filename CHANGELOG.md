@@ -2,6 +2,12 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.136 (not yet released)
+
+- **A lumber price always has two decimals.** A third one can't be typed, and `9` becomes `9.00`
+  when you leave the field. A price too long to count with is refused; it could turn negative, or
+  close the dialog without saving the piece.
+
 ## 0.135 (not yet released)
 
 - **The app says when a change to Google Drive storage can't be saved,** such as this device's name,
