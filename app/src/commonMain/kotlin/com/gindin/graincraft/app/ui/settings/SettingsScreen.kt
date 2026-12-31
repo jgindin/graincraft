@@ -37,6 +37,8 @@ import com.gindin.graincraft.core.units.FractionPrecision
 import com.gindin.graincraft.core.units.Length
 import com.gindin.graincraft.core.units.LengthUnit
 
+private const val PRIVACY_POLICY = "https://graincraft-studio.com/privacy.html"
+
 // Shows a difference between every units and precision choice: 1-9/16", 1-17/32" and 38.9 mm.
 private val EXAMPLE_LENGTH = Length.inches(1, 17, 32)
 
@@ -44,16 +46,18 @@ private val EXAMPLE_LENGTH = Length.inches(1, 17, 32)
  * Units, fraction precision, theme, where the data lives, and About.
  *
  * @param version the app version for About.
+ * @param onOpenPage opens a web page in the browser.
  * @param storage the storage card, which has a life of its own.
  */
 @Composable
 fun SettingsScreen(
   viewModel: SettingsViewModel,
   version: String,
+  onOpenPage: (String) -> Unit,
   storage: @Composable () -> Unit,
 ) {
   val settings by viewModel.settings.collectAsState()
-  SettingsContent(settings, viewModel::update, version, storage)
+  SettingsContent(settings, viewModel::update, version, onOpenPage, storage)
 }
 
 @OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3
@@ -62,6 +66,7 @@ internal fun SettingsContent(
   settings: AppSettings,
   onChange: (AppSettings) -> Unit,
   version: String,
+  onOpenPage: (String) -> Unit,
   storage: @Composable () -> Unit,
 ) {
   Scaffold(
@@ -100,7 +105,7 @@ internal fun SettingsContent(
         )
       }
       storage()
-      AboutCard(version)
+      AboutCard(version, onOpenPage)
       Spacer(Modifier.padding(bottom = Spacing.lg))
     }
   }
@@ -142,10 +147,18 @@ private fun UnitsCard(settings: AppSettings, onChange: (AppSettings) -> Unit) {
 }
 
 @Composable
-private fun AboutCard(version: String) {
+private fun AboutCard(version: String, onOpenPage: (String) -> Unit) {
   SettingsCard("About") {
     Text("GrainCraft Studio", style = MaterialTheme.typography.titleSmall)
     Text("Version $version", style = MaterialTheme.typography.bodyMedium)
+    CompactButton(
+      onClick = { onOpenPage(PRIVACY_POLICY) },
+      tag = "settings-privacy",
+      // Without the usual inset, so it lines up with the text above.
+      inset = 0.dp,
+    ) {
+      Text("Privacy policy")
+    }
     Text(
       "Licensed under the Apache License 2.0",
       style = MaterialTheme.typography.bodyMedium,
