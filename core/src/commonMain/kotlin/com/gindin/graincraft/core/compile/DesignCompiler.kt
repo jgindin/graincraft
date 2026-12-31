@@ -3,6 +3,7 @@ package com.gindin.graincraft.core.compile
 import com.gindin.graincraft.core.audit.Issue
 import com.gindin.graincraft.core.audit.audit
 import com.gindin.graincraft.core.audit.auditEdges
+import com.gindin.graincraft.core.audit.auditLumberWidth
 import com.gindin.graincraft.core.audit.auditSander
 import com.gindin.graincraft.core.design.BoardDesign
 import com.gindin.graincraft.core.design.GrainMode
@@ -103,7 +104,8 @@ object DesignCompiler {
         issues =
           (audit(design.grainMode, actual, run, woods, formatter) +
               auditEdges(design.edges, actual, formatter) +
-              auditSander(run, profile, formatter))
+              auditSander(run, profile, formatter) +
+              auditLumberWidth(build.recipe.view, parts, formatter))
             .sortedByDescending { it.severity },
       ),
     )
