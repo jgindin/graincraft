@@ -30,9 +30,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.yield
@@ -103,8 +106,11 @@ class BoardLumberState(
     BoardLumberState(compiled, guide, profile, pieces, plan, leftovers, shopping, others)
 }
 
-/** A plan that is ready sooner than this, in milliseconds, comes without a word of planning it. */
-private const val SAID_AFTER = 333L
+/**
+ * A plan that is ready sooner than this, in milliseconds, comes without a word of planning it, and
+ * until then the board's plan from before the change stays on screen.
+ */
+internal const val SAID_AFTER = 333L
 
 /** How long the name of a piece being tried shows at least, in milliseconds, to be read. */
 private const val EACH_NAMED_FOR = 400L
@@ -133,6 +139,9 @@ class BoardLumber(
   alsoPlannedBy: Flow<Map<String, List<String>>> = flowOf(emptyMap()),
   private val planner: LumberPlanner = LumberPlanner(),
 ) : ViewModel() {
+  /** What [state] had last, for [planning] to know whether it replaces a plan. */
+  private val last = MutableStateFlow<LumberOfBoard?>(null)
+
   /** Null while the rack loads or is locked, and while the design can't be built. */
   val state: StateFlow<LumberOfBoard?> =
     combine(
@@ -148,6 +157,7 @@ class BoardLumber(
       }
       // A plan under way is of no use once something it is made from has changed.
       .flatMapLatest { board -> board?.let(::planning) ?: flowOf(null) }
+      .onEach { last.value = it }
       .combine(alsoPlannedBy) { lumber, others ->
         if (lumber is BoardLumberState) lumber.withAlsoPlannedBy(others) else lumber
       }
@@ -157,6 +167,10 @@ class BoardLumber(
   /**
    * That [board] is being planned, then its plan. What is being tried changes far faster than it
    * can be read, so it is looked at now and then. Each name is that of the piece tried just then.
+   *
+   * Most plans are ready at once, so one the same board has already stays until then: taking it
+   * away for a moment would only make the screen jump. One of an earlier compile is not this
+   * board's.
    */
   private fun planning(board: Board): Flow<LumberOfBoard> = channelFlow {
     // A change is only heard of while this doesn't hold the thread, so let the next one in first.
@@ -164,10 +178,14 @@ class BoardLumber(
     val pieces = board.rack.inRack()
     val trying = MutableStateFlow<StockPiece?>(null)
     val telling = launch {
-      send(CheckingLumber(board.compiled, pieces, null))
+      val unnamed = CheckingLumber(board.compiled, pieces, null)
+      val before = last.value
+      if (before !is BoardLumberState || before.compiled !== board.compiled) send(unnamed)
       delay(SAID_AFTER)
+      if (trying.value == null) send(unnamed)
       while (true) {
-        trying.value?.let { send(CheckingLumber(board.compiled, pieces, it.label)) }
+        val piece = trying.filterNotNull().first()
+        send(CheckingLumber(board.compiled, pieces, piece.label))
         delay(EACH_NAMED_FOR)
       }
     }

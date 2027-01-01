@@ -1161,6 +1161,7 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/editor
   until then the guide is the design's own. While the board is planned its state is
   `CheckingLumber`, which names the piece being tried once that has taken a third of a second, each
   name for 0.4 s; `CheckingRow` shows it on both tabs, and no plan or shopping list shows meanwhile.
+  Only a plan of the same compile, after a change to the rack say, stays for that third of a second.
   `LumberPlanner`, one for the app in `AppGraph`, makes every plan. It remembers the last 50 by all
   they are made from, and callers who want the same one share a search. With no lumber to plan from,
   `LumberTab` lists everything to buy. `FromYourLumber` has a row per planned piece, which opens to

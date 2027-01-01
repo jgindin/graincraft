@@ -441,7 +441,8 @@ Material 3 components and Material Symbols only. The words below are proposals f
   in place of the plan and the shopping list, and above the build guide. The name follows the piece
   being tried, through all of them, and stays for 0.4 s so it can be read. No plan shows until it is
   finished. Changing the board or leaving it stops the search, and an exported or printed packet
-  waits for it. A finished plan is remembered until the app closes.
+  waits for it. When only the rack has changed, the plan there was stays on screen for that
+  third of a second, as most new plans are ready by then. A finished plan is remembered until the app closes.
 - In the library, a design that is short after the quick search says nothing until the longer one
   has been done for it, in the background.
 - An open piece says its own size and place first, which is all the owner needs to find it. The

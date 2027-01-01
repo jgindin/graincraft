@@ -564,8 +564,12 @@ checking, and asked for tests with real designs that stay.
 - `BoardLumber.state` is a `LumberOfBoard`: `CheckingLumber` while the board is planned, then
   `BoardLumberState`. Tasks below that read the state get it through `beside(compiled)`.
 - All plans come from `AppGraph.lumberPlanner`, which remembers them.
-- The library's quick plan of a design it can build may cut other pieces than the design's own tab,
-  until that has been opened. Only "also plans on this piece" can tell.
+- The library's quick plan of a design it can build may cut other pieces than the design's own tab.
+  Opening the board doesn't change that: the library plans a design again only when the rack, the
+  shop profile or the design's cut list changes, and then uses the finished plan if there is one by
+  then. Only "also plans on this piece" can tell.
+- A `BoardLumberState` may be of the rack or shop profile from before a change for up to a third of a
+  second. What acts on a plan, as starting the board does, checks it against the rack as it is then.
 
 ## Task 9: Boards in progress (core and the file)
 
