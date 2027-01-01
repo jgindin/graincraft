@@ -187,7 +187,8 @@ count of steps allows.
 
 The search is bounded by a count of steps, never by time, so the same lumber gives the same plan on
 every device and however often it is asked. The count is the same for the open board, the library
-and the wood suggestions, so they agree.
+and the wood suggestions, so they agree. The woods of a board share the last search's steps, so for a
+board with very many strips, a change to one wood's strips can change another wood's plan.
 
 ### What the plan promises
 
@@ -200,7 +201,8 @@ of each size a wood has and how many pieces of it there are. Measured with made-
 | The example designs | up to 500 | all | |
 | 10 to 16, of up to five sizes | up to 5 | all | |
 | 16, of six sizes | 5 | 28 of 30 | 17% more wood |
-| 16, of two to four sizes | 500 | 70 of 80 | 20% more, most for narrow strips |
+| 16, of two sizes | 500 | all | |
+| 16, of three or four sizes | 500 | 1 in 10 to all, by the rack | 2 to 37% more, most for narrow strips |
 | 16, of six sizes | 500 | 4 of 10 | 11% more |
 | 36, of three sizes | 500 | 3 of 10 | 7% more |
 | 9 to 16, all different | 5 to 60 | about half | 1 to 4% more |
