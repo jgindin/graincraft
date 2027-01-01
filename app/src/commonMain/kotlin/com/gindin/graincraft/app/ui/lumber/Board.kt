@@ -6,12 +6,15 @@ import com.gindin.graincraft.core.guide.withLumber
 import com.gindin.graincraft.core.packet.PacketLumber
 import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.stock.BoardBuild
+import com.gindin.graincraft.core.stock.LumberPlan
+import com.gindin.graincraft.core.stock.PieceLabel
 import com.gindin.graincraft.core.stock.Rack
 import com.gindin.graincraft.core.stock.StockPiece
 import com.gindin.graincraft.core.stock.StripNeed
 import com.gindin.graincraft.core.stock.buildOf
 import com.gindin.graincraft.core.stock.claims
 import com.gindin.graincraft.core.stock.claimsFit
+import com.gindin.graincraft.core.stock.cutsServing
 import com.gindin.graincraft.core.stock.inRack
 import com.gindin.graincraft.core.stock.leftoversOf
 import com.gindin.graincraft.core.stock.planOf
@@ -41,12 +44,21 @@ internal class Board(
   /** The design's board in progress. */
   val build: BoardBuild? = rack.buildOf(compiled.design.id)?.takeIf { it.inProgress }
 
+  /** What [build] has cut that still serves the design as it is now. */
+  val cuts: LumberPlan? by lazy { build?.let { rack.cutsServing(it, strips) } }
+
+  /** The design with a guide that names only those [cuts]. Each piece tried is told with it. */
+  val guideOfCuts: CompiledDesign by lazy { cuts?.let(::guideWith) ?: compiled }
+
   /** What any board may be planned from. */
   val unclaimed: List<StockPiece> = rack.unclaimed()
 
   /** The same board, with [names] and [replanned] known. */
   fun among(names: Map<String, String>, replanned: String?) =
     Board(compiled, rack, profile, woods, formatter, names, replanned)
+
+  fun guideWith(plan: LumberPlan): CompiledDesign =
+    compiled.withLumber(plan, woods, profile, formatter)
 
   /** What [other] is called now, or was when it was started if its design is gone. */
   fun nameOf(other: BoardBuild): String = names[other.designId] ?: other.designName
@@ -61,6 +73,10 @@ internal class Board(
       !rack.claimsFit(build, profile)
 }
 
+/** That the board is being planned. A board in progress keeps its cuts in sight meanwhile. */
+internal fun Board.checking(trying: PieceLabel?) =
+  CheckingLumber(compiled, unclaimed, trying, build, guideOfCuts, cuts)
+
 /** The finished plan of a [board] not in progress, from the pieces that no board holds. */
 internal suspend fun LumberPlanner.plan(
   board: Board,
@@ -69,7 +85,7 @@ internal suspend fun LumberPlanner.plan(
   val (plan, shopping) = plan(board.strips, board.unclaimed, board.profile, trying)
   return BoardLumberState(
     compiled = board.compiled,
-    guide = board.compiled.withLumber(plan, board.woods, board.profile, board.formatter),
+    guide = board.guideWith(plan),
     profile = board.profile,
     pieces = board.unclaimed,
     plan = plan,
@@ -81,15 +97,15 @@ internal suspend fun LumberPlanner.plan(
 
 /**
  * What [build] is held to. A plan for an earlier version of the board is not to be cut from, so the
- * guide then knows nothing of it, and nothing is worked out of what it leaves: its strips may not
- * even fit their pieces.
+ * guide then knows only the cuts that are made and still serve, and nothing is worked out of what
+ * it leaves: its strips may not even fit their pieces.
  */
 internal fun Board.held(build: BoardBuild): BoardLumberState {
   val plan = rack.planOf(build)
   val stale = isStale(build)
   return BoardLumberState(
     compiled = compiled,
-    guide = if (stale) compiled else compiled.withLumber(plan, woods, profile, formatter),
+    guide = if (stale) guideOfCuts else guideWith(plan),
     profile = profile,
     pieces = unclaimed,
     plan = plan,
@@ -98,17 +114,22 @@ internal fun Board.held(build: BoardBuild): BoardLumberState {
     build = build,
     stale = stale,
     lost = lostClaims(build),
+    sources = if (stale) cuts else plan,
   )
 }
+
+/** Whether both are of one board in progress that misses the same strips. */
+internal fun BoardLumberState.misses(other: BoardLumberState): Boolean =
+  build != null && build.id == other.build?.id && plan.unplaced == other.plan.unplaced
 
 /** [held] with what other pieces could give of the strips it is missing. */
 internal suspend fun LumberPlanner.withOffer(
   board: Board,
   held: BoardLumberState,
+  trying: (StockPiece) -> Unit,
 ): BoardLumberState {
   val missing = held.plan.unplaced
-  if (held.stale || missing.isEmpty()) return held
-  val offer = plan(missing, board.unclaimed, board.profile).plan
+  val offer = plan(missing, board.unclaimed, board.profile, trying).plan
   return held.with(
     inUse = inUse(board, missing),
     offer = offer.takeIf { it.pieces.isNotEmpty() },
@@ -135,8 +156,8 @@ private suspend fun LumberPlanner.inUse(
 /**
  * The packet's lumber for exactly the [compiled] design it is made from, which [BoardLumber] may
  * not have got to yet. It waits for the finished plan, the one the Lumber tab shows, and shares its
- * search; a board in progress has its plan already. Null when [rack] gives nothing to plan from,
- * and when the board in progress is to be planned again first.
+ * search; a board in progress has its plan already. One that is to be planned again first has only
+ * its cuts, and no shopping list. Null when [rack] gives nothing to plan from.
  */
 internal suspend fun LumberPlanner.packetLumber(
   compiled: CompiledDesign,
@@ -148,12 +169,10 @@ internal suspend fun LumberPlanner.packetLumber(
   val ready = rack as? RackLoad.Ready ?: return null
   val board = Board(compiled, ready.rack, profile, woods, formatter)
   val planned = board.build?.let(board::held) ?: plan(board)
-  return if (planned.stale) null
-  else
-    PacketLumber(
-      planned.plan,
-      planned.leftovers,
-      planned.shopping,
-      held = planned.build != null,
-    )
+  return PacketLumber(
+    planned.sources ?: planned.plan,
+    planned.leftovers,
+    planned.shopping.takeIf { !planned.stale },
+    held = planned.build != null,
+  )
 }

@@ -124,6 +124,19 @@ class BoardBuildTest : BuildTestBase() {
     assertEquals(listOf("WAL 14"), released.planOf(released.build("1")).labels())
   }
 
+  @Test
+  fun theCutsThatServeAnotherStripListHaveItsStrips() {
+    val rack = rackW.started(first, "1").cut14("1")
+    val build = rack.build("1")
+    val reversed = stripsFor(first).reversed()
+    val plan = rack.cutsServing(build, reversed)
+    assertEquals(listOf("WAL 14" to true), plan.pieces.map { it.key() })
+    assertEquals(3, plan.pieces.single().gives.size)
+    assertEquals(reversed.map { it.copy(id = 0) }, plan.strips.map { it.copy(id = 0) })
+    val longer = reversed.map { it.copy(length = it.length + inch(1)) }
+    assertEquals(emptyList(), rack.cutsServing(build, longer).pieces)
+  }
+
   private fun PlannedPiece.key() = piece.label.toString() to cut
 
   @Test

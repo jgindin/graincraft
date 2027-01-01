@@ -16,14 +16,20 @@ import com.gindin.graincraft.core.wood.Woods
  * What the owner's lumber gives of a board, and what is left to buy.
  *
  * @property leftovers what each planned piece leaves.
+ * @property shopping what is left to buy, or null when the board has changed since it was started
+ *   and is to be planned again first. The board holds lumber for the strips it needed then, so
+ *   nobody should buy any, and [plan] has only the cuts that are made.
  * @property held whether the pieces are claimed for the board, so that no other may use them.
  */
 data class PacketLumber(
   val plan: LumberPlan,
   val leftovers: Map<PlannedPiece, LabelledLeftovers>,
-  val shopping: Shopping,
+  val shopping: Shopping?,
   val held: Boolean,
 )
+
+/** The Lumber tab says this too. */
+const val EARLIER_VERSION = "This lumber plan is for an earlier version of the board."
 
 /**
  * How to cut each planned piece, as the Lumber tab shows it. Pieces that are cut already are left
@@ -36,8 +42,9 @@ internal fun fromYourLumber(
   formatter: UnitFormatter,
 ): String {
   val toCut = lumber.plan.pieces.filter { !it.cut }
-  if (toCut.isEmpty()) return ""
+  if (toCut.isEmpty() && lumber.shopping != null) return ""
   return section("From your lumber") {
+    if (lumber.shopping == null) append("<p>$EARLIER_VERSION</p>\n")
     if (!lumber.held) {
       // Kept with the first piece. The style is here so that the packet of a board with no lumber
       // has no rule it doesn't use.

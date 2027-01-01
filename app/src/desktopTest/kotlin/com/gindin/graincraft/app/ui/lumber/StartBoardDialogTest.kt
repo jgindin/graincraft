@@ -12,10 +12,14 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import com.gindin.graincraft.app.AppController
 import com.gindin.graincraft.app.data.RackLoad
+import com.gindin.graincraft.app.data.RackStore
 import com.gindin.graincraft.app.testutil.FakeWorkspaceStore
 import com.gindin.graincraft.app.ui.editor.awaitUntil
 import com.gindin.graincraft.app.ui.preview.PreviewExamples
+import com.gindin.graincraft.core.stock.Rack
+import com.gindin.graincraft.core.stock.claims
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -26,10 +30,12 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 
 @OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
@@ -105,6 +111,8 @@ class StartBoardDialogTest {
       onNodeWithTag("start-confirm").performClick()
       waitForIdle()
       assertNotNull(board.ready().build)
+      onNodeWithTag("board-menu").assertExists()
+      onNodeWithText("From your lumber").assertDoesNotExist()
       onNodeWithTag("lumber-hard-maple-8").assertExists()
     }
 
@@ -251,6 +259,28 @@ class StartBoardTest {
     assertTrue(long.board.lumber.start(emptySet()))
     assertFalse(long.board.lumber.start(emptySet()))
     assertEquals(1, long.board.rackNow().builds.size)
+  }
+
+  /** The window is closed right after Start, while the change before is still being written. */
+  @Test
+  fun aStartIsSavedBeforeTheWindowCloses() = runTest {
+    val inner = storeWith(PlanLumber.w)
+    val store =
+      object : RackStore by inner {
+        override suspend fun saveRack(rack: Rack, basedOn: Rack?): Rack {
+          delay(100)
+          return inner.saveRack(rack, basedOn)
+        }
+      }
+    val board = PlannedBoard(PreviewExamples.compile(PreviewExamples.a), store)
+    val controller = AppController()
+    controller.finishBeforeClosing(board.rack::flush)
+    board.rack.update { it.keepAnyway("wal9", true) }
+    board.startWithout()
+
+    controller.prepareToClose(null)
+
+    assertEquals(setOf("wal9", "wal14"), inner.savedRacks.last().claims().keys)
   }
 
   @Test

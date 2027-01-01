@@ -75,10 +75,9 @@ internal fun LumberTab(
     verticalArrangement = Arrangement.spacedBy(Spacing.sm),
     contentPadding = PaddingValues(Spacing.lg),
   ) {
-    val fromRack = planned != null && planned.plan.pieces.isNotEmpty()
     // Without any lumber a board can be started too: what it needs is then all to buy.
     val actions = board?.takeIf { lumber != null }
-    FromYourLumberHeading(fromRack || known?.build != null, lumber?.build, compiled, actions)
+    FromYourLumberHeading(known?.isFromRack() == true, lumber?.build, compiled, actions)
     if (known is CheckingLumber) CheckingRow(known.trying)
     else FromRackAndToBuy(compiled, planned, woods, open, actions)
     Text(
@@ -86,9 +85,15 @@ internal fun LumberTab(
       style = MaterialTheme.typography.titleSmall,
       modifier = Modifier.padding(top = Spacing.md),
     )
-    CutListTable(compiled.cutList, planned?.takeIf { !it.stale }?.plan, woods)
+    CutListTable(compiled.cutList, known?.sources, woods)
   }
 }
+
+/** A board in progress can hold nothing, when all its lumber is to buy. */
+private fun LumberOfBoard.isFromRack(): Boolean =
+  (this as? BoardLumberState)?.plan?.pieces?.isNotEmpty()
+    ?: build?.let { it.cuts.isNotEmpty() || it.pieces.values.any { p -> p.isClaim } }
+    ?: false
 
 /**
  * What comes from the owner's pieces, if any does, and what is to buy. What a plan for an earlier
@@ -108,6 +113,11 @@ private fun FromRackAndToBuy(
     InUseNotes(planned)
   }
   if (planned?.stale == true) return
+  // What is found may leave nothing to buy, so until then there is no telling what is.
+  planned?.looking?.let {
+    CheckingRow(it.trying)
+    return
+  }
   ShoppingHeading(
     if (planned?.plan?.pieces.isNullOrEmpty()) Modifier else Modifier.padding(top = Spacing.md),
   )

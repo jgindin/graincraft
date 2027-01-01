@@ -79,7 +79,8 @@ object ShopPacketExporter {
   /**
    * The packet of [compiled]. With a piece planned in [lumber] it shows how to cut each piece, its
    * guide names them and its shopping list has only the rest, left out when that is nothing;
-   * otherwise it is as without lumber.
+   * otherwise it is as without lumber. Without a shopping list in [lumber] it says why in its
+   * place.
    */
   fun html(
     compiled: CompiledDesign,
@@ -88,7 +89,7 @@ object ShopPacketExporter {
     formatter: UnitFormatter,
     lumber: PacketLumber? = null,
   ): String {
-    val planned = lumber?.takeIf { it.plan.pieces.isNotEmpty() }
+    val planned = lumber?.takeIf { it.plan.pieces.isNotEmpty() || it.shopping == null }
     val ctx = PacketContext(compiled, woods, profile, formatter)
     val guide = planned?.let { compiled.withLumber(it.plan, woods, profile, formatter) } ?: compiled
     val name = escapeHtml(compiled.design.name)
@@ -107,7 +108,7 @@ object ShopPacketExporter {
       append(ctx.issues())
       if (planned != null) append(fromYourLumber(planned, woods, profile, formatter))
       val rest = planned?.shopping
-      if (rest == null || !rest.nothingToBuy) append(ctx.shoppingList(rest))
+      if (planned == null || rest?.nothingToBuy == false) append(ctx.shoppingList(rest))
       append(ctx.cutList(planned?.plan))
       for (stage in guide.stages) append(stageHtml(stage))
       append(ctx.settings())

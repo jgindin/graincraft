@@ -530,19 +530,20 @@ Lumber tab shows (section 18).
 - `Leftovers.kt`: `leftovers(size, sections, profile)`, what a piece leaves once its sections are
   cut: the end, at the piece's own thickness and width, and an edge offcut per section, surfaced at
   the thickness the section was planed to. Anything below the smallest piece size is dropped.
-  `Rack.leftoversOf` adds the labels (`LabelledLeftovers`) for a whole plan, by planned piece, or for one
-  of them: the piece's own for an end of 1" or more, and the next children's, in the sections'
-  order, for the offcuts that `LeftoverRules` keeps. `Rack.nextChildren` gives them, here and when
-  `Rack.cut` hands them out. A cut already recorded has none for its offcuts, which are in the rack
-  by then. A board's plan can have a piece more than once, so nothing goes by the piece's id.
+  `Rack.leftoversOf` adds the labels (`LabelledLeftovers`) for a whole plan, by planned piece, or
+  for one of them: the piece's own for an end of 1" or more, and the next children's, in the
+  sections' order, for the offcuts that `LeftoverRules` keeps. `Rack.nextChildren` gives them, here
+  and when `Rack.cut` hands them out. A cut already recorded has none for its offcuts, which are in
+  the rack by then. A board's plan can have a piece more than once, so nothing goes by the piece's
+  id.
 - `Shopping.kt`: `shoppingFor(strips, profile)`, what to buy for the strips not placed: the cut
   list's board feet (`lumber`), and for each wood and thickness the smallest board that gives all of
   its strips. A rip wider than `WIDE_LUMBER` names no width, since that part is glued up.
   `boardText` says that board, rounded up to the next 1/4" or 5 mm (`formatAtLeast`).
 - `CutListPlan.kt`: `planStripsQuickly` is `planStrips` without the longer search, and `isSettled`
-  says when the longer one can't place more strips. `planStrips(strips, pieces, profile)` is the plan
-  of all of a design's strips, or of those a board is missing, with what is left to buy. The Lumber tab, packet, library and wood
-  suggestions all use it, so they agree about a board.
+  says when the longer one can't place more strips. `planStrips(strips, pieces, profile)` is the
+  plan of all of a design's strips, or of those a board is missing, with what is left to buy. The
+  Lumber tab, packet, library and wood suggestions all use it, so they agree about a board.
 - `BoardBuild.kt`: `BoardBuild`, a board in progress or built, kept in `Rack.builds`: the strips it
   needs, a `BuildPiece` for each claim, live or lost (`LostReason`), and a `BuildCut` for each time
   a piece was cut for it. A cut keeps all that was sawn (`sections`), the strips as they were needed
@@ -556,8 +557,8 @@ Lumber tab shows (section 18).
 - `CutStrips.kt`: which strips a board has on the bench. `cutStrips` is every good one, also one it
   doesn't want now, `held` the wanted ones from one cut, and `numbered` gives a changed strip list
   the ids of the strips there are.
-- `Builds.kt`: what happens to a board: `start`, `claim`, `changeStrips`, `release`,
-  `recordCuts`, `stop` (`stopAll` for a deleted design) and `markBuilt`. Each checks everything first and throws
+- `Builds.kt`: what happens to a board: `start`, `claim`, `changeStrips`, `release`, `recordCuts`,
+  `stop` (`stopAll` for a deleted design) and `markBuilt`. Each checks everything first and throws
   `IllegalArgumentException` rather than change part of the rack. Plan again is `changeStrips` and
   then `claim`, in one change, with a plan made on a copy of the rack before it. `changeStrips`
   releases the claims and keeps the cut strips that match in wood and size and could lie as they
@@ -577,8 +578,8 @@ In [core/.../packet/](../core/src/commonMain/kotlin/com/gindin/graincraft/core/p
   `"<name> - shop packet.html"`. All text is escaped.
 - `PacketLumber.kt`: what the rack gives of the board. With a piece planned, the packet adds "From
   your lumber" (each piece's place, diagram, steps and leftovers) before a shopping list of only the
-  rest, left out when that is nothing, and its guide names the pieces. Cuts that are made are left out. With none it is the same
-  packet as without lumber.
+  rest, left out when that is nothing, and its guide names the pieces. Cuts that are made are left
+  out. With none it is the same packet as without lumber.
 
 ## 10a. Combining two devices' changes
 
@@ -1210,13 +1211,16 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/editor
   plan without them, made again at every change. `BoardLumber.start` claims exactly the finished
   plan that is shown, or returns false and changes nothing.
 - A board in progress shows what it holds at once (`Board.held`), then what else the rack could give
-  of its missing strips (`offer`, taken by `claimOffer`). `lost` are the claims that ended without
-  the owner releasing them (`LostClaim.kt`). It is `stale` when the design needs other strips than
-  the board was started for, or a claim no longer fits the shop's settings; the guide, packet and
-  cut list then go without the lumber until `planAgain` (`PlanAgain.kt`), which plans on a copy of
-  the rack and changes the real one in one update at the end. `BoardActions.kt` has Start board, the
-  In progress menu and these notices. `EditorScreen` and `BoardScreen` show the actions only when
-  given the `BoardLumber`. All of this changes only the rack, so the phone has the same.
+  of its missing strips (`offer`, taken by `claimOffer`). Until that is known the state is
+  `looking`, and the tab shows neither a shopping list nor that nothing could be planned. `lost` are
+  the claims that ended without the owner releasing them (`LostClaim.kt`). It is `stale` when the
+  design needs other strips than the board was started for, or a claim no longer fits the shop's
+  settings. While it is stale or planned again, the guide, packet and cut list have only its cuts
+  that still serve (`sources`, from core's `cutsServing`), and the packet says so in place of a
+  shopping list. `planAgain` (`PlanAgain.kt`) plans on a copy of the rack and changes the real one
+  in one update at the end. `BoardActions.kt` has Start board, the In progress menu and these
+  notices. `EditorScreen` and `BoardScreen` show the actions only when given the `BoardLumber`. All
+  of this changes only the rack, so the phone has the same.
 - `DiagramCanvas` draws a core `Diagram` (inches) from `LabelPlacer`'s `PlacedDiagram`
   (`placedFor`, `FittedDiagram`): labels are at the theme's small label size however the drawing
   is scaled, and the drawing is fitted to the pane but never below 15 dp an inch (unless it is at

@@ -19,7 +19,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import com.gindin.graincraft.app.ui.lumber.BoardLumber
-import com.gindin.graincraft.app.ui.lumber.BoardLumberState
 import com.gindin.graincraft.app.ui.lumber.CheckingLumber
 import com.gindin.graincraft.app.ui.lumber.CheckingRow
 import com.gindin.graincraft.app.ui.lumber.LumberOfBoard
@@ -153,7 +152,9 @@ internal fun ResultContent(
   }
 }
 
-/** The guide names no pieces while the board is being planned, and says that it is. */
+/**
+ * While the board is being planned the guide names only pieces that are cut, and says that it is.
+ */
 @Composable
 private fun GuideWithLumber(compiled: CompiledDesign, lumber: LumberOfBoard?) {
   Column(Modifier.fillMaxSize()) {
@@ -163,7 +164,7 @@ private fun GuideWithLumber(compiled: CompiledDesign, lumber: LumberOfBoard?) {
         Modifier.padding(start = Spacing.lg, top = Spacing.lg, end = Spacing.lg),
       )
     }
-    BuildTab((lumber as? BoardLumberState)?.guide ?: compiled, Modifier.weight(1f))
+    BuildTab(lumber?.guide ?: compiled, Modifier.weight(1f))
   }
 }
 

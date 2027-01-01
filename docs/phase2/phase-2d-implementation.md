@@ -721,6 +721,10 @@ without it. With these differences:
   other pieces left out. The dialog closes when the board is started on another device meanwhile.
 - A board in progress is shown at once, and its `offer` and `inUse` when they are found. Only Plan
   again shows `CheckingLumber`.
+- While what else the rack could give is looked for, the state says so (`looking`), and the tab
+  shows no shopping list and nothing of what isn't planned.
+- While the plan is stale or made again, the guide, packet and cut list keep the cuts that still
+  serve (`cutsServing`), and the packet has the notice in place of a shopping list.
 - While the plan is stale its pieces are named but don't open, and there is no shopping list or
   offer.
 - Leftovers go by `PlannedPiece`, and the planner is keyed by strips. A part's milling row, the

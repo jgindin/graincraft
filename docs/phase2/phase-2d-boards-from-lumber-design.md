@@ -482,7 +482,11 @@ Material 3 components and Material Symbols only. The words below are proposals f
   each piece shows **Record cuts** or that it is cut.
 - When the board or the shop has changed since the start, the tab says "This lumber plan is for an
   earlier version of the board." with **Plan again**. Until then the pieces are named without how to
-  cut them, and the guide and packet go without the lumber.
+  cut them. The guide, the cut list and the packet keep only the strips that are cut already and
+  still serve, and the packet says this sentence in place of a shopping list.
+- What else the lumber could give a board in progress can take a while to find. Until then the tab
+  shows neither a shopping list nor what isn't planned, and after a third of a second **Checking**
+  with the piece being tried.
 - The same tab is on the Android board screen, with the same actions.
 
 ### Start board

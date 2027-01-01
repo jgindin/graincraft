@@ -25,14 +25,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.gindin.graincraft.app.ui.theme.Spacing
 import com.gindin.graincraft.core.compile.CompiledDesign
+import com.gindin.graincraft.core.packet.EARLIER_VERSION
 import com.gindin.graincraft.core.stock.BoardBuild
 import graincraft.app.generated.resources.Res
 import graincraft.app.generated.resources.ic_expand_more
 import org.jetbrains.compose.resources.painterResource
 
 /**
- * The heading of what comes from the owner's lumber, when [shown], with Start board beside it, or
- * once there is a [build] in progress the menu of what can be done with it.
+ * The heading of what comes from the owner's lumber, when [shown] because something does, with
+ * Start board beside it, or once there is a [build] in progress the menu of what can be done with
+ * it.
  *
  * @param actions null where the board is only to look at, or the rack can't change.
  */
@@ -121,7 +123,7 @@ private fun InProgressMenu(name: String, actions: BoardLumber) {
 @Composable
 internal fun ProgressNotes(lumber: BoardLumberState, actions: BoardLumber?) {
   if (lumber.stale) {
-    Note("This lumber plan is for an earlier version of the board.", "board-stale") {
+    Note(EARLIER_VERSION, "board-stale") {
       if (actions != null) {
         TextButton(
           onClick = actions::planAgain,

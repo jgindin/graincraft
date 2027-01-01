@@ -21,6 +21,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.ProducerScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -51,6 +52,12 @@ sealed interface LumberOfBoard {
   /** The design's board in progress. */
   val build: BoardBuild?
 
+  /** [compiled] with its build guide naming the owner's pieces, as far as they are settled. */
+  val guide: CompiledDesign
+
+  /** Where the cut list says strips are from, or null when none is from the owner's pieces. */
+  val sources: LumberPlan?
+
   /** Whether the owner's lumber has anything to do with the board. */
   val hasLumber: Boolean
     get() = pieces.isNotEmpty() || build != null
@@ -61,13 +68,23 @@ sealed interface LumberOfBoard {
  *
  * @property trying the label of the piece being tried, or null while the plan hasn't taken long
  *   enough to say so.
+ * @property sources the cuts of the board in progress that still serve, as they need no plan.
  */
 class CheckingLumber(
   override val compiled: CompiledDesign,
   override val pieces: List<StockPiece>,
   val trying: PieceLabel?,
   override val build: BoardBuild? = null,
+  override val guide: CompiledDesign = compiled,
+  override val sources: LumberPlan? = null,
 ) : LumberOfBoard
+
+/**
+ * That more lumber is being looked for.
+ *
+ * @property trying as in [CheckingLumber].
+ */
+class Looking(val trying: PieceLabel?)
 
 /**
  * What to show beside [compiled]. An edit shows a moment before its planning starts, and is then
@@ -95,14 +112,17 @@ internal fun LumberOfBoard?.beside(compiled: CompiledDesign): LumberOfBoard? =
  * @property alsoPlannedBy the names of the other saved designs that plan on a piece, by its id.
  * @property build the board in progress, whose [plan] is then the one it is held to, with the cuts
  *   that are made.
- * @property stale whether that plan is for an earlier version of the board.
+ * @property stale whether that plan is for an earlier version of the board. The [guide] and the
+ *   [sources] then have only its cuts that still serve.
+ * @property looking that what else the rack can give [build] isn't known yet. An [offer] is then
+ *   the one from before, and that there is none says nothing.
  * @property inUse the pieces the plan would use if another board didn't hold them, with its name.
  * @property offer what pieces that no board holds can give of the strips [build] is missing.
  * @property lost what [build] held until something happened to it.
  */
 class BoardLumberState(
   override val compiled: CompiledDesign,
-  val guide: CompiledDesign,
+  override val guide: CompiledDesign,
   val profile: ShopProfile,
   override val pieces: List<StockPiece>,
   val plan: LumberPlan,
@@ -114,6 +134,8 @@ class BoardLumberState(
   val inUse: List<Pair<StockPiece, String>> = emptyList(),
   val offer: LumberPlan? = null,
   val lost: List<LostClaim> = emptyList(),
+  override val sources: LumberPlan? = plan,
+  val looking: Looking? = null,
 ) : LumberOfBoard {
   override val hasLumber: Boolean
     get() = super.hasLumber || inUse.isNotEmpty()
@@ -123,6 +145,7 @@ class BoardLumberState(
     alsoPlannedBy: Map<String, List<String>> = this.alsoPlannedBy,
     inUse: List<Pair<StockPiece, String>> = this.inUse,
     offer: LumberPlan? = this.offer,
+    looking: Looking? = this.looking,
   ) =
     BoardLumberState(
       compiled,
@@ -138,6 +161,8 @@ class BoardLumberState(
       inUse,
       offer,
       lost,
+      sources,
+      looking,
     )
 }
 
@@ -217,15 +242,12 @@ class BoardLumber(
     yield()
     val build = board.build
     if (build != null && board.replanned != build.id) {
-      val held = board.held(build)
-      send(held)
-      val more = planner.withOffer(board, held)
-      if (more !== held) send(more)
+      lookForMore(board, board.held(build))
       return@channelFlow
     }
     val before = last.value
     val say: suspend (PieceLabel?) -> Unit = {
-      send(CheckingLumber(board.compiled, board.unclaimed, it, build))
+      send(board.checking(it))
     }
     if (before !is BoardLumberState || before.compiled !== board.compiled) say(null)
     if (build == null) {
@@ -235,6 +257,34 @@ class BoardLumber(
       // The rack and the request then change together, and the plan they leave is sent after.
       withContext(Dispatchers.Main) { claimAgain(board, build, plan) }
     }
+  }
+
+  /**
+   * What the board holds, then what the rack could give of the strips it misses. Until that is
+   * known nothing is said of what there is to buy. An offer for the same strips stays for the
+   * moment that most searches take.
+   */
+  private suspend fun ProducerScope<LumberOfBoard>.lookForMore(
+    board: Board,
+    held: BoardLumberState,
+  ) {
+    if (held.stale || held.plan.unplaced.isEmpty()) {
+      send(held)
+      return
+    }
+    val before = (last.value as? BoardLumberState)?.takeIf { it.misses(held) }
+    send(
+      held.with(
+        inUse = before?.inUse.orEmpty(),
+        offer = before?.offer,
+        looking = Looking(null),
+      ),
+    )
+    send(
+      sayingWhatIsTried({ send(held.with(looking = Looking(it))) }) {
+        planner.withOffer(board, held, it)
+      },
+    )
   }
 
   /**
