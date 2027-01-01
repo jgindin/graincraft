@@ -57,6 +57,32 @@ class LayoutScoreTest {
     )
   }
 
+  /**
+   * A shop may say that its 4/4 is 1-1/4" once surfaced. Then the board was at least that thick, or
+   * an offcut planed to 1-1/4" would be more wood than it was cut from. Two sections are 3 × 20 and
+   * a kerf each, and leave two offcuts 2-3/4 wide.
+   */
+  @Test
+  fun aBoardIsAsThickAsItCanBePlaned() {
+    val shop =
+      ShopProfile().let {
+        it.copy(surfacedThickness = it.surfacedThickness + (Nominal.FOUR_QUARTER to inch(1, 1, 4)))
+      }
+    val thick = LeftoverRules(shop)
+    val board =
+      PlanExamples.wal14.copy(size = PlanExamples.rough(Nominal.FOUR_QUARTER, inch(6), inch(60)))
+    val cut = section(inch(20), inch(1, 1, 4) to inch(2, 7, 8))
+    val whole = Volume.of(inch(1, 1, 4), inch(6), inch(60))
+    val edge = Volume.of(inch(1, 1, 4), inch(2, 3, 4), inch(20))
+    val one = thick.score(board, listOf(cut))
+    val two = thick.score(board, listOf(cut, cut))
+    val end = Volume.of(inch(1, 1, 4), inch(6), inch(39, 7, 8))
+    assertEquals(whole - edge - end, one.woodUsed)
+    assertEquals(end, one.largestLeftover)
+    val shorter = Volume.of(inch(1, 1, 4), inch(6), inch(19, 3, 4))
+    assertEquals(whole - edge - edge - shorter, two.woodUsed)
+  }
+
   /** The end is as the piece was entered: 2 thick, 6-1/4 wide and 26-7/8 long. */
   @Test
   fun aLongEndIsSavedAtItsRoughSize() {

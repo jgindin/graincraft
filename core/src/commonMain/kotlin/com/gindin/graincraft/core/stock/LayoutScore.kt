@@ -90,8 +90,15 @@ internal class LeftoverRules(private val profile: ShopProfile) {
     }
 
   /**
+   * How thick a piece and its end count. Rough lumber is as thick as its name says, or as the shop
+   * can surface it to where that is more, so that no offcut is more wood than it was cut from.
+   */
+  fun stockThickness(size: PieceSize): Length =
+    maxOf(size.thicknessLength(), size.usable(profile).thickness)
+
+  /**
    * Scores one piece cut into [sections]. Wood is measured as it is in the rack: rough lumber at
-   * its nominal thickness and full width. So everything the cutting takes counts as used up: the
+   * its [stockThickness] and full width. So everything the cutting takes counts as used up: the
    * strips, every kerf, the edge that is jointed off, the ends of strips shorter than their section
    * and the leftovers not worth keeping.
    *
@@ -102,12 +109,12 @@ internal class LeftoverRules(private val profile: ShopProfile) {
    */
   fun score(piece: StockPiece, sections: List<PlanSection>): LayoutScore {
     val size = piece.size
-    val stock = size.thicknessLength()
+    val stock = stockThickness(size)
     val left = leftovers(size, sections, profile)
     val end = left.end?.takeIf(::keeps)
     val edges = left.edges.filterNotNull().filter(::keeps)
     val thickest = sections.maxOf { it.planedTo }
-    val endVolume = end?.volume() ?: Volume.ZERO
+    val endVolume = end?.let { Volume.of(stock, it.width, it.length) } ?: Volume.ZERO
     val saved =
       edges.fold(endVolume) { sum, edge ->
         sum + Volume.of(thickest, edge.width, edge.length)

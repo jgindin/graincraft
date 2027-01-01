@@ -96,7 +96,8 @@ internal class LayoutSearch(
     for (board in boards) {
       val thickest = sizes.flatMap { fitting(it, board) }.maxOfOrNull { it.thickness } ?: continue
       val size = board.piece.size
-      val added = StockBoard(board, stock.size, lastOfSize[size], thickest)
+      val added =
+        StockBoard(board, stock.size, lastOfSize[size], thickest, rules.stockThickness(size))
       stock += added
       lastOfSize[size] = added
     }

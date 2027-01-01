@@ -162,12 +162,13 @@ apart decides. Wood comes before work.
    order, with pieces by label, so equal boards are used lowest label first.
 
 **How wood is measured.** In whole cubic nanometres, as it is in the rack: rough lumber at its
-nominal thickness and its full width. So the strips, every kerf, the jointed edge, the ends of
-strips shorter than their section and the leftovers not worth keeping are all used up. What is
-planed off an edge offcut is used up too: a wide 6/4 board isn't planed to 1/2" for one strip when a
-short 4/4 board gives it. *(My call:)* each offcut of a piece counts as if it were as thick as the
-piece's thickest section. By its own thickness, a layout that puts a 1/2" strip beside 9/16" ones
-and planes it again would win, because it leaves another offcut 1/16" thicker.
+nominal thickness, or what the shop surfaces it to if that is more, and its full width. So the
+strips, every kerf, the jointed edge, the ends of strips shorter than their section and the
+leftovers not worth keeping are all used up. What is planed off an edge offcut is used up too: a
+wide 6/4 board isn't planed to 1/2" for one strip when a short 4/4 board gives it. *(My call:)* each
+offcut of a piece counts as if it were as thick as the piece's thickest section. By its own
+thickness, a layout that puts a 1/2" strip beside 9/16" ones and planes it again would win, because
+it leaves another offcut 1/16" thicker.
 
 **Slivers aren't saved wood.** The check asks for no width of a piece thick enough for a face-grain
 board, so it keeps a 1/8" sliver. Nobody planes two strips again to save one, so a leftover narrower

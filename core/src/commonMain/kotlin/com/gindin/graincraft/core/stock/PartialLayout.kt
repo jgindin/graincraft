@@ -54,7 +54,7 @@ internal class PartialLayout(private val kerf: Length, private val rules: Leftov
     var largest = Volume.ZERO
     for (left in edges + end) {
       if (left.width <= Length.ZERO || left.length <= Length.ZERO) continue
-      val volume = left.volume()
+      val volume = Volume.of(if (left === end) on.stock else on.thickest, left.width, left.length)
       woodNeeded -= volume
       if (rules.keeps(left)) {
         woodUsed -= volume
@@ -86,6 +86,7 @@ internal class Estimate(val score: LayoutScore, val woodNeeded: Volume)
  *
  * @property index its place among them.
  * @property twin the last one before it of the same size.
+ * @property stock how thick it counts, as [LeftoverRules.stockThickness] says.
  * @property thickest the most that a section of it could be planed to, by the strips that fit it.
  */
 internal class StockBoard(
@@ -93,8 +94,9 @@ internal class StockBoard(
   val index: Int,
   val twin: StockBoard?,
   val thickest: Length,
+  val stock: Length,
 ) {
-  val volume = board.piece.size.volume()
+  val volume = Volume.of(stock, board.piece.size.width, board.piece.size.length)
 
   /** Its sections, by their place among all of them. */
   val sections = mutableListOf<Int>()

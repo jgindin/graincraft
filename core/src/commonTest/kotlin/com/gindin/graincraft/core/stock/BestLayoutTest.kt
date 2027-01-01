@@ -96,6 +96,24 @@ class BestLayoutTest {
     assertEquals(mapOf("WAL 2" to listOf(listOf(0))), best(listOf(half), wide, short))
   }
 
+  /**
+   * One section or two, where a shop's 4/4 is 1-1/2" once surfaced. Two would only be less wood
+   * used up if the second one's offcut counted for more than the board it came from.
+   */
+  @Test
+  fun rule2DoesNotChopUpABoardThatIsThickerThanItsName() {
+    val shop =
+      profile.copy(
+        surfacedThickness = profile.surfacedThickness + (Nominal.FOUR_QUARTER to inch(1, 1, 2)),
+        roughEdgeAllowance = Length.ZERO,
+      )
+    val strips = List(2) { strip(it, inch(1), inch(1, 1, 2), inch(20)) }
+    val piece =
+      board(1, inch(1), inch(8), inch(60))
+        .copy(size = PlanExamples.rough(Nominal.FOUR_QUARTER, inch(8), inch(60)))
+    assertEquals(mapOf("WAL 1" to listOf(listOf(0, 1))), best(strips, piece, shop = shop))
+  }
+
   /** Either way the strips, a kerf beside each and one 4" long after each section are used up. */
   @Test
   fun rule3FewerPiecesAreCutInto() {
