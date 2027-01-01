@@ -31,6 +31,9 @@ internal class SectionChoice(
     )
 }
 
+/** About how much more work it is to put a choice together than any other step. */
+private const val STEPS_PER_CHOICE = 3
+
 /** Every set of strips, and way for each to lie, that goes side by side on some board. */
 internal class SectionChoices(
   private val amounts: Amounts,
@@ -56,6 +59,8 @@ internal class SectionChoices(
   init {
     val found = mutableListOf<SectionChoice>()
     addWith(found, emptyList(), Length.ZERO, 0)
+    // Sorting out a part of them would be for nothing.
+    if (steps.gone) found.clear()
     byLongest =
       amounts.kinds.indices.map { k ->
         found
@@ -94,7 +99,7 @@ internal class SectionChoices(
     across: Length,
     next: Int,
   ) {
-    steps.take(1)
+    steps.take(STEPS_PER_CHOICE)
     if (steps.gone) return
     if (rips.isNotEmpty()) found += choice(rips, across - kerf)
     for (i in next..ways.lastIndex) {

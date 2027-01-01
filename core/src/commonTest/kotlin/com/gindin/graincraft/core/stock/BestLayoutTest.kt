@@ -418,6 +418,54 @@ class BestLayoutTest {
     }
   }
 
+  /** Every size more multiplies the ways to share the strips out between the pieces. */
+  @Test
+  fun theBestLayoutOfFiveOrSixSizesIsFoundToo() {
+    for (seed in 1..SIZES_CASES) {
+      val random = Random(seed)
+      val sizes = List(random.nextInt(5, 7)) { Length.inches(0, random.nextInt(16, 56), 32) }
+      val way = if (sizes.size == 5) PartOrientation.CHEAPEST else PartOrientation.EDGE_ON
+      val strips =
+        List(16) {
+          strip(it, sizes[it % sizes.size], sixteenths(25), inch(20)).copy(orientation = way)
+        }
+      val pieces = Case(random, strips = 1, pieces = 5).pieces
+      val found = searchLumber(strips, pieces, profile)
+      assertCanBeCut(found.plan, pieces, profile)
+      assertTrue(found.exhaustive, "seed $seed")
+    }
+  }
+
+  /** So that the steps bound the time: with a large rack, most sections are only looked at. */
+  @Test
+  fun lookingAtSectionsTakesSteps() {
+    val sizes = List(6) { Length.inches(0, 9 + 3 * it, 32) }
+    val strips =
+      List(9) {
+        strip(it, sizes[it % 6], sixteenths(13), inch(20))
+          .copy(orientation = PartOrientation.CHEAPEST)
+      }
+    val pieces = Case(Random(1), strips = 1, pieces = 200).pieces
+    val budget = BUDGET.copy(table = LOOKS)
+    assertFalse(searchLumber(strips, pieces, profile, budget).exhaustive)
+  }
+
+  /** So that the steps bound the time of a board of many woods as well. */
+  @Test
+  fun theWoodsOfABoardShareTheStepsOfTheTable() {
+    val case = Case(Random(3), strips = 8, pieces = 5)
+    fun of(wood: String) =
+      case.strips.map { it.copy(id = it.id + wood.length * 100, woodId = wood) } to
+        case.pieces.map { it.copy(id = it.id + wood, woodId = wood) }
+    val (strips, pieces) = of(WALNUT)
+    val (otherStrips, otherPieces) = of("oak")
+    fun proven(s: List<StripNeed>, p: List<StockPiece>, steps: Int) =
+      searchLumber(s, p, profile, GREEDY_ONLY.copy(amounts = 5_000, table = steps)).exhaustive
+    val enough = generateSequence(1) { it * 5 / 4 + 1 }.first { proven(strips, pieces, it) }
+    assertTrue(proven(otherStrips, otherPieces, enough))
+    assertFalse(proven(strips + otherStrips, pieces + otherPieces, enough))
+  }
+
   @Test
   fun aSearchStopsWhenItsResultIsNoLongerWanted() {
     class Stopped : Exception()
@@ -452,13 +500,16 @@ class BestLayoutTest {
     for (seed in 1..LARGE_CASES) {
       val random = Random(seed)
       val case = Case(random, strips = random.nextInt(8, 40), pieces = random.nextInt(4, 60))
-      val found = searchLumber(case.strips, case.pieces, profile)
+      // Few boards are too much for the table, so half of these do without it.
+      val budget = if (seed % 2 == 0) BUDGET else BUDGET.copy(amounts = 0)
+      val found = searchLumber(case.strips, case.pieces, profile, budget)
       assertCanBeCut(found.plan, case.pieces, profile)
       val greedy = searchLumber(case.strips, case.pieces, profile, GREEDY_ONLY).plan
       assertCanBeCut(greedy, case.pieces, profile)
       val better = BEST_LAYOUT_FIRST.compare(scoreOf(greedy, profile), scoreOf(found.plan, profile))
       assertTrue(better >= 0, "seed $seed is worse than greedy")
-      val again = planLumber(case.strips.shuffled(random), case.pieces.shuffled(random), profile)
+      val strips = case.strips.shuffled(random)
+      val again = searchLumber(strips, case.pieces.shuffled(random), profile, budget).plan
       assertEquals(found.plan.pieces, again.pieces, "seed $seed")
       assertEquals(found.plan.unplaced, again.unplaced, "seed $seed")
       if (better > 0) improved++
@@ -483,7 +534,7 @@ class BestLayoutTest {
   fun thousandsOfStripsArePlannedWithoutASearch() {
     val strips = List(3_000) { strip(it, inch(0, 1, 4), inch(0, 1, 4), inch(12)) }
     val pieces = List(3) { board(it + 1, inch(1), inch(24), inch(240)) }
-    val found = searchLumber(strips, pieces, profile)
+    val found = searchLumber(strips, pieces, profile, BUDGET.copy(amounts = 0))
     assertFalse(found.exhaustive)
     assertCanBeCut(found.plan, pieces, profile)
     assertEquals(emptyList(), found.plan.unplaced)
@@ -491,6 +542,8 @@ class BestLayoutTest {
 
   private companion object {
     const val SMALL_CASES = 300
+    const val SIZES_CASES = 20
+    const val LOOKS = 250_000
     const val THIN_CASES = 2_500
     const val ORDINARY_CASES = 40
     const val LARGE_CASES = 60

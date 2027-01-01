@@ -31,7 +31,13 @@ internal class Sections(
 }
 
 /** How many choices of a section are looked at in about the time of a step. */
-private const val LOOKS_PER_STEP = 64
+private const val LOOKS_PER_STEP = 4
+
+/** How many amounts are gone through, with nothing found for them, in the time of a step. */
+private const val AMOUNTS_PER_STEP = 16
+
+/** How many choices are checked for having only strips that are wanted in the time of a step. */
+private const val CHECKS_PER_STEP = 64
 
 private val NO_SECTIONS = Sections(LayoutScore.uncut(0), Length.ZERO, 0, null, null)
 
@@ -53,9 +59,11 @@ internal class BoardCutter(
   fun cutsOf(board: Board): List<BoardCuts> {
     val size = board.size
     val best = arrayOfNulls<BoardCuts>(amounts.size)
+    val thicknesses = choices.thicknesses.filter { it <= board.usable.thickness }
+    val worthIt = choices.byLongest.map { worthTrying(it, board, thicknesses.last()) }
     // Offcuts count as thick as the thickest section, so that is settled first.
-    for (thickest in choices.thicknesses.filter { it <= board.usable.thickness }) {
-      val sections = sectionsOf(board, thickest)
+    for (thickest in thicknesses) {
+      val sections = sectionsOf(board, worthIt, thickest)
       for ((amount, cuts) in sections.withIndex().drop(1)) {
         for (cut in cuts.filter { it.thicknesses and choices.bitOf(thickest) != 0L }) {
           val settings = planerSettings(size, choices.thicknessesIn(cut.thicknesses))
@@ -76,29 +84,61 @@ internal class BoardCutter(
    * thicknesses as well. The first strip's section is chosen first, and it is the longest, so that
    * no set of sections comes twice. It is empty when no section is as thick as [thickest].
    */
-  private fun sectionsOf(board: Board, thickest: Length): List<List<Sections>> {
-    val fitting = choices.byLongest.map { fitting(it, board, thickest) }
+  private fun sectionsOf(
+    board: Board,
+    worthIt: List<List<SectionChoice>>,
+    thickest: Length,
+  ): List<List<Sections>> {
+    val fitting = worthIt.map { fitting(it, board, thickest) }
     if (fitting.none { some -> some.any { it.first.planedTo == thickest } }) return emptyList()
+    val top = choices.bitOf(thickest)
     val table = ArrayList<List<Sections>>(amounts.size)
     table += listOf(NO_SECTIONS)
+    steps.take(amounts.size / AMOUNTS_PER_STEP)
     for (amount in 1 until amounts.size) {
       val best = mutableListOf<Sections>()
-      for ((choice, score) in fitting[amounts.longest(amount)]) {
-        val before =
-          if (!steps.gone && amounts.has(amount, choice.amount)) table[amount - choice.amount]
-          else emptyList()
-        steps.take(before.size)
-        before
-          .map { it.and(choice, score) }
-          .filter { it.along - kerf <= board.usable.length && canBeBest(atBest(board, it), amount) }
-          .forEach { best.keep(it, choices.bitOf(thickest)) }
+      val some = fitting[amounts.longest(amount)]
+      steps.take(some.size / CHECKS_PER_STEP)
+      for ((choice, score) in some) {
+        if (steps.gone) break
+        if (amounts.has(amount, choice.amount)) {
+          for (before in table[amount - choice.amount]) {
+            best.keepWith(before, choice, score, board, amount, top)
+          }
+        }
       }
       table += best
     }
     return table
   }
 
-  /** Those of [some] that the board has room for and that are worth trying, with their scores. */
+  /**
+   * Those of [some] that the board has room for and that could be part of the best layout if what
+   * is beside them were kept, and as thick as [atMost]. This settles most of them at once, for
+   * every thickness the offcuts may count as.
+   */
+  private fun worthTrying(
+    some: List<SectionChoice>,
+    board: Board,
+    atMost: Length,
+  ): List<SectionChoice> {
+    if (steps.gone) return emptyList()
+    steps.take(some.size / LOOKS_PER_STEP)
+    val usable = board.usable
+    return some.filter {
+      it.planedTo <= atMost &&
+        it.across <= usable.width &&
+        it.length <= usable.length &&
+        canBeBest(atBest(board, withAllBesideKept(it, usable.width, atMost)), it.amount)
+    }
+  }
+
+  private fun withAllBesideKept(choice: SectionChoice, wide: Length, atMost: Length): Sections {
+    val kept = Volume.of(atMost, wide - choice.across, choice.length)
+    return NO_SECTIONS.and(choice, LayoutScore.uncut(0).copy(woodUsed = Volume.ZERO - kept))
+  }
+
+  /** Those of [some] that are still worth trying with their real offcuts, with their scores. */
   private fun fitting(
     some: List<SectionChoice>,
     board: Board,
@@ -106,9 +146,9 @@ internal class BoardCutter(
   ): List<Pair<SectionChoice, LayoutScore>> {
     val usable = board.usable
     if (steps.gone) return emptyList()
-    steps.take(some.size / LOOKS_PER_STEP)
-    return some
-      .filter { it.planedTo <= thickest && it.across <= usable.width && it.length <= usable.length }
+    val thinEnough = some.filter { it.planedTo <= thickest }
+    steps.take(thinEnough.size)
+    return thinEnough
       .map {
         val edge = it.edge(usable.width)
         NO_SECTIONS.and(it, rules.section(edge, thickest, it.planedAgain)) to it
@@ -131,7 +171,23 @@ internal class BoardCutter(
     val size = board.size
     val taken = minOf(sections.along, size.length)
     val wood = Volume.of(rules.stockThickness(size), size.width, taken)
-    return sections.score + LayoutScore.uncut(0).copy(woodUsed = wood, pieces = 1)
+    val score = sections.score
+    return score.copy(woodUsed = score.woodUsed + wood, pieces = score.pieces + 1)
+  }
+
+  /** Adds the sections [before] with one more, for [amount], if the board has room for it. */
+  private fun MutableList<Sections>.keepWith(
+    before: Sections,
+    choice: SectionChoice,
+    score: LayoutScore,
+    board: Board,
+    amount: Int,
+    thickest: Long,
+  ) {
+    if (before.along + choice.length > board.usable.length) return
+    steps.take(1)
+    val sections = before.and(choice, score)
+    if (canBeBest(atBest(board, sections), amount)) keep(sections, thickest)
   }
 
   /**
@@ -145,11 +201,12 @@ internal class BoardCutter(
 
   /**
    * Whether these sections are no worse than [o] for the same strips, whatever other sections join
-   * them. Each thickness that [o] doesn't have may be one more to set the planer to. And if [o] has
-   * a strip as thick as the offcuts count, these must have one.
+   * them. They may be shorter: that leaves a longer end, which is worth no less. Each thickness
+   * that [o] doesn't have may be one more to set the planer to. And if [o] has a strip as thick as
+   * the offcuts count, these must have one.
    */
   private fun Sections.doesAsWellAs(o: Sections, thickest: Long): Boolean {
-    if (along != o.along || (o.thicknesses and thickest != 0L && thicknesses and thickest == 0L)) {
+    if (along > o.along || (o.thicknesses and thickest != 0L && thicknesses and thickest == 0L)) {
       return false
     }
     val more = (thicknesses and o.thicknesses.inv()).countOneBits()

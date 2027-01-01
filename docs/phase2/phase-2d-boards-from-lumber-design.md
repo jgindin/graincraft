@@ -192,27 +192,28 @@ and the wood suggestions, so they agree.
 ### What the plan promises
 
 A strip the plan places does fit, and the plan is never worse, by the rules above, than placing the
-strips one at a time. For most boards it is the best there is. What decides that is how many
-different sizes of strip the board has in one wood. Measured with made-up racks:
+strips one at a time. For most boards it is the best there is. What decides that is how many strips
+of each size a wood has and how many pieces of it there are. Measured with made-up racks:
 
-| Strips of one wood | Pieces of it | Best plan | The rest use, on average |
+| Strips of one wood | Pieces | Best plan for | The others use, on average |
 |---|---|---|---|
-| The example designs | up to 500 in all woods | all | |
-| 10 to 16, of two sizes | 2 to 5 | all | |
-| 16, of two to four sizes | 3 or 5 | all | |
-| 4 to 8, all different | 5 to 60 | all | |
-| 9, all different | 5 or 20 | all | |
-| 9, all different | 60 | 8 of 10 | 8% more wood |
-| 8, all different | 500 | 8 of 10 | 19% more |
-| 9, all different | 500 | 1 of 10 | 5% more |
-| 12 or 16, all different | 5 to 60 | about half | 2% more, at most 9% |
-| 12 or 16, all different | 500 | none of 20 | 8% more, at most 19% |
+| The example designs | up to 500 | all | |
+| 10 to 16, of up to five sizes | up to 5 | all | |
+| 16, of six sizes | 5 | 28 of 30 | 17% more wood |
+| 16, of two to four sizes | 500 | 70 of 80 | 20% more, most for narrow strips |
+| 16, of six sizes | 500 | 4 of 10 | 11% more |
+| 36, of three sizes | 500 | 3 of 10 | 7% more |
+| 9 to 16, all different | 5 to 60 | about half | 1 to 4% more |
+| 9 to 16, all different | 500 | few | 3 to 26% more, most for narrow strips |
 
-In the last rows even the best layout isn't known, so they compare with a search of fifteen times as
-many steps. The app can't tell the owner which plan is the best without explaining the search, so
-**nothing on screen says "best" or "optimal"**. A strip that isn't placed **might** still fit in a
-layout that wasn't tried, so the app says "Not planned from your lumber", never "impossible".
-Unticking a piece is the way to try another layout.
+So with many sizes of strip, or a large rack of one wood, a plan may not be the best. The worst one
+measured took 62% more wood than the best known. On a desktop an ordinary plan takes a few
+milliseconds, and none measured took more than about half a second.
+
+The app can't tell the owner which plan is the best without explaining the search, so **nothing on
+screen says "best" or "optimal"**. A strip that isn't placed **might** still fit in a layout that
+wasn't tried, so the app says "Not planned from your lumber", never "impossible". Unticking a piece
+is the way to try another layout.
 
 ### Leftovers
 
@@ -500,8 +501,8 @@ and woods with an unclaimed piece, and marks those the owner has all the lumber 
 - **Core, scoring:** the plans are judged by a second reading of the rules, in the tests, in shops
   with other kerfs, leftovers, edge allowances and surfaced thicknesses.
 - **Speed:** on a desktop, 50 designs against 30 pieces within 1 s and against 500 within 1.5 s.
-  Measured: 0.2 s and 1 s. One plan takes up to 0.1 s for 16 strips and 5 boards, and 0.3 s at the
-  most. Planning stops when what it is made from has changed.
+  Measured: 0.14 s and 0.8 s. One plan takes about half a second at the most. Planning stops when
+  what it is made from has changed.
 
 ## Build order
 

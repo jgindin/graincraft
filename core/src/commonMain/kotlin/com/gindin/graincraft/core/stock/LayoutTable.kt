@@ -46,8 +46,11 @@ internal class LayoutTable(
     // Boards of one size are cut alike.
     val cuts = boards.distinctBy { it.size }.associate { it.size to cutter.cutsOf(it) }
     raiseLeastWood(cuts.values.flatten())
-    for (board in boards) {
-      add(board, cuts.getValue(board.size).filter { canBeBest(it.score, it.amount) }, steps)
+    // The last one only has to complete a layout, so that had better be the one with the most cuts.
+    val inTurn = boards.sortedBy { cuts.getValue(it.size).size }
+    for (board in inTurn) {
+      val worthIt = cuts.getValue(board.size).filter { canBeBest(it.score, it.amount) }
+      add(board, worthIt, last = board === inTurn.last(), steps)
     }
     if (steps.gone) return false
     best = found?.let(::layout)
@@ -55,13 +58,14 @@ internal class LayoutTable(
   }
 
   /** Sees what gets better with [board], cut in one of these ways. */
-  private fun add(board: Board, cuts: List<BoardCuts>, steps: Steps) {
+  private fun add(board: Board, cuts: List<BoardCuts>, last: Boolean, steps: Steps) {
     // From the most down, so that what is read was there before this board.
     for (all in amounts.size - 1 downTo 1) {
       if (steps.gone) return
+      if (last && amounts.strips - amounts.count(all) > bestScore.unplaced) continue
+      steps.take(1 + cuts.size / CUTS_PER_STEP)
       for (cut in cuts) {
         if (amounts.has(all, cut.amount)) {
-          steps.take(1)
           val others = all - cut.amount
           val before = soFar[others]
           if (before != null || others == 0) {
@@ -146,6 +150,9 @@ private class Boards(
   val cuts: BoardCuts,
   val before: Boards?,
 )
+
+/** How many cuts of a board are tried with an amount in about the time of a step. */
+private const val CUTS_PER_STEP = 16
 
 /** Thicker than a board would have to be for its strips to take so much wood without waste. */
 private val THICKEST_WORTH = Length.inches(80)

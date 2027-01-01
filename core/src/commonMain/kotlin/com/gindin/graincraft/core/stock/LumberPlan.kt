@@ -49,7 +49,10 @@ fun planLumber(
 /** [exhaustive] when every layout was tried, so that none is better. Nothing shown says so. */
 internal class LumberSearch(val plan: LumberPlan, val exhaustive: Boolean)
 
-/** [planLumber], searching as far as [budget]. Each wood is a search of its own. */
+/**
+ * [planLumber], searching as far as [budget]. Each wood is a search of its own, except that the
+ * table, which takes by far the longest, has one count of steps for them all.
+ */
 internal fun searchLumber(
   strips: List<StripNeed>,
   pieces: List<StockPiece>,
@@ -65,6 +68,7 @@ internal fun searchLumber(
   val unplaced = mutableListOf<StripNeed>()
   val planned = mutableListOf<PlannedPiece>()
   var exhaustive = true
+  val table = Steps(budget.table, checkStopped)
   for ((wood, needed) in strips.sortedWith(LONGEST_FIRST).groupBy { it.woodId }) {
     checkStopped()
     val sizes = needed.distinctBy { it.copy(id = 0) }
@@ -72,7 +76,7 @@ internal fun searchLumber(
     val (possible, tooBig) = needed.partition { strip -> ofWood.any { strip.fits(it.usable) } }
     unplaced += tooBig
     if (possible.isEmpty()) continue
-    val found = bestLayout(possible, ofWood, profile, budget, checkStopped)
+    val found = bestLayout(possible, ofWood, profile, budget, table, checkStopped)
     unplaced += found.layout.unplaced
     planned += found.layout.cuts.map { (board, cuts) -> PlannedPiece(board.piece, inOrder(cuts)) }
     exhaustive = exhaustive && found.exhaustive

@@ -511,9 +511,9 @@ from a 9/16" section and planed again, though the section planed to 1/2" had roo
   (`NARROWEST_SAVED`). The owner is still to say what width is worth keeping.
 - V's large strip has a section to itself, so tasks here that quote V's layout are out of date. The
   design's examples are right. W is as it was.
-- One plan takes a few milliseconds on a desktop, and up to 0.3 s for many strips of different sizes
-  and a large rack. So `planLumber` can be stopped partway, and its callers stop it when their work
-  is cancelled.
+- One plan takes a few milliseconds on a desktop, and up to about 0.5 s for many strips of different
+  sizes and a large rack. So `planLumber` can be stopped partway, and its callers stop it when their
+  work is cancelled.
 
 ## Task 9: Boards in progress (core and the file)
 

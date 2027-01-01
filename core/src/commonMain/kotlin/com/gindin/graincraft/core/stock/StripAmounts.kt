@@ -37,6 +37,19 @@ internal class Amounts(strips: List<StripNeed>) {
     }
   private val counts = IntArray(size) { each[it].sum() }
 
+  /** Where each kind's count starts in [packed]. Each has a bit to spare above it. */
+  private val starts: List<Int> =
+    kinds.runningFold(0) { at, kind ->
+      at + Int.SIZE_BITS - kind.strips.size.countLeadingZeroBits() + 1
+    }
+  private val spare = starts.drop(1).fold(0L) { bits, next -> bits or (1L shl (next - 1)) }
+
+  /** All of an amount's counts in one number, as [has] is asked more than anything else. */
+  private val packed =
+    LongArray(size) { amount ->
+      kinds.indices.fold(0L) { bits, k -> bits or (each[amount][k].toLong() shl starts[k]) }
+    }
+
   fun count(amount: Int) = counts[amount]
 
   fun numberOf(kind: Int, count: Int) = ones[kind] * count
@@ -45,11 +58,7 @@ internal class Amounts(strips: List<StripNeed>) {
   fun of(amount: Int, kind: Int) = each[amount][kind]
 
   /** Whether [all] has all that [some] has. */
-  fun has(all: Int, some: Int): Boolean {
-    val a = each[all]
-    val s = each[some]
-    return a.indices.all { a[it] >= s[it] }
-  }
+  fun has(all: Int, some: Int): Boolean = (packed[all] or spare) - packed[some] and spare == spare
 
   /** The first kind of which there is any, which is the longest. */
   fun longest(amount: Int) = each[amount].indexOfFirst { it > 0 }

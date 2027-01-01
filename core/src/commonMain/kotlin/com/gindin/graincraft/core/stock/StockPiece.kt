@@ -102,6 +102,14 @@ val SizeError.bound: Length
       SizeError.TOO_THICK -> THICKEST
     }
 
+/** Whether [errors] has one that is [SizeError.TOO_SMALL], without the cost of listing them. */
+internal fun PieceSize.isTooSmall(): Boolean {
+  val t = thickness
+  return width < SMALLEST ||
+    length < SMALLEST ||
+    (t is PieceThickness.Surfaced && t.thickness < SMALLEST)
+}
+
 /**
  * The entry bounds, keyed `thickness`, `width` and `length`; empty when the size is fine. The
  * bounds keep a typo from making a nonsense piece; a file holding such a piece still loads.

@@ -85,4 +85,19 @@ class LeftoversTest {
     assertNull(under.end)
     assertEquals(listOf(null, null), under.edges)
   }
+
+  /** What is left beside a veneer strip is as thin as the strip once the section is planed. */
+  @Test
+  fun anOffcutThinnerThanAnyPieceIsNotKept() {
+    fun edgeBeside(thickness: Length) =
+      leftovers(
+          surfaced(inch(1), inch(4), inch(40)),
+          listOf(PlanSection(inch(20), listOf(PlacedStrip(0, thickness, inch(1))))),
+          profile,
+        )
+        .edges
+        .single()
+    assertNull(edgeBeside(inch(0, 1, 16) - Length(1)))
+    assertEquals(inch(2, 7, 8), edgeBeside(inch(0, 1, 16))?.width)
+  }
 }

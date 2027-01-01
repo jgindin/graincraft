@@ -32,6 +32,4 @@ internal fun edgeLeft(planedTo: Length, width: Length, length: Length): PieceSiz
   PieceSize(PieceThickness.Surfaced(planedTo), width, length).ifLargeEnough()
 
 /** Null when a dimension is used up, or smaller than any piece may be. */
-private fun PieceSize.ifLargeEnough(): PieceSize? = takeIf {
-  SizeError.TOO_SMALL !in errors().values
-}
+private fun PieceSize.ifLargeEnough(): PieceSize? = takeUnless { it.isTooSmall() }
