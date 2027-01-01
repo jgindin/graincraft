@@ -78,7 +78,8 @@ internal fun section(title: String, body: StringBuilder.() -> Unit): String = bu
 object ShopPacketExporter {
   /**
    * The packet of [compiled]. With a piece planned in [lumber] it shows how to cut each piece, its
-   * guide names them and its shopping list has only the rest; otherwise it is as without lumber.
+   * guide names them and its shopping list has only the rest, left out when that is nothing;
+   * otherwise it is as without lumber.
    */
   fun html(
     compiled: CompiledDesign,
@@ -105,7 +106,8 @@ object ShopPacketExporter {
       append(ctx.cover())
       append(ctx.issues())
       if (planned != null) append(fromYourLumber(planned, woods, profile, formatter))
-      append(ctx.shoppingList(planned?.shopping))
+      val rest = planned?.shopping
+      if (rest == null || !rest.nothingToBuy) append(ctx.shoppingList(rest))
       append(ctx.cutList(planned?.plan))
       for (stage in guide.stages) append(stageHtml(stage))
       append(ctx.settings())
@@ -176,10 +178,6 @@ private class PacketContext(
       val lines =
         rest?.lines?.map { it.lumber to it.boardText(formatter) }
           ?: compiled.lumber.byStock.map { it to null }
-      if (lines.isEmpty()) {
-        append("<p>Nothing to buy.</p>\n")
-        return@section
-      }
       append("<table>\n<tr><th>Species</th><th>Stock</th><th>Board feet</th></tr>\n")
       for ((s, board) in lines) {
         append("<tr><td>${swatch(s.speciesId)}${speciesName(s.speciesId)}")

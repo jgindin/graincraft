@@ -66,7 +66,7 @@ class LumberTabTest {
       onNodeWithTag("lumber-hard-maple-8")
         .assertTextEquals(
           "Hard Maple, 8/4",
-          "Boards at least 1-13/16\" wide and 23\" long",
+          "Boards at least 2\" wide and 23\" long",
           "2.7 BF",
         )
       onNodeWithTag("lumber-black-walnut-8").assertDoesNotExist()
@@ -107,7 +107,7 @@ class LumberTabTest {
         onNodeWithTag("lumber-$id-8")
           .assertTextEquals(
             "$name, 8/4",
-            "Boards at least 1-13/16\" wide and 23\" long",
+            "Boards at least 2\" wide and 23\" long",
             "2.7 BF",
           )
       }
@@ -145,7 +145,7 @@ class LumberTabTest {
       onNodeWithTag("lumber-hard-maple-8")
         .assertTextEquals(
           "Hard Maple, 8/4",
-          "Glue up from narrower boards, at least 23-1/64\" long",
+          "Glue up from narrower boards, at least 23-1/4\" long",
           "2.7 BF",
         )
     }

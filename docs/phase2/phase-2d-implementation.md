@@ -335,7 +335,7 @@ shopping list. Otherwise:
 - "From your lumber", only when `plan.pieces` is not empty: a row per piece (tag `plan-piece-<id>`)
   with swatch, label, "3 strips" and location. It opens in place to the diagram, steps and leaves
   line.
-- "Shopping list" from `shopping`, each line with "Boards at least 1-13/16" wide and 23" long", or
+- "Shopping list" from `shopping`, each line with "Boards at least 2" wide and 23" long", or
   "Glue up from narrower boards, at least 23" long". With nothing to buy: "Nothing to buy."
 - When a piece of the board's woods exists but strips are unplaced: "Not planned from your lumber: 4
   Black Walnut strips."

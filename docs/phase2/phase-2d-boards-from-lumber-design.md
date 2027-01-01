@@ -228,7 +228,8 @@ The only walnut is `WAL 20`, surfaced, 1-3/4" × 6" × 22", and there is no mapl
 
 - Every strip is 23" long, so nothing is planned from `WAL 20`, though it is worth keeping.
 - To buy, for each wood: 8/4, 2 × (1-9/16 + 1/8) × 23 / 144 + 3 × 2 × (1-1/2 + 1/8) × 23 / 144 =
-  2.096 BF, × 1.3 = 2.725, shown 2.7 BF. Smallest board: 1-9/16 + 1/4 = 1-13/16" wide, 23" long.
+  2.096 BF, × 1.3 = 2.725, shown 2.7 BF. Smallest board: 1-9/16 + 1/4 = 1-13/16" wide, 23" long,
+  shown rounded up to the next 1/4" (5 mm in metric): 2" wide.
 
 ### Example Z: a claim
 
@@ -327,7 +328,7 @@ Material 3 components and Material Symbols only. The words below are proposals f
 
  Shopping list
  ■ Hard Maple, 8/4                                         2.7 BF
-   Boards at least 1-13/16" wide and 23" long
+   Boards at least 2" wide and 23" long
  Cut list …
 ```
 
@@ -373,7 +374,8 @@ points to that piece's steps under "From your lumber", the one place that says h
 says what stock to buy. Rows are split where one size comes from both. The cut list's "Mill from"
 names the pieces too, then the stock for the rest. The packet gains "From your lumber", with each
 piece's diagram and steps, and the smaller shopping list, with the smallest board that will do for
-each wood. When the board isn't started, the packet says its pieces are not held for it.
+each wood. With nothing left to buy it has no shopping list. When the board isn't started, the
+packet says its pieces are not held for it.
 
 ### Designs library
 

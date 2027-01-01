@@ -55,4 +55,21 @@ class UnitFormatterTest {
     assertEquals("1/32\"", sixteenths.formatFine(inch(0, 1, 32)))
     assertEquals("22.0 mm", metric.formatFine(Length(21_997_045)))
   }
+
+  /** The next quarter inch up, whatever the precision, and a size already on one is as it is. */
+  @Test
+  fun aLeastImperialSizeIsTheNextQuarterInch() {
+    assertEquals("2\"", sixteenths.formatAtLeast(inch(1, 13, 16)))
+    assertEquals("1-3/4\"", sixteenths.formatAtLeast(inch(1, 3, 4)))
+    assertEquals("2\"", sixteenths.formatAtLeast(inch(1, 49, 64)))
+    assertEquals("23\"", sixteenths.formatAtLeast(inch(23)))
+    assertEquals("1/4\"", sixteenths.formatAtLeast(inch(0, 1, 64)))
+  }
+
+  @Test
+  fun aLeastMetricSizeIsTheNextFiveMillimetres() {
+    assertEquals("50.0 mm", metric.formatAtLeast(Length(45_100_000)))
+    assertEquals("45.0 mm", metric.formatAtLeast(Length(45_000_000)))
+    assertEquals("585.0 mm", metric.formatAtLeast(inch(23)))
+  }
 }

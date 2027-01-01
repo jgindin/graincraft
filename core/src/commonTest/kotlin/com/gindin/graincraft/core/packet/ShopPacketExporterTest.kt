@@ -417,7 +417,7 @@ class ShopPacketExporterTest {
     assertTrue("<td>${escapeHtml(how)}</td>" in page)
     val list = page.substringAfter("<h2>Shopping list</h2>").substringBefore("</section>")
     assertFalse("Black Walnut" in list, list)
-    val board = escapeHtml("Boards at least 1-13/16\" wide and 23\" long")
+    val board = escapeHtml("Boards at least 2\" wide and 23\" long")
     assertTrue("Hard Maple<br>$board</td><td>8/4</td><td>2.7 BF</td>" in list, list)
     assertTrue("<th>Total</th><th></th><th>2.7 BF</th>" in list, list)
   }
@@ -446,15 +446,17 @@ class ShopPacketExporterTest {
   }
 
   @Test
-  fun aBoardWhollyFromTheRackHasNothingToBuy() {
+  fun aBoardWhollyFromTheRackHasNoShoppingList() {
     val size = PlanExamples.surfaced(inch(1, 3, 4), inch(8), inch(60))
     val page =
       planned(
         PlanExamples.wal14.copy(size = size),
         PlanExamples.map3.copy(size = size),
       )
-    val list = page.substringAfter("<h2>Shopping list</h2>").substringBefore("</section>")
-    assertEquals(listOf("Nothing to buy."), list.texts())
+    assertFalse("Shopping list" in page || "buy" in page)
+    fun headings(html: String) =
+      Regex("<h2>(.*?)</h2>").findAll(html).map { it.groupValues[1] }.toList()
+    assertEquals(headings(planned(PlanExamples.wal14)) - "Shopping list", headings(page))
   }
 
   /** An empty rack, and a piece too short for any strip. */

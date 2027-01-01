@@ -509,6 +509,7 @@ Lumber tab shows (section 18).
 - `Shopping.kt`: `shoppingFor(strips, profile)`, what to buy for the strips not placed: the cut
   list's board feet (`lumber`), and for each wood and thickness the smallest board that gives all of
   its strips. A rip wider than `WIDE_LUMBER` names no width, since that part is glued up.
+  `boardText` says that board, rounded up to the next 1/4" or 5 mm (`formatAtLeast`).
 - `CutListPlan.kt`: `planCutList(parts, pieces, profile)`, the plan of a whole cut list with what is
   left to buy. The Lumber tab, packet, library and wood suggestions all use it, so they agree about
   a board.
@@ -525,7 +526,8 @@ In [core/.../packet/](../core/src/commonMain/kotlin/com/gindin/graincraft/core/p
   `"<name> - shop packet.html"`. All text is escaped.
 - `PacketLumber.kt`: what the rack gives of the board. With a piece planned, the packet adds "From
   your lumber" (each piece's place, diagram, steps and leftovers) before a shopping list of only the
-  rest, and its guide names the pieces. With none it is the same packet as without lumber.
+  rest, left out when that is nothing, and its guide names the pieces. With none it is the same
+  packet as without lumber.
 
 ## 10a. Combining two devices' changes
 
