@@ -5,6 +5,7 @@ import com.gindin.graincraft.core.fabrication.WIDE_LUMBER
 import com.gindin.graincraft.core.fabrication.lumber
 import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.units.Length
+import com.gindin.graincraft.core.units.UnitFormatter
 
 /**
  * One wood and thickness to buy. Every strip of the line can be cut from a board [minWidth] by
@@ -28,4 +29,14 @@ fun shoppingFor(strips: List<StripNeed>, profile: ShopProfile): Shopping {
       ToBuy(line, minWidth, cut.maxOf { it.length })
     }
   return Shopping(lines, bought.total)
+}
+
+/**
+ * The smallest board to look for. A size to buy at least is given to the 64th, because one rounded
+ * down to the owner's precision could be too small.
+ */
+fun ToBuy.boardText(f: UnitFormatter): String {
+  val length = f.formatFine(minLength)
+  return minWidth?.let { "Boards at least ${f.formatFine(it)} wide and $length long" }
+    ?: "Glue up from narrower boards, at least $length long"
 }

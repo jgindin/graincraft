@@ -31,8 +31,9 @@ import com.gindin.graincraft.core.fabrication.CutPart
 import com.gindin.graincraft.core.fabrication.StockLumber
 import com.gindin.graincraft.core.fabrication.cutListTable
 import com.gindin.graincraft.core.fabrication.formatBoardFeet
-import com.gindin.graincraft.core.stock.ToBuy
-import com.gindin.graincraft.core.units.UnitFormatter
+import com.gindin.graincraft.core.stock.LumberPlan
+import com.gindin.graincraft.core.stock.boardText
+import com.gindin.graincraft.core.stock.fromPieces
 import com.gindin.graincraft.core.wood.Woods
 
 private val SWATCH = 16.dp
@@ -88,7 +89,7 @@ internal fun LumberTab(
       style = MaterialTheme.typography.titleSmall,
       modifier = Modifier.padding(top = Spacing.md),
     )
-    CutListTable(compiled.cutList, woods)
+    CutListTable(compiled.cutList, planned?.plan, woods)
   }
 }
 
@@ -120,16 +121,6 @@ private fun PlannedShopping(planned: BoardLumberState, woods: Woods) {
 
 /** A line of the shopping list; [board] is the smallest board that will do, when it is known. */
 private class BuyLine(val lumber: StockLumber, val board: String?)
-
-/**
- * The smallest board to look for. A size to buy at least is given to the 64th, because one rounded
- * down to the owner's precision could be too small.
- */
-private fun ToBuy.boardText(f: UnitFormatter): String {
-  val length = f.formatFine(minLength)
-  return minWidth?.let { "Boards at least ${f.formatFine(it)} wide and $length long" }
-    ?: "Glue up from narrower boards, at least $length long"
-}
 
 @Composable
 private fun ToBuyList(lines: List<BuyLine>, total: Double, woods: Woods) {
@@ -179,8 +170,9 @@ private fun ToBuyRow(line: BuyLine, woods: Woods) {
 
 /** The shared cut-list rows, the same ones the shop packet prints. */
 @Composable
-private fun CutListTable(parts: List<CutPart>, woods: Woods) {
-  val table = cutListTable(parts, woods, LocalUnitFormatter.current)
+private fun CutListTable(parts: List<CutPart>, plan: LumberPlan?, woods: Woods) {
+  val fromPieces = plan?.fromPieces(parts).orEmpty()
+  val table = cutListTable(parts, woods, LocalUnitFormatter.current, fromPieces)
   Column {
     CutRow(MaterialTheme.typography.labelMedium, table.headers, Modifier.testTag("cut-header"))
     HorizontalDivider()

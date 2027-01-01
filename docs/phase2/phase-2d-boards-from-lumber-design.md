@@ -354,9 +354,11 @@ the strip. A piece of many sections may still scroll.
 
 ### Build guide and shop packet
 
-The milling stage follows the plan. Each row says which piece its strips come from, or the stock to
-buy, and rows are split where one size comes from both. The packet gains "From your lumber", with
-each piece's diagram and steps, and the smaller shopping list. When the board isn't started, the
+The milling stage follows the plan. Each row says which piece its strips come from and what to crosscut
+from it, so that nobody planes a whole board, or the stock to buy. Rows are split where one size comes
+from both. The cut list's "Mill from" names the pieces too, then the stock for the rest. The packet
+gains "From your lumber", with each piece's diagram and steps, and the smaller shopping list, with the
+smallest board that will do for each wood. When the board isn't started, the
 packet says its pieces are not held for it.
 
 ### Designs library

@@ -44,6 +44,16 @@ fun stripsOf(parts: List<CutPart>): List<StripNeed> =
       )
     }
 
+/** For each of [parts], the ids that [stripsOf] gives its copies. */
+internal fun stripIdsOf(parts: List<CutPart>): List<IntRange> {
+  var next = 0
+  return parts.map { part ->
+    val first = next
+    next += part.count
+    first until next
+  }
+}
+
 private const val LETTERS = 26
 
 /**

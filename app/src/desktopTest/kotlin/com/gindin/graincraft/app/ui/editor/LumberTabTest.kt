@@ -15,14 +15,17 @@ import com.gindin.graincraft.app.ui.lumber.lumberTab
 import com.gindin.graincraft.app.ui.lumber.storeWith
 import com.gindin.graincraft.app.ui.preview.PreviewExamples
 import com.gindin.graincraft.core.fabrication.cutListTable
+import com.gindin.graincraft.core.packet.PacketLumber
 import com.gindin.graincraft.core.packet.ShopPacketExporter
 import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.stock.Removal
 import com.gindin.graincraft.core.stock.RemovalReason
+import com.gindin.graincraft.core.stock.fromPieces
 import com.gindin.graincraft.core.units.FractionPrecision
 import com.gindin.graincraft.core.units.LengthUnit
 import com.gindin.graincraft.core.units.UnitFormatter
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** What the Lumber tab says to buy, and that it shows the printed packet's cut list. */
@@ -71,6 +74,28 @@ class LumberTabTest {
       onNodeWithTag("lumber-not-planned").assertDoesNotExist()
       onNodeWithTag("cut-0").assertExists()
     }
+
+  /** The packet prints the same rows, and its guide mills them from the same pieces. */
+  @Test
+  fun theCutListNamesThePiecesAsThePacketDoes() {
+    val w = lumberFor(a, storeWith(PlanLumber.w))
+    val table = cutListTable(a.cutList, PreviewExamples.woods, fmt, w.plan.fromPieces(a.cutList))
+    assertEquals(listOf("WAL 9", "WAL 14"), table.rows.map { it.cells[3] }.filter { "WAL" in it })
+    val packet =
+      ShopPacketExporter.html(
+        a,
+        PreviewExamples.woods,
+        w.profile,
+        fmt,
+        PacketLumber(w.plan, w.shopping, held = false),
+      )
+    lumberTab(a, PlanLumber.w) {
+      table.rows.forEachIndexed { i, row ->
+        onNodeWithTag("cut-$i").assertTextEquals(*row.cells.toTypedArray())
+        for (cell in row.cells.drop(1)) assertTrue("<td>${escape(cell)}</td>" in packet, cell)
+      }
+    }
+  }
 
   @Test
   fun lumberTooShortForAnyStripIsSaidNotToBePlanned() =

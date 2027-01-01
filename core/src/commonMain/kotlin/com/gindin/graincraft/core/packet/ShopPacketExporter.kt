@@ -13,7 +13,10 @@ import com.gindin.graincraft.core.guide.StageDiagramSvgBuilder
 import com.gindin.graincraft.core.guide.StageStep
 import com.gindin.graincraft.core.guide.withLumber
 import com.gindin.graincraft.core.shop.ShopProfile
+import com.gindin.graincraft.core.stock.LumberPlan
 import com.gindin.graincraft.core.stock.Shopping
+import com.gindin.graincraft.core.stock.boardText
+import com.gindin.graincraft.core.stock.fromPieces
 import com.gindin.graincraft.core.units.Length
 import com.gindin.graincraft.core.units.UnitFormatter
 import com.gindin.graincraft.core.wood.Woods
@@ -103,7 +106,7 @@ object ShopPacketExporter {
       append(ctx.issues())
       if (planned != null) append(fromYourLumber(planned, woods, profile, formatter))
       append(ctx.shoppingList(planned?.shopping))
-      append(ctx.cutList())
+      append(ctx.cutList(planned?.plan))
       for (stage in guide.stages) append(stageHtml(stage))
       append(ctx.settings())
       append("</body>\n</html>\n")
@@ -169,14 +172,19 @@ private class PacketContext(
   /** [rest] is what to buy when the owner's lumber gives some of the board. */
   fun shoppingList(rest: Shopping?): String =
     section("Shopping list") {
-      val lines = rest?.lines?.map { it.lumber } ?: compiled.lumber.byStock
+      // The smallest board is known only for what a plan leaves to buy.
+      val lines =
+        rest?.lines?.map { it.lumber to it.boardText(formatter) }
+          ?: compiled.lumber.byStock.map { it to null }
       if (lines.isEmpty()) {
         append("<p>Nothing to buy.</p>\n")
         return@section
       }
       append("<table>\n<tr><th>Species</th><th>Stock</th><th>Board feet</th></tr>\n")
-      for (s in lines) {
-        append("<tr><td>${swatch(s.speciesId)}${speciesName(s.speciesId)}</td>")
+      for ((s, board) in lines) {
+        append("<tr><td>${swatch(s.speciesId)}${speciesName(s.speciesId)}")
+        if (board != null) append("<br>${escapeHtml(board)}")
+        append("</td>")
         append("<td>${s.stockLabel}</td><td>${formatBoardFeet(s.boardFeet)}</td></tr>\n")
       }
       val total = formatBoardFeet(rest?.total ?: compiled.lumber.total)
@@ -185,9 +193,11 @@ private class PacketContext(
       append("<p>Includes ${percent(profile.millingWaste)} extra for milling waste.</p>\n")
     }
 
-  fun cutList(): String =
+  /** [plan] is what the owner's lumber gives, when it gives any. */
+  fun cutList(plan: LumberPlan?): String =
     section("Cut list") {
-      val table = cutListTable(compiled.cutList, woods, formatter)
+      val parts = compiled.cutList
+      val table = cutListTable(parts, woods, formatter, plan?.fromPieces(parts).orEmpty())
       append("<table>\n<tr>")
       for (header in table.headers) append("<th>${escapeHtml(header)}</th>")
       append("</tr>\n")

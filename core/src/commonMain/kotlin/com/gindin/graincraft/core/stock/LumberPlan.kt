@@ -1,5 +1,7 @@
 package com.gindin.graincraft.core.stock
 
+import com.gindin.graincraft.core.fabrication.CutPart
+import com.gindin.graincraft.core.fabrication.PartFromPieces
 import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.units.Length
 import com.gindin.graincraft.core.units.sum
@@ -33,7 +35,19 @@ data class PlannedPiece(
   val piece: StockPiece,
   val sections: List<PlanSection>,
   val cut: Boolean = false,
-)
+) {
+  /**
+   * For each section, whether it is crosscut from the piece: one that takes all that the sections
+   * before it and their kerfs leave is that long already. The piece's cutting steps and the build
+   * guide both read this, so that they ask for the same crosscuts.
+   */
+  internal fun crosscuts(kerf: Length): List<Boolean> {
+    var remaining = piece.size.length
+    return sections.map { section ->
+      (section.length < remaining).also { remaining -= section.length + kerf }
+    }
+  }
+}
 
 /** Which strips come from which pieces: pieces in label order, unplaced strips in id order. */
 data class LumberPlan(
@@ -137,3 +151,12 @@ private fun leastWaste(strip: StripNeed, kerf: Length): Comparator<Candidate> =
     { it.board.piece.id },
     { it.sectionIndex },
   )
+
+/** What the plan's pieces give of each of [parts], the cut list it was made for. */
+fun LumberPlan.fromPieces(parts: List<CutPart>): List<PartFromPieces> =
+  stripIdsOf(parts).map { ids ->
+    val used = pieces.filter { piece ->
+      piece.sections.any { section -> section.strips.any { it.stripId in ids } }
+    }
+    PartFromPieces(used.map { it.piece.label.toString() }, unplaced.any { it.id in ids })
+  }

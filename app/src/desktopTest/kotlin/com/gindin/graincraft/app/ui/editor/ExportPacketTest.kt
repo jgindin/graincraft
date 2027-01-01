@@ -65,7 +65,7 @@ class ExportPacketTest {
     val page = dialogs.saves.single().contents
     assertTrue("<h3>WAL 14 · top rack</h3>" in page)
     assertTrue("These pieces are not held for this board." in page)
-    assertTrue("<td>Plane WAL 9 to " in page)
+    assertTrue("<td>Crosscut 23&quot; from WAL 9, plane to " in page)
   }
 
   @Test

@@ -338,4 +338,29 @@ class LumberPlanTest {
       PlanExamples.piece("r$n", PieceLabel("WAL", listOf(n + 1)), woods.random(random), size)
     }
   }
+
+  /** The second part is from both pieces; of the third, one copy is to buy. */
+  @Test
+  fun eachPartSaysWhichPiecesGiveItAndWhetherSomeIsToBuy() {
+    val walnut = compiled(Examples.a).cutList.filter { it.speciesId == "black-walnut" }
+    val parts = walnut + compiled(Examples.a).cutList.filter { it.speciesId == "hard-maple" }
+    fun from(vararg pieces: StockPiece) =
+      planLumber(stripsOf(parts), pieces.toList(), ShopProfile()).fromPieces(parts).map {
+        it.labels to it.someToBuy
+      }
+    val bought = emptyList<String>() to true
+    val maple = List(parts.size - walnut.size) { bought }
+    assertEquals(
+      listOf(listOf("WAL 9") to false, listOf("WAL 14") to false) + maple,
+      from(PlanExamples.wal14, PlanExamples.wal9),
+    )
+    assertEquals(listOf(listOf("WAL 9") to false, bought) + maple, from(PlanExamples.wal9))
+    val narrow = PlanExamples.wal14.copy(size = PlanExamples.wal9.size)
+    val also = PlanExamples.wal20.copy(size = PlanExamples.wal9.size)
+    assertEquals(
+      listOf(listOf("WAL 9") to false, listOf("WAL 14", "WAL 20") to true) + maple,
+      from(also, narrow, PlanExamples.wal9),
+    )
+    assertEquals(List(parts.size) { bought }, from())
+  }
 }

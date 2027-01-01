@@ -367,7 +367,7 @@ class ShopPacketExporterTest {
     assertFalse("<2>" in page)
   }
 
-  /** The drawing is the Lumber tab's, so its strips have the same numbers. */
+  /** The drawing is the Lumber tab's, so its strips have the same letters. */
   @Test
   fun eachPieceHasItsCuttingDiagramAndIsKeptOnOnePage() {
     val page = planned(PlanExamples.wal14, wal9)
@@ -390,11 +390,29 @@ class ShopPacketExporterTest {
   @Test
   fun thePacketsGuideNamesThePiecesAndItsShoppingListLeavesThemOut() {
     val page = planned(PlanExamples.wal14, wal9)
-    assertTrue("<td>Plane WAL 14 to ${escapeHtml("1-9/16\", then rip to 1-1/2\".")}</td>" in page)
+    val how = """Crosscut 23" from WAL 14, plane to 1-9/16", then rip to 1-1/2"."""
+    assertTrue("<td>${escapeHtml(how)}</td>" in page)
     val list = page.substringAfter("<h2>Shopping list</h2>").substringBefore("</section>")
     assertFalse("Black Walnut" in list, list)
-    assertTrue("Hard Maple</td><td>8/4</td><td>2.7 BF</td>" in list, list)
+    val board = escapeHtml("Boards at least 1-13/16\" wide and 23\" long")
+    assertTrue("Hard Maple<br>$board</td><td>8/4</td><td>2.7 BF</td>" in list, list)
     assertTrue("<th>Total</th><th></th><th>2.7 BF</th>" in list, list)
+  }
+
+  /** As the guide does, which would otherwise be told to buy what the rack gives. */
+  @Test
+  fun theCutListNamesThePiecesAndOnlyTheStockToBuy() {
+    val cutList =
+      planned(PlanExamples.wal14, wal9)
+        .substringAfter("<h2>Cut list</h2>")
+        .substringBefore("</section>")
+        .lines()
+    val walnut = cutList.filter { "Black Walnut" in it }
+    assertEquals(2, walnut.size)
+    assertTrue("<td>WAL 9</td>" in walnut[0], walnut[0])
+    assertTrue("<td>WAL 14</td>" in walnut[1], walnut[1])
+    val maple = cutList.filter { "Hard Maple" in it }
+    assertTrue(maple.isNotEmpty() && maple.all { "<td>8/4 stock, " in it }, "$maple")
   }
 
   @Test

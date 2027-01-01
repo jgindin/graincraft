@@ -361,7 +361,11 @@ shopping list. Otherwise:
   shop of that moment, and waits for a rack still loading (`SharedRack.loaded`). It shares
   `BoardLumber`'s planning. `ShopPacketExporter.html` names the pieces in the guide itself, so its
   parts can't disagree.
-- A surfaced piece already at its thickness is only ripped: `Rip WAL 9 to 1-1/2".`
+- Rows say what is crosscut, so that nobody planes a whole board, and leave out each step the piece's
+  own cutting steps leave out. Both read `PlannedPiece.crosscuts` and the section's planing.
+- The cut list's "Mill from" names the pieces, then the stock for the rest, through `cutListTable`'s
+  `fromPieces`, in the tab and the packet alike. The packet's shopping list has the tab's smallest
+  board under each wood (`ToBuy.boardText`). Without a planned piece both are as they were.
 - The owned pieces come first within each part, and the parts stay in cut-list order.
 - One part from one source is a sentence, as before; any more rows are the table.
 
@@ -379,9 +383,13 @@ data class PacketLumber(val plan: LumberPlan, val shopping: Shopping, val held: 
 ```
 
 `mill` works on rows of a part, a count and a source, a piece or lumber to buy. Rows split by source,
-thickness, rip and the section's planing, in cut-list order, owned pieces first. "How" reads
-`Plane WAL 14 to 1-9/16", then rip to 1-1/2".`, with ` Then plane to 1-9/16".` when the section was
-planed thicker; rows to buy keep today's text. With no pieces the same `CompiledDesign` comes back.
+the section's length and whether it is crosscut, its planing, and the rip, in cut-list order, owned
+pieces first. "How" reads `Crosscut 23" from WAL 14, plane to 1-9/16", then rip to 1-1/2".`, or
+`Crosscut 2 lengths of 23" from WAL 14, …` for several equal sections. A section that takes all that
+is left of the piece has no crosscut (`Plane WAL 14 to …, then rip to ….`), a surfaced piece already
+that thick no planing (`Crosscut 23" from WAL 9, then rip to ….`), and one that is both is only ripped
+(`Rip WAL 9 to ….`). It ends with ` Then plane to 1-9/16".` when the section was planed thicker; rows
+to buy keep today's text. With no pieces the same `CompiledDesign` comes back.
 `BoardLumberState` gets `guide`, this design, beside `compiled`; the Build tab shows it when
 `compiled` is the very design on screen, and that design's own guide otherwise.
 
@@ -389,7 +397,7 @@ The packet adds "From your lumber" before the shopping list: each piece's label,
 diagram, steps and leaves line. When not `held` it says "These pieces are not held for this board."
 
 - [ ] **Step 1: Write the failing tests:** W's rows (1 walnut from `WAL 9`, 3 from `WAL 14`, maple
-  from 8/4 stock); X says `Plane MAP 3 to 3/4"` and never "4/4 stock"; an empty plan returns
+  from 8/4 stock); X says `Crosscut 18" from MAP 3, plane to 3/4"` and never "4/4 stock"; an empty plan returns
   `assertSame`; the counts per part add up for every example; the packet has the section and escapes
   a location with `<`; without `lumber` the packet is byte for byte today's.
 - [ ] **Step 2:** Run; they fail. **Step 3:** Implement. **Step 4:** Run the guide, packet, export

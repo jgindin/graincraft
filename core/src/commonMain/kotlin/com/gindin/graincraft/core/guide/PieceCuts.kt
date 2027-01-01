@@ -31,12 +31,9 @@ fun cuttingSteps(
   f: UnitFormatter,
 ): List<String> {
   val byId = strips.associateBy { it.id }
-  var remaining = planned.piece.size.length
+  val crosscuts = planned.crosscuts(profile.kerf)
   return planned.sections.flatMapIndexed { i, section ->
-    // A section that takes all that is left of the piece is already cut to length.
-    val crosscut = section.length < remaining
-    remaining -= section.length + profile.kerf
-    val steps = sectionSteps(planned.piece.size.thickness, section, crosscut, byId, f)
+    val steps = sectionSteps(planned.piece.size.thickness, section, crosscuts[i], byId, f)
     if (planned.sections.size == 1) steps
     else listOf("Section ${i + 1}: ${steps.first()}") + steps.drop(1)
   }

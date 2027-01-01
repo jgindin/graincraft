@@ -262,11 +262,12 @@ In [core/.../fabrication/](../core/src/commonMain/kotlin/com/gindin/graincraft/c
   stock thickness (`byStock`, the shopping list), with kerf and milling waste (a part no stock fits is priced at its thickness rounded up to a quarter inch), and
   `formatBoardFeet`, which shows them to 0.1 BF. Each `CutPart` also keeps its `PartOrientation`,
   how it may lie in any stock.
-- `CutListTable.kt` has `cutListTable(parts, woods, formatter)`, the one written form of the cut
+- `CutListTable.kt` has `cutListTable(parts, woods, formatter, fromPieces)`, the one written form of the cut
   list (Wood, Qty, Size W × H × L, Mill from, Panels, and a legend). A laminated part says "glued
   from two boards" and a part no stock fits says to laminate or buy thicker stock. A bevelled
-  blank's cross-section is shown to the 64th with its decimal. The Lumber tab and the shop packet
-  both show these rows.
+  blank's cross-section is shown to the 64th with its decimal. With a lumber plan, `fromPieces`
+  (`LumberPlan.fromPieces`) has "Mill from" name the owner's pieces, then the stock for the rest. The
+  Lumber tab and the shop packet both show these rows.
 
 ## 6. Layout of the finished board
 
@@ -403,10 +404,11 @@ In [core/.../guide/](../core/src/commonMain/kotlin/com/gindin/graincraft/core/gu
   `Along` shortens each stretch over 6" between two ends or cuts and marks it broken. It is here
   because it reads `core.stock`, which never reads the guide.
 - `LumberGuide.kt` is `CompiledDesign.withLumber(plan, woods, profile, f)`: the same design, its
-  milling stage saying which piece each strip comes from ("Plane WAL 14 to 1-9/16", then rip to
-  1-1/2"."), or what stock to buy. A `MillRow` is copies of one part milled alike, so a part is split
-  where its copies come from different places. What to plane comes from `PlanSection`,
-  which `cuttingSteps` reads too, so a row and the piece's own steps agree. A plan with no pieces gives the same design back.
+  milling stage saying which piece each strip comes from ("Crosscut 23" from WAL 14, plane to
+  1-9/16", then rip to 1-1/2"."), or what stock to buy. A `MillRow` is copies of one part milled
+  alike, so a part is split where its copies come from different places. What to crosscut and plane
+  comes from `PlannedPiece.crosscuts` and `PlanSection`, which `cuttingSteps` reads too, so a row
+  and the piece's own steps agree. A plan with no pieces gives the same design back.
 - `StageDiagramSvgBuilder.kt` turns a `Diagram` into a self-contained SVG string, polygons as
   paths. Numbers are written by hand so the JVM and Wasm give identical text.
 - `DesignCompiler.kt` runs the whole pipeline. It adds the design's embedded custom woods and

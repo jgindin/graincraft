@@ -35,7 +35,10 @@ class BoardGuideTest {
     val state = PlannedBoard(a).ready()
 
     assertSame(a, state.compiled)
-    assertTrue("Plane WAL 14 to 1-9/16\", then rip to 1-1/2\"." in state.milling(), state.milling())
+    assertTrue(
+      """Crosscut 23" from WAL 14, plane to 1-9/16", then rip to 1-1/2".""" in state.milling(),
+      state.milling(),
+    )
     assertEquals(a.stages.drop(1), state.guide.stages.drop(1))
   }
 
@@ -46,7 +49,10 @@ class BoardGuideTest {
     board.formatter.value = UnitFormatter(LengthUnit.MILLIMETRE, FractionPrecision.SIXTEENTH)
 
     val milling = board.ready().milling()
-    assertTrue("Plane WAL 14 to 39.7 mm, then rip to 38.1 mm." in milling, milling)
+    assertTrue(
+      "Crosscut 584.2 mm from WAL 14, plane to 39.7 mm, then rip to 38.1 mm." in milling,
+      milling,
+    )
   }
 
   /** A design can be open before the woods it uses are read. */

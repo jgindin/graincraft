@@ -83,4 +83,16 @@ class ShoppingTest {
   fun nothingToBuy() {
     assertEquals(Shopping(emptyList(), 0.0), shoppingFor(emptyList(), profile))
   }
+
+  /** 1-1/2" and a quarter for its edges, to the 64th although the precision is coarser. */
+  @Test
+  fun theSmallestBoardIsSaidToTheSixtyFourth() {
+    val line =
+      shoppingFor(listOf(flat(0, inch(1, 33, 64), inch(1), inch(23))), profile).lines.single()
+    assertEquals("Boards at least 1-49/64\" wide and 23\" long", line.boardText(Examples.fmt))
+    assertEquals(
+      "Glue up from narrower boards, at least 23\" long",
+      line.copy(minWidth = null).boardText(Examples.fmt),
+    )
+  }
 }
