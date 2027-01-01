@@ -44,6 +44,7 @@ class ExportPacketTest {
     rack: RackLoad?,
     dialogs: FakeFileDialogs,
     compute: CoroutineDispatcher = Dispatchers.Unconfined,
+    made: () -> Unit = {},
   ): SaveResult =
     exportPacket(
       compiled,
@@ -54,6 +55,7 @@ class ExportPacketTest {
       dialogs,
       compute,
       LumberPlanner(),
+      made,
     )
 
   private val withoutLumber =
@@ -106,6 +108,16 @@ class ExportPacketTest {
     waiting.single().run()
     job.join()
 
+    assertEquals(1, dialogs.saves.size)
+  }
+
+  /** The button shows a wait until then, and the user may look at the dialog for long. */
+  @Test
+  fun thePacketIsMadeBeforeTheDialogOpens() = runTest {
+    val dialogs = FakeFileDialogs()
+    var savesWhenMade = -1
+    export(RackLoad.Ready(Rack()), dialogs, made = { savesWhenMade = dialogs.saves.size })
+    assertEquals(0, savesWhenMade)
     assertEquals(1, dialogs.saves.size)
   }
 

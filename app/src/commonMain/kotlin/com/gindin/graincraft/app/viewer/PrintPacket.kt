@@ -10,6 +10,8 @@ import androidx.compose.runtime.setValue
 import com.gindin.graincraft.app.data.SharedRack
 import com.gindin.graincraft.app.platform.PacketPrinter
 import com.gindin.graincraft.app.platform.PrintResult
+import com.gindin.graincraft.app.ui.lumber.PacketAction
+import com.gindin.graincraft.app.ui.lumber.PacketWait
 import kotlinx.coroutines.launch
 
 /**
@@ -22,18 +24,24 @@ fun rememberPacketPrint(
   rack: SharedRack,
   printer: PacketPrinter,
   snackbars: SnackbarHostState,
-): () -> Unit {
+): PacketAction {
   val scope = rememberCoroutineScope()
   // A second press before the print screen is up would start another job.
   var printing by remember { mutableStateOf(false) }
+  val wait = remember { PacketWait() }
   return remember(viewModel, rack, printer, snackbars) {
-    {
+    PacketAction(wait) {
       if (!printing) {
         printing = true
         scope.launch {
           val result =
             try {
-              viewModel.packet(rack)?.let { printer.print(it.name, it.html) }
+              wait.during { made ->
+                viewModel.packet(rack)?.let {
+                  made()
+                  printer.print(it.name, it.html)
+                }
+              }
             } finally {
               printing = false
             }

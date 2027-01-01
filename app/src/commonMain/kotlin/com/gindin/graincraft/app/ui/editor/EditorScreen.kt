@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -77,6 +78,7 @@ private val NAME_FIELD_WIDTH = 320.dp
  * beside the preview.
  *
  * @param lumber how the board comes from the owner's lumber.
+ * @param packetWaiting whether an export is waiting for the board to be planned.
  * @param snackbars where the shop packet export reports that it saved the file.
  * @param paintKeys registers the painting shortcuts while the paint canvas has focus.
  */
@@ -86,6 +88,7 @@ fun EditorScreen(
   lumber: LumberOfBoard?,
   onBack: () -> Unit,
   onExport: () -> Unit,
+  packetWaiting: Boolean = false,
   snackbars: SnackbarHostState = remember { SnackbarHostState() },
   paintKeys: @Composable (Map<AppAction, () -> Unit>) -> Unit = {},
 ) {
@@ -119,6 +122,7 @@ fun EditorScreen(
         onFinish = viewModel::setFinish,
         onExport = onExport,
         canExport = state.compile is CompileResult.Ok,
+        packetWaiting = packetWaiting,
       )
     },
     snackbarHost = { PacketSnackbarHost(snackbars) },
@@ -263,6 +267,7 @@ private fun EditorTopBar(
   onFinish: (Finish) -> Unit,
   onExport: () -> Unit,
   canExport: Boolean,
+  packetWaiting: Boolean,
 ) {
   TopAppBar(
     navigationIcon = {
@@ -295,22 +300,29 @@ private fun EditorTopBar(
         Icon(painterResource(Res.drawable.ic_redo), contentDescription = "Redo")
       }
       FinishPicker(state.finish, onFinish, Modifier.padding(horizontal = Spacing.md))
-      FilledTonalButton(
-        onClick = onExport,
-        enabled = canExport,
-        modifier = Modifier.padding(end = Spacing.md).testTag("editor-export"),
-      ) {
-        Icon(
-          painterResource(Res.drawable.ic_print),
-          contentDescription = null,
-          modifier = Modifier.size(SegmentedButtonDefaults.IconSize),
-        )
-        Text("Export packet", Modifier.padding(start = Spacing.sm))
-      }
+      ExportButton(onExport, canExport, packetWaiting)
     },
     colors =
       TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
   )
+}
+
+@OptIn(ExperimentalMaterial3Api::class) // SegmentedButtonDefaults is still experimental
+@Composable
+private fun ExportButton(onExport: () -> Unit, canExport: Boolean, waiting: Boolean) {
+  FilledTonalButton(
+    onClick = onExport,
+    enabled = canExport && !waiting,
+    modifier = Modifier.padding(end = Spacing.md).testTag("editor-export"),
+  ) {
+    val size = Modifier.size(SegmentedButtonDefaults.IconSize)
+    if (waiting) {
+      CircularProgressIndicator(size.testTag("editor-export-waiting"))
+    } else {
+      Icon(painterResource(Res.drawable.ic_print), contentDescription = null, modifier = size)
+    }
+    Text("Export packet", Modifier.padding(start = Spacing.sm))
+  }
 }
 
 /**

@@ -295,7 +295,7 @@ internal fun EditorRoute(
         AppAction.EXPORT_PACKET to
           {
             focus.clearFocus()
-            if (editor.state.value.compile is CompileResult.Ok) export()
+            if (editor.state.value.compile is CompileResult.Ok) export.start()
           },
       ),
     )
@@ -304,7 +304,8 @@ internal fun EditorRoute(
       lumber,
       // Choosing Designs in a design goes to the list.
       onBack = { nav.select(Destination.DESIGNS) },
-      onExport = export,
+      onExport = export.start,
+      packetWaiting = export.isWaiting,
       snackbars = snackbars,
       paintKeys = { RegisterActions(controller, it) },
     )

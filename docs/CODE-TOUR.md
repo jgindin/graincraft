@@ -1219,7 +1219,9 @@ and [desktopMain/.../Shortcuts.kt](../app/src/desktopMain/kotlin/com/gindin/grai
   "Open in browser" (`snackbar-open-packet`) hands the file to `ExternalBrowser.openFile`. A write
   that fails (`SaveResult.Failed`, from `writeFile` in `DesktopPlatform.kt` catching the
   `IOException`) shows "Couldn't save: <reason>" instead, here and in the library's Export file, and
-  nothing else is disturbed.
+  nothing else is disturbed. It returns a `PacketAction`, whose `isWaiting` is true once the packet
+  has taken a third of a second (`PacketWait`) and until the dialog opens. The button is then
+  disabled, with a `CircularProgressIndicator` for its icon.
 - Shortcuts: `shortcutAction(key, ctrl, shift, alt, meta)` is the pure key → `AppAction` map
   (Ctrl+N, Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y, Ctrl+P, Ctrl+F, Alt+Left and Alt+Right, which no text
   field uses on Linux or Windows, and, without Ctrl, B, F and I for the
@@ -1276,7 +1278,7 @@ that the desktop tests and goldens cover it.
   `ResultContent`, `FinishPicker`, `DimensionsChip` and `BoardPreview`.
 - `rememberPacketPrint` hands the board's shop packet, the same HTML the desktop exports and planned
   from the rack in the same way, to a `PacketPrinter` (in `app.platform`), one job at a time, and
-  says why in a snackbar when it fails.
+  says why in a snackbar when it fails. Its `PacketAction` shows a wait as Export packet's does.
   `AndroidPacketPrinter` lays the packet out in a `WebView` that is never shown and opens Android's
   print screen, which also saves PDFs. It adds the half-inch page margins that a browser would,
   gives up on pages that are not laid out within 30 seconds, and keeps the view for a minute after

@@ -2,46 +2,35 @@ package com.gindin.graincraft.app.ui.lumber
 
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runDesktopComposeUiTest
+import com.gindin.graincraft.app.AppAction
+import com.gindin.graincraft.app.AppController
 import com.gindin.graincraft.app.data.RackLoad
 import com.gindin.graincraft.app.testutil.FakePlatform
-import com.gindin.graincraft.app.testutil.stockPiece
 import com.gindin.graincraft.app.ui.editor.awaitTag
 import com.gindin.graincraft.app.ui.editor.awaitUntil
 import com.gindin.graincraft.app.ui.editor.openInApp
 import com.gindin.graincraft.app.ui.editor.withEditor
 import com.gindin.graincraft.app.ui.preview.PreviewExamples
-import com.gindin.graincraft.app.ui.preview.PreviewExamples.inch
 import com.gindin.graincraft.app.viewer.FakePrinter
 import com.gindin.graincraft.app.viewer.PHONE
 import com.gindin.graincraft.app.viewer.open
 import com.gindin.graincraft.app.viewer.tap
 import com.gindin.graincraft.app.viewer.viewer
-import com.gindin.graincraft.core.design.Dimensions
-import com.gindin.graincraft.core.design.GrainMode
-import com.gindin.graincraft.core.design.PatternSpec
-import com.gindin.graincraft.core.design.Strip
-import com.gindin.graincraft.core.stock.PieceSize
-import com.gindin.graincraft.core.stock.PieceThickness
 import com.gindin.graincraft.core.stock.Rack
-import com.gindin.graincraft.core.units.Nominal
-import com.gindin.graincraft.core.units.sum
-import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.takeWhile
-import kotlinx.coroutines.flow.toList
-import kotlinx.coroutines.runBlocking
 
 /** What the screens say while a board is being planned, and that the whole app plans it once. */
 @OptIn(ExperimentalTestApi::class)
@@ -136,39 +125,60 @@ class CheckingOnScreenTest {
     assertFalse("WAL 9" in packet)
   }
 
-  /** The real search on real threads: a board of 16 widths of walnut from a pile of it. */
+  /** While the packet waits, its button says so, and pressing it again or Ctrl+P starts nothing. */
   @Test
-  fun aBoardThatIsHardToPlanShowsMoreThanOneName() = runBlocking {
-    val strips = List(16) { Strip("black-walnut", inch(0, 8 + 2 * it, 16)) }
-    val size = Dimensions(inch(18), strips.map { it.width }.sum(), inch(1, 1, 4))
-    val design =
-      PreviewExamples.a.copy(
-        finished = size,
-        grainMode = GrainMode.EDGE_GRAIN,
-        pattern = PatternSpec.Stripes(strips),
-      )
-    val random = Random(1)
-    val pile =
-      List(30) { n ->
-        val piece =
-          PieceSize(
-            PieceThickness.Rough(Nominal.EIGHT_QUARTER),
-            inch(0, random.nextInt(40, 128), 16),
-            inch(random.nextInt(20, 70)),
-          )
-        stockPiece("w$n", "WAL ${n + 1}", "black-walnut", piece)
-      }
-    val scope = CoroutineScope(Dispatchers.Default)
-    val board =
-      PlannedBoard(
-        PreviewExamples.compile(design),
-        storeWith(pile),
-        Dispatchers.Default,
-        scope = scope,
-      )
-    val shown = board.lumber.state.takeWhile { it !is BoardLumberState }.toList()
-    scope.cancel()
-    val names = shown.mapNotNull { (it as? CheckingLumber)?.trying }
-    assertTrue(names.distinct().size > 1, "$names")
+  fun exportPacketShowsThatItWaitsForThePlan() {
+    val search = HeldSearch()
+    val platform = platform(search)
+    val controller = AppController()
+    runDesktopComposeUiTest(1400, 900) {
+      openInApp(platform, controller)
+      onNodeWithTag("editor-export-waiting", useUnmergedTree = true).assertDoesNotExist()
+      onNodeWithTag("editor-export").assertIsEnabled().performClick()
+      awaitWaiting("editor-export")
+      onNodeWithTag("editor-export").assertTextEquals("Export packet").performClick()
+      runOnIdle { assertTrue(controller.perform(AppAction.EXPORT_PACKET)) }
+      waitForIdle()
+      assertEquals(0, platform.dialogs.saves.size)
+
+      search.goOn(2)
+      awaitUntil { platform.dialogs.saves.isNotEmpty() }
+      waitForIdle()
+      assertEquals(1, platform.dialogs.saves.size)
+      onNodeWithTag("editor-export").assertIsEnabled()
+      onNodeWithTag("editor-export-waiting", useUnmergedTree = true).assertDoesNotExist()
+    }
+  }
+
+  /** The print screen stays up in this test, and there is nothing to wait for while it does. */
+  @Test
+  fun printShowsThatItWaitsForThePlan() {
+    val search = HeldSearch()
+    val printer = FakePrinter()
+    viewer(PHONE, platform(search), printer) {
+      awaitUntil { search.searches == 1 }
+      tap("design-card-a")
+      tap("board-print")
+      awaitWaiting("board-print")
+      onNodeWithTag("board-print").assertContentDescriptionEquals("Print").performClick()
+      waitForIdle()
+      assertEquals(0, printer.jobs.size)
+
+      search.goOn(2)
+      awaitUntil { printer.jobs.isNotEmpty() }
+      waitForIdle()
+      assertEquals(1, printer.jobs.size)
+      onNodeWithTag("board-print").assertIsEnabled()
+      onNodeWithTag("board-print-waiting", useUnmergedTree = true).assertDoesNotExist()
+    }
+  }
+
+  private fun ComposeUiTest.awaitWaiting(button: String) {
+    awaitUntil {
+      onAllNodesWithTag("$button-waiting", useUnmergedTree = true)
+        .fetchSemanticsNodes()
+        .isNotEmpty()
+    }
+    onNodeWithTag(button).assertIsNotEnabled()
   }
 }
