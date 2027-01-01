@@ -350,8 +350,9 @@ in from the plan:
 
 - The end left over is the first row, the piece that keeps the pencil mark. With no end left, or one
   below the smallest size, the piece is marked used up.
-- Each edge offcut is a further row. It becomes `WAL 14.1` and so on. A leftover the keep-or-toss
-  check would not keep is listed but not ticked.
+- Each edge offcut is a further row. It becomes `WAL 14.1` and so on. It is ticked when the
+  cutting steps give it a label, and a narrower one is listed but not ticked. Each ticked one shows
+  the label it will get, which moves up when one before it is unticked.
 - Every size can be corrected, because real offcuts differ from planned ones.
 - The strips the piece gave are listed, all ticked. Unticking a spoiled strip puts it back among the
   strips still needed.
@@ -558,8 +559,8 @@ packet says its pieces are not held for it.
 ### Lumber screen
 
 A claimed piece's row says "In use for Walnut end grain", and its details have **Open board** and
-**Release**. It can be edited or removed, which the board is told of, but not cut by hand, and Review
-leaves it out.
+**Release**. It can be edited or removed, which the board is told of. **Cut** opens Record cuts for
+it, and Review leaves it out.
 
 ### Suggest woods
 

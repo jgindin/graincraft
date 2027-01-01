@@ -49,8 +49,8 @@ Phases 1, 2a, 2b, 2c (the lumber rack), 6 (a choice of storage) and 9 (see
   direction; and a board showing wider than 6" is warned that it will cup.
 - **Editor:** size, pattern, woods and edge details on the left; a preview of the finished board
   in the centre, with grain textures in raw or oiled tones; and the results on the right as three
-  tabs: Build (the step-by-step build guide, which opens first), Lumber (board feet to buy in each
-  thickness, and the cut list) and Issues, whose badge counts the warnings and errors so one is
+  tabs: Build (the step-by-step build guide, which opens first), Lumber (what comes from your own
+  lumber, board feet to buy in each thickness, and the cut list) and Issues, whose badge counts the warnings and errors so one is
   seen while another tab is open. The guide lists strips, parts and rows as tables, dry-fits each
   glue-up, names the panel each step works on, and draws diagrams whose labels keep clear of each
   other. Undo and redo.
@@ -72,6 +72,14 @@ Phases 1, 2a, 2b, 2c (the lumber rack), 6 (a choice of storage) and 9 (see
   and so on, remove it as used, discarded or a mistake (and restore it), and Review the pieces not
   worth keeping, to remove them or keep them anyway. If two of your devices gave two boards the same
   label while apart, the later one gets a new label and its row says which board to mark again.
+- **Boards from your lumber:** a board's strips are planned from the pieces in your lumber list
+  first, with a cutting diagram and numbered steps for each, and the shopping list has only the
+  rest. **Start board** sets its pieces aside, and other designs plan around them. After sawing,
+  **Record cuts** puts what is left of a piece back in the list, under the labels the steps told you
+  to pencil on it, and a strip that was spoiled is planned again. **Mark as built** ends the board,
+  and its card says when it was built. The phone does all of this too. One thing is missing: when
+  two devices change the lumber list before either has synced, the boards in progress are not yet
+  combined.
 - **Shop:** your saws, bandsaw, planer, sander and allowances, which the build math follows.
 - **Woods:** 27 built-in species rated for edge- and end-grain boards (face grain uses the
   edge-grain rating), plus your own custom woods.

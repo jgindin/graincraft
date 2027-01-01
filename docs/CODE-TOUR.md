@@ -893,8 +893,8 @@ between Designs and Shop (`Destination.LUMBER`, the Material Symbols `ic_shelves
   the fields the owner touched.
 - A piece that a board in progress holds has `RackRow.usedBy`, with the design's name now, from
   `LibraryViewModel.names`, or else the one it was started under. Its row says "In use for …", and
-  its details have **Open board**, unless the design is gone, and **Release**. It can't be cut, and
-  Review leaves it out. Removing it releases it, and an edit that no longer fits its strips does
+  its details have **Open board**, unless the design is gone, and **Release**. **Cut** opens
+  the board's Record cuts for it (`RackDialog.Record`), and Review leaves it out. Removing it releases it, and an edit that no longer fits its strips does
   too (`releaseMisfits`). A piece with `checkLeftovers`, cut on two devices, says so until
   **Checked** is pressed.
 - `RackScreen` lists one `WoodRow` per wood (swatch, name, pieces, board feet and value, a warning
@@ -923,7 +923,8 @@ between Designs and Shop (`Destination.LUMBER`, the Material Symbols `ic_shelves
   anyway** for a piece the check doesn't call worth keeping, and **Restore** a removed piece.
   `CutDialog` keeps the pencil-marked piece (its new size, or used up) and adds leftovers as its
   children through `Rack.cut`; a leftover bigger than the piece in any dimension (`fitsIn`) can't
-  be saved. `RemoveDialog` asks the reason and a note. `ReviewDialog` lists `Ready.review`, the
+  be saved. Its form, `CutForm` in `CutFormDialog`, is also that of a board's Record cuts, where the
+  plan fills it in. `RemoveDialog` asks the reason and a note. `ReviewDialog` lists `Ready.review`, the
   pieces in the rack not worth keeping and not kept anyway, whatever the filters, each with
   **Remove** (as discarded) and **Keep anyway**; the top bar's Review button counts them.
 
@@ -1218,7 +1219,15 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/editor
   settings. While it is stale or planned again, the guide, packet and cut list have only its cuts
   that still serve (`sources`, from core's `cutsServing`), and the packet says so in place of a
   shopping list. `planAgain` (`PlanAgain.kt`) plans on a copy of the rack and changes the real one
-  in one update at the end. `BoardActions.kt` has Start board, the In progress menu and these
+  in one update at the end.
+- What ends a board is about its record and the rack, not a plan, so it also works while the board is
+  stale. `FinishBoard` holds which dialog is open. `RecordCutsDialog` is filled in from `CutToRecord`
+  (`Rack.cutToRecord`): the plan the board was started with, its leftovers with the labels of the
+  steps, and its strips. It shows the labels from `nextChildren`, which `recordCuts` then gives, and
+  closes when `standsIn` says that the piece or the claim is another. `MarkBuiltDialog` has each
+  piece still held, to record or release first. `BoardDialogs` shows them, with the Start dialog, over
+  the editor and the phone's board.
+- `BoardActions.kt` has Start board, the In progress menu and these
   notices. `EditorScreen` and `BoardScreen` show the actions only when given the `BoardLumber`. All
   of this changes only the rack, so the phone has the same.
 - `DiagramCanvas` draws a core `Diagram` (inches) from `LabelPlacer`'s `PlacedDiagram`

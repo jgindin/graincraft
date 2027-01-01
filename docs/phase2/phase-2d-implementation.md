@@ -791,6 +791,18 @@ holding each) and `offer: LumberPlan?` (unclaimed pieces for `build.missing()`).
 
 ## Task 12: Record cuts and Mark as built
 
+**Status:** Built, before Task 10, without which it is not released as done. With these differences:
+
+- `CutForm`'s `planned` is `LabelledLeftovers`, and a leftover is ticked when the cutting steps give
+  it a label. `checkPiece` alone also keeps slivers that the steps don't label. The ticked ones show
+  the labels that saving gives them.
+- `CutToRecord.kt` has what a claimed piece was to give, and closes the dialog when the piece or the
+  claim changes. `FinishBoard.kt` is the state of both dialogs, and `BoardDialogs.kt` shows them in
+  the editor and on the phone. The Lumber screen opens the same dialog from `RackDialog.Record`.
+- Mark as built always asks, also with no piece left to settle, because nothing takes it back. A
+  claimed piece that is no longer in the file can only be released.
+- Step 6 is `BoardOnDiskTest`: the whole app over files in a temporary folder, restarted once.
+
 **Files:** Create `ui/lumber/RecordCutsDialog.kt`, `ui/lumber/MarkBuiltDialog.kt`. Modify
 `CutDialog.kt`, `BoardLumber.kt`, `RackScreen.kt`, `README.md`, `AGENTS.md`, `docs/roadmap.md`. Test
 `RecordCutsDialogTest`, `MarkBuiltDialogTest`, `CutDialogTest`, `SyncedDialogTest`, `ViewerBoardTest`.
