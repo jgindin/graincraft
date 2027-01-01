@@ -3,7 +3,8 @@ package com.gindin.graincraft.core.guide
 import com.gindin.graincraft.core.Examples
 import com.gindin.graincraft.core.Examples.inch
 import com.gindin.graincraft.core.compile.CompiledDesign
-import com.gindin.graincraft.core.fabrication.CutPart
+import com.gindin.graincraft.core.design.Dimensions
+import com.gindin.graincraft.core.design.PatternSpec
 import com.gindin.graincraft.core.fabrication.PartOrientation
 import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.stock.LumberPlan
@@ -15,6 +16,7 @@ import com.gindin.graincraft.core.stock.StripNeed
 import com.gindin.graincraft.core.stock.compiled
 import com.gindin.graincraft.core.stock.partsOf
 import com.gindin.graincraft.core.stock.planLumber
+import com.gindin.graincraft.core.stock.stripLetters
 import com.gindin.graincraft.core.stock.stripsOf
 import com.gindin.graincraft.core.units.Length
 import com.gindin.graincraft.core.wood.Woods
@@ -48,12 +50,12 @@ class LumberGuideTest {
   private fun milling(vararg strips: StripNeed): CompiledDesign =
     compiled(Examples.a).copy(cutList = partsOf(strips.toList(), profile))
 
-  private fun maple(thickness: Length, width: Length = inch(6), length: Length = inch(24)) =
+  private fun maple(thickness: Length) =
     PlanExamples.piece(
       "map1",
       PieceLabel("MAP", listOf(1)),
       "hard-maple",
-      surfaced(thickness, width, length),
+      surfaced(thickness, inch(6), inch(24)),
     )
 
   @Test
@@ -66,14 +68,14 @@ class LumberGuideTest {
           "Black Walnut",
           """1-5/8" × 1-9/16" × 23"""",
           "panel 1A",
-          """Crosscut 23" from WAL 9, plane to 1-5/8", then rip to 1-9/16".""",
+          """Cut strip A from WAL 9, by its steps under "From your lumber".""",
         ),
         listOf(
           "3",
           "Black Walnut",
           """1-1/2" × 1-9/16" × 23"""",
           "panels 1A, 1B",
-          """Crosscut 23" from WAL 14, plane to 1-9/16", then rip to 1-1/2".""",
+          """Cut strips E, F and G from WAL 14, by its steps under "From your lumber".""",
         ),
       )
     val rows = a.from(PlanExamples.wal14, PlanExamples.wal9).rows()
@@ -84,17 +86,14 @@ class LumberGuideTest {
     assertEquals(a.rows().map { it.take(4) }, rows.map { it.take(4) })
   }
 
-  /** Two of the narrow strips share the wide one's section, and the third has its own. */
+  /** Strips of both parts share a section, and two strips of one part are in different ones. */
   @Test
-  fun exampleVPlanesAgainWhatASectionLeavesTooThick() {
+  fun exampleVNamesEachStripOnce() {
     val rows = compiled(Examples.a).from(PlanExamples.wal14).rows()
     assertEquals(
       listOf(
-        """1""" to """Crosscut 23" from WAL 14, plane to 1-5/8", then rip to 1-9/16".""",
-        "2" to
-          """Crosscut 23" from WAL 14, plane to 1-5/8", then rip to 1-1/2". Then plane """ +
-            "to 1-9/16\".",
-        """1""" to """Crosscut 23" from WAL 14, plane to 1-9/16", then rip to 1-1/2".""",
+        "1" to """Cut strip A from WAL 14, by its steps under "From your lumber".""",
+        "3" to """Cut strips E, F and G from WAL 14, by its steps under "From your lumber".""",
       ),
       rows.filter { it[1] == "Black Walnut" }.map { it.first() to it.last() },
     )
@@ -110,7 +109,10 @@ class LumberGuideTest {
       )
     val row = design.from(PlanExamples.map3).rows().first()
     assertEquals("2", row.first())
-    assertEquals("""Crosscut 18" from MAP 3, plane to 3/4", then rip to 1-5/16".""", row.last())
+    assertEquals(
+      """Cut strips A and B from MAP 3, by its steps under "From your lumber".""",
+      row.last(),
+    )
     assertFalse("4/4 stock" in design.from(PlanExamples.map3).milling().plainText())
   }
 
@@ -119,8 +121,8 @@ class LumberGuideTest {
     val strips = Array(2) { strip(it, inch(0, 3, 4), inch(1, 5, 16)) }
     assertEquals(
       StageStep.Text(
-        """Mill 2 Hard Maple parts 3/4" × 1-5/16" × 18" (panel 1): crosscut 18" from MAP 3, """ +
-          "plane to 3/4\", then rip to 1-5/16\".",
+        """Mill 2 Hard Maple parts 3/4" × 1-5/16" × 18" (panel 1): cut strips A and B """ +
+          """from MAP 3, by its steps under "From your lumber".""",
       ),
       milling(*strips).from(PlanExamples.map3).milling(),
     )
@@ -132,148 +134,10 @@ class LumberGuideTest {
     val strips = Array(2) { strip(it, inch(0, 3, 4), inch(4)) }
     assertEquals(
       listOf(
-        "1" to "Crosscut 18\" from MAP 1, then rip to 4\".",
+        "1" to """Cut strip A from MAP 1, by its steps under "From your lumber".""",
         "1" to "Plane 4/4 stock to 3/4\", then rip to 4\".",
       ),
       milling(*strips).from(maple(inch(0, 3, 4))).rows().map { it.first() to it.last() },
-    )
-  }
-
-  @Test
-  fun aPieceAlreadyToThicknessIsOnlyRippedAsItsOwnStepsSay() {
-    val piece = maple(inch(0, 3, 4))
-    val design = milling(strip(0, inch(0, 3, 4), inch(1, 17, 64)))
-    val plan = design.plan(piece)
-    assertEquals(
-      StageStep.Text(
-        """Mill 1 Hard Maple part 3/4" × 1-17/64" × 18" (panel 1): crosscut 18" from MAP 1, """ +
-          "then rip to 1-17/64\".",
-      ),
-      design.withLumber(plan, woods, profile, fmt).milling(),
-    )
-    assertFalse(cuttingSteps(plan.pieces.single(), plan.strips, profile, fmt).any { "lane" in it })
-  }
-
-  private fun hows(piece: StockPiece, vararg strips: StripNeed): List<Pair<String, String>> =
-    milling(*strips).from(piece).rows().map { it.first() to it.last() }
-
-  /** Too narrow for two strips side by side, so each of the two has a section. */
-  private val narrow = inch(2)
-  private val two = Array(2) { strip(it, inch(0, 3, 4), inch(1, 5, 16)) }
-  private val other = strip(2, inch(0, 3, 4), inch(1), "black-walnut")
-
-  @Test
-  fun equalSectionsAreCrosscutInOneRow() {
-    assertEquals(
-      """2""" to """Crosscut 2 lengths of 18" from MAP 1, plane to 3/4", then rip to 1-5/16".""",
-      hows(maple(inch(1), narrow, inch(40)), *two, other).first(),
-    )
-  }
-
-  /** With the kerf, the first section leaves exactly the second. */
-  @Test
-  fun theSectionThatTakesTheRestOfThePieceIsNotCrosscut() {
-    val length = inch(36) + profile.kerf
-    assertEquals(
-      listOf(
-        """1""" to """Crosscut 18" from MAP 1, plane to 3/4", then rip to 1-5/16".""",
-        "1" to "Plane MAP 1 to 3/4\", then rip to 1-5/16\".",
-      ),
-      hows(maple(inch(1), narrow, length), *two, other).dropLast(1),
-    )
-  }
-
-  @Test
-  fun aPieceAsLongAndThickAsItsStripsIsOnlyRipped() {
-    assertEquals(
-      "2" to "Rip MAP 1 to 1-5/16\".",
-      hows(maple(inch(0, 3, 4), length = inch(18)), *two, other).first(),
-    )
-  }
-
-  @Test
-  fun sectionsOfDifferentLengthsAreRowsOfTheirOwn() {
-    val long = two[1].copy(length = inch(20))
-    assertEquals(
-      listOf(
-        """1""" to """Crosscut 18" from MAP 1, plane to 3/4", then rip to 1-5/16".""",
-        """1""" to """Crosscut 20" from MAP 1, plane to 3/4", then rip to 1-5/16".""",
-      ),
-      hows(maple(inch(1), narrow, inch(40)), two[0], long),
-    )
-  }
-
-  /** A short strip shares the long one's section, so it is crosscut as long as that. */
-  @Test
-  fun aStripShorterThanItsSectionIsCrosscutAtTheSectionsLength() {
-    val long = two[1].copy(length = inch(20))
-    assertEquals(
-      listOf(20, 20).map {
-        """1""" to """Crosscut $it" from MAP 1, plane to 3/4", then rip to 1-5/16"."""
-      },
-      hows(maple(inch(1)), two[0], long),
-    )
-  }
-
-  /** The lengths to crosscut and the thicknesses to plane to first. */
-  private fun List<String>.asks(crosscut: String, plane: String): Pair<Set<String>, Set<String>> {
-    fun all(regex: String) = mapNotNull {
-      Regex(regex).find(it)?.groupValues?.get(1)?.trimEnd('.', ',')
-    }
-      .toSet()
-    return all(crosscut) to all(plane)
-  }
-
-  @Test
-  fun theRowsAskForTheCrosscutsAndPlaningOfThePiecesOwnSteps() {
-    for (design in PlanExamples.buildable) {
-      val compiled = compiled(design)
-      val longest = compiled.cutList.maxOf { it.length }
-      val thickest = compiled.cutList.maxOf { it.fromThickness }
-      val pieces =
-        compiled.cutList.map(CutPart::speciesId).distinct().flatMapIndexed { i, wood ->
-          listOf(longest, longest * 2 + profile.kerf, longest * 3).mapIndexed { n, length ->
-            val size = surfaced(thickest, inch(4), length)
-            PlanExamples.piece("$i-$n", PieceLabel("P", listOf(i * 3 + n)), wood, size)
-          }
-        }
-      val plan = compiled.plan(*pieces.toTypedArray())
-      val milling = compiled.withLumber(plan, woods, profile, fmt).milling()
-      val rows =
-        (milling as? StageStep.Table)?.rows?.map { it.last() } ?: listOf(milling.plainText())
-      for (planned in plan.pieces) {
-        val label = planned.piece.label
-        val own = rows.filter { Regex("$label\\b") in it }
-        assertEquals(
-          cuttingSteps(planned, plan.strips, profile, fmt)
-            .asks("Crosscut (\\S+) from", "(?:^|: )Plane to (\\S+)"),
-          own.asks("rosscut (?:\\d+ lengths of )?(\\S+) from", "lane (?:$label )?to (\\S+), then"),
-          "$label of $design",
-        )
-      }
-    }
-  }
-
-  @Test
-  fun aBevelledBlankKeepsItsTrueSizes() {
-    val cubes =
-      PlanExamples.buildable.map(::compiled).first { d ->
-        d.cutList.any { it.bevel != null }
-      }
-    val part = cubes.cutList.first { it.bevel != null }
-    val piece =
-      PlanExamples.piece(
-        "p",
-        PieceLabel("WAL", listOf(1)),
-        part.speciesId,
-        surfaced(inch(4), inch(24), inch(200)),
-      )
-    val how = cubes.from(piece).rows().first { "WAL 1" in it.last() }.last()
-    assertEquals(
-      "Crosscut ${fmt.format(part.length)} from WAL 1, plane to " +
-        "${fmt.formatPrecise(part.fromThickness)}, then rip to " +
-        "${fmt.formatPrecise(part.ripWidth)}.",
-      how,
     )
   }
 
@@ -284,8 +148,9 @@ class LumberGuideTest {
     val rows = milling(*(strips + other).toTypedArray()).from(maple(inch(1))).rows()
     assertEquals(
       listOf(
-        """Crosscut 18" from MAP 1, plane to 3/4", then rip to 1". Face-glue in pairs.""",
-        """Crosscut 18" from MAP 1, plane to 3/4", then rip to 2".""",
+        """Cut strips A and B from MAP 1, by its steps under "From your lumber". Face-glue in """ +
+          "pairs.",
+        """Cut strip C from MAP 1, by its steps under "From your lumber".""",
       ),
       rows.map { it.last() },
     )
@@ -330,29 +195,64 @@ class LumberGuideTest {
   }
     .mapValues { (_, rows) -> rows.sumOf { it.first().toInt() } }
 
+  /** The strips each piece gives, as the milling stage names them. */
+  private fun StageStep.lettersByPiece(): List<Pair<String, String>> =
+    Regex("ut strips? ([A-Z, and]+) from (WAL \\d+), by").findAll(plainText()).toList().flatMap {
+      row ->
+      val (letters, piece) = row.destructured
+      letters.split(", ", " and ").map { piece to it }
+    }
+
+  /** Every pattern on [PlanExamples.randomPieces], which give some of each and not all. */
   @Test
-  fun theCountsOfEveryPartAddUpForEveryExample() {
+  fun theRowsNameTheStripsOfThePiecesDiagramsAndTheCountsAddUp() {
     for (design in PlanExamples.buildable) {
       val compiled = compiled(design)
-      // Short of the lumber for it all, so that rows are split.
-      val pieces =
-        compiled.cutList.map(CutPart::speciesId).distinct().flatMapIndexed { i, wood ->
-          listOf(
-            PlanExamples.piece("a$i", PieceLabel("A", listOf(i)), wood, PlanExamples.wal14.size),
-            PlanExamples.piece("b$i", PieceLabel("B", listOf(i)), wood, PlanExamples.wal9.size),
-          )
+      val pieces = PlanExamples.randomPieces(compiled.cutList.map { it.speciesId }.distinct())
+      val plan = compiled.plan(*pieces.toTypedArray())
+      val planned = compiled.withLumber(plan, woods, profile, fmt).milling()
+      val drawn =
+        plan.pieces.flatMap { piece ->
+          cuttingDiagram(piece, plan.strips, woods, profile, fmt).stripLabels().map {
+            "${piece.piece.label}" to it
+          }
         }
-      val planned = compiled.from(*pieces.toTypedArray())
+      assertEquals(drawn.sortedBy { "$it" }, planned.lettersByPiece().sortedBy { "$it" }, "$design")
       val before = compiled.milling()
       if (before is StageStep.Table) {
-        assertEquals(before.rows.countsPerPart(), planned.rows().countsPerPart(), "$design")
+        val rows = (planned as StageStep.Table).rows
+        assertEquals(before.rows.countsPerPart(), rows.countsPerPart(), "$design")
+        for (row in rows.filter { "from WAL" in it.last() }) {
+          val named = row.last().substringBefore(" from ").split(", ", " and ").size
+          assertEquals(row.first().toInt(), named, "$row")
+        }
       } else {
-        val rows = planned.milling()
         val count =
-          if (rows is StageStep.Table) rows.rows.sumOf { it.first().toInt() }
-          else rows.plainText().removePrefix("Mill ").substringBefore(" ").toInt()
+          if (planned is StageStep.Table) planned.rows.sumOf { it.first().toInt() }
+          else planned.plainText().removePrefix("Mill ").substringBefore(" ").toInt()
         assertEquals(compiled.cutList.sumOf { it.count }, count, "$design")
       }
     }
+  }
+
+  private fun Diagram.stripLabels(): List<String> = elements.mapNotNull {
+    when (it) {
+      is DiagramElement.Box -> it.label
+      is DiagramElement.Polygon -> it.label
+      else -> null
+    }
+  }
+
+  /** The mortar panel is M, so no strip may be. */
+  @Test
+  fun noStripOfABrickBoardIsCalledAsAPanelIs() {
+    val bricks =
+      PatternSpec.Brick("american-cherry", "hard-maple", inch(1), inch(1, 1, 2), inch(0, 1, 4))
+    val small = Dimensions(inch(12), inch(9), inch(1, 1, 2))
+    val brick = compiled(Examples.c.copy(finished = small, pattern = bricks))
+    val strips = stripsOf(brick.cutList)
+    assertTrue("M" in brick.cutList.flatMap { it.panelNames } && strips.size > 12, "$strips")
+    val letters = strips.map { stripLetters(it.id) }
+    assertEquals(emptySet(), letters intersect brick.cutList.flatMap { it.panelNames }.toSet())
   }
 }

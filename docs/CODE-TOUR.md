@@ -404,11 +404,11 @@ In [core/.../guide/](../core/src/commonMain/kotlin/com/gindin/graincraft/core/gu
   `Along` shortens each stretch over 6" between two ends or cuts and marks it broken. It is here
   because it reads `core.stock`, which never reads the guide.
 - `LumberGuide.kt` is `CompiledDesign.withLumber(plan, woods, profile, f)`: the same design, its
-  milling stage saying which piece each strip comes from ("Crosscut 23" from WAL 14, plane to
-  1-9/16", then rip to 1-1/2"."), or what stock to buy. A `MillRow` is copies of one part milled
-  alike, so a part is split where its copies come from different places. What to crosscut and plane
-  comes from `PlannedPiece.crosscuts` and `PlanSection`, which `cuttingSteps` reads too, so a row
-  and the piece's own steps agree. A plan with no pieces gives the same design back.
+  milling stage naming the strips each piece gives ("Cut strips E, F and G from WAL 14, by its steps
+  under "From your lumber"."), or what stock to buy. How to cut a piece is only in its own
+  `cuttingSteps`, because parts may share a crosscut. A `MillRow` is copies of one part from one
+  source, so a part is split where its copies come from different places. A plan with no pieces
+  gives the same design back.
 - `StageDiagramSvgBuilder.kt` turns a `Diagram` into a self-contained SVG string, polygons as
   paths. Numbers are written by hand so the JVM and Wasm give identical text.
 - `DesignCompiler.kt` runs the whole pipeline. It adds the design's embedded custom woods and

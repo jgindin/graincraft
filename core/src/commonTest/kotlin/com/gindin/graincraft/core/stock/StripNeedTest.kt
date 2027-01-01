@@ -27,12 +27,19 @@ class StripNeedTest {
     assertEquals(List(strips.size) { it }, strips.map { it.id })
   }
 
+  /** M is the brick pattern's mortar panel, and I and O read as 1 and 0. */
+  @Test
+  fun lettersThatCouldBeTakenForSomethingElseAreSkipped() {
+    assertEquals("ABCDEFGHJKLNPQRSTUVWXYZ", List(23, ::stripLetters).joinToString(""))
+    assertTrue(List(1000, ::stripLetters).none { letters -> letters.any { it in "IMO" } })
+  }
+
   @Test
   fun stripsAreLetteredPastZ() {
     val letters =
-      mapOf(0 to "A", 1 to "B", 25 to "Z", 26 to "AA", 27 to "AB", 51 to "AZ", 52 to "BA")
+      mapOf(0 to "A", 1 to "B", 22 to "Z", 23 to "AA", 24 to "AB", 45 to "AZ", 46 to "BA")
     assertEquals(letters, letters.mapValues { (id, _) -> stripLetters(id) })
-    assertEquals(listOf("ZZ", "AAA"), listOf(701, 702).map(::stripLetters))
+    assertEquals(listOf("ZZ", "AAA"), listOf(551, 552).map(::stripLetters))
     assertEquals(1000, List(1000, ::stripLetters).toSet().size)
   }
 }

@@ -204,11 +204,11 @@ in `fabrication/CutList.kt`, for the lumber width auditor to use too): the part 
 other way round. `cuttingDiagram` also takes the strips, for their lengths, and both it and
 `cuttingSteps` take the shop profile, whose kerf and rough edge allowance place the strips and
 leftovers. A strip's letter, in the diagram and the steps, comes from its id through `stripLetters`
-in `StripNeed.kt` (A to Z, then AA, AB), so a wood's letters need not run on. They are letters
-because the glue-up tables number the strips by their place in the panel. The owner later chose to
-shorten long pieces: between two neighbouring ends or cuts, a stretch over 6" is drawn 6" long with
-a break mark. Across the board everything is in proportion, stretched by one factor, at most 4, when
-the narrowest strip is too narrow to hold its letters.
+in `StripNeed.kt` (A to Z without I, M and O, then AA, AB), so a wood's letters need not run on.
+They are letters because the glue-up tables number the strips by their place in the panel. The owner
+later chose to shorten long pieces: between two neighbouring ends or cuts, a stretch over 6" is
+drawn 6" long with a break mark. Across the board everything is in proportion, stretched by one
+factor, at most 4, when the narrowest strip is too narrow to hold its letters.
 
 **Files:** Create `core/.../guide/PieceCuts.kt`; move `PieceSize.text(f)` from the app's `RackText.kt` to
 `StockPiece.kt`, public. Test `PieceCutsTest`, `LabelPlacerTest` (the new diagrams keep labels apart).
@@ -361,8 +361,9 @@ shopping list. Otherwise:
   shop of that moment, and waits for a rack still loading (`SharedRack.loaded`). It shares
   `BoardLumber`'s planning. `ShopPacketExporter.html` names the pieces in the guide itself, so its
   parts can't disagree.
-- Rows say what is crosscut, so that nobody planes a whole board, and leave out each step the piece's
-  own cutting steps leave out. Both read `PlannedPiece.crosscuts` and the section's planing.
+- A row for strips from a piece names the strips and points to the piece's own steps, the one place
+  that says how to cut it. Rows that said it themselves asked for a crosscut that two parts share
+  twice.
 - The cut list's "Mill from" names the pieces, then the stock for the rest, through `cutListTable`'s
   `fromPieces`, in the tab and the packet alike. The packet's shopping list has the tab's smallest
   board under each wood (`ToBuy.boardText`). Without a planned piece both are as they were.
@@ -382,14 +383,10 @@ fun CompiledDesign.withLumber(plan: LumberPlan, woods: Woods, profile: ShopProfi
 data class PacketLumber(val plan: LumberPlan, val shopping: Shopping, val held: Boolean)
 ```
 
-`mill` works on rows of a part, a count and a source, a piece or lumber to buy. Rows split by source,
-the section's length and whether it is crosscut, its planing, and the rip, in cut-list order, owned
-pieces first. "How" reads `Crosscut 23" from WAL 14, plane to 1-9/16", then rip to 1-1/2".`, or
-`Crosscut 2 lengths of 23" from WAL 14, …` for several equal sections. A section that takes all that
-is left of the piece has no crosscut (`Plane WAL 14 to …, then rip to ….`), a surfaced piece already
-that thick no planing (`Crosscut 23" from WAL 9, then rip to ….`), and one that is both is only ripped
-(`Rip WAL 9 to ….`). It ends with ` Then plane to 1-9/16".` when the section was planed thicker; rows
-to buy keep today's text. With no pieces the same `CompiledDesign` comes back.
+`mill` works on rows of a part, a count and a source, a piece or lumber to buy. Rows split by part and
+source, in cut-list order, owned pieces first. "How" reads `Cut strips B, C and D from WAL 14, by its
+steps under "From your lumber".`, the heading in both the Lumber tab and the packet, with the letters of
+the piece's diagram; rows to buy keep today's text. With no pieces the same `CompiledDesign` comes back.
 `BoardLumberState` gets `guide`, this design, beside `compiled`; the Build tab shows it when
 `compiled` is the very design on screen, and that design's own guide otherwise.
 
@@ -397,9 +394,10 @@ The packet adds "From your lumber" before the shopping list: each piece's label,
 diagram, steps and leaves line. When not `held` it says "These pieces are not held for this board."
 
 - [ ] **Step 1: Write the failing tests:** W's rows (1 walnut from `WAL 9`, 3 from `WAL 14`, maple
-  from 8/4 stock); X says `Crosscut 18" from MAP 3, plane to 3/4"` and never "4/4 stock"; an empty plan returns
-  `assertSame`; the counts per part add up for every example; the packet has the section and escapes
-  a location with `<`; without `lumber` the packet is byte for byte today's.
+  from 8/4 stock); X names `MAP 3` and never "4/4 stock"; an empty plan returns `assertSame`; the
+  counts per part add up for every example, and the rows name the strips of the pieces' diagrams;
+  the packet has the section and escapes a location with `<`; without `lumber` the packet is byte
+  for byte today's.
 - [ ] **Step 2:** Run; they fail. **Step 3:** Implement. **Step 4:** Run the guide, packet, export
   and print tests. Open one exported packet in a browser and look at its print preview.
 - [ ] **Step 5: Commit** (`guide-from-lumber`).

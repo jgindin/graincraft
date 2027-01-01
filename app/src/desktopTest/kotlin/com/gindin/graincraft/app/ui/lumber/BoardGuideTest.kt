@@ -36,7 +36,7 @@ class BoardGuideTest {
 
     assertSame(a, state.compiled)
     assertTrue(
-      """Crosscut 23" from WAL 14, plane to 1-9/16", then rip to 1-1/2".""" in state.milling(),
+      "Cut strips E, F and G from WAL 14, " in state.milling(),
       state.milling(),
     )
     assertEquals(a.stages.drop(1), state.guide.stages.drop(1))
@@ -50,7 +50,7 @@ class BoardGuideTest {
 
     val milling = board.ready().milling()
     assertTrue(
-      "Crosscut 584.2 mm from WAL 14, plane to 39.7 mm, then rip to 38.1 mm." in milling,
+      "38.1 mm × 39.7 mm × 584.2 mm" in milling && "from WAL 14" in milling,
       milling,
     )
   }

@@ -342,8 +342,10 @@ Unticking one plans again at once. Below: what is still to buy. **Start** claims
 ### Cutting diagram
 
 One per piece used, drawn by the build guide's diagram code: the piece's wide face, its sections and
-lettered strips, and the leftovers shaded. Strips are A to Z, then AA, AB and so on, across the whole
-board: letters, because the glue-up tables number the strips by their place in the panel. The end with the label is marked.
+lettered strips, and the leftovers shaded. Strips are A to Z, then AA, AB and so on, across the
+whole board: letters, because the glue-up tables number the strips by their place in the panel. I
+and O are skipped because they read as 1 and 0, and M because it is the brick pattern's mortar
+panel. The end with the label is marked.
 
 Across the board everything is in proportion, and stretched, at most four times, when the narrowest
 strip is too narrow to hold its letters. Along it, a stretch over 6" long between two neighbouring
@@ -354,12 +356,12 @@ the strip. A piece of many sections may still scroll.
 
 ### Build guide and shop packet
 
-The milling stage follows the plan. Each row says which piece its strips come from and what to crosscut
-from it, so that nobody planes a whole board, or the stock to buy. Rows are split where one size comes
-from both. The cut list's "Mill from" names the pieces too, then the stock for the rest. The packet
-gains "From your lumber", with each piece's diagram and steps, and the smaller shopping list, with the
-smallest board that will do for each wood. When the board isn't started, the
-packet says its pieces are not held for it.
+The milling stage follows the plan. Each row names its strips and the piece they come from, and
+points to that piece's steps under "From your lumber", the one place that says how to cut it, or
+says what stock to buy. Rows are split where one size comes from both. The cut list's "Mill from"
+names the pieces too, then the stock for the rest. The packet gains "From your lumber", with each
+piece's diagram and steps, and the smaller shopping list, with the smallest board that will do for
+each wood. When the board isn't started, the packet says its pieces are not held for it.
 
 ### Designs library
 

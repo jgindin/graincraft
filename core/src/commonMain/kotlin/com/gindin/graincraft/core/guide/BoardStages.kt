@@ -64,28 +64,13 @@ private fun panelsOf(part: CutPart): String =
   "${if (part.panelNames.size == 1) "panel" else "panels"} ${part.panelNames.joinToString(", ")}"
 
 /**
- * As in `crosscut 23" from WAL 14, plane to 1-5/8", then rip to 1-1/2". Then plane to 1-9/16".`,
- * without the steps the piece doesn't need.
+ * Points to the piece's own steps, the one place that says how to cut it: strips of several parts
+ * may share a crosscut, which every part's row would otherwise ask for again. The heading is that
+ * of the Lumber tab and of the shop packet.
  */
-private fun pieceHow(g: GuideContext, row: MillRow, from: PieceCut): String {
-  fun f(length: Length) = millLength(g, row.part, length)
-  val label = from.piece.label
-  val crosscut =
-    from.crosscutTo?.let {
-      val lengths = if (row.sections == 1) g.f(it) else "${row.sections} lengths of ${g.f(it)}"
-      "crosscut $lengths from $label"
-    }
-  // The first step names the piece.
-  val plane =
-    from.planedTo?.let {
-      if (crosscut == null) "plane $label to ${f(it)}" else "plane to ${f(it)}"
-    }
-  val before = listOfNotNull(crosscut, plane)
-  val rip =
-    if (before.isEmpty()) "rip $label to ${f(from.rip)}."
-    else "${before.joinToString(", ")}, then rip to ${f(from.rip)}."
-  return if (from.planedAgainTo == null) rip else "$rip Then plane to ${f(from.planedAgainTo)}."
-}
+private fun pieceHow(from: PieceStrips): String =
+  "cut ${byLetter(from.stripIds)} from ${from.piece.label}, by its steps under " +
+    "\"From your lumber\"."
 
 private fun millHow(g: GuideContext, row: MillRow): String {
   val part = row.part
@@ -93,7 +78,7 @@ private fun millHow(g: GuideContext, row: MillRow): String {
   val stock = part.stock
   val how =
     if (row.from != null) {
-      pieceHow(g, row, row.from).replaceFirstChar { it.uppercase() }
+      pieceHow(row.from).replaceFirstChar { it.uppercase() }
     } else if (stock == null) {
       "No stock is that thick: laminate it from thinner boards or buy thicker stock."
     } else {
@@ -111,7 +96,7 @@ private fun millSentence(g: GuideContext, row: MillRow): String {
   val stock = part.stock
   val how =
     if (row.from != null) {
-      ": ${pieceHow(g, row, row.from)}"
+      ": ${pieceHow(row.from)}"
     } else if (stock == null) {
       ": no stock in your shop profile is that thick, so laminate it from thinner boards or " +
         "buy thicker stock."

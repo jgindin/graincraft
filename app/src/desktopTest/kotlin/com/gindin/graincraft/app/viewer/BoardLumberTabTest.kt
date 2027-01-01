@@ -49,9 +49,11 @@ class BoardLumberTabTest {
   fun theBuildTabNamesThePieces() =
     board(PreviewExamples.a, pieces = PlanLumber.w) {
       open("build")
-      onNodeWithText("""Crosscut 23" from WAL 14, plane to 1-9/16", then rip to 1-1/2".""")
+      onNodeWithText(
+          """Cut strips E, F and G from WAL 14, by its steps under "From your lumber".""",
+        )
         .assertExists()
-      onNodeWithText("""Crosscut 23" from WAL 9, plane to 1-5/8", then rip to 1-9/16".""")
+      onNodeWithText("""Cut strip A from WAL 9, by its steps under "From your lumber".""")
         .assertExists()
     }
 }

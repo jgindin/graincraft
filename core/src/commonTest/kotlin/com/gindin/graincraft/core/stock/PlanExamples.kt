@@ -9,7 +9,11 @@ import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.units.Length
 import com.gindin.graincraft.core.units.Nominal
 import com.gindin.graincraft.core.wood.Woods
+import kotlin.random.Random
 import kotlin.test.assertIs
+
+private const val RANDOM_PIECES = 80
+private const val RANDOM_SEED = 2024
 
 /** The lumber of the design's worked examples V to Z, and the designs they plan. */
 object PlanExamples {
@@ -50,6 +54,22 @@ object PlanExamples {
       "hard-maple",
       rough(Nominal.EIGHT_QUARTER, inch(4), inch(20)),
     )
+
+  /** Lumber of the woods given, narrow and thin pieces among it, the same each time. */
+  fun randomPieces(woods: List<String>): List<StockPiece> {
+    val random = Random(RANDOM_SEED)
+    val sixteenth = inch(0, 1, 16)
+    fun sizeUpTo(sixteenths: Int) = sixteenth * random.nextInt(1, sixteenths + 1)
+    return List(RANDOM_PIECES) { n ->
+      val narrow = random.nextInt(3) == 0
+      val width = sizeUpTo(if (narrow) 16 else 128)
+      val length = inch(random.nextInt(8, 61))
+      val size =
+        if (random.nextInt(4) == 0) rough(Nominal.entries.random(random), width, length)
+        else surfaced(sizeUpTo(if (narrow) 16 else 32), width, length)
+      piece("r$n", PieceLabel("WAL", listOf(n + 1)), woods.random(random), size)
+    }
+  }
 
   /** Every design in [Examples]. */
   val designs: List<BoardDesign> =

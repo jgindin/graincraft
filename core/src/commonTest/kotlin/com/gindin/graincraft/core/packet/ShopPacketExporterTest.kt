@@ -390,7 +390,7 @@ class ShopPacketExporterTest {
   @Test
   fun thePacketsGuideNamesThePiecesAndItsShoppingListLeavesThemOut() {
     val page = planned(PlanExamples.wal14, wal9)
-    val how = """Crosscut 23" from WAL 14, plane to 1-9/16", then rip to 1-1/2"."""
+    val how = """Cut strips E, F and G from WAL 14, by its steps under "From your lumber"."""
     assertTrue("<td>${escapeHtml(how)}</td>" in page)
     val list = page.substringAfter("<h2>Shopping list</h2>").substringBefore("</section>")
     assertFalse("Black Walnut" in list, list)
