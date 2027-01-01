@@ -1126,8 +1126,9 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/editor
   everything to buy. `FromYourLumber` has a row per planned piece, which opens to its cutting
   diagram, steps and leftovers, and the other designs that plan on it; the screens keep which are
   open (`OpenPieces`). Its **Details** shows the Lumber screen's own `PieceDetails` over the design,
-  with every action, through `rememberPieceDetails` in both apps. Those designs (`alsoPlannedBy`) come from the library and join the plan once it is made, so
-  a change to another design plans nothing here again.
+  with every action, through `rememberPieceDetails` in both apps. Those designs (`alsoPlannedBy`)
+  come from the library and join the plan once it is made, so a change to another design plans
+  nothing here again.
 - `DiagramCanvas` draws a core `Diagram` (inches) from `LabelPlacer`'s `PlacedDiagram`
   (`placedFor`, `FittedDiagram`): labels are at the theme's small label size however the drawing
   is scaled, and the drawing is fitted to the pane but never below 15 dp an inch (unless it is at

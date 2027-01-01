@@ -98,8 +98,8 @@ fun EditorScreen(
   val tab = rememberSaveable { mutableStateOf(EditorTab.PREVIEW) }
   // Kept here, not in the results, which leave the composition while a narrow window shows the
   // preview and when the window's width changes the layout.
-  val openPieces =
-    OpenPieces(rememberSaveable { mutableStateOf(emptySet<String>()) }, onPieceDetails)
+  val openIds = rememberSaveable { mutableStateOf(emptySet<String>()) }
+  val openPieces = remember(openIds, onPieceDetails) { OpenPieces(openIds, onPieceDetails) }
   val centre =
     CentreState(rememberSaveable { mutableStateOf(CentreMode.PREVIEW) }, viewModel, paintKeys)
 

@@ -144,8 +144,8 @@ private fun BoardTabs(
   // Kept here, not in the tabs they belong to, which leave the composition while another shows.
   val finish = rememberSaveable { mutableStateOf(Finish.RAW) }
   val showDimensions = rememberSaveable { mutableStateOf(true) }
-  val openPieces =
-    OpenPieces(rememberSaveable { mutableStateOf(emptySet<String>()) }, onPieceDetails)
+  val openIds = rememberSaveable { mutableStateOf(emptySet<String>()) }
+  val openPieces = remember(openIds, onPieceDetails) { OpenPieces(openIds, onPieceDetails) }
   val compiled = (board.compile as? CompileResult.Ok)?.compiled
   val errors = (board.compile as? CompileResult.Failed)?.errors.orEmpty()
   Column(Modifier.fillMaxSize()) {

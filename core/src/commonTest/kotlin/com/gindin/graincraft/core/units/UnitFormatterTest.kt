@@ -66,6 +66,16 @@ class UnitFormatterTest {
     assertEquals("1/4\"", sixteenths.formatAtLeast(inch(0, 1, 64)))
   }
 
+  /** A third of 10" is rounded to the nanometre, so three of them are 1 nm over 10". */
+  @Test
+  fun aLeastSizeIgnoresTheRoundingOfSums() {
+    val third = Length(84_666_667)
+    assertEquals(inch(10) + Length(1), third * 3)
+    assertEquals("10\"", sixteenths.formatAtLeast(third * 3))
+    assertEquals("45.0 mm", metric.formatAtLeast(Length(45_000_003)))
+    assertEquals("10-1/4\"", sixteenths.formatAtLeast(inch(10) + Length(1_000)))
+  }
+
   @Test
   fun aLeastMetricSizeIsTheNextFiveMillimetres() {
     assertEquals("50.0 mm", metric.formatAtLeast(Length(45_100_000)))

@@ -341,9 +341,9 @@ class ShopPacketExporterTest {
   private fun String.texts(): List<String> =
     replace(Regex("<[^>]*>"), "").lines().filter { it.isNotBlank() }
 
-  private fun check(label: String) =
-    "Check that $label is still on the piece left over. Pencil it on again if your mark was on " +
-      "a part you cut off."
+  private fun check(label: String, left: String) =
+    "Check that $label is still on the $left piece left over. Pencil it on again if your mark " +
+      "was on a part you cut off."
 
   @Test
   fun aStepsLinesAreInItsListItem() {
@@ -375,13 +375,12 @@ class ShopPacketExporterTest {
           "Crosscut 23\" from one end.",
           "Plane to 1-5/8\".",
           "Rip 1 strip 1-9/16\" wide: A.",
-          check("WAL 9"),
           """Leaves 1-3/4" × 1-3/4" × 7/8", and 1-5/8" × 1/16" × 23"""",
           "WAL 14",
           "Crosscut 23\" from one end.",
           "Joint one edge, and plane to 1-9/16\".",
           "Rip 3 strips 1-1/2\" wide: E, F and G.",
-          check("WAL 14"),
+          check("WAL 14", "26-7/8\""),
           """Leaves 8/4 × 6-1/4" × 26-7/8", and 1-9/16" × 1-1/8" × 23"""",
         )
         .map(::escapeHtml),

@@ -140,7 +140,8 @@ section, then rip its strips.** *(My call.)* It keeps the rest of the piece whol
   ripping.
 - **Sections are cut from one end, either one.** The app never says where on a board to pencil its
   label, and it may be in the middle, so no step depends on it. The part left over keeps the label,
-  and the last step has the owner check that it is still there. *(The owner's correction.)*
+  and the last step has the owner check that it is still there. One under 1" has no room for a
+  label, so nothing is checked or named there. *(The owner's correction.)*
 
 ### Which piece a strip takes
 
@@ -321,8 +322,8 @@ Material 3 components and Material Symbols only. The words below are proposals f
    1. Crosscut 23" from one end.
    2. Joint one edge, and plane to 1-9/16".
    3. Rip 3 strips 1-1/2" wide: E, F and G.
-   4. Check that WAL 14 is still on the piece left over. Pencil it on again
-      if your mark was on a part you cut off.
+   4. Check that WAL 14 is still on the 26-7/8" piece left over. Pencil it on
+      again if your mark was on a part you cut off.
    Leaves 8/4 × 6-1/4" × 26-7/8", and 1-9/16" × 1-1/8" × 23"
    Cherry checkerboard also plans on this piece.
 
@@ -360,12 +361,13 @@ plane, rip, then plane again and cut to length. Each strip is named where it is 
 names one the reader hasn't met.
 
 Across the board everything is in proportion, and stretched, at most four times, when the narrowest
-strip is too narrow to hold its letters. Along it, a board over about 16" long is drawn about 16"
-long, its longest stretches shortened with a break mark in each, so that a long board shows whole
-without scrolling. *(The owner's choice, over a drawing to scale that scrolls.)* A longer stretch is
-always drawn longer, and none under 3". The measurements give the true sizes. On strips thinner than
-about 1/4", letters may still be outside, with a line to the strip. A piece of many sections may
-still scroll.
+strip is too narrow to hold its letters. Along it, a long board's longest stretches are shortened
+with a break mark in each, so that the whole of it, with its measured width beside it, shows on a
+360 dp phone without scrolling. *(The owner's choice, over a drawing to scale that scrolls.)* A
+longer stretch is always drawn longer, and no section under 3". Beside sections that are shortened,
+an end under 6" is drawn only as long as its texts need, with no break mark, so that it looks like
+the short one. The measurements give the true sizes. On strips thinner than about 1/4", letters may
+still be outside, with a line to the strip. A piece of many sections may still scroll.
 
 ### Build guide and shop packet
 

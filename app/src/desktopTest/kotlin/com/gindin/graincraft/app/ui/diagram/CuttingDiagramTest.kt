@@ -15,6 +15,7 @@ import com.gindin.graincraft.app.ui.preview.PreviewExamples.inch
 import com.gindin.graincraft.app.ui.theme.GrainCraftTheme
 import com.gindin.graincraft.core.fabrication.PartOrientation
 import com.gindin.graincraft.core.guide.Diagram
+import com.gindin.graincraft.core.guide.DiagramElement
 import com.gindin.graincraft.core.guide.cuttingDiagram
 import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.stock.StripNeed
@@ -116,35 +117,36 @@ class CuttingDiagramTest {
       assertTrue(name.y + name.height < numbers.first().y)
     }
 
-  /** With no room for it beside the board, the drawing scrolls rather than move it far away. */
+  /** The owner misread this very size, so it stands level with the middle of its line. */
   @Test
-  fun theMeasuredWidthStandsBesideItsLineOnANarrowPhone() =
+  fun theMeasuredWidthStandsBesideItsLineOnAPhone() =
     runDesktopComposeUiTest(400, 300) {
       val lumber = OwnersBoards.wal8
-      val planned = lumber.plan.pieces.single()
-      val size = planned.piece.size.copy(width = inch(6, 15, 16))
-      val wider = planned.copy(piece = planned.piece.copy(size = size))
-      val diagram =
-        cuttingDiagram(
-          wider,
-          lumber.plan.strips,
-          PreviewExamples.woods,
-          lumber.profile,
-          inchFormatter,
-        )
-      val fitted = mutableListOf<FittedDiagram>()
+      lateinit var drawing: FittedDiagram
       setContent {
         GrainCraftTheme(dark = false) {
+          val diagram =
+            cuttingDiagram(
+              lumber.plan.pieces.single(),
+              lumber.plan.strips,
+              PreviewExamples.woods,
+              lumber.profile,
+              inchFormatter,
+            )
           val style = MaterialTheme.typography.labelSmall
           val density = LocalDensity.current
           val sizes = measureLabels(diagram, rememberTextMeasurer(), style, density)
-          fitted += placedFor(diagram, NARROW_PHONE.dp, sizes, density)
+          drawing = placedFor(diagram, NARROW_PHONE.dp, sizes, density)
         }
       }
       waitForIdle()
-      val labels = fitted.last().placed.labels
-      assertEquals(emptyList(), labels.filter { it.leader != null })
-      assertEquals("6-15/16\"", labels.maxBy { it.x + it.width }.text)
+      val placed = drawing.placed
+      val label = placed.labels.single { it.text == "5-1/2\"" }
+      val line = placed.shapes[label.owner!!] as DiagramElement.Dimension
+      assertTrue(label.x > line.x1, "$label beside $line")
+      assertEquals((line.y1 + line.y2) / 2, label.y + label.height / 2, 0.01)
+      assertEquals(emptyList(), placed.labels.filter { it.leader != null })
+      assertTrue(placed.width * drawing.dpPerInch <= NARROW_PHONE + 0.1, "${placed.width}")
     }
 
   private companion object {

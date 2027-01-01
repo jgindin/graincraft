@@ -237,7 +237,7 @@ Steps, one operation at a time over all the sections. With one section no step n
 | always, a step for each width and count | `Rip 2 strips 1-9/16" wide: L and N.`, `Rip 1 strip 1-9/16" wide from section 4: B.` or `Rip 3 strips 1-9/16" wide from each of sections 1, 2 and 3:`, a line under it for each section: `Section 3: AD, AE and A` |
 | strips thinner than `planedTo`, a step for each thickness | `Plane strip A, from section 3, to 1/2" thick.` or `Plane these strips to 1/2" thick:` with a line for each section |
 | strips shorter than the section, a step for each length | `Cut strips B and C to 18" long.`, by section as above |
-| an end is left over | `Check that WAL 8 is still on the piece left over. Pencil it on again if your mark was on a part you cut off.` |
+| an end of 1" or more is left over | `Check that WAL 8 is still on the 3" piece left over. Pencil it on again if your mark was on a part you cut off.` |
 
 Cross-sections use `formatFine`, lengths `format`. `leavesText` is
 `Leaves 8/4 × 6-1/4" × 26-7/8", and 1-9/16" × 1-1/8" × 23"`.
@@ -489,8 +489,9 @@ lumber. A suggestion whose plan leaves nothing unplaced shows "You have the lumb
 - Steps go by operation instead of by section, and name each strip where it is ripped. A step is a
   `CuttingStep`: its text, and a line for each section under it when it is done to several.
 - The drawing runs from section 1 at the left to the end left over at the right, which has the
-  piece's name, its length and the board's width beside it. A board over 16-1/4" is drawn that long,
-  a longer stretch always longer, with at most one break in each section and in the end.
+  piece's name, its length and the board's width beside it. A long board is shortened until the
+  drawing, that width included, shows whole on a 360 dp phone. A longer stretch is always drawn
+  longer, with at most one break in each section and in the end.
 - An opened piece has **Details**, the Lumber screen's own dialog over the design, in both apps.
 - The smallest board to buy is rounded up to the next 1/4", or 5 mm; only its text is.
 - The packet leaves the shopping list out when the plan leaves nothing to buy.

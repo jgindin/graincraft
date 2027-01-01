@@ -38,11 +38,14 @@ class UnitFormatter(val unit: LengthUnit, val precision: FractionPrecision) {
 
   /**
    * The smallest size to look for when buying, rounded up, never down, to a size worth measuring at
-   * the lumber yard: the next 1/4", or 5 mm.
+   * the lumber yard: the next 1/4", or 5 mm. A size over one by no more than the rounding of a sum
+   * stays on it.
    */
   fun formatAtLeast(length: Length): String {
     val step = if (unit == LengthUnit.INCH) Length.NM_PER_INCH / 4 else BUYING_STEP_MM
-    return formatFine(Length((length.nanometres + step - 1).floorDiv(step) * step))
+    return formatFine(
+      Length((length.nanometres + step - 1 - SUM_ROUNDING_NM).floorDiv(step) * step),
+    )
   }
 
   private fun decimalInches(length: Length): String {
@@ -76,6 +79,8 @@ class UnitFormatter(val unit: LengthUnit, val precision: FractionPrecision) {
     const val THOUSAND = 1000L
     const val TENTH_MM = 100_000L
     const val HALF_TENTH_MM = TENTH_MM / 2
+    // Lengths are whole nanometres, so each one added up may be half a nanometre off.
+    const val SUM_ROUNDING_NM = 10L
     const val BUYING_STEP_MM = 50 * TENTH_MM
   }
 }

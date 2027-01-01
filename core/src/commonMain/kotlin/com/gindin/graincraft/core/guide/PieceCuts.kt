@@ -2,6 +2,7 @@ package com.gindin.graincraft.core.guide
 
 import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.stock.Leftovers
+import com.gindin.graincraft.core.stock.PieceSize
 import com.gindin.graincraft.core.stock.PieceThickness
 import com.gindin.graincraft.core.stock.PlacedStrip
 import com.gindin.graincraft.core.stock.PlannedPiece
@@ -165,10 +166,11 @@ private class StepWriter(
   /** The app can't know where on the board its label is, so it may have gone with a section. */
   private fun labelCheck(): CuttingStep? {
     val piece = planned.piece
-    if (leftovers(piece.size, sections, profile).end == null) return null
+    val end = leftovers(piece.size, sections, profile).labelledEnd ?: return null
+    // By its length, because a wide board can leave a large offcut beside the strips too.
     return CuttingStep(
-      "Check that ${piece.label} is still on the piece left over. Pencil it on again if your " +
-        "mark was on a part you cut off.",
+      "Check that ${piece.label} is still on the ${f.format(end.length)} piece left over. Pencil " +
+        "it on again if your mark was on a part you cut off.",
     )
   }
 
@@ -194,6 +196,13 @@ internal fun byLetter(stripIds: List<Int>): String {
   return "$word ${letters(stripIds)}"
 }
 
+/** An end shorter than this has no room to pencil a label on, and is scrap. */
+private val SHORTEST_LABELLED = Length.inches(1)
+
+/** The end left over, when it is long enough to keep the piece's label. */
+private val Leftovers.labelledEnd: PieceSize?
+  get() = end?.takeIf { it.length >= SHORTEST_LABELLED }
+
 /** The sizes of what is left, the end first; null when nothing is. */
 fun leavesText(leftovers: Leftovers, f: UnitFormatter): String? {
   val sizes = (listOf(leftovers.end) + leftovers.edges).filterNotNull().map { it.text(f) }
@@ -206,15 +215,17 @@ private const val LENGTH_DROP = 4 * DIMENSION_GAP
 /**
  * The piece's wide face, its length across. Sections are cut from the left, so they read in their
  * order, and the end left over is at the right, where the board still has the full width that is
- * measured beside it. It carries the piece's label, which that end keeps; nothing says where the
- * label is pencilled, because the app can't know. A strip's box carries the letter of its id in
- * [strips]; the leftovers are hatched, and the wood lost to the jointer and off the ends of short
- * strips is outlined but not filled, so that every section is as wide as the board.
+ * measured beside it. It carries the piece's label, unless it is too short to keep it; nothing says
+ * where the label is pencilled, because the app can't know. A strip's box carries the letter of its
+ * id in [strips]; the leftovers are hatched, and the wood lost to the jointer and off the ends of
+ * short strips is outlined but not filled, so that every section is as wide as the board.
  *
  * Across the board everything is in proportion, and stretched when a strip is too narrow for its
  * number ([Across]). Along it, only the order of the ends and cuts matters at the saw, so long
  * stretches are shortened and marked as broken ([Along]), and the whole of a long piece shows at
- * once. The measurements give the true sizes.
+ * once. The measurements give the true sizes. A strip shorter than its section may be drawn
+ * shortened without a break of its own, which goes where only the longest strips reach; its step
+ * gives its length.
  */
 fun cuttingDiagram(
   planned: PlannedPiece,
@@ -228,7 +239,10 @@ fun cuttingDiagram(
   val numbered = planned.sections.size > 1
   val lengths = strips.associate { it.id to it.length }
   val spans = sectionSpans(planned, profile.kerf)
-  val along = Along(spans, endsInside(planned, spans, lengths), size.length, profile.kerf)
+  val width = f.format(size.width)
+  val left = leftovers(size, planned.sections, profile).end?.let { "${f.format(it.length)} left" }
+  val room = Room(width, name, left.orEmpty())
+  val along = Along(spans, endsInside(planned, spans, lengths), size.length, profile.kerf, room)
   val narrowest = planned.sections.flatMap { it.strips }.minOf { it.rip }
   // The label's row, then the one that numbers the sections.
   val top = MARGIN + LABEL_HEIGHT + if (numbered) NUMBER_ROW else 0.0
@@ -263,12 +277,12 @@ fun cuttingDiagram(
   }
   elements += face.end(spans.last().end + profile.kerf, name)
   face.leftovers.end?.let {
-    measure(size.length - it.length, size.length, sizesY, "${f.format(it.length)} left")
+    measure(size.length - it.length, size.length, sizesY, left.orEmpty())
   }
   along.breaks.forEach { elements += BreakMark(it, top).lines(top, bottom) }
   measure(Length.ZERO, size.length, wholeY, "${f.format(size.length)} in all")
-  elements += DiagramElement.Dimension(widthX, top, widthX, bottom, f.format(size.width))
-  return Diagram(widthX + MARGIN, wholeY + MARGIN, elements)
+  elements += DiagramElement.Dimension(widthX, top, widthX, bottom, width)
+  return Diagram(widthX + room.besideWidth, wholeY + MARGIN, elements)
 }
 
 /** From the piece's name down to the sections' numbers: a label's height and the room round it. */
@@ -278,7 +292,9 @@ private const val NUMBER_ROW = 1.3
  * Where a section starts and ends along the board, from the end it is cut from, and whether its
  * letters go left of its break, which is where the nearer margin is.
  */
-private class Span(val start: Length, val end: Length, val lettersLeft: Boolean)
+private class Span(val start: Length, val end: Length, val lettersLeft: Boolean) {
+  val length = end - start
+}
 
 private fun sectionSpans(planned: PlannedPiece, kerf: Length): List<Span> {
   var start = Length.ZERO
@@ -305,10 +321,36 @@ private fun endsInside(
       .sorted()
   }
 
-/** About how long a board is drawn at most, so that the whole of it shows beside a design. */
-private const val ROOM = 16.25
+/**
+ * About how wide a drawing is at most, its board's measured width beside it included, so that the
+ * whole of it shows on a phone 360 dp wide at the smallest scale a screen draws at.
+ */
+private const val WHOLE_DRAWING = 19.6
 
-/** A stretch is never drawn shorter than this unless it is: room for two letters by a break. */
+/** The gap either side of a label at that scale, and about the width of each of its characters. */
+private const val LABEL_GAP = 0.41
+private const val CHARACTER = 0.352
+private const val CAPITAL = 0.45
+
+/** The room, in inches, that a drawing's texts leave for the board and need on its end. */
+private class Room(width: String, name: String, left: String) {
+  /**
+   * What the measured width takes beside its line. Without room there it would be written over the
+   * end of its line instead, where it can be taken for another measurement.
+   */
+  val besideWidth = 2 * LABEL_GAP + CHARACTER * width.length
+
+  /** The most the whole board may be drawn long. */
+  val board = WHOLE_DRAWING - MARGIN - DIMENSION_GAP - besideWidth
+
+  /** What an end needs to hold its piece's name and have its length under it. */
+  val endTexts = maxOf(CAPITAL * name.length, CHARACTER * left.length)
+}
+
+/** An end shorter than this has to look short beside the sections, which have a break mark. */
+private val SHORT_END = Length.inches(6)
+
+/** A stretch is never shortened to less than this: room for two letters by a break. */
 private const val SHORTEST_BROKEN = 3.0
 
 /** The share of a section on the side of its break without the letters. */
@@ -345,8 +387,11 @@ private fun limitFor(least: Double, most: Double, room: Double, drawn: (Double) 
 
 /**
  * Where a place along the board is drawn. The sections, the saw cuts between them and what is left
- * of the board are drawn to scale when the board is at most [ROOM] long; otherwise the longest of
- * them are shortened until it is, or as far as [SHORTEST_BROKEN] allows, and the board scrolls.
+ * of the board are drawn to scale when the board is at most [Room.board] long; otherwise the
+ * longest of them are shortened until it is, or as far as [SHORTEST_BROKEN] allows, and the board
+ * scrolls. Then an end under [SHORT_END] is as short as its texts allow. In the sections' own scale
+ * it would have no room for them, and at its full length it would look as long as a shortened
+ * section.
  *
  * @param inside where strips end within each section. They share out its drawn length in the same
  *   way, so they keep their order.
@@ -356,6 +401,7 @@ private class Along(
   inside: List<List<Length>>,
   length: Length,
   kerf: Length,
+  room: Room,
 ) {
   private class Stretch(
     val from: Length,
@@ -379,9 +425,18 @@ private class Along(
     val sizes = parts.map { (from, to) -> (to - from).inches }
     fun growth(limit: Double) =
       (LEAST_GROWTH + GROWTH_PER_INCH * (limit - SHORTEST_BROKEN)).coerceAtMost(MOST_GROWTH)
+    val shortEnd =
+      length - end < SHORT_END &&
+        sizes.sum() > room.board &&
+        spans.all { it.length >= length - end }
+    fun drawn(part: Pair<Length, Length>, limit: Double): Double {
+      val size = (part.second - part.first).inches
+      return if (shortEnd && part.first == end) minOf(size, room.endTexts)
+      else shortened(size, limit, growth(limit))
+    }
     val limit =
-      limitFor(SHORTEST_BROKEN, length.inches, ROOM) { limit ->
-        sizes.sumOf { shortened(it, limit, growth(limit)) }
+      limitFor(SHORTEST_BROKEN, length.inches, room.board) { limit ->
+        parts.sumOf { drawn(it, limit) }
       }
     val sections = spans.zip(inside).associateBy { (span, _) -> span.start }
     val all = mutableListOf<Stretch>()
@@ -389,9 +444,10 @@ private class Along(
     var x = MARGIN
     for ((part, size) in parts.zip(sizes)) {
       val (from, to) = part
-      val drawn = shortened(size, limit, growth(limit))
+      val drawn = drawn(part, limit)
       val within = shareOut(listOf(from) + sections[from]?.second.orEmpty() + to, x, drawn)
-      if (drawn < size) {
+      // A short end is whole: a break would say that it is long.
+      if (drawn < size && !(shortEnd && from == end)) {
         // Past the ends of the shorter strips where it can be, so that they stay whole.
         val broken = within.reversed().maxBy { it.to - it.from }
         val share =
@@ -542,10 +598,14 @@ private class Face(
     return elements
   }
 
-  /** What is left of the board from [start] on, named [name]; too small a bit is waste. */
+  /**
+   * What is left of the board from [start] on, named [name] if it keeps it; too small a bit is
+   * waste.
+   */
   fun end(start: Length, name: String): List<DiagramElement> {
     val end = leftovers.end
-    return if (end != null) box(start, Length.ZERO, end.length, size.width, name, hatched = true)
+    val label = name.takeIf { leftovers.labelledEnd != null }
+    return if (end != null) box(start, Length.ZERO, end.length, size.width, label, hatched = true)
     else waste(start, Length.ZERO, size.length - start, size.width)
   }
 

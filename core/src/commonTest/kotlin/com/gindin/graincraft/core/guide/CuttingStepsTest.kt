@@ -29,9 +29,9 @@ internal class CuttingStepsTest : CutPieces() {
   private fun LumberPlan.texts(piece: StockPiece = only()): List<String> =
     steps(piece).flatMap { step -> listOf(step.text) + step.parts.map { "  $it" } }
 
-  private fun check(label: String) =
-    "Check that $label is still on the piece left over. Pencil it on again if your mark was on " +
-      "a part you cut off."
+  private fun check(label: String, left: String) =
+    "Check that $label is still on the $left piece left over. Pencil it on again if your mark " +
+      "was on a part you cut off."
 
   @Test
   fun oneSectionIsCutInThreeStepsThatNameItsStrips() {
@@ -40,7 +40,7 @@ internal class CuttingStepsTest : CutPieces() {
         "Crosscut 23\" from one end.",
         "Joint one edge, and plane to 1/2\".",
         "Rip 2 strips 1-9/16\" wide: L and N.",
-        check("CHE 3"),
+        check("CHE 3", "73-3/8\""),
       ),
       PlanExamples.che3.texts(),
     )
@@ -59,7 +59,7 @@ internal class CuttingStepsTest : CutPieces() {
         "  Section 3: AD, AE and A",
         "Rip 1 strip 1-9/16\" wide from section 4: B.",
         "Plane strip A, from section 3, to 1/2\" thick.",
-        check("WAL 8"),
+        check("WAL 8", "3\""),
       ),
       PlanExamples.wal8.texts(),
     )
@@ -76,7 +76,7 @@ internal class CuttingStepsTest : CutPieces() {
         "Rip 2 strips 1-1/2\" wide from section 1: E and F.",
         "Rip 1 strip 1-1/2\" wide from section 2: G.",
         "Plane strips E and F, from section 1, to 1-9/16\" thick.",
-        check("WAL 14"),
+        check("WAL 14", "3-3/4\""),
       ),
       v.texts(PlanExamples.wal14),
     )
@@ -93,7 +93,7 @@ internal class CuttingStepsTest : CutPieces() {
         "Crosscut 23\" from one end.",
         "Joint one edge, and plane to 1-9/16\".",
         "Rip 3 strips 1-1/2\" wide: E, F and G.",
-        check("WAL 14"),
+        check("WAL 14", "26-7/8\""),
       ),
       w.texts(PlanExamples.wal14),
     )
@@ -106,7 +106,6 @@ internal class CuttingStepsTest : CutPieces() {
         "Crosscut 23\" from one end.",
         "Plane to 1-5/8\".",
         "Rip 1 strip 1-9/16\" wide: A.",
-        check("WAL 9"),
       ),
       w.texts(PlanExamples.wal9),
     )
@@ -120,7 +119,7 @@ internal class CuttingStepsTest : CutPieces() {
         "Crosscut 18\" from one end.",
         "Joint one edge, and plane to 3/4\".",
         "Rip 2 strips 1-5/16\" wide: A and B.",
-        check("MAP 3"),
+        check("MAP 3", "1-7/8\""),
       ),
       plan(strips, PlanExamples.map3).texts(),
     )
@@ -157,7 +156,7 @@ internal class CuttingStepsTest : CutPieces() {
         "Rip 1 strip 2\" wide from each of sections 1 and 2:",
         "  Section 1: A",
         "  Section 2: B",
-        check("MAP 1"),
+        check("MAP 1", "3-3/4\""),
       ),
       plan(strips, piece).texts(),
     )
@@ -287,10 +286,22 @@ internal class CuttingStepsTest : CutPieces() {
         "Cut these strips to 18\" long:",
         "  Section 1: B and C",
         "  Section 2: E",
-        check("MAP 1"),
+        check("MAP 1", "3-3/4\""),
       ),
       plan.texts(),
     )
+  }
+
+  /** An end too short to write on is scrap, whatever was on it. */
+  @Test
+  fun anEndTooShortForALabelIsNotChecked() {
+    val strips = listOf(strip(0, inch(0, 3, 4), inch(1, 1, 2), inch(8)))
+    fun last(left: Length): String {
+      val piece = maple(inch(0, 3, 4), inch(2), inch(8) + profile.kerf + left)
+      return plan(strips, piece).texts().last()
+    }
+    assertEquals(check("MAP 1", "1\""), last(inch(1)))
+    assertEquals("Rip 1 strip 1-1/2\" wide: A.", last(inch(0, 15, 16)))
   }
 
   /** Two sections that take the whole board: the second is what the one crosscut leaves. */

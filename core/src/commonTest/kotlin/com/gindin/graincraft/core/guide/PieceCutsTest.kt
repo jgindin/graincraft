@@ -281,6 +281,22 @@ internal class PieceCutsTest : CutPieces() {
     assertEquals(listOf("8\"", "8-3/16\" in all", "2\""), diagram.sizes.map { it.label })
   }
 
+  /** The end is still drawn and measured, but no label stays on it. */
+  @Test
+  fun anEndTooShortForALabelIsNotNamed() {
+    fun end(left: Length): List<String?> {
+      val piece = maple(inch(0, 3, 4), inch(2), inch(8) + profile.kerf + left)
+      val strips = listOf(strip(0, inch(0, 3, 4), inch(1, 1, 2), inch(8)))
+      val diagram = diagram(plan(strips, piece), piece)
+      assertTrue(diagram.sizes.any { it.label == "${fmt.format(left)} left" })
+      return diagram.shapes
+        .filter { leftover(it) && it.within(diagram.parts()[1]) }
+        .map { it.label }
+    }
+    assertEquals(listOf<String?>("MAP 1"), end(inch(1)))
+    assertEquals(listOf<String?>(null), end(inch(0, 15, 16)))
+  }
+
   /** The two stretches are as long as each other, and only the further one is broken. */
   @Test
   fun aStripHalfAsLongAsItsSectionIsNotBroken() {
@@ -330,19 +346,39 @@ internal class PieceCutsTest : CutPieces() {
     assertTrue(end > section, "$section and $end")
   }
 
+  /** Nothing else says that a 3" end is the short one, beside sections that are drawn cut short. */
   @Test
-  fun aLongBoardIsDrawnAbout16InchesLong() {
+  fun aShortEndIsDrawnShorterThanTheSectionsAndWhole() {
+    val diagram = sections(List(4) { 23 }, inch(3))
+    val lengths = diagram.drawnLengths()
+    assertTrue(lengths.last() in 2.3..2.6, "$lengths")
+    assertTrue(lengths.dropLast(1).all { it > 1.25 * lengths.last() }, "$lengths")
+    val start = diagram.sizes[lengths.lastIndex].x1
+    val breaks = diagram.elements.filterIsInstance<DiagramElement.Line>().filter { !it.dashed }
+    assertTrue(breaks.isNotEmpty() && breaks.all { it.x1 < start && it.x2 < start })
+  }
+
+  /** An end longer than a section never looks shorter than it. */
+  @Test
+  fun anEndLongerThanASectionIsDrawnLonger() {
+    val (section, _, _, _, end) =
+      sections(listOf(4, 23, 23, 23), inch(5)).sizes.map { it.x2 - it.x1 }
+    assertTrue(end > section, "$section and $end")
+  }
+
+  /** With its measured width beside it, a phone shows all of it. */
+  @Test
+  fun aDrawingOfALongBoardIsAtMost20InchesWide() {
     for (diagram in drawings + (1..4).map { n -> sections(List(n) { 23 }, inch(3)) }) {
-      val whole = diagram.sizes[diagram.sizes.size - 2]
-      assertTrue(whole.x2 - whole.x1 <= 16.3, "${whole.label} is ${whole.x2 - whole.x1}")
+      assertTrue(diagram.width <= 19.7, "${diagram.sizes.last().label}: ${diagram.width}")
     }
   }
 
   /** Where so many don't fit, the letters stay readable and the drawing scrolls. */
   @Test
-  fun aStretchIsNeverDrawnUnderThreeInches() {
+  fun aSectionIsNeverDrawnUnderThreeInches() {
     val drawn = sections(List(12) { 7 }, inch(5)).drawnLengths()
-    assertTrue(drawn.all { it >= 3.0 }, "$drawn")
+    assertTrue(drawn.dropLast(1).all { it >= 3.0 }, "$drawn")
     assertTrue(drawn.sum() > 16.3)
     assertEquals(2.0, sections(List(12) { 7 }, inch(2)).drawnLengths().last(), TOLERANCE)
   }

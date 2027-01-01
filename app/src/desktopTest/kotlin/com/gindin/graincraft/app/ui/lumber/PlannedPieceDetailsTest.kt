@@ -12,6 +12,8 @@ import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.compose.ui.unit.IntSize
 import com.gindin.graincraft.app.data.RackLoad
 import com.gindin.graincraft.app.testutil.FakePlatform
+import com.gindin.graincraft.app.testutil.enterText
+import com.gindin.graincraft.app.testutil.inch
 import com.gindin.graincraft.app.ui.editor.awaitTag
 import com.gindin.graincraft.app.ui.editor.awaitUntil
 import com.gindin.graincraft.app.ui.editor.openInApp
@@ -80,6 +82,32 @@ class PlannedPieceDetailsTest {
     tap("piece-cut")
     tap("cut-cancel")
     assertBackAtThePiece()
+  }
+
+  /** The plan, the drawing and the steps are made again for the board as it is now. */
+  @Test
+  fun aSavedCutShowsInThePiecesPlan() = inBothApps {
+    tap("piece-cut")
+    onNodeWithTag("cut-marked-length").performScrollTo().enterText("30")
+    tap("cut-save")
+    onNodeWithTag("cut-save").assertDoesNotExist()
+    assertBackAtThePiece()
+    onNodeWithText("Check that WAL 14 is still on the 6-7/8\" piece", substring = true)
+      .assertExists()
+    onNodeWithText("Leaves 8/4 × 6-1/4\" × 6-7/8\"", substring = true).assertExists()
+  }
+
+  /** Too short now for any strip, it has no place in the plan. */
+  @Test
+  fun aPieceCutTooShortLeavesThePlan() = inBothApps { platform ->
+    tap("piece-cut")
+    onNodeWithTag("cut-marked-length").performScrollTo().enterText("20")
+    tap("cut-save")
+    onNodeWithTag("plan-piece-wal14").assertDoesNotExist()
+    onNodeWithTag("piece-details").assertDoesNotExist()
+    onNodeWithTag("cut-save").assertDoesNotExist()
+    val pieces = (platform.store.rack as RackLoad.Ready).rack.pieces
+    assertEquals(inch(20), pieces.single { it.id == "wal14" }.size.length)
   }
 
   /** The plan is made again without it, and nothing is left open over the design. */
