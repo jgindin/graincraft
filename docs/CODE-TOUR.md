@@ -789,6 +789,9 @@ In [ui/woods/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/woods/)
   `AppController.commitTyping` does it for leaving the editor and closing the window.
 - `ShopViewModel.update` takes a change, not a profile: a click elsewhere commits the typed length
   just before the click's own change, and both must land.
+- `LabelledSwitch` (switch first) and `SwitchRow` (switch at the end of the row) are the app's only
+  labelled switches. The row is one `toggleable` with the switch's role, so its words turn it too;
+  its tag is on the row.
 - Everything that scrolls up and down shows a scrollbar beside it, from
   `ui/components/ScrollIndicators.kt`: `ScrollingColumn` (a scrolling column with its bar, tagged
   `<name>-scrollbar`, and an optional `contentPadding` inside the scroll so a screen's bar sits at

@@ -3,7 +3,6 @@ package com.gindin.graincraft.app.ui.shop
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -11,15 +10,14 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.gindin.graincraft.app.ui.components.DecimalKeys
+import com.gindin.graincraft.app.ui.components.LabelledSwitch
 import com.gindin.graincraft.app.ui.components.LengthField
 import com.gindin.graincraft.app.ui.components.Typing
 import com.gindin.graincraft.app.ui.components.commitsOnDone
@@ -88,14 +86,12 @@ internal fun OptionalLength(
   onChange: (Length?) -> Unit,
 ) {
   Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-      Switch(
-        checked = value != null,
-        onCheckedChange = { onChange(if (it) defaultWidth else null) },
-        modifier = Modifier.testTag("$tag-switch"),
-      )
-      Text("I have one: $label", modifier = Modifier.padding(start = Spacing.sm))
-    }
+    LabelledSwitch(
+      "I have one: $label",
+      "$tag-switch",
+      checked = value != null,
+      onChange = { onChange(if (it) defaultWidth else null) },
+    )
     if (value == null) {
       Help(help)
     } else {

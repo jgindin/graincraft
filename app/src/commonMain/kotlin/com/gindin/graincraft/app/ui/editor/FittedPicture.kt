@@ -1,14 +1,11 @@
 package com.gindin.graincraft.app.ui.editor
 
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import com.gindin.graincraft.app.ui.components.SwitchRow
 import com.gindin.graincraft.core.design.Dimensions
 import com.gindin.graincraft.core.design.PatternSpec
 import com.gindin.graincraft.core.design.PixelPicture
@@ -63,15 +60,7 @@ internal fun FinerControls(
   checked: Boolean,
   onCheckedChange: (Boolean) -> Unit,
 ) {
-  Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-    Text("Finer", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-    Switch(
-      checked = checked,
-      onCheckedChange = onCheckedChange,
-      enabled = pieces != null,
-      modifier = Modifier.testTag("$key-finer"),
-    )
-  }
+  SwitchRow("Finer", "$key-finer", checked, enabled = pieces != null, onChange = onCheckedChange)
   when {
     pieces == null -> TooFineLine("$key-finer-reason")
     checked ->

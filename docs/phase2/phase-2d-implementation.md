@@ -480,6 +480,22 @@ lumber. A suggestion whose plan leaves nothing unplaced shows "You have the lumb
   update that dialog's goldens only if the switch shows in them.
 - [ ] **Step 5: Commit** (`suggest-owned-woods`).
 
+## Task 8b: What the owner found when trying the Lumber tab
+
+**Status:** Built. What the owner could not follow on two real boards, `CHE 3` and `WAL 8`:
+
+- Nothing assumes where on a board its label is pencilled. Steps say "from one end", and the last one
+  has the owner check that the piece left over still has its label.
+- Steps go by operation instead of by section, and name each strip where it is ripped. A step is a
+  `CuttingStep`: its text, and a line for each section under it when it is done to several.
+- The drawing runs from section 1 at the left to the end left over at the right, which has the
+  piece's name, its length and the board's width beside it. A board over 16-1/4" is drawn that long,
+  a longer stretch always longer, with at most one break in each section and in the end.
+- An opened piece has **Details**, the Lumber screen's own dialog over the design, in both apps.
+- The smallest board to buy is rounded up to the next 1/4", or 5 mm; only its text is.
+- The packet leaves the shopping list out when the plan leaves nothing to buy.
+- Clicking the words of a labelled switch turns it, in every screen that has one (`LabelledSwitch`).
+
 ## Task 9: Boards in progress (core and the file)
 
 **Files:** Create `BoardBuild.kt`, `Builds.kt`. Modify `Rack.kt`, `StockPiece.kt`, `RackJson.kt`. Test
