@@ -173,6 +173,8 @@ private fun EditorPanes(
         state,
         viewModel,
         errors,
+        // There are none while the rack is loading or locked.
+        pieces = lumber?.pieces.orEmpty(),
         onEditPicture = {
           centre.mode.value = CentreMode.PAINT
           tab.value = EditorTab.PREVIEW

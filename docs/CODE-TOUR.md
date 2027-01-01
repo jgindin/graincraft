@@ -452,7 +452,7 @@ In [core/.../palette/](../core/src/commonMain/kotlin/com/gindin/graincraft/core/
   exhaustive for three roles or fewer and greedy above that, tries a looser tier when a stricter one
   finds nothing (low contrast, then pins only, which relaxes the rules only between two pinned
   roles), keeps suggestions apart by half the roles, and breaks ties by the joined wood ids, so it
-  is deterministic.
+  is deterministic. `SuggestRequest.only` limits the roles that are not pinned to some woods.
 
 ## 9b. The lumber rack
 
@@ -508,7 +508,8 @@ Lumber tab shows (section 18).
   list's board feet (`lumber`), and for each wood and thickness the smallest board that gives all of
   its strips. A rip wider than `WIDE_LUMBER` names no width, since that part is glued up.
 - `CutListPlan.kt`: `planCutList(parts, pieces, profile)`, the plan of a whole cut list with what is
-  left to buy. The Lumber tab, packet and library all use it, so they agree about a board.
+  left to buy. The Lumber tab, packet, library and wood suggestions all use it, so they agree about
+  a board.
 
 ## 10. Shop packet
 
@@ -1007,16 +1008,22 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/editor
   undo step.
 - A **Suggest woods** button (`SuggestWoods` in `SuggestWoodsDialog.kt`, passed into `PatternParams`
   as a slot and drawn under each pattern's wood fields) opens `SuggestWoodsDialog`.
-  `viewModel.woodSuggester.suggest(pins, includeCaution, page)` runs `suggestWoods` on the compile
-  dispatcher with the roles of the compiled build and `touchWeights` of its layout, read from
-  `EditorState.suggestionBoard` (in `WoodSuggester.kt`): the compiled design only while its pattern
-  and grain mode are the design's, so the button is disabled, and the dialog closes, while the
-  design does not compile and right after an edit until the new compile lands; `viewModel.woodSuggester.preview(woods)` compiles the
-  design in a suggestion's woods on the same dispatcher for the card's flat preview, with a spinner
-  until it returns. `SuggestWoodsState` holds the pins (role index to wood), the Caution switch, the
-  pages loaded so far and the chosen card. An empty result shows `suggest-empty` instead of cards;
+  `viewModel.woodSuggester.suggest(pins, includeCaution, page, only)` runs `suggestWoods` on the
+  compile dispatcher with the roles of the compiled build and `touchWeights` of its layout, read
+  from `EditorState.suggestionBoard` (in `WoodSuggester.kt`): the compiled design only while its
+  pattern and grain mode are the design's, so the button is disabled, and the dialog closes, while
+  the design does not compile and right after an edit until the new compile lands.
+  `viewModel.woodSuggester.preview(woods, pieces)` compiles the design in a suggestion's woods on
+  the same dispatcher for the card's flat preview, with a spinner until it returns, and plans it
+  from the rack with `planCutList`, as the library does, for "You have the lumber". `SuggestInputs`
+  is what the cards are made from (the board, shop profile and pieces): a change to any makes them
+  again. `SuggestWoodsState` holds the pins (role index to wood), the Caution switch, the "Only
+  woods I have" switch, the pages loaded so far and the chosen card. That switch shows while the
+  rack has lumber, and limits the free roles to woods with a piece in it, whatever the size; with no
+  lumber it is hidden and limits nothing. An empty result shows `suggest-empty` instead of cards;
   Low contrast suggestions carry a chip. Tags: `suggest-woods`, `suggest-dialog`,
-  `suggest-pin-<role>`, `suggest-caution`, `suggest-card-<i>`, `suggest-low-contrast-<i>`,
+  `suggest-pin-<role>`, `suggest-caution`, `suggest-owned`, `suggest-card-<i>`,
+  `suggest-have-lumber-<i>`, `suggest-low-contrast-<i>`,
   `suggest-more`, `suggest-apply`, `suggest-empty`.
 
 ## 17. Board preview

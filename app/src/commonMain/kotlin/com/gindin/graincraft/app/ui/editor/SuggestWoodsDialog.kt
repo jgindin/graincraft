@@ -28,10 +28,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -46,10 +46,13 @@ import androidx.compose.ui.window.DialogProperties
 import com.gindin.graincraft.app.ui.components.ScrollingColumn
 import com.gindin.graincraft.app.ui.preview.ColorSwatch
 import com.gindin.graincraft.app.ui.theme.Spacing
+import com.gindin.graincraft.core.compile.CompiledDesign
 import com.gindin.graincraft.core.design.roleWoods
 import com.gindin.graincraft.core.palette.SUGGESTIONS_PER_PAGE
 import com.gindin.graincraft.core.palette.Suggestion
 import com.gindin.graincraft.core.patterns.WoodRole
+import com.gindin.graincraft.core.shop.ShopProfile
+import com.gindin.graincraft.core.stock.StockPiece
 import com.gindin.graincraft.core.wood.Woods
 
 private val DIALOG_WIDTH = 720.dp
@@ -58,14 +61,33 @@ private val PREVIEW_HEIGHT = 96.dp
 private val SWATCH = 16.dp
 
 /**
+ * What the suggestions are for. The cards' previews are made again when any of it changes.
+ *
+ * @property pieces the owner's lumber; empty while the rack is loading or locked.
+ */
+internal data class SuggestInputs(
+  val board: CompiledDesign,
+  val profile: ShopProfile,
+  val pieces: List<StockPiece>,
+) {
+  /** The woods there is a piece of, of any size. */
+  val owned: Set<String> = pieces.map { it.woodId }.toSet()
+}
+
+/**
  * The "Suggest woods" button and, while it is open, its dialog. Suggestions read the compiled
  * board's roles, so the button is disabled, and the dialog closes, while there is no
  * [suggestionBoard]: when the design does not compile, and right after an edit until it has.
  */
 @Composable
-internal fun SuggestWoods(state: EditorState, viewModel: EditorViewModel) {
+internal fun SuggestWoods(
+  state: EditorState,
+  viewModel: EditorViewModel,
+  pieces: List<StockPiece>,
+) {
   var open by remember { mutableStateOf(false) }
   val compiled = state.suggestionBoard
+  val profile by viewModel.shopProfile.collectAsState()
   LaunchedEffect(compiled == null) { if (compiled == null) open = false }
   OutlinedButton(
     onClick = { open = true },
@@ -76,11 +98,11 @@ internal fun SuggestWoods(state: EditorState, viewModel: EditorViewModel) {
   }
   if (open && compiled != null) {
     SuggestWoodsDialog(
-      roles = compiled.build.roles,
+      inputs = SuggestInputs(compiled, profile, pieces),
       current = state.design.pattern.roleWoods(),
       woods = state.woods,
       suggest = viewModel.woodSuggester::suggest,
-      preview = viewModel.woodSuggester::preview,
+      preview = { viewModel.woodSuggester.preview(it, pieces) },
       onApply = {
         open = false
         viewModel.applyWoods(it)
@@ -91,18 +113,31 @@ internal fun SuggestWoods(state: EditorState, viewModel: EditorViewModel) {
 }
 
 /**
- * What the dialog is showing: which roles are pinned, whether Caution woods count, the suggestions
- * loaded so far (one more page for each press of More) and the one chosen.
+ * What the dialog is showing: which roles are pinned, whether Caution woods count, whether only
+ * woods the owner has do, the suggestions loaded so far (one more page for each press of More) and
+ * the one chosen.
+ *
+ * @param owned the woods the owner has now; see [updateOwned].
  */
 internal class SuggestWoodsState(
   val current: List<String>,
-  private val suggest: suspend (Map<Int, String>, Boolean, Int) -> List<Suggestion>,
+  owned: Set<String>,
+  private val suggest: suspend (Map<Int, String>, Boolean, Int, Set<String>?) -> List<Suggestion>,
 ) {
   var pins by mutableStateOf<Map<Int, String>>(emptyMap())
     private set
 
   var includeCaution by mutableStateOf(false)
     private set
+
+  var ownedOnly by mutableStateOf(false)
+    private set
+
+  private var owned by mutableStateOf(owned)
+
+  // With no lumber the switch is hidden, and a limit nobody can see or lift would be a puzzle.
+  private val only: Set<String>?
+    get() = owned.takeIf { ownedOnly && it.isNotEmpty() }
 
   var page by mutableIntStateOf(0)
     private set
@@ -120,7 +155,7 @@ internal class SuggestWoodsState(
 
   /** What the loaded suggestions were asked for, so a change of it loads again. */
   val key: Any
-    get() = Triple(pins, includeCaution, page)
+    get() = listOf(pins, includeCaution, page, only)
 
   fun togglePin(role: Int) {
     val wood = current.getOrNull(role) ?: return
@@ -131,6 +166,18 @@ internal class SuggestWoodsState(
   fun setCaution(on: Boolean) {
     includeCaution = on
     restart()
+  }
+
+  fun limitToOwned(on: Boolean) {
+    ownedOnly = on
+    restart()
+  }
+
+  /** The rack changed: suggestions made for other woods go, but only when they were limited. */
+  fun updateOwned(now: Set<String>) {
+    val before = only
+    owned = now
+    if (only != before) restart()
   }
 
   fun more() {
@@ -146,7 +193,10 @@ internal class SuggestWoodsState(
   }
 
   suspend fun load() {
-    val found = suggest(pins, includeCaution, page)
+    val asked = key
+    val found = suggest(pins, includeCaution, page, only)
+    // The question changed while this one was being answered, and the next load answers it.
+    if (key != asked) return
     shown = if (page == 0) found else shown + found
     hasMore = found.size == SUGGESTIONS_PER_PAGE
     loaded = true
@@ -157,21 +207,22 @@ internal class SuggestWoodsState(
 }
 
 /**
- * Pick woods for the pattern's roles: pin the ones to keep, optionally allow Caution woods, and
- * choose one of the suggested combinations, each previewed on this board. [suggest] and [preview]
- * run off the main thread.
+ * Pick woods for the pattern's roles: pin the ones to keep, optionally allow Caution woods or keep
+ * to the woods in the rack, and choose one of the suggested combinations, each previewed on this
+ * board. [suggest] and [preview] run off the main thread.
  */
 @Composable
 internal fun SuggestWoodsDialog(
-  roles: List<WoodRole>,
+  inputs: SuggestInputs,
   current: List<String>,
   woods: Woods,
-  suggest: suspend (Map<Int, String>, Boolean, Int) -> List<Suggestion>,
-  preview: suspend (List<String>) -> PatternThumbnail,
+  suggest: suspend (Map<Int, String>, Boolean, Int, Set<String>?) -> List<Suggestion>,
+  preview: suspend (List<String>) -> SuggestionPreview,
   onApply: (List<String>) -> Unit,
   onDismiss: () -> Unit,
 ) {
-  val model = remember { SuggestWoodsState(current, suggest) }
+  val model = remember { SuggestWoodsState(current, inputs.owned, suggest) }
+  LaunchedEffect(inputs.owned) { model.updateOwned(inputs.owned) }
   LaunchedEffect(model.key) { model.load() }
   AlertDialog(
     onDismissRequest = onDismiss,
@@ -180,9 +231,22 @@ internal fun SuggestWoodsDialog(
     title = { Text("Suggest woods") },
     text = {
       ScrollingColumn("suggest-scrollbar", verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-        RoleRows(roles, model, woods)
-        CautionSwitch(model)
-        Suggestions(model, woods, preview)
+        RoleRows(inputs.board.build.roles, model, woods)
+        LimitSwitch(
+          "Include Caution woods",
+          model.includeCaution,
+          model::setCaution,
+          Modifier.testTag("suggest-caution"),
+        )
+        if (inputs.pieces.isNotEmpty()) {
+          LimitSwitch(
+            "Only woods I have",
+            model.ownedOnly,
+            model::limitToOwned,
+            Modifier.testTag("suggest-owned"),
+          )
+        }
+        Suggestions(model, inputs, woods, preview)
       }
     },
     confirmButton = {
@@ -237,17 +301,18 @@ private fun RoleRows(roles: List<WoodRole>, model: SuggestWoodsState, woods: Woo
 private val ROLE_LABEL_WIDTH = 96.dp
 
 @Composable
-private fun CautionSwitch(model: SuggestWoodsState) {
+private fun LimitSwitch(
+  label: String,
+  checked: Boolean,
+  onChange: (Boolean) -> Unit,
+  modifier: Modifier,
+) {
   Row(
     horizontalArrangement = Arrangement.spacedBy(Spacing.md),
     verticalAlignment = Alignment.CenterVertically,
   ) {
-    Switch(
-      checked = model.includeCaution,
-      onCheckedChange = model::setCaution,
-      modifier = Modifier.testTag("suggest-caution"),
-    )
-    Text("Include Caution woods", style = MaterialTheme.typography.bodyMedium)
+    Switch(checked = checked, onCheckedChange = onChange, modifier = modifier)
+    Text(label, style = MaterialTheme.typography.bodyMedium)
   }
 }
 
@@ -255,8 +320,9 @@ private fun CautionSwitch(model: SuggestWoodsState) {
 @Composable
 private fun Suggestions(
   model: SuggestWoodsState,
+  inputs: SuggestInputs,
   woods: Woods,
-  preview: suspend (List<String>) -> PatternThumbnail,
+  preview: suspend (List<String>) -> SuggestionPreview,
 ) {
   when {
     !model.loaded && model.shown.isEmpty() ->
@@ -276,7 +342,7 @@ private fun Suggestions(
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
       ) {
         model.shown.forEachIndexed { i, s ->
-          SuggestionCard(i, s, i == model.selected, woods, preview) { model.selected = i }
+          SuggestionCard(i, s, i == model.selected, inputs, woods, preview) { model.selected = i }
         }
       }
       if (model.hasMore) {
@@ -294,12 +360,14 @@ private fun SuggestionCard(
   index: Int,
   suggestion: Suggestion,
   isSelected: Boolean,
+  inputs: SuggestInputs,
   woods: Woods,
-  preview: suspend (List<String>) -> PatternThumbnail,
+  preview: suspend (List<String>) -> SuggestionPreview,
   onClick: () -> Unit,
 ) {
-  val board by
-    produceState<PatternThumbnail?>(null, suggestion.woods) { value = preview(suggestion.woods) }
+  // What was made from other woods or other lumber goes at once, so no mark is ever out of date.
+  var made by remember(suggestion.woods, inputs) { mutableStateOf<SuggestionPreview?>(null) }
+  LaunchedEffect(suggestion.woods, inputs) { made = preview(suggestion.woods) }
   OutlinedCard(
     onClick = onClick,
     border =
@@ -314,15 +382,15 @@ private fun SuggestionCard(
         .testTag("suggest-card-$index"),
   ) {
     Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-      PreviewSlot(index, board, woods)
-      suggestion.woods.forEach { id ->
-        Row(
-          horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-          verticalAlignment = Alignment.CenterVertically,
-        ) {
-          ColorSwatch(woods.byId(id)?.raw?.base, size = SWATCH)
-          Text(woods.byId(id)?.name ?: id, style = MaterialTheme.typography.bodyMedium)
-        }
+      PreviewSlot(index, made?.board, woods)
+      WoodNames(suggestion.woods, woods)
+      if (made?.haveLumber == true) {
+        Text(
+          "You have the lumber",
+          style = MaterialTheme.typography.bodyMedium,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          modifier = Modifier.testTag("suggest-have-lumber-$index"),
+        )
       }
       Text(
         suggestion.reason,
@@ -350,6 +418,19 @@ private fun SuggestionCard(
           modifier = Modifier.testTag("suggest-low-contrast-$index"),
         )
       }
+    }
+  }
+}
+
+@Composable
+private fun WoodNames(ids: List<String>, woods: Woods) {
+  ids.forEach { id ->
+    Row(
+      horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      ColorSwatch(woods.byId(id)?.raw?.base, size = SWATCH)
+      Text(woods.byId(id)?.name ?: id, style = MaterialTheme.typography.bodyMedium)
     }
   }
 }

@@ -39,7 +39,8 @@ class SuggestWoodsTest {
     includeCaution: Boolean = false,
     page: Int = 0,
     woods: Woods = this.woods,
-  ) = SuggestRequest(roles, weights, mode, woods, pins, includeCaution, page)
+    only: Set<String>? = null,
+  ) = SuggestRequest(roles, weights, mode, woods, pins, includeCaution, page, only)
 
   private fun pages(base: SuggestRequest, count: Int): List<Suggestion> =
     (0 until count).flatMap { suggestWoods(base.copy(page = it)) }
@@ -106,6 +107,56 @@ class SuggestWoodsTest {
       assertEquals("black-walnut", s.woods[0])
       assertEquals("hard-maple", s.woods[2])
     }
+  }
+
+  @Test
+  fun onlyTheWoodsGivenAreSuggested() {
+    val only = setOf("black-walnut", "hard-maple", "yellow-birch", "american-cherry")
+    val all = pages(request(only = only), 3)
+    assertTrue(all.isNotEmpty())
+    for (s in all) assertTrue(only.containsAll(s.woods), "${s.woods}")
+  }
+
+  @Test
+  fun aPinnedWoodStaysThoughItIsNotAmongTheOnlyWoods() {
+    val only = setOf("hard-maple", "yellow-birch", "american-cherry")
+    val all = pages(request(pins = mapOf(0 to "black-walnut"), only = only), 3)
+    assertTrue(all.isNotEmpty())
+    for (s in all) {
+      assertEquals("black-walnut", s.woods[0])
+      assertTrue(only.containsAll(s.woods.drop(1)), "${s.woods}")
+    }
+  }
+
+  @Test
+  fun tooFewOnlyWoodsGivesNothing() {
+    assertEquals(emptyList(), suggestWoods(request(only = setOf("black-walnut", "hard-maple"))))
+    assertEquals(emptyList(), suggestWoods(request(only = emptySet())))
+  }
+
+  @Test
+  fun onlyWoodsStillObeyTheRatings() {
+    // Red oak is Not suitable for end grain and white ash is Caution there.
+    val mode = GrainMode.END_GRAIN
+    val two = listOf(role(RoleKind.MAIN, 0), role(RoleKind.MAIN, 1))
+    val only = setOf("black-walnut", "red-oak", "white-ash", "hard-maple")
+    fun woodsFor(caution: Boolean) =
+      pages(
+          request(
+            roles = two,
+            weights = mapOf((0 to 1) to 1.0),
+            mode = mode,
+            includeCaution = caution,
+            only = only,
+          ),
+          4,
+        )
+        .flatMap { it.woods }
+        .toSet()
+    assertEquals(setOf("black-walnut", "hard-maple"), woodsFor(caution = false))
+    assertEquals(Rating.NOT_SUITABLE, rating("red-oak", mode))
+    assertEquals(Rating.CAUTION, rating("white-ash", mode))
+    assertEquals(setOf("black-walnut", "hard-maple", "white-ash"), woodsFor(caution = true))
   }
 
   @Test

@@ -127,11 +127,12 @@ fun ComposeUiTest.withEditor(
   formatter: UnitFormatter = inchFormatter,
   dark: Boolean = false,
   pieces: List<StockPiece> = emptyList(),
+  profile: StateFlow<ShopProfile> = MutableStateFlow(ShopProfile()),
   compile: (BoardDesign, Woods, ShopProfile, UnitFormatter) -> CompileResult =
     DesignCompiler::compile,
   block: ComposeUiTest.(LiveEditor) -> Unit,
 ) {
-  val editor = LiveEditor(design, formatter, storeWith(pieces), compile = compile)
+  val editor = LiveEditor(design, formatter, storeWith(pieces), profile, compile)
   val shown = AtomicReference<BoardLumberState?>()
   try {
     setContent {

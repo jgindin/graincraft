@@ -448,11 +448,24 @@ piece id to other designs' names, for "Cherry checkerboard also plans on this pi
 
 ## Task 8: Suggest woods you have
 
+**Status:** Built, with these differences:
+
+- `planCutList` in `core.stock` (`CutListPlan.kt`) plans a cut list and its shopping. `BoardLumber`,
+  the library and the suggestions all use it, so they can't disagree about a board.
+- `WoodSuggester.preview(woods, pieces)` takes the rack's pieces, which the dialog has from
+  `BoardLumberState`, and `suggest` takes `only` last.
+- "Woods I have" are the woods of the pieces in the rack, whatever their size. With the rack
+  loading, locked or empty the switch is hidden and limits nothing.
+- The marks and the owned woods follow the rack, and the marks the shop profile, while the dialog
+  is open.
+- The dialog has goldens with lumber beside the ones without, which didn't change.
+
 **Files:** Modify `SuggestWoods.kt`, `WoodSuggester.kt`, `SuggestWoodsDialog.kt`, `EditorScreen.kt`.
 Test `SuggestWoodsTest`, `SuggestWoodsDialogTest`.
 
 **Produces:** `SuggestRequest.only: Set<String>? = null`, which limits free roles and never a pin;
-`WoodSuggester.preview` returns `SuggestionPreview(val board: PatternThumbnail, val haveLumber: Boolean)`.
+`WoodSuggester.preview(woods, pieces)` returns
+`SuggestionPreview(val board: PatternThumbnail, val haveLumber: Boolean)`.
 
 The switch "Only woods I have" (tag `suggest-owned`) sits under Include Caution woods, hidden with no
 lumber. A suggestion whose plan leaves nothing unplaced shows "You have the lumber".
