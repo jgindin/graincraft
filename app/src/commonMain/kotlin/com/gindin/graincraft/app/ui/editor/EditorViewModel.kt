@@ -50,6 +50,8 @@ private const val SAVE_DELAY_MILLIS = 1000L
  *   virtual time drives them.
  * @param compileDispatcher where compiling runs, off the main thread.
  * @param compile the compiler; tests count its calls.
+ * @param keptUndo where the undo steps are kept when the editor closes, and found if it opens
+ *   again.
  */
 class EditorViewModel(
   initial: BoardDesign,
@@ -63,12 +65,18 @@ class EditorViewModel(
   internal val compileDispatcher: CoroutineDispatcher = Dispatchers.Default,
   private val compile: (BoardDesign, Woods, ShopProfile, UnitFormatter) -> CompileResult =
     DesignCompiler::compile,
+  private val keptUndo: KeptUndo = KeptUndo(),
 ) : ViewModel() {
   private val scope: CoroutineScope = scope ?: viewModelScope
 
   /** The platform clock's time in milliseconds, for edits that draw on it. */
   internal val nowMillis: Long
     get() = clock()
+
+  /** The id the design was opened by; a sync can give the open board another. */
+  internal val openedId: String = initial.id
+
+  private val history = keptUndo.take(initial, woods.value.customs)
 
   internal val mutable =
     MutableStateFlow(
@@ -77,8 +85,8 @@ class EditorViewModel(
         compile = null,
         saveStatus = SaveStatus.SAVED,
         finish = Finish.RAW,
-        canUndo = false,
-        canRedo = false,
+        canUndo = history.canUndo,
+        canRedo = history.canRedo,
         pendingGrainSwitch = null,
         woods = woods.value.withExtra(initial.embeddedCustomWoods),
       ),
@@ -116,8 +124,6 @@ class EditorViewModel(
 
   // How many strokes have begun; the stroke in progress coalesces under its number.
   internal var strokeCount = 0
-
-  private val history = EditHistory()
 
   // Bumped on every change to the design's content, so a save's new revision does not recompile.
   internal val contentVersion = MutableStateFlow(0)
@@ -189,6 +195,10 @@ class EditorViewModel(
 
   fun setFinish(f: Finish) {
     mutable.update { it.copy(finish = f) }
+  }
+
+  override fun onCleared() {
+    keptUndo.keep(mutable.value.design, woods.value.customs, history)
   }
 
   /** Writes any pending change now; the editor calls this before it closes. */

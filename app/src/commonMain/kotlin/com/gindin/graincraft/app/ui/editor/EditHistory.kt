@@ -1,6 +1,8 @@
 package com.gindin.graincraft.app.ui.editor
 
 import com.gindin.graincraft.core.design.BoardDesign
+import com.gindin.graincraft.core.sync.sameBoard
+import com.gindin.graincraft.core.wood.WoodSpecies
 
 private const val HISTORY_STEPS = 100
 
@@ -52,11 +54,41 @@ internal class EditHistory {
     }
   }
 
+  /** Ends the run of edits that share a step. */
+  fun endRun() {
+    runKey = null
+  }
+
   fun clear() {
     undoStack.clear()
     redoStack.clear()
     runKey = null
   }
+}
+
+/**
+ * The undo and redo steps of the designs closed since the app started. They are found again only
+ * for the same board with the same custom woods: after a sync has changed the board, a step would
+ * take that change back, and after a custom wood has gone, a step could ask for it.
+ */
+class KeptUndo {
+  private class Kept(
+    val design: BoardDesign,
+    val customs: List<WoodSpecies>,
+    val history: EditHistory,
+  )
+
+  private val kept = mutableMapOf<String, Kept>()
+
+  internal fun keep(design: BoardDesign, customs: List<WoodSpecies>, history: EditHistory) {
+    history.endRun()
+    kept[design.id] = Kept(design, customs, history)
+  }
+
+  /** The steps kept for [design], or none. */
+  internal fun take(design: BoardDesign, customs: List<WoodSpecies>): EditHistory =
+    kept.remove(design.id)?.takeIf { it.design.sameBoard(design) && it.customs == customs }?.history
+      ?: EditHistory()
 }
 
 /**

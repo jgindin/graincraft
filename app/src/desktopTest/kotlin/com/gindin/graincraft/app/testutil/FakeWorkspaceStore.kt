@@ -58,6 +58,9 @@ class FakeWorkspaceStore(
   val savedCustomWoods = mutableListOf<List<WoodSpecies>>()
   val savedRacks = mutableListOf<Rack>()
 
+  /** When set, a design save waits for it, as on a slow disk. */
+  var designSaveGate: CompletableDeferred<Unit>? = null
+
   /** When set, a rack save waits for it, as on a slow disk. */
   var rackSaveGate: CompletableDeferred<Unit>? = null
 
@@ -74,6 +77,7 @@ class FakeWorkspaceStore(
       unreadable.sortedBy { it.fileName }
 
   override suspend fun saveDesign(design: BoardDesign, basedOn: BoardDesign?): Boolean {
+    designSaveGate?.await()
     writeFailure?.let { throw it }
     beforeSave?.also { beforeSave = null }?.invoke()
     val current = designs[design.id]

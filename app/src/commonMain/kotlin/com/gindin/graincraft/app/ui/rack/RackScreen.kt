@@ -34,6 +34,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -180,7 +181,7 @@ private fun ColumnScope.ReadyRack(
     )
   } else {
     SearchBar(viewModel)
-    var open by remember { mutableStateOf(emptySet<String>()) }
+    var open by rememberSaveable { mutableStateOf(emptySet<String>()) }
     val listState = rememberLazyListState()
     Box(Modifier.weight(1f).fillMaxWidth()) {
       LazyColumn(
@@ -219,8 +220,9 @@ private fun ColumnScope.ReadyRack(
 
 @Composable
 private fun SearchBar(viewModel: RackViewModel) {
-  var query by remember { mutableStateOf("") }
-  var removed by remember { mutableStateOf(false) }
+  // Kept as long as the view model they filter, which outlasts the screen.
+  var query by rememberSaveable { mutableStateOf("") }
+  var removed by rememberSaveable { mutableStateOf(false) }
   FlowRow(
     horizontalArrangement = Arrangement.spacedBy(Spacing.md),
     verticalArrangement = Arrangement.spacedBy(Spacing.sm),

@@ -102,7 +102,7 @@ fun main() {
       onPreviewKeyEvent = { controller.onKeyEvent(it) },
     ) {
       LaunchedEffect(Unit) { window.minimumSize = Dimension(MIN_WIDTH, MIN_HEIGHT) }
-      App(graph, controller)
+      MouseNavigation(controller) { App(graph, controller) }
     }
   }
 }

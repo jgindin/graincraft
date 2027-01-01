@@ -24,8 +24,9 @@ private val NUMBER_KEYS =
 
 /**
  * The app action for [key] pressed with these modifiers, or null for a key the app leaves to
- * whatever has focus. Every shortcut needs Ctrl, and Shift only goes with Z, for redo, except the
- * painting keys: B, F and I and 1 to 8 alone, which only the focused paint canvas takes.
+ * whatever has focus. Every shortcut needs Ctrl, and Shift only goes with Z, for redo, except Alt
+ * with the left and right arrows, which no text field uses on Linux or Windows, and the painting
+ * keys: B, F and I and 1 to 8 alone, which only the focused paint canvas takes.
  */
 internal fun shortcutAction(
   key: Key,
@@ -34,13 +35,21 @@ internal fun shortcutAction(
   alt: Boolean = false,
   meta: Boolean = false,
 ): AppAction? {
-  if (alt || meta) return null
   return when {
+    meta -> null
+    alt -> if (ctrl || shift) null else altAction(key)
     !ctrl -> if (shift) null else paintAction(key)
     shift -> if (key == Key.Z) AppAction.REDO else null
     else -> ctrlAction(key)
   }
 }
+
+private fun altAction(key: Key): AppAction? =
+  when (key) {
+    Key.DirectionLeft -> AppAction.BACK
+    Key.DirectionRight -> AppAction.FORWARD
+    else -> null
+  }
 
 private fun ctrlAction(key: Key): AppAction? =
   when (key) {

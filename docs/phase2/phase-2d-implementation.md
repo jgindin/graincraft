@@ -515,6 +515,21 @@ from a 9/16" section and planed again, though the section planed to 1/2" had roo
   sizes and a large rack. So `planLumber` can be stopped partway, and its callers stop it when their
   work is cancelled.
 
+## Task 8c: Going back
+
+**Status:** Built. The owner left a design's Lumber tab for the Lumber page to read about a board,
+and found the list of designs when going back.
+
+- Designs returns to the design left open there, on the same results tab with the same pieces open.
+  Choosing Designs in a design, its back arrow and New design go to the list and forget it.
+- The mouse's back and forward buttons, and Alt+Left and Alt+Right, go through the last 20 places.
+  A design that is gone is skipped. With a dialog or menu open they go nowhere.
+- The design is read from its file again on return, and if it is gone the list shows. Its undo steps
+  are kept unless a sync changed the board or the custom woods changed (`KeptUndo`).
+- The other pages keep what was open too: the woods open on Woods and Lumber, and Lumber's search,
+  which still filtered the list when its field had gone blank.
+- Nothing of this is saved: the app starts at the list. Android's navigation is as it was.
+
 ## Task 9: Boards in progress (core and the file)
 
 **Files:** Create `BoardBuild.kt`, `Builds.kt`. Modify `Rack.kt`, `StockPiece.kt`, `RackJson.kt`. Test
