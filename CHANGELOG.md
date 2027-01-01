@@ -2,6 +2,16 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.150 (not yet released)
+
+- **The app looks longer for the best way to cut your lumber.** When a quick look doesn't settle it,
+  the search goes on for up to some seconds, and boards of many different strips from a large pile
+  use less wood than before. Some designs will use other pieces than in 0.149.
+- **While it looks, it says which piece it is checking,** in the Lumber tab and above the build
+  guide. No plan is shown until it is finished, so you never cut from one that is about to change.
+- **Export packet and Print show a spinner** while they wait for that plan.
+- **The library no longer calls a board short of lumber** before the longer search has looked too.
+
 ## 0.149 (not yet released)
 
 - **The Lumber tab says which board you are cutting.** An open piece starts with its size, rough or
