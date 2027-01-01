@@ -2,6 +2,13 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.144 (not yet released)
+
+- **Your designs say whether you have the lumber.** Each design shows "You have the lumber", or what
+  it is short of, such as "Short 2.7 BF Hard Maple". On the desktop, "Can build now" shows only the
+  designs you have all the lumber for. When another design plans on the same piece, the Lumber tab
+  says so when you open that piece. With no lumber entered, the designs look as they did.
+
 ## 0.143 (not yet released)
 
 - **The build guide and the shop packet name your lumber.** The milling steps say which strips to cut
