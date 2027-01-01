@@ -36,17 +36,20 @@ internal class PieceStrips(val piece: StockPiece, val stripIds: List<Int>)
 
 /** The parts in their order, each split by where its copies come from, the owner's pieces first. */
 private fun millRows(parts: List<CutPart>, plan: LumberPlan): List<MillRow> {
+  val pieces = plan.pieces.map { it.piece }.associateBy { it.id }
   val pieceOf =
     plan.pieces
       .flatMap { planned ->
-        planned.sections.flatMap { it.strips }.map { it.stripId to planned.piece }
+        planned.gives.map { it.stripId to planned.piece.id }
       }
       .toMap()
-  return parts.zip(stripIdsOf(parts)).flatMap { (part, ids) ->
+  return parts.zip(stripIdsOf(parts, plan.strips)).flatMap { (part, ids) ->
     ids
       .groupBy { pieceOf[it] }
-      .map { (piece, alike) ->
-        MillRow(part, alike.size, piece?.let { PieceStrips(it, alike) })
+      // By id, as a piece cut more than once has another size each time.
+      .map { (pieceId, alike) ->
+        val strips = alike.filterNotNull().sorted()
+        MillRow(part, alike.size, pieces[pieceId]?.let { PieceStrips(it, strips) })
       }
       .sortedBy { it.from == null }
   }

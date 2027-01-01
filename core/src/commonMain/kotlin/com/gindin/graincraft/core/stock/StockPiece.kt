@@ -162,4 +162,15 @@ data class StockPiece(
   val removed: Removal? = null,
   /** The label still pencilled on the board, when [label] had to change since. */
   val relabelFrom: PieceLabel? = null,
+  /**
+   * When it was last cut itself; a piece cut from it has its own. Each cut's is later than the
+   * last, so it also tells whether the piece was cut since.
+   */
+  val cutAtMillis: Long? = null,
+  /** It was cut on two devices, so what is left of it may be listed twice. */
+  val checkLeftovers: Boolean = false,
 )
+
+/** [nowMillis], or just after [last] where the clock has stood still or gone back since. */
+internal fun timeAfter(last: Long?, nowMillis: Long): Long =
+  if (last == null) nowMillis else maxOf(nowMillis, last + 1)

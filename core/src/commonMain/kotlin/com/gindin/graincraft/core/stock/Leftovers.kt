@@ -53,17 +53,24 @@ data class LabelledLeftovers(
 )
 
 /**
- * What each piece of [plan] leaves, by the piece's id. The edge offcuts worth keeping have the
- * labels this rack gives when they are recorded in their order as cut from the piece. Nothing is
- * handed out here, so another cut recorded first changes them.
+ * What each piece of [plan] leaves, by the piece's id. A board in progress can have a piece more
+ * than once, and then it is what the last of them leaves, so ask for each by itself.
  */
-fun Rack.leftoversOf(plan: LumberPlan, profile: ShopProfile): Map<String, LabelledLeftovers> {
+fun Rack.leftoversOf(plan: LumberPlan, profile: ShopProfile): Map<String, LabelledLeftovers> =
+  plan.pieces.associate { it.piece.id to leftoversOf(it, profile) }
+
+/**
+ * What a planned piece leaves. The edge offcuts worth keeping have the labels this rack gives when
+ * they are recorded in their order as cut from the piece. Nothing is handed out here, so another
+ * cut recorded first changes them. The offcuts of a cut that is done have none here: they are in
+ * the rack by now, as large as they turned out.
+ */
+fun Rack.leftoversOf(planned: PlannedPiece, profile: ShopProfile): LabelledLeftovers {
+  val (piece, sections) = planned
   val rules = LeftoverRules(profile)
-  return plan.pieces.associate { (piece, sections) ->
-    val sizes = leftovers(piece.size, sections, profile)
-    val kept = sizes.edges.map { it != null && rules.keeps(it) }
-    val labels = nextChildren(piece.label, kept.count { it }).iterator()
-    val end = piece.label.takeIf { sizes.endKeepsLabel }
-    piece.id to LabelledLeftovers(sizes, end, kept.map { if (it) labels.next() else null })
-  }
+  val sizes = leftovers(piece.size, sections, profile)
+  val kept = sizes.edges.map { !planned.cut && it != null && rules.keeps(it) }
+  val labels = nextChildren(piece.label, kept.count { it }).iterator()
+  val end = piece.label.takeIf { sizes.endKeepsLabel }
+  return LabelledLeftovers(sizes, end, kept.map { if (it) labels.next() else null })
 }

@@ -19,6 +19,7 @@ import com.gindin.graincraft.core.design.Dimensions
 import com.gindin.graincraft.core.design.EdgeTreatments
 import com.gindin.graincraft.core.design.GrainMode
 import com.gindin.graincraft.core.design.PatternSpec
+import com.gindin.graincraft.core.stock.RACK_SCHEMA_VERSION
 import com.gindin.graincraft.core.units.Length
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
@@ -81,7 +82,8 @@ class InMemoryFiles : SyncedFiles {
       try {
         val root = Json.parseToJsonElement(text)
         val version = (root as? JsonObject)?.get("schemaVersion")?.jsonPrimitive?.int
-        if ((version ?: 1) > 2) FileHealth.NEWER else FileHealth.GOOD
+        val newest = if (path == SyncPaths.RACK) RACK_SCHEMA_VERSION else 2
+        if ((version ?: 1) > newest) FileHealth.NEWER else FileHealth.GOOD
       } catch (_: IllegalArgumentException) {
         FileHealth.DAMAGED
       }

@@ -364,7 +364,7 @@ write. Pieces are recorded one at a time, since they may be cut on different day
 A board in progress keeps the strip list it started with.
 
 - **The design or the shop settings change** so that the strips differ: the board says its lumber
-  plan is for the earlier version. **Plan again** keeps strips already cut that still match in wood
+  plan is for the earlier version. **Plan again** keeps strips already cut that match in wood
   and size, releases the pieces not yet cut, and plans the rest. Until then the claims stay.
 - **A claimed piece is edited** so that its strips no longer fit, **or removed:** removing asks first.
   Those strips go back to being needed, and the board says so.
@@ -386,14 +386,42 @@ loads with no builds.
 | `designId`, `designName` | The name is for when the design is gone. |
 | `startedAtMillis`, `builtAtMillis` | Built is null while in progress. |
 | `strips` | The strip list as started: an id, the wood, sizes and how each may lie. |
-| `pieces` | By piece id: its sections and their strips, when it was claimed, when its cuts were recorded, and why the claim was lost if it was. |
+| `pieces` | The claims, by piece id: its sections and their strips, when it was claimed, when the piece had last been cut then (`pieceCutAtMillis`, null for never), and why the claim was lost if it was. |
+| `cuts` | One for each time a piece was cut for the board: a random id, the piece's id, the size it was cut from, the sections with every strip that was sawn, those `strips` as they were needed then, when, when the claim it came from was made (`claimedAtMillis`), and which strips were `spoiled`. |
 
-A strip is cut when a piece with recorded cuts holds it, so two devices can record different pieces
-and both count. A claim is a build in progress with an uncut, unlost piece in `pieces`; there is no
-second record of it on the piece. A piece gains two fields: when it was last cut, and whether its
-leftovers need checking. A file where two builds claim one piece still loads, and is settled as below.
+A cut holds the strips in its sections that weren't spoiled and that the board wants, those whose id
+is in the build's `strips`. A good strip that isn't wanted now is worked out the same way and never
+stored. It stays on the bench, and Plan again takes it as soon as the design wants one of its wood
+and size again. An id in `spoiled` that no section has means nothing.
 
-**Syncing.** Builds are combined by id and then field by field, as pieces are.
+What is recorded of a cut never changes, but for `spoiled` when two devices' records are combined.
+Its drawing and steps use its own `strips`, so every strip has its true length, also one that isn't
+wanted now. They use today's shop settings, so with another kerf, rough edge or surfaced thickness
+they differ from what was sawn. The true leftovers are the pieces in the rack. A strip that was
+spoiled or isn't wanted is drawn with its letter like the others, and the build guide doesn't name
+it.
+
+A strip is cut when one of the `cuts` holds it, so two devices can record different pieces and both
+count. Recording cuts turns the claim into a cut, so the board can claim what is left of the same
+piece and cut it again, as it must when a strip is spoiled. A claim is a build in progress with an
+unlost piece in `pieces`; there is no second record of it on the piece. A piece gains two fields:
+when it was last cut, and whether its leftovers need checking. A file where two builds claim one
+piece still loads, and is settled as below.
+
+A board never claims one piece twice with the same `claimedAtMillis`: where the clock has stood
+still or gone back, the new claim is a millisecond after the last. So the time names the claim. In
+the same way each cut of a piece is later than its last. So a piece was cut since it was claimed
+when its time is no longer the claim's `pieceCutAtMillis`. An edit that keeps the claim, and
+anything else that is no cut, leaves both as they are.
+
+**Syncing.** Builds are combined by id and then field by field, as pieces are. Cuts are combined by
+their own id, and both sides' are kept. Of one cut on both sides, the strips that either has as
+spoiled are spoiled. A live claim is spent if and only if the same board has a cut of that piece
+with the same `claimedAtMillis`. Any other claim stands unless the piece was cut since, which shows
+as the piece's time no longer being equal to the claim's. So two devices' clocks are never compared.
+When two cuts have a good strip with the same id, the earlier cut holds it, or the one with the
+lower id. This is worked out too, and neither cut is changed. The other strip is a good spare, which
+Plan again doesn't match while its id is taken.
 
 - **Two devices claim one piece while apart:** the board started first keeps it, then the lower id.
   The other's strips go back to being needed, and it says why.
@@ -483,7 +511,9 @@ the sections when not all of them do. The labels are the ones the rack would han
 sections' order, so offcuts recorded in the order of the steps get them. Nothing is handed out until
 a cut is recorded. An offcut counts as worth keeping as it does for the best layout, by the
 keep-or-toss check and at least 3/4" wide; the others get no label and no step. "Leaves" lists every
-leftover, with its label if it has one.
+leftover, with its label if it has one. A second cut of a piece gets the numbers after the first's.
+Once a cut is recorded its steps name no labels for its offcuts, which are in the lumber list with
+the sizes they turned out to have.
 
 Across the board everything is in proportion, and stretched, at most four times, when the narrowest
 strip is too narrow to hold its letters. Along it, a long board's longest stretches are shortened

@@ -9,6 +9,7 @@ import com.gindin.graincraft.app.testutil.surfaced
 import com.gindin.graincraft.core.design.WorkspaceJson
 import com.gindin.graincraft.core.stock.NewPiece
 import com.gindin.graincraft.core.stock.PieceLabel
+import com.gindin.graincraft.core.stock.RACK_SCHEMA_VERSION
 import com.gindin.graincraft.core.stock.Rack
 import com.gindin.graincraft.core.stock.RemovalReason
 import com.gindin.graincraft.core.stock.duplicateLabels
@@ -32,7 +33,10 @@ private var TestDevice.rack: Rack
   get() = files.files[SyncPaths.RACK]?.let { rackOf(SettingsKind.RACK.parse(it.text)) } ?: Rack()
   set(value) {
     val fields = WorkspaceJson.json.encodeToJsonElement(Rack.serializer(), value).jsonObject
-    put(SyncPaths.RACK, JsonObject(mapOf("schemaVersion" to JsonPrimitive(2)) + fields).toString())
+    put(
+      SyncPaths.RACK,
+      JsonObject(mapOf("schemaVersion" to JsonPrimitive(RACK_SCHEMA_VERSION)) + fields).toString(),
+    )
   }
 
 private fun Rack.with(id: String, at: Long, wood: String = "black-walnut") =

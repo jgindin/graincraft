@@ -6,8 +6,10 @@ import com.gindin.graincraft.core.stock.PlacedStrip
 import com.gindin.graincraft.core.stock.PlanExamples
 import com.gindin.graincraft.core.stock.PlanSection
 import com.gindin.graincraft.core.stock.PlannedPiece
+import com.gindin.graincraft.core.stock.Rack
 import com.gindin.graincraft.core.stock.StockPiece
 import com.gindin.graincraft.core.stock.StripNeed
+import com.gindin.graincraft.core.stock.leftoversOf
 import com.gindin.graincraft.core.stock.stripLetters
 import com.gindin.graincraft.core.units.Length
 import com.gindin.graincraft.core.units.Nominal
@@ -67,6 +69,39 @@ internal class PieceCutsTest : CutPieces() {
         else -> null
       }
     }
+
+  /** A piece cut for a board whose strips are all unknown gives it nothing, but is still shown. */
+  @Test
+  fun aPieceThatGaveNoStripIsDrawnWhole() {
+    val cut = PlannedPiece(PlanExamples.wal14, emptyList(), cut = true)
+    val drawn = cuttingDiagram(cut, v.strips, woods, profile, fmt)
+    assertEquals(listOf("50\" left", "50\" in all", "6-1/4\""), drawn.sizes.map { it.label })
+    assertEquals(listOf("WAL 14"), drawn.shapes.mapNotNull { it.label })
+    assertTrue(drawn.shapes.all { it.hatched })
+    val whole = drawn.sizes[1]
+    assertEquals(whole.x1 - MARGIN, drawn.shapes.minOf { it.left }, TOLERANCE)
+    assertEquals(whole.x2 - MARGIN, drawn.shapes.maxOf { it.right }, TOLERANCE)
+    assertTrue(drawn.elements.none { it is DiagramElement.Line && it.dashed })
+  }
+
+  /** A strip the board doesn't want now isn't among its strips, but the cut still knows it. */
+  @Test
+  fun aCutIsDrawnWithItsOwnStrips() {
+    val strips = List(3) { strip(it, inch(0, 3, 4), inch(1), inch(if (it == 2) 12 else 18)) }
+    val piece = maple(inch(0, 3, 4), inch(4), inch(30))
+    val planned = plan(strips, piece).of(piece)
+    val cut = planned.copy(cut = true, strips = strips)
+    // The board now has another strip by the number of one of them, and nothing else of the three.
+    val now = listOf(strips[2].copy(length = inch(16)))
+    assertEquals(
+      cuttingDiagram(planned, strips, woods, profile, fmt),
+      cuttingDiagram(cut, now, woods, profile, fmt),
+    )
+    val left = Rack(listOf(piece)).leftoversOf(planned, profile)
+    val steps = cuttingSteps(cut, now, left, profile, fmt)
+    assertEquals(cuttingSteps(planned, strips, left, profile, fmt), steps)
+    assertTrue(steps.any { it.text == "Cut strip C to 12\" long." }, "$steps")
+  }
 
   private val Diagram.sizes
     get() = elements.filterIsInstance<DiagramElement.Dimension>()

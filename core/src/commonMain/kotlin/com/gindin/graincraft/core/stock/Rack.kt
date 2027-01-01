@@ -30,10 +30,13 @@ data class Rack(
   val pieces: List<StockPiece> = emptyList(),
   /** Custom wood id to its two- or four-letter code. */
   val codes: Map<String, String> = emptyMap(),
+  /** The boards in progress and built, in the order they were started here. */
+  val builds: List<BoardBuild> = emptyList(),
 ) {
   init {
     // Ids are identity: two pieces with one id can't be told apart, so such a file is unreadable.
     require(pieces.map { it.id }.toSet().size == pieces.size) { "two pieces share an id" }
+    require(builds.map { it.id }.toSet().size == builds.size) { "two boards share an id" }
   }
 
   fun codeFor(woodId: String): String? = WoodCodes.catalog[woodId] ?: codes[woodId]
@@ -90,7 +93,8 @@ data class Rack(
   /**
    * Records a cut. The piece that keeps the pencil mark takes [marked] as its new size, or is
    * removed as used when [marked] is null; each leftover becomes a child piece. A cut never adds
-   * wood, so nothing may be bigger than the piece it came from.
+   * wood, so nothing may be bigger than the piece it came from. A piece a board holds is cut with
+   * [recordCuts], so that the board knows.
    */
   fun cut(
     id: String,
@@ -99,8 +103,9 @@ data class Rack(
     newId: () -> String,
     nowMillis: Long,
   ): Rack {
-    val parent = pieces.single { it.id == id }
+    val parent = requireNotNull(pieces.find { it.id == id }) { "no piece $id" }
     require(parent.removed == null) { "${parent.label} is no longer in the rack" }
+    require(id !in claims()) { "${parent.label} is held by a board" }
     (listOfNotNull(marked) + leftovers).forEach {
       require(it.fitsIn(parent.size)) { "a leftover can't be bigger than ${parent.label}" }
     }
@@ -118,19 +123,30 @@ data class Rack(
           parentId = parent.id,
         )
       }
+    val cut = parent.copy(cutAtMillis = timeAfter(parent.cutAtMillis, nowMillis))
     val cutParent =
-      if (marked != null) parent.copy(size = marked)
-      else parent.copy(removed = Removal(nowMillis, RemovalReason.USED))
+      if (marked != null) cut.copy(size = marked)
+      else cut.copy(removed = Removal(nowMillis, RemovalReason.USED))
     return copy(pieces = pieces.map { if (it.id == id) cutParent else it } + children)
   }
 
+  /** A piece a board holds is released first, so that the board says its strips are needed. */
   fun remove(id: String, reason: RemovalReason, note: String, nowMillis: Long): Rack =
     change(id) {
+      require(id !in claims()) { "${it.label} is held by a board" }
       require(it.removed == null) { "${it.label} is already removed" }
       it.copy(removed = Removal(nowMillis, reason, note))
     }
 
-  fun restore(id: String): Rack = change(id) { it.copy(removed = null) }
+  /**
+   * Puts a removed piece back. It comes back free: a board that still claimed it when it went, as
+   * when it was removed on another device, has lost it.
+   */
+  fun restore(id: String): Rack {
+    val gone = pieces.any { it.id == id && it.removed != null }
+    val rack = if (gone) loseClaims(id, LostReason.REMOVED) else this
+    return rack.change(id) { it.copy(removed = null) }
+  }
 
   fun keepAnyway(id: String, kept: Boolean): Rack = change(id) { it.copy(keptAnyway = kept) }
 

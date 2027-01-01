@@ -21,10 +21,10 @@ import kotlin.math.log2
 /**
  * How to break down a planned piece, one operation at a time over all its sections, as a shop
  * works: every crosscut, then the jointing and planing, then the rips, then what the strips smaller
- * than their section still need. [strips] holds at least those the piece gives, and [leftovers] is
- * what the piece leaves, whose labels are pencilled on once it is ripped. Sections and strips have
- * the numbers and letters of [cuttingDiagram], and every strip is named where it is ripped, so no
- * later step names one the reader hasn't met.
+ * than their section still need. [strips] are the board's, and [leftovers] is what the piece
+ * leaves, whose labels are pencilled on once it is ripped. Sections and strips have the numbers and
+ * letters of [cuttingDiagram], and every strip is named where it is ripped, so no later step names
+ * one the reader hasn't met. A piece that gives no strip has no steps.
  */
 fun cuttingSteps(
   planned: PlannedPiece,
@@ -33,6 +33,10 @@ fun cuttingSteps(
   profile: ShopProfile,
   f: UnitFormatter,
 ): List<CuttingStep> = StepWriter(planned, strips, leftovers, profile, f).steps()
+
+/** How long each strip is, by id. A cut piece's own [strips] go before those of the board. */
+private fun lengthsIn(planned: PlannedPiece, strips: List<StripNeed>): Map<Int, Length> =
+  (strips + planned.strips).associate { it.id to it.length }
 
 /** From this many neighbouring sections on, a list of them is a range. */
 private const val SECTION_RANGE = 4
@@ -45,7 +49,7 @@ private class StepWriter(
   private val f: UnitFormatter,
 ) {
   private val sections = planned.sections
-  private val lengths = strips.associate { it.id to it.length }
+  private val lengths = lengthsIn(planned, strips)
 
   /** With one section there is no other to tell it from, so no step names it. */
   private val single = sections.size == 1
@@ -54,12 +58,14 @@ private class StepWriter(
   private val placed = sections.flatMapIndexed { i, section -> section.strips.map { i to it } }
 
   fun steps(): List<CuttingStep> =
-    (crosscuts() + jointing()).map { CuttingStep(it) } +
-      rips() +
-      offcutLabels(leftovers, f) +
-      planedAgain() +
-      cutToLength() +
-      listOfNotNull(labelCheck())
+    if (sections.isEmpty()) emptyList()
+    else
+      (crosscuts() + jointing()).map { CuttingStep(it) } +
+        rips() +
+        offcutLabels(leftovers, f) +
+        planedAgain() +
+        cutToLength() +
+        listOfNotNull(labelCheck())
 
   /** Equal lengths in a row share a stop setting. Sections stay in order, as they are drawn. */
   private fun crosscuts(): List<String> {
@@ -228,7 +234,7 @@ private const val LENGTH_DROP = 4 * DIMENSION_GAP
  * stretches are shortened and marked as broken ([Along]), and the whole of a long piece shows at
  * once. The measurements give the true sizes. A strip shorter than its section may be drawn
  * shortened without a break of its own, which goes where only the longest strips reach; its step
- * gives its length.
+ * gives its length. A piece that gives no strip is drawn whole, as left over.
  */
 fun cuttingDiagram(
   planned: PlannedPiece,
@@ -240,13 +246,13 @@ fun cuttingDiagram(
   val size = planned.piece.size
   val name = planned.piece.label.toString()
   val numbered = planned.sections.size > 1
-  val lengths = strips.associate { it.id to it.length }
+  val lengths = lengthsIn(planned, strips)
   val spans = sectionSpans(planned, profile.kerf)
   val width = f.format(size.width)
   val left = leftovers(size, planned.sections, profile).end?.length
   val room = Room(width, name, spans.map { f.format(it.length) }, left?.let(f::format).orEmpty())
   val along = Along(spans, endsInside(planned, spans, lengths), size.length, profile.kerf, room)
-  val narrowest = planned.sections.flatMap { it.strips }.minOf { it.rip }
+  val narrowest = planned.sections.flatMap { it.strips }.minOfOrNull { it.rip } ?: size.width
   // The label's row, then the one that numbers the sections.
   val top = MARGIN + LABEL_HEIGHT + CLEAR_OF_LETTERS + if (numbered) NUMBER_ROW else 0.0
   val across = Across(top, narrowest, profile.kerf)
@@ -278,7 +284,7 @@ fun cuttingDiagram(
     }
     measure(span.start, span.end, sizesY, f.format(span.length))
   }
-  elements += face.end(spans.last().end + profile.kerf, name)
+  elements += face.end(spans.lastOrNull()?.let { it.end + profile.kerf } ?: Length.ZERO, name)
   left?.let {
     val start = size.length - it
     measure(start, size.length, sizesY, room.endLabel(right - along.at(start)))
@@ -363,7 +369,7 @@ private class Room(
   val board = WHOLE_DRAWING - MARGIN - DIMENSION_GAP - besideWidth
 
   /** A stretch is never shortened to less than this, so that a section has its length under it. */
-  val shortest = maxOf(SHORTEST_BROKEN, sections.maxOf { across(it) + LABELS_APART })
+  val shortest = maxOf(SHORTEST_BROKEN, sections.maxOfOrNull { across(it) + LABELS_APART } ?: 0.0)
 
   /** What an end needs to hold its piece's name and have its length, as what is left, under it. */
   val endTexts = maxOf(across(name), across(end + LEFT))
@@ -461,7 +467,7 @@ private class Along(
   val breaks: List<Double>
 
   init {
-    val end = minOf(spans.last().end + kerf, length)
+    val end = spans.lastOrNull()?.let { minOf(it.end + kerf, length) } ?: Length.ZERO
     val edges = (spans.flatMap { listOf(it.start, it.end) } + end + length).distinct()
     val parts = edges.zipWithNext()
     val sizes = parts.map { (from, to) -> (to - from).inches }

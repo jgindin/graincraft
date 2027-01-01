@@ -306,4 +306,38 @@ class LumberPlanTest {
     )
     assertEquals(List(parts.size) { bought }, from())
   }
+
+  /**
+   * The large walnut strip is a new one, with an id above the rest, so every strip after it has an
+   * id that is not its place. `WAL 14` is cut for the board and claimed by it again.
+   */
+  @Test
+  fun aPartIsFoundByItsPlaceInTheStripsNotByItsId() {
+    val parts = compiled(Examples.a).cutList
+    val plan = PlanExamples.cutAndPlannedAgain()
+    assertTrue(plan.strips.withIndex().any { (place, strip) -> strip.id != place })
+    assertEquals(stripsOf(parts), plan.strips.mapIndexed { place, strip -> strip.copy(id = place) })
+    val walnut = parts.zip(plan.fromPieces(parts)).filter { it.first.speciesId == WALNUT }
+    assertEquals(
+      List(2) { listOf("WAL 14") to false },
+      walnut.map { it.second.labels to it.second.someToBuy },
+    )
+  }
+
+  /** A spoiled strip is still in the piece it was cut from, but comes from another one now. */
+  @Test
+  fun aPartDoesNotComeFromThePieceItWasSpoiledIn() {
+    val parts = compiled(Examples.a).cutList
+    val plan =
+      planLumber(stripsOf(parts), listOf(PlanExamples.wal14, PlanExamples.wal9), ShopProfile())
+    val spoiled = PlanExamples.spoiledFirst(plan)
+    assertEquals(plan.fromPieces(parts), spoiled.fromPieces(parts))
+  }
+
+  @Test
+  fun aPlanOfFewerStripsSaysTheRestIsToBuy() {
+    val parts = compiled(Examples.a).cutList
+    val none = LumberPlan(emptyList(), emptyList(), emptyList())
+    assertTrue(none.fromPieces(parts).all { it.labels.isEmpty() && it.someToBuy })
+  }
 }

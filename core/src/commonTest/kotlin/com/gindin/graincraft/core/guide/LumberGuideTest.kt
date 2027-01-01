@@ -98,6 +98,29 @@ class LumberGuideTest {
     )
   }
 
+  /** Its strips' ids are not their places, and `WAL 14` is in the plan twice. */
+  @Test
+  fun aBoardPlannedAgainNamesEachStripByTheLetterItWasCutWith() {
+    val plan = PlanExamples.cutAndPlannedAgain()
+    val rows = compiled(Examples.a).withLumber(plan, woods, profile, fmt).rows()
+    val added = stripLetters(plan.strips.maxOf { it.id })
+    assertEquals(
+      listOf(
+        "1" to """Cut strip $added from WAL 14, by its steps under "From your lumber".""",
+        "3" to """Cut strips E, F and G from WAL 14, by its steps under "From your lumber".""",
+      ),
+      rows.filter { it[1] == "Black Walnut" }.map { it.first() to it.last() },
+    )
+  }
+
+  @Test
+  fun aSpoiledStripIsMilledFromThePieceThatGivesItNow() {
+    val a = compiled(Examples.a)
+    val plan = a.plan(PlanExamples.wal14, PlanExamples.wal9)
+    val spoiled = a.withLumber(PlanExamples.spoiledFirst(plan), woods, profile, fmt)
+    assertEquals(a.withLumber(plan, woods, profile, fmt).rows(), spoiled.rows())
+  }
+
   @Test
   fun exampleXNamesTheThickerPieceAndNotTheCutListsStock() {
     val design =

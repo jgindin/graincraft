@@ -573,52 +573,95 @@ checking, and asked for tests with real designs that stay.
 
 ## Task 9: Boards in progress (core and the file)
 
-**Files:** Create `BoardBuild.kt`, `Builds.kt`. Modify `Rack.kt`, `StockPiece.kt`, `RackJson.kt`. Test
-`BoardBuildTest`, `RackJsonTest`, `FileWorkspaceStoreRackTest`.
+**Status:** Built, in `core.stock` (`BoardBuild.kt` for the record and what is read from it,
+`CutStrips.kt` for which cut strips it has, `Builds.kt` for the changes), with these differences:
+
+- `recordCuts` takes the sizes and the spoiled strips as one `RecordedCuts`.
+- Cuts are kept apart from claims, in `BoardBuild.cuts`, so a board can claim the end of a piece it
+  has cut and cut it again. `planOf` then has that piece more than once.
+- A cut keeps every strip that was sawn in its `sections`, those `strips` as they were needed then,
+  and which were `spoiled`. What it holds is worked out (`held`, and `PlannedPiece.gives` in a
+  plan): in the sections, not spoiled, and wanted now. A good strip that isn't wanted is kept, for a
+  design that changes back.
+- A cut has the `claimedAtMillis` of its claim. `claim` gives every claim of a board on one piece a
+  later one than the last, whatever the clock says.
+- A claim has the piece's `cutAtMillis` of that moment as `pieceCutAtMillis`. `Rack.cut` gives a
+  piece a later one than its last, whatever the clock says, so the two are equal until it is cut.
+- `releaseMisfits` looks at one piece, the one edited or removed. Claims that a changed kerf or shop
+  setting breaks stay until Plan again.
+- `LumberPlan.fromPieces` and the guide's milling rows find a part's strips by their places in the
+  plan's `strips`. `cuttingDiagram` and `cuttingSteps` take a piece with no sections, and use a
+  cut's own `strips`.
+- Plan again is `changeStrips`, which needs no shop profile, and then `claim`. Between them the
+  caller plans on a copy of the rack, off the main thread.
+- `changeStrips` follows the design for cut strips: they match by wood and size, whatever their
+  panel, when the new strip may lie the way they were cut. The ids it leaves are not the places in
+  the cut list, but the strips are in cut-list order.
+- `recordCuts` also ends another board's claim on the piece, as `CLAIMED_ELSEWHERE`, and `restore`
+  ends any claim on a removed piece, as `REMOVED`.
+- `Rack.leftoversOf` also takes one `PlannedPiece`, since a board's plan can have a piece more than
+  once. Its labels are what `recordCuts` hands out, also for a second cut, and a recorded cut has
+  none for its offcuts.
+- `combineRacks` still leaves builds out; Task 10 combines them.
+
+**Files:** Create `BoardBuild.kt`, `CutStrips.kt`, `Builds.kt`. Modify `Rack.kt`, `StockPiece.kt`,
+`RackJson.kt`. Test `BoardBuildTest`, `RackJsonTest`, `FileWorkspaceStoreRackTest`.
 
 **Produces:**
 
 ```kotlin
 enum class LostReason { RELEASED, CLAIMED_ELSEWHERE, CHANGED, REMOVED }
 @Serializable data class BuildPiece(val sections: List<PlanSection>, val claimedAtMillis: Long,
-                                    val cutAtMillis: Long? = null, val lost: LostReason? = null)
+                                    val pieceCutAtMillis: Long? = null,
+                                    val lost: LostReason? = null)          // a claim, live or lost
+@Serializable data class BuildCut(val id: String, val pieceId: String, val from: PieceSize,
+                                  val sections: List<PlanSection>, val strips: List<StripNeed>,
+                                  val claimedAtMillis: Long,
+                                  val cutAtMillis: Long, val spoiled: Set<Int> = emptySet())
+// PlannedPiece gains strips and notHeld, both for a cut, and gives.
 @Serializable data class BoardBuild(val id: String, val designId: String, val designName: String,
                                     val startedAtMillis: Long, val builtAtMillis: Long? = null,
-                                    val strips: List<StripNeed>, val pieces: Map<String, BuildPiece>)
+                                    val strips: List<StripNeed>, val pieces: Map<String, BuildPiece>,
+                                    val cuts: List<BuildCut> = emptyList())
 // Rack gains builds: List<BoardBuild> = emptyList(); two with one id make the file unreadable.
 // StockPiece gains cutAtMillis: Long? = null, set by Rack.cut, and checkLeftovers: Boolean = false.
 
 fun Rack.buildOf(designId: String): BoardBuild?            // in progress, else the last built
 fun Rack.claims(): Map<String, BoardBuild>                 // piece id → the board holding it
 fun Rack.unclaimed(): List<StockPiece>
-fun BoardBuild.missing(): List<StripNeed>                  // in no claimed or cut piece
-fun Rack.planOf(build: BoardBuild): LumberPlan             // cut pieces have cut = true
+fun BoardBuild.held(cut: BuildCut): Set<Int>               // not spoiled, and wanted now
+fun BoardBuild.missing(): List<StripNeed>                  // in no live claim and no cut
+fun Rack.planOf(build: BoardBuild): LumberPlan             // cuts have cut = true and the size cut from
 
 fun Rack.start(id: String, design: BoardDesign, plan: LumberPlan, nowMillis: Long): Rack
 fun Rack.claim(buildId: String, plan: LumberPlan, nowMillis: Long): Rack       // for strips still missing
-fun Rack.planAgain(buildId: String, strips: List<StripNeed>, profile: ShopProfile, nowMillis: Long): Rack
+fun Rack.changeStrips(buildId: String, strips: List<StripNeed>): Rack    // then claim the rest
 fun Rack.release(buildId: String, pieceId: String, reason: LostReason): Rack
-fun Rack.releaseMisfits(profile: ShopProfile): Rack        // CHANGED or REMOVED
-fun Rack.recordCuts(buildId: String, pieceId: String, marked: PieceSize?, leftovers: List<PieceSize>,
-                    spoiled: Set<Int>, newId: () -> String, nowMillis: Long): Rack
+fun Rack.releaseMisfits(pieceId: String, profile: ShopProfile): Rack           // CHANGED or REMOVED
+data class RecordedCuts(val marked: PieceSize?, val leftovers: List<PieceSize> = emptyList(),
+                        val spoiled: Set<Int> = emptySet())
+fun Rack.recordCuts(buildId: String, pieceId: String, cuts: RecordedCuts, newId: () -> String,
+                    nowMillis: Long): Rack
 fun Rack.stop(buildId: String): Rack                       // removes the record
 fun Rack.markBuilt(buildId: String, nowMillis: Long): Rack
 ```
 
 - `start` fails with `IllegalArgumentException` when the design is in progress or a piece is claimed
   or removed; `markBuilt` when a piece is still claimed. `SharedRack.update` turns that into false.
-- `recordCuts` is `Rack.cut`, and the build's piece gets `cutAtMillis` with the spoiled strips taken
-  out of its sections. `Rack.cut` and `Rack.remove` refuse a claimed piece.
-- `planAgain` gives a new strip the id of an old one that is equal but for the id, cut ones first,
-  and numbers the rest from the highest id up. Cut pieces keep the strips whose id survives. Uncut
-  claims are released, then the missing strips are planned over `unclaimed()`.
+- `recordCuts` is `Rack.cut`, and the claim becomes a `BuildCut` with its strips and the spoiled
+  ones. `Rack.cut` and `Rack.remove` refuse a claimed piece.
+- `changeStrips` gives a new strip the id of a cut one of the same wood and size that isn't spoiled,
+  wanted until now or not, then of an old uncut one that is equal but for the id. It numbers the
+  rest from the highest id in `strips` and every cut up. Claims are released. `missing()` is then
+  planned over `unclaimed()` and claimed.
 - `RACK_SCHEMA_VERSION = 3`, with a comment naming the new fields as version 2's does.
 
 - [ ] **Step 1: Write the failing tests:** Z, all three steps; `startRefusesAClaimedPiece`;
   `recordCuts` on W's `WAL 14`: it is 8/4 × 6-1/4" × 26-7/8" and `WAL 14.1` is 1-9/16" × 1-1/8" × 23";
   `spoilingEveryStripStillCutsThePiece`; used up; `planAgainKeepsMatchingCutStrips` and drops one of
   another width; stop frees uncut pieces and leaves cut ones; `markBuiltNeedsNoClaims`; a second start
-  after built; `releaseMisfits` for a narrower piece, a removed one and a wider kerf. `RackJsonTest`:
+  after built; a spoiled strip cut from the end of the same piece; `releaseMisfits` for a narrower
+  piece and a removed one, leaving other claims alone under a wider kerf. `RackJsonTest`:
   a round trip; a schema 2 file loads with no builds; two builds claiming one piece load.
   `FileWorkspaceStoreRackTest`: schema 4 is newer and not written.
 - [ ] **Step 2:** Run; they fail. **Step 3:** Implement. **Step 4:** `./gradlew :core:allTests` and the
@@ -633,25 +676,32 @@ fun Rack.markBuilt(buildId: String, nowMillis: Long): Rack
 **Produces:** `internal fun combineBuilds(base: Rack?, a: RackSide, b: RackSide): List<BoardBuild>` and
 `internal fun Rack.settled(): Rack`, which `combineRacks` applies last.
 
-`combineBuilds` works as `combineItems`, with the build's `pieces` as a table so two devices' pieces
-are both kept. For one piece, recorded cuts beat an uncut or lost claim, whichever side is newer.
+`combineBuilds` works as `combineItems`, with the build's `pieces` as a table so two devices' claims
+are both kept. Its `cuts` are combined by their id, and both sides' are kept. Nothing in a cut
+changes after it is recorded, its `strips` included, but `spoiled`, which only grows: of one cut on
+both sides the two `spoiled` are joined. A live claim is spent, and goes, if and only if the same
+build has a cut of that piece with the same `claimedAtMillis`, whichever side is newer, so two
+devices' clocks are never compared; `settled` decides about any other claim.
 `settled` then goes through the boards in progress by `startedAtMillis`, then `id`:
 
-1. Of two for one design, keep both only if both have recorded cuts; else the one with cuts, else the
+1. Of two for one design, keep both only if both have `cuts`; else the one with cuts, else the
    earlier.
-2. An uncut claim is lost as `REMOVED` when its piece is removed or gone; as `CHANGED` when the piece's
-   `cutAtMillis` is later than `claimedAtMillis`, or a section names a strip the build doesn't have or
-   whose sizes differ; as `CLAIMED_ELSEWHERE` when an earlier board holds the piece.
-3. A strip in two pieces stays in the cut one, else the lower piece id's.
+2. A live claim is lost as `REMOVED` when its piece is removed or gone; as `CHANGED` when the
+   piece's `cutAtMillis` is no longer equal to the claim's `pieceCutAtMillis`, or a section names a
+   strip the build doesn't have or whose sizes differ; as `CLAIMED_ELSEWHERE` when an earlier board
+   holds the piece.
+3. A strip in two places stays in a cut that holds it before a claim, then in the lower piece id's
+   claim. A strip in two cuts needs nothing done: `cutStrips` works out that the lower
+   `cutAtMillis`, then the lower id, holds it, and both cuts stay as they are.
 
 A piece both sides cut since `base`, at different times, gets `checkLeftovers = true`.
 
 - [ ] **Step 1: Write the failing tests,** each in both orders and combined again with itself, through
   `RackCombineTest`'s existing helper: two pieces of one board cut on two devices; one piece claimed
   by two boards; one design started twice, for each of the three outcomes; one piece cut twice keeps
-  all leftovers and is flagged; Plan again on one side while the other records cuts; stopped on one
-  and cut on the other stays; a side with no builds changes nothing. `SyncRackTest`: two devices
-  through the engine end the same.
+  all leftovers and is flagged; Plan again on one side while the other records cuts; the end of a
+  cut piece claimed again on one side; stopped on one and cut on the other stays; a side with no
+  builds changes nothing. `SyncRackTest`: two devices through the engine end the same.
 - [ ] **Step 2:** Run; they fail. **Step 3:** Implement. **Step 4:** `./gradlew :core:allTests` and the
   `sync` tests, `SyncRandomTest` with builds among its random changes.
 - [ ] **Step 5: Commit** (`combine-builds`).
@@ -668,9 +718,26 @@ holding each) and `offer: LumberPlan?` (unclaimed pieces for `build.missing()`).
 `start(without: Set<String>): Boolean`, `claimOffer()`, `planAgain()` and `stop()`.
 
 - In progress, `plan` is `planOf(build)` and `shopping` is for `missing()`. `stale` is true when the
-  design's strips differ from the build's but for ids, or a claim no longer fits this shop. The guide
-  and packet then follow the design without the lumber, and the tab says "This lumber plan is for an
-  earlier version of the board." with **Plan again**.
+  design's strips differ from the build's but for ids, or a claim no longer fits this shop. The
+  guide and packet then follow the design without the lumber, and the tab says "This lumber plan is
+  for an earlier version of the board." with **Plan again**. A piece can be in `plan` more than
+  once, for each cut and a new claim, so `leftovers`, the cards' keys and test tags, and which are
+  open can't go by the piece's id alone: `leftovers`, in `PacketLumber` too, is to come from
+  `Rack.leftoversOf(planned, profile)` for each one. Neither the packet nor the build guide may tell
+  the owner to make a cut that is done: `millRows` (`LumberGuide.kt`) has to carry `cut`, and
+  `pieceHow` (`BoardStages.kt`) says "Cut strip A from WAL 14, by its steps ..." for it today.
+- `planAgain()` takes a copy of the rack, and off the main thread, where it can be cancelled, does
+  `changeStrips` and then `planLumber` for `missing()` over `unclaimed()`, which can take seconds,
+  so the state is `CheckingLumber` meanwhile and `checkStopped` ends it as in `planWhileWanted`. One
+  `SharedRack.update` then does `changeStrips` and `claim` with that plan. When it is false, because
+  the rack has changed in between, it plans once more. `update` never plans itself.
+- Every plan for a board not in progress is over `unclaimed()` in place of `inRack()`: in
+  `BoardLumber` (`planning` and `plan`), `LibraryLumber`, `WoodSuggester` and wherever else a caller
+  gives `LumberPlanner` its pieces. The planner remembers plans by the pieces it is given, so a
+  claim then changes what it looks up and no plan from before it comes back. It is keyed by a whole
+  cut list, so a plan for `missing()` goes through it only once its key has the strips instead.
+  `LumberOfBoard?.beside` is null without pieces, and `hasLumber` false: neither may hide a board
+  in progress that holds all there are.
 - **Start board** (tag `board-start`) shows in the tab whenever there is a state and nothing is in
   progress. Its dialog lists each unclaimed piece of the board's woods that `fits` a strip, ticked,
   with "3 strips" or "Not needed"; unticking plans again. Below is the shopping list. **Start** calls
@@ -686,8 +753,8 @@ holding each) and `offer: LumberPlan?` (unclaimed pieces for `build.missing()`).
   progress. Its lumber will be released." and calls `stop`; Undo brings back only the design.
 - The Lumber screen's row and details say "In use for Walnut end grain", with **Open board** and
   **Release**. Removing a claimed piece confirms and releases it as `REMOVED`; an edit is followed by
-  `releaseMisfits`. A `checkLeftovers` piece says "Cut on two devices. Check its leftovers." with
-  **Checked**. In this task Cut is disabled on a claimed piece.
+  `releaseMisfits` for that piece. A `checkLeftovers` piece says "Cut on two devices. Check its
+  leftovers." with **Checked**. In this task Cut is disabled on a claimed piece.
 
 - [ ] **Step 1: Write the failing tests:** each bullet, plus `aWiderKerfMakesTheClaimStale` and
   `aPieceTakenMeanwhileIsNotClaimed`; starting without `WAL 9` uses V's plan; a board starts with
@@ -710,16 +777,17 @@ leftover with a `kept` tick and each strip with a `good` tick. `BoardLumber` gai
   each edge is a leftover, ticked when `checkPiece` says `WORTH_KEEPING`. Under them, "Strips you got
   from it", each by its letter from the cutting diagram (`stripLetters`), all ticked, with "Untick a spoiled strip to plan it again." Only ticked leftovers are
   saved. With `planned = null` the plain Cut dialog is as today.
-- **Record cuts** is on each claimed piece in the tab, and is what Cut opens on the Lumber screen for
-  a claimed piece.
+- **Record cuts** is on each claimed piece in the tab, an end claimed again included, and is what
+  Cut opens on the Lumber screen for a claimed piece.
 - **Mark as built** with claims left lists each piece with **Record cuts** and **Release**, and its
   button is enabled when none is left. Strips never found in the list don't stop it.
 
 - [ ] **Step 1: Write the failing tests:** W's `WAL 14` recorded as offered gives the pieces of Task
   9's test, and Z's second board is then offered the 26-7/8" end; `WAL 9`'s 1/16" edge is not ticked;
   a corrected size is saved; a leftover bigger than its piece can't be; a spoiled strip is back under
-  the shopping list; a sync that takes the piece closes the dialog; built shows its date and offers
-  **Start board** again; the whole path on the phone.
+  the shopping list, or is offered from the end of the same piece; a sync that takes the piece
+  closes the dialog; built shows its date and offers **Start board** again; the whole path on the
+  phone.
 - [ ] **Step 2:** Run; they fail. **Step 3:** Implement. **Step 4:** Goldens of both dialogs, light and
   dark, and on the phone.
 - [ ] **Step 5:** Update the documents: 2d and 2e done in the roadmap, what the app does in `README.md`,
