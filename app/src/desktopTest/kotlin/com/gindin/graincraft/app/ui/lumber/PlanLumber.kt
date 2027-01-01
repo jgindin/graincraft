@@ -118,12 +118,14 @@ internal fun ComposeUiTest.showCuts(piece: StockPiece) {
  * The Lumber tab of [compiled] as the results pane holds it, with every piece closed at first.
  *
  * @param dispatcher where the cuts are worked out.
+ * @param board what the tab can do with the board.
  */
 @Composable
 internal fun LumberTabHost(
   compiled: CompiledDesign,
   lumber: LumberOfBoard?,
   dispatcher: CoroutineDispatcher = Dispatchers.Unconfined,
+  board: BoardLumber? = null,
 ) {
   val open = remember { mutableStateOf(emptySet<String>()) }
   PreviewHost {
@@ -133,8 +135,10 @@ internal fun LumberTabHost(
         PreviewExamples.woods,
         lumber,
         OpenPieces(open),
+        board,
         Modifier.fillMaxSize(),
       )
+      board?.let { StartBoardDialog(it, PreviewExamples.woods) }
     }
   }
 }

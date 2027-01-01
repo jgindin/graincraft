@@ -45,10 +45,12 @@ import graincraft.app.generated.resources.ic_expand_more
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.painterResource
 
-/** Each piece the plan cuts; the [open] ones show how to cut them. */
+/**
+ * Each piece the plan cuts; the [open] ones show how to cut them. Nobody is to cut from a plan for
+ * an earlier version of the board, so its pieces are only named.
+ */
 @Composable
 internal fun FromYourLumber(lumber: BoardLumberState, woods: Woods, open: OpenPieces) {
-  Text("From your lumber", style = MaterialTheme.typography.titleSmall)
   lumber.plan.pieces.withKeys().forEach { (id, planned) ->
     // Keyed so that a piece never shows for a moment the cuts of one that has left the plan.
     key(id) {
@@ -81,7 +83,8 @@ private fun PlannedPieceCard(
   openPieces: OpenPieces,
 ) {
   val piece = planned.piece
-  val open = id in openPieces
+  val stale = lumber.stale
+  val open = !stale && id in openPieces
   Card(
     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     modifier = Modifier.fillMaxWidth(),
@@ -93,13 +96,16 @@ private fun PlannedPieceCard(
         Text(givesText(planned))
       },
       trailingContent = {
-        Icon(
-          painterResource(if (open) Res.drawable.ic_expand_less else Res.drawable.ic_expand_more),
-          contentDescription = if (open) "Hide cuts" else "Show cuts",
-        )
+        if (!stale) {
+          Icon(
+            painterResource(if (open) Res.drawable.ic_expand_less else Res.drawable.ic_expand_more),
+            contentDescription = if (open) "Hide cuts" else "Show cuts",
+          )
+        }
       },
       colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-      modifier = Modifier.clickable { openPieces.toggle(id) }.testTag("plan-piece-$id"),
+      modifier =
+        Modifier.clickable(enabled = !stale) { openPieces.toggle(id) }.testTag("plan-piece-$id"),
     )
     if (open) Cuts(id, planned, lumber, woods)
   }
@@ -200,23 +206,25 @@ private fun alsoPlansText(designs: List<String>): String =
 /** The strips the board has from a piece; those that were spoiled are not among them. */
 private fun givesText(planned: PlannedPiece): String {
   val n = planned.gives.size
-  return if (!planned.cut) strips(n) else if (n == 0) "Cut" else "${strips(n)}, cut"
+  return if (!planned.cut) stripCount(n) else if (n == 0) "Cut" else "${stripCount(n)}, cut"
 }
 
 /** `1 strip`, or `4 Black Walnut strips` of a [wood]. */
-private fun strips(n: Int, wood: String? = null): String =
+internal fun stripCount(n: Int, wood: String? = null): String =
   listOfNotNull("$n", wood, if (n == 1) "strip" else "strips").joinToString(" ")
 
 /**
  * The strips still to buy although the rack has their wood, or null when there are none. A cleverer
- * layout might fit them, so it does not say that they can't be cut from it.
+ * layout might fit them, so it does not say that they can't be cut from it. Those on offer to a
+ * board in progress are not among them.
  */
 internal fun notPlannedText(lumber: BoardLumberState, woods: Woods): String? {
   val owned = lumber.pieces.map { it.woodId }.toSet()
   val byWood =
-    lumber.plan.unplaced
+    (lumber.offer ?: lumber.plan)
+      .unplaced
       .filter { it.woodId in owned }
       .groupBy { it.woodId }
-      .map { (id, unplaced) -> strips(unplaced.size, woods.nameOf(id)) }
+      .map { (id, unplaced) -> stripCount(unplaced.size, woods.nameOf(id)) }
   return if (byWood.isEmpty()) null else "Not planned from your lumber: ${joinAnd(byWood)}."
 }

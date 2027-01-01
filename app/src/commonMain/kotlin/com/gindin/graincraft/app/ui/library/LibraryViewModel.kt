@@ -26,10 +26,13 @@ import com.gindin.graincraft.core.wood.Woods
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /** One card in the library; [compiled] is null when the design does not compile. */
@@ -77,6 +80,10 @@ class LibraryViewModel(
 
   /** Which designs the rack can build, and the choice to show only those. */
   val planner = LibraryPlanner(rack, profile, viewModelScope, graph.compute, graph.lumberPlanner)
+
+  /** What each saved design is called, by its id. */
+  val names: Flow<Map<String, String>> =
+    state.map { library -> library.items.associate { it.id to it.name } }.distinctUntilChanged()
 
   /** What the rack gives each design, by its id; see [LibraryPlanner.lumber]. */
   val lumber: StateFlow<Map<String, DesignLumber>> = planner.lumber

@@ -1195,6 +1195,19 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/editor
   which are open (`OpenPieces`). An open one starts with the piece's size and place. Those designs
   (`alsoPlannedBy`) come from the library and join the plan once it is made, so a change to another
   design plans nothing here again.
+- A board not in progress is planned from the pieces no board holds (`Board.kt`), and `inUse` names
+  those that others hold and it would have used. Start board opens `StartBoardDialog`, whose state
+  is `StartBoard` in the view model: the pieces that could give a strip, those left out, and the
+  plan without them, made again at every change. `BoardLumber.start` claims exactly the finished
+  plan that is shown, or returns false and changes nothing.
+- A board in progress shows what it holds at once (`Board.held`), then what else the rack could give
+  of its missing strips (`offer`, taken by `claimOffer`). `lost` are the claims that ended without
+  the owner releasing them (`LostClaim.kt`). It is `stale` when the design needs other strips than
+  the board was started for, or a claim no longer fits the shop's settings; the guide, packet and
+  cut list then go without the lumber until `planAgain` (`PlanAgain.kt`), which plans on a copy of
+  the rack and changes the real one in one update at the end. `BoardActions.kt` has Start board, the
+  In progress menu and these notices. `EditorScreen` and `BoardScreen` show the actions only when
+  given the `BoardLumber`. All of this changes only the rack, so the phone has the same.
 - `DiagramCanvas` draws a core `Diagram` (inches) from `LabelPlacer`'s `PlacedDiagram`
   (`placedFor`, `FittedDiagram`): labels are at the theme's small label size however the drawing
   is scaled, and the drawing is fitted to the pane but never below 15 dp an inch (unless it is at

@@ -18,6 +18,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
+import com.gindin.graincraft.app.ui.lumber.BoardLumber
 import com.gindin.graincraft.app.ui.lumber.BoardLumberState
 import com.gindin.graincraft.app.ui.lumber.CheckingLumber
 import com.gindin.graincraft.app.ui.lumber.CheckingRow
@@ -125,6 +126,7 @@ internal fun issueSummary(
  * @param lumber how the board comes from the owner's lumber. The guide names its pieces only when
  *   it is the finished plan of the very compile shown; the Lumber tab checks the same.
  * @param openPieces the pieces whose cuts that tab shows.
+ * @param board what that tab can do with the board, or null where it is only to look at.
  */
 @Composable
 internal fun ResultContent(
@@ -135,6 +137,7 @@ internal fun ResultContent(
   errors: List<CompileError>,
   lumber: LumberOfBoard?,
   openPieces: OpenPieces,
+  board: BoardLumber?,
   modifier: Modifier,
 ) {
   val current = shownCompile(compile, compiled, errors)
@@ -145,7 +148,7 @@ internal fun ResultContent(
         Waiting("Fix the errors in the design to see its ${tab.label.lowercase()}.")
       current == null -> Waiting("Working it out…")
       tab == EditorTab.BUILD -> GuideWithLumber(current, lumber.beside(current))
-      else -> LumberTab(current, woods, lumber, openPieces, Modifier.fillMaxSize())
+      else -> LumberTab(current, woods, lumber, openPieces, board, Modifier.fillMaxSize())
     }
   }
 }
@@ -156,7 +159,7 @@ private fun GuideWithLumber(compiled: CompiledDesign, lumber: LumberOfBoard?) {
   Column(Modifier.fillMaxSize()) {
     if (lumber is CheckingLumber) {
       CheckingRow(
-        lumber,
+        lumber.trying,
         Modifier.padding(start = Spacing.lg, top = Spacing.lg, end = Spacing.lg),
       )
     }

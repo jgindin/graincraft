@@ -210,6 +210,7 @@ private fun BoardRoute(
       models.units.formatter,
       graph.compute,
       alsoPlannedBy = models.library.alsoPlannedBy(id),
+      names = models.library.names,
       planner = graph.lumberPlanner,
     )
   }
@@ -231,6 +232,7 @@ private fun BoardRoute(
     onPrint = print.start,
     packetWaiting = print.isWaiting,
     snackbars = snackbars,
+    actions = lumber,
   )
 }
 

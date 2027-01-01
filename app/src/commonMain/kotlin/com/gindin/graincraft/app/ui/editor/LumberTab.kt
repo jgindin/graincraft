@@ -11,7 +11,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
@@ -20,27 +19,28 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.gindin.graincraft.app.ui.LocalUnitFormatter
 import com.gindin.graincraft.app.ui.components.ScrollingColumn
+import com.gindin.graincraft.app.ui.lumber.BoardLumber
 import com.gindin.graincraft.app.ui.lumber.BoardLumberState
 import com.gindin.graincraft.app.ui.lumber.CheckingLumber
 import com.gindin.graincraft.app.ui.lumber.CheckingRow
 import com.gindin.graincraft.app.ui.lumber.FromYourLumber
+import com.gindin.graincraft.app.ui.lumber.FromYourLumberHeading
+import com.gindin.graincraft.app.ui.lumber.InUseNotes
 import com.gindin.graincraft.app.ui.lumber.LumberOfBoard
 import com.gindin.graincraft.app.ui.lumber.OpenPieces
+import com.gindin.graincraft.app.ui.lumber.ProgressNotes
+import com.gindin.graincraft.app.ui.lumber.ShoppingHeading
+import com.gindin.graincraft.app.ui.lumber.ShoppingList
 import com.gindin.graincraft.app.ui.lumber.beside
 import com.gindin.graincraft.app.ui.lumber.notPlannedText
-import com.gindin.graincraft.app.ui.preview.ColorSwatch
 import com.gindin.graincraft.app.ui.theme.Spacing
 import com.gindin.graincraft.core.compile.CompiledDesign
 import com.gindin.graincraft.core.fabrication.CutPart
-import com.gindin.graincraft.core.fabrication.StockLumber
 import com.gindin.graincraft.core.fabrication.cutListTable
-import com.gindin.graincraft.core.fabrication.formatBoardFeet
 import com.gindin.graincraft.core.stock.LumberPlan
-import com.gindin.graincraft.core.stock.boardText
 import com.gindin.graincraft.core.stock.fromPieces
 import com.gindin.graincraft.core.wood.Woods
 
-private val SWATCH = 16.dp
 private val COUNT_COLUMN = 32.dp
 private val PANELS_COLUMN = 48.dp
 private const val WOOD_WEIGHT = 1f
@@ -56,6 +56,7 @@ private const val MILL_WEIGHT = 1.4f
  *   [compiled] is not used.
  * @param open the pieces whose cuts are shown. The caller keeps it, because this tab comes and goes
  *   with the other tabs and with a design that can't be built.
+ * @param board what the owner can do with the board, or null where it is only to look at.
  */
 @Composable
 internal fun LumberTab(
@@ -63,6 +64,7 @@ internal fun LumberTab(
   woods: Woods,
   lumber: LumberOfBoard?,
   open: OpenPieces,
+  board: BoardLumber?,
   modifier: Modifier,
 ) {
   val known = lumber.beside(compiled)
@@ -73,114 +75,44 @@ internal fun LumberTab(
     verticalArrangement = Arrangement.spacedBy(Spacing.sm),
     contentPadding = PaddingValues(Spacing.lg),
   ) {
-    if (known is CheckingLumber) CheckingRow(known)
-    else FromRackAndToBuy(compiled, planned, woods, open)
+    val fromRack = planned != null && planned.plan.pieces.isNotEmpty()
+    // Without any lumber a board can be started too: what it needs is then all to buy.
+    val actions = board?.takeIf { lumber != null }
+    FromYourLumberHeading(fromRack || known?.build != null, lumber?.build, compiled, actions)
+    if (known is CheckingLumber) CheckingRow(known.trying)
+    else FromRackAndToBuy(compiled, planned, woods, open, actions)
     Text(
       "Cut list",
       style = MaterialTheme.typography.titleSmall,
       modifier = Modifier.padding(top = Spacing.md),
     )
-    CutListTable(compiled.cutList, planned?.plan, woods)
+    CutListTable(compiled.cutList, planned?.takeIf { !it.stale }?.plan, woods)
   }
 }
 
-/** What comes from the owner's pieces, if any does, and what is to buy. */
+/**
+ * What comes from the owner's pieces, if any does, and what is to buy. What a plan for an earlier
+ * version of the board leaves to buy is not what it needs now, so then that waits for a new plan.
+ */
 @Composable
 private fun FromRackAndToBuy(
   compiled: CompiledDesign,
   planned: BoardLumberState?,
   woods: Woods,
   open: OpenPieces,
+  actions: BoardLumber?,
 ) {
-  val fromRack = planned != null && planned.plan.pieces.isNotEmpty()
-  if (fromRack) {
+  if (planned != null) {
+    ProgressNotes(planned, actions)
     FromYourLumber(planned, woods, open)
+    InUseNotes(planned)
   }
-  Text(
-    "Shopping list",
-    style = MaterialTheme.typography.titleSmall,
-    modifier = if (fromRack) Modifier.padding(top = Spacing.md) else Modifier,
+  if (planned?.stale == true) return
+  ShoppingHeading(
+    if (planned?.plan?.pieces.isNullOrEmpty()) Modifier else Modifier.padding(top = Spacing.md),
   )
-  if (planned == null) {
-    ToBuyList(compiled.lumber.byStock.map { BuyLine(it, null) }, compiled.lumber.total, woods)
-  } else {
-    PlannedShopping(planned, woods)
-  }
-}
-
-/**
- * What the owner's lumber leaves to buy, and why any of it is to buy although they have its wood.
- */
-@Composable
-private fun PlannedShopping(planned: BoardLumberState, woods: Woods) {
-  val f = LocalUnitFormatter.current
-  val shopping = planned.shopping
-  if (shopping.lines.isEmpty()) {
-    Text(
-      "Nothing to buy.",
-      style = MaterialTheme.typography.bodyMedium,
-      modifier = Modifier.testTag("lumber-nothing"),
-    )
-    return
-  }
-  notPlannedText(planned, woods)?.let {
-    Text(
-      it,
-      style = MaterialTheme.typography.bodySmall,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-      modifier = Modifier.testTag("lumber-not-planned"),
-    )
-  }
-  ToBuyList(shopping.lines.map { BuyLine(it.lumber, it.boardText(f)) }, shopping.total, woods)
-}
-
-/** A line of the shopping list; [board] is the smallest board that will do, when it is known. */
-private class BuyLine(val lumber: StockLumber, val board: String?)
-
-@Composable
-private fun ToBuyList(lines: List<BuyLine>, total: Double, woods: Woods) {
-  lines.forEach { ToBuyRow(it, woods) }
-  HorizontalDivider()
-  Row(
-    Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.testTag("lumber-total"),
-  ) {
-    Text("Total", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-    Text(formatBoardFeet(total), style = MaterialTheme.typography.titleSmall)
-  }
-  Text(
-    "Board feet include extra for defects and milling, as set in Shop.",
-    style = MaterialTheme.typography.bodySmall,
-    color = MaterialTheme.colorScheme.onSurfaceVariant,
-  )
-}
-
-@Composable
-private fun ToBuyRow(line: BuyLine, woods: Woods) {
-  val lumber = line.lumber
-  Row(
-    verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-    modifier =
-      Modifier.fillMaxWidth()
-        .semantics(mergeDescendants = true) {}
-        .testTag("lumber-${lumber.speciesId}-${lumber.stock?.quarters ?: "thicker"}"),
-  ) {
-    ColorSwatch(woods.byId(lumber.speciesId)?.raw?.base, size = SWATCH)
-    Column(Modifier.weight(1f)) {
-      Text(
-        "${woods.nameOf(lumber.speciesId)}, ${lumber.stockLabel}",
-        style = MaterialTheme.typography.bodyMedium,
-      )
-      line.board?.let {
-        Text(
-          it,
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-      }
-    }
-    Text(formatBoardFeet(lumber.boardFeet), style = MaterialTheme.typography.bodyMedium)
-  }
+  if (planned == null) ShoppingList(compiled.lumber, woods)
+  else ShoppingList(planned.shopping, woods, notPlannedText(planned, woods))
 }
 
 /** The shared cut-list rows, the same ones the shop packet prints. */

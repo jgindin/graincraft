@@ -12,15 +12,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import com.gindin.graincraft.app.ui.theme.Spacing
+import com.gindin.graincraft.core.stock.PieceLabel
 
 /** That a board is being planned, and which piece is being tried; nothing until one is named. */
 @Composable
-internal fun CheckingRow(lumber: CheckingLumber, modifier: Modifier = Modifier) {
-  val piece = lumber.trying ?: return
+internal fun CheckingRow(
+  trying: PieceLabel?,
+  modifier: Modifier = Modifier,
+  tag: String = "lumber-checking",
+) {
+  val piece = trying ?: return
   Row(
     horizontalArrangement = Arrangement.spacedBy(Spacing.md),
     verticalAlignment = Alignment.CenterVertically,
-    modifier = modifier.semantics(mergeDescendants = true) {}.testTag("lumber-checking"),
+    modifier = modifier.semantics(mergeDescendants = true) {}.testTag(tag),
   ) {
     CircularProgressIndicator(Modifier.size(Spacing.xl))
     Text("Checking $piece", style = MaterialTheme.typography.bodyMedium)

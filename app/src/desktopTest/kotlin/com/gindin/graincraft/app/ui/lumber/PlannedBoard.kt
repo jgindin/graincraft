@@ -27,6 +27,7 @@ internal class PlannedBoard(
   val woods = MutableStateFlow(PreviewExamples.woods)
   val formatter = MutableStateFlow(inchFormatter)
   val others = MutableStateFlow(emptyMap<String, List<String>>())
+  val names = MutableStateFlow(emptyMap<String, String>())
   val lumber =
     BoardLumber(
       rack,
@@ -37,6 +38,7 @@ internal class PlannedBoard(
       compute,
       scope = scope,
       alsoPlannedBy = others,
+      names = names,
       planner = planner,
     )
 

@@ -11,6 +11,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -76,5 +77,16 @@ class PlanWhileWantedTest {
     scheduler.runCurrent()
 
     assertEquals(listOf(inch(0, 1, 4)), seen)
+  }
+
+  @Test
+  fun planningWaitsForItsDispatcher() {
+    val scheduler = TestCoroutineScheduler()
+    val board = PlannedBoard(a, compute = StandardTestDispatcher(scheduler))
+    assertNull(board.lumber.state.value)
+
+    scheduler.runCurrent()
+
+    assertEquals(2, board.ready().plan.pieces.size)
   }
 }

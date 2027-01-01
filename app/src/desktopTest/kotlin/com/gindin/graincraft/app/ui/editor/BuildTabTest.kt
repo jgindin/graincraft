@@ -122,6 +122,7 @@ class BuildTabTest {
               emptyList(),
               lumber,
               OpenPieces(remember { mutableStateOf(emptySet()) }),
+              board = null,
               Modifier.fillMaxSize(),
             )
           }

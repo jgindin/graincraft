@@ -10,14 +10,14 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -115,15 +115,19 @@ class BoardLumberTest {
     }
   }
 
+  /** Three strips and two kerfs fit `WAL 14` as it is, and not with a saw of this width. */
   @Test
-  fun planningWaitsForItsDispatcher() {
-    val scheduler = TestCoroutineScheduler()
-    val board = board(compute = StandardTestDispatcher(scheduler))
-    assertNull(board.lumber.state.value)
+  fun aWiderKerfMakesTheClaimStale() {
+    val board = board()
+    board.startWithout()
+    assertFalse(board.ready().stale)
 
-    scheduler.runCurrent()
+    board.profile.value = ShopProfile(kerf = inch(0, 7, 8))
 
-    assertEquals(2, board.ready().plan.pieces.size)
+    val state = board.ready()
+    assertTrue(state.stale)
+    assertSame(a, state.guide)
+    assertEquals(setOf("wal9", "wal14"), board.claimed())
   }
 }
 
