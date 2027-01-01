@@ -2,6 +2,14 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.143 (not yet released)
+
+- **The build guide and the shop packet name your lumber.** The milling steps say which strips to cut
+  from which of your pieces, and the cut list names the pieces too. The packet has a drawing and the
+  cutting steps for each piece, and its shopping list has only what is still to buy, with the
+  smallest board that will do. Strips in the cutting drawings now have letters, so they can't be
+  mistaken for the numbers in the glue-up tables. With no lumber entered, both are as they were.
+
 ## 0.142 (not yet released)
 
 - **The Lumber tab plans a board from the lumber you have.** "From your lumber" lists the pieces a
