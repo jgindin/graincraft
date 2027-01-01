@@ -11,8 +11,9 @@ import kotlin.test.assertIs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 
-/** The app's rack over [store], with a fixed time and id for new pieces. */
-internal fun sharedRack(store: RackStore) = SharedRack(store, clock = { 42L }, newId = { "new" })
+/** The app's rack over [store], with a fixed time, and an id for new pieces that is as well. */
+internal fun sharedRack(store: RackStore, newId: () -> String = { "new" }) =
+  SharedRack(store, clock = { 42L }, newId)
 
 /** A rack view model over [store], checking on the calling thread. */
 internal fun rackViewModel(

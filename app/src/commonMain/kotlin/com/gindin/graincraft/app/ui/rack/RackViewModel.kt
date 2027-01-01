@@ -4,16 +4,20 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gindin.graincraft.app.data.RackLoad
 import com.gindin.graincraft.app.data.SharedRack
+import com.gindin.graincraft.app.ui.lumber.CutToRecord
+import com.gindin.graincraft.app.ui.lumber.cutToRecord
 import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.stock.PieceCheck
 import com.gindin.graincraft.core.stock.Rack
 import com.gindin.graincraft.core.stock.RackTotals
+import com.gindin.graincraft.core.stock.RecordedCuts
 import com.gindin.graincraft.core.stock.StockPiece
 import com.gindin.graincraft.core.stock.Verdict
 import com.gindin.graincraft.core.stock.WoodTotal
 import com.gindin.graincraft.core.stock.checkPiece
 import com.gindin.graincraft.core.stock.claims
 import com.gindin.graincraft.core.stock.duplicateLabels
+import com.gindin.graincraft.core.stock.recordCuts
 import com.gindin.graincraft.core.stock.totals
 import com.gindin.graincraft.core.wood.WoodSpecies
 import com.gindin.graincraft.core.wood.Woods
@@ -164,6 +168,16 @@ class RackViewModel(
   /** Changes the rack as [SharedRack.update] does. */
   fun update(change: (Rack) -> Rack) {
     rack.update(change)
+  }
+
+  /** What to record of a piece that a board holds, or null for one that is free. */
+  internal fun cutToRecord(pieceId: String): CutToRecord? =
+    (rack.load.value as? RackLoad.Ready)?.rack?.cutToRecord(pieceId, profile.value)
+
+  /** Records what came out of [cut]'s piece, or returns false when its board no longer holds it. */
+  internal fun record(cut: CutToRecord, cuts: RecordedCuts): Boolean = rack.update {
+    require(cut.standsIn(it)) { "the piece or its claim has changed" }
+    it.recordCuts(cut.buildId, cut.piece.id, cuts, rack::newId, rack.now())
   }
 
   /** Sets the unreadable rack file aside under a new name and starts an empty rack. */

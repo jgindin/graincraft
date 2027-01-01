@@ -8,12 +8,18 @@ import com.gindin.graincraft.core.compile.CompiledDesign
 import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.stock.BoardBuild
 import com.gindin.graincraft.core.stock.LabelledLeftovers
+import com.gindin.graincraft.core.stock.LostReason
 import com.gindin.graincraft.core.stock.LumberPlan
 import com.gindin.graincraft.core.stock.PieceLabel
+import com.gindin.graincraft.core.stock.PieceSize
 import com.gindin.graincraft.core.stock.PlannedPiece
+import com.gindin.graincraft.core.stock.RecordedCuts
 import com.gindin.graincraft.core.stock.Shopping
 import com.gindin.graincraft.core.stock.StockPiece
 import com.gindin.graincraft.core.stock.claim
+import com.gindin.graincraft.core.stock.markBuilt
+import com.gindin.graincraft.core.stock.recordCuts
+import com.gindin.graincraft.core.stock.release
 import com.gindin.graincraft.core.stock.stop
 import com.gindin.graincraft.core.units.UnitFormatter
 import com.gindin.graincraft.core.wood.Woods
@@ -168,9 +174,9 @@ class BoardLumberState(
 
 /**
  * The plan of one open board, worked out again whenever the design, the rack, the shop profile, the
- * woods or the units change, and what the owner does with it: starting the board, planning it again
- * and stopping it. Those change only the rack. It is a view model so that turning a phone doesn't
- * plan the board afresh.
+ * woods or the units change, and what the owner does with it: starting the board, recording its
+ * cuts, planning it again, stopping it and marking it as built. Those change only the rack. It is a
+ * view model so that turning a phone doesn't plan the board afresh.
  *
  * @param compiled the open design's latest compile, null while it can't be built.
  * @param compute where planning runs, off the main thread.
@@ -230,6 +236,9 @@ class BoardLumber(
 
   /** The dialog that starts the board. */
   internal val starting = StartBoard(rack, boards, planner, compute, scope ?: viewModelScope)
+
+  /** The dialogs that record the board's cuts and mark it as built. */
+  internal val finishing = FinishBoard(rack, profile)
 
   /**
    * That [board] is being planned, then its plan. Most plans are ready at once, so one the same
@@ -331,5 +340,48 @@ class BoardLumber(
   fun stop() {
     val build = state.value?.build ?: return
     rack.update { it.stop(build.id) }
+  }
+
+  /**
+   * Records what came out of a piece the board holds: [marked] is the size of the end that keeps
+   * its label, null when it is used up, and the [leftovers] get the labels after it in their order.
+   * The [spoiled] strips are needed again.
+   *
+   * @return false when the board doesn't hold the piece as the open dialog shows it, or the sizes
+   *   can't be. Nothing is recorded then.
+   */
+  fun record(
+    pieceId: String,
+    marked: PieceSize?,
+    leftovers: List<PieceSize>,
+    spoiled: Set<Int>,
+  ): Boolean {
+    val shown = finishing.recording.value
+    val buildId = shown?.buildId ?: state.value?.build?.id ?: return false
+    val cuts = RecordedCuts(marked, leftovers, spoiled)
+    val recorded = rack.update {
+      require(shown == null || shown.standsIn(it)) { "the piece or its claim has changed" }
+      it.recordCuts(buildId, pieceId, cuts, rack::newId, rack.now())
+    }
+    if (recorded) finishing.closeRecord()
+    return recorded
+  }
+
+  /** Gives up a piece the board holds, whose strips are then needed from elsewhere. */
+  fun release(pieceId: String) {
+    val buildId = finishing.marking.value ?: state.value?.build?.id ?: return
+    rack.update { it.release(buildId, pieceId, LostReason.RELEASED) }
+  }
+
+  /**
+   * Marks the board in progress as built.
+   *
+   * @return false while it still holds a piece, which stays so.
+   */
+  fun markBuilt(): Boolean {
+    val buildId = finishing.marking.value ?: state.value?.build?.id ?: return false
+    val built = rack.update { it.markBuilt(buildId, rack.now()) }
+    if (built) finishing.closeMarkBuilt()
+    return built
   }
 }

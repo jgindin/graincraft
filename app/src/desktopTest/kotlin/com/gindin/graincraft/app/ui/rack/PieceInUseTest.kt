@@ -3,7 +3,6 @@ package com.gindin.graincraft.app.ui.rack
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -44,16 +43,45 @@ import kotlinx.coroutines.test.setMain
 @OptIn(ExperimentalTestApi::class)
 class PieceInUseTest {
   @Test
-  fun aHeldPieceSaysWhatForAndCantBeCut() = lumber {
+  fun aHeldPieceSaysWhatFor() = lumber {
     onNodeWithTag("rack-row-WAL_14")
       .assertTextContains("In use for Walnut end grain", substring = true)
     tap("rack-row-WAL_14")
     onNodeWithTag("piece-in-use").assertTextEquals("In use for Walnut end grain")
-    onNodeWithTag("piece-cut").assertIsNotEnabled()
-    onNodeWithTag("piece-cut-held")
-      .assertTextEquals("It can't be cut here while a board holds it. Release frees it.")
+    onNodeWithTag("piece-cut").assertIsEnabled()
     onNodeWithTag("piece-edit").assertIsEnabled()
   }
+
+  @Test
+  fun cutRecordsTheCutsOfTheBoardThatHoldsThePiece() = lumber { platform ->
+    tap("rack-row-WAL_14")
+    tap("piece-cut")
+    onNodeWithText("Record cuts of WAL 14").assertExists()
+    onNodeWithTag("cut-keep-0").assertTextEquals("WAL 14.1")
+    tap("cut-strip-5")
+    tap("cut-save")
+    onNodeWithTag("cut-save").assertDoesNotExist()
+    assertEquals(setOf("wal9"), platform.rack().claims().keys)
+    val cut = platform.rack().builds.single().cuts.single()
+    assertEquals("wal14" to setOf(5), cut.pieceId to cut.spoiled)
+    onNodeWithTag("rack-row-WAL_14.1").assertExists()
+    // What is left is free, and is cut as any other piece.
+    tap("rack-row-WAL_14")
+    onNodeWithTag("piece-in-use").assertDoesNotExist()
+    tap("piece-cut")
+    onNodeWithText("Cut WAL 14").assertExists()
+  }
+
+  /** Its record says what it was to give, without the design. */
+  @Test
+  fun theCutsOfABoardWhoseDesignIsGoneAreRecorded() =
+    lumber(platform(saved = false)) { platform ->
+      tap("rack-row-WAL_9")
+      tap("piece-cut")
+      tap("cut-save")
+      assertEquals(setOf("wal14"), platform.rack().claims().keys)
+      assertEquals(1, platform.rack().builds.single().cuts.size)
+    }
 
   @Test
   fun releaseFreesThePiece() = lumber { platform ->
@@ -62,7 +90,6 @@ class PieceInUseTest {
     assertEquals(setOf("wal9"), platform.rack().claims().keys)
     assertEquals(LostReason.RELEASED, platform.claim("wal14").lost)
     onNodeWithTag("piece-in-use").assertDoesNotExist()
-    onNodeWithTag("piece-cut-held").assertDoesNotExist()
     onNodeWithTag("piece-cut").assertIsEnabled()
   }
 

@@ -59,14 +59,14 @@ internal fun FromYourLumberHeading(
           Text("Start board")
         }
       } else {
-        InProgressMenu(compiled.design.name, actions)
+        InProgressMenu(compiled.design.name, build.id, actions)
       }
     }
   }
 }
 
 @Composable
-private fun InProgressMenu(name: String, actions: BoardLumber) {
+private fun InProgressMenu(name: String, buildId: String, actions: BoardLumber) {
   var open by remember { mutableStateOf(false) }
   var stopping by rememberSaveable { mutableStateOf(false) }
   fun choose(action: () -> Unit) {
@@ -79,6 +79,11 @@ private fun InProgressMenu(name: String, actions: BoardLumber) {
       Icon(painterResource(Res.drawable.ic_expand_more), contentDescription = null)
     }
     DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+      DropdownMenuItem(
+        text = { Text("Mark as built") },
+        onClick = { choose { actions.finishing.openMarkBuilt(buildId) } },
+        modifier = Modifier.testTag("board-mark-built"),
+      )
       DropdownMenuItem(
         text = { Text("Plan again") },
         onClick = { choose(actions::planAgain) },

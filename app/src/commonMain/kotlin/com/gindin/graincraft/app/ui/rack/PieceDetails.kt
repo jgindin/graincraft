@@ -141,7 +141,6 @@ private fun PieceFacts(row: RackRow, rack: Rack, actions: PieceActions) {
       }
     }
     if (piece.checkLeftovers) CheckLeftovers(actions.onLeftoversChecked)
-    // Last, as it says why one of the buttons below is off.
     row.usedBy?.let { InUse(it, actions) }
   }
 }
@@ -175,12 +174,6 @@ private fun InUse(use: PieceUse, actions: PieceActions) {
       }
       PieceButton("Release", "piece-release", onClick = actions.onRelease)
     }
-    Text(
-      "It can't be cut here while a board holds it. Release frees it.",
-      style = MaterialTheme.typography.bodySmall,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-      modifier = Modifier.testTag("piece-cut-held"),
-    )
   }
 }
 
@@ -188,7 +181,7 @@ private fun InUse(use: PieceUse, actions: PieceActions) {
 private fun PieceButtons(row: RackRow, actions: PieceActions) {
   if (row.piece.removed == null) {
     PieceButton("Remove", "piece-remove", onClick = actions.onRemove)
-    PieceButton("Cut", "piece-cut", enabled = row.usedBy == null, onClick = actions.onCut)
+    PieceButton("Cut", "piece-cut", onClick = actions.onCut)
     PieceButton("Edit", "piece-edit", onClick = actions.onEdit)
   } else {
     PieceButton("Restore", "piece-restore", onClick = actions.onRestore)
@@ -199,10 +192,9 @@ private fun PieceButtons(row: RackRow, actions: PieceActions) {
 private fun PieceButton(
   label: String,
   tag: String,
-  enabled: Boolean = true,
   onClick: () -> Unit,
 ) {
-  OutlinedButton(onClick = onClick, enabled = enabled, modifier = Modifier.testTag(tag)) {
+  OutlinedButton(onClick = onClick, modifier = Modifier.testTag(tag)) {
     Text(label)
   }
 }

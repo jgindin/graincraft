@@ -52,10 +52,10 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.gindin.graincraft.app.AppAction
+import com.gindin.graincraft.app.ui.lumber.BoardDialogs
 import com.gindin.graincraft.app.ui.lumber.BoardLumber
 import com.gindin.graincraft.app.ui.lumber.LumberOfBoard
 import com.gindin.graincraft.app.ui.lumber.OpenPieces
-import com.gindin.graincraft.app.ui.lumber.StartBoardDialog
 import com.gindin.graincraft.app.ui.theme.Spacing
 import com.gindin.graincraft.core.compile.CompileResult
 import com.gindin.graincraft.core.compile.CompiledDesign
@@ -147,7 +147,7 @@ fun EditorScreen(
     )
   }
 
-  board?.let { StartBoardDialog(it, state.woods) }
+  board?.let { BoardDialogs(it, state.woods) }
   state.pendingGrainSwitch?.let { mode ->
     GrainSwitchDialog(
       mode,

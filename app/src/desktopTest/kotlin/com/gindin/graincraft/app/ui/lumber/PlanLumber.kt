@@ -138,7 +138,7 @@ internal fun LumberTabHost(
         board,
         Modifier.fillMaxSize(),
       )
-      board?.let { StartBoardDialog(it, PreviewExamples.woods) }
+      board?.let { BoardDialogs(it, PreviewExamples.woods) }
     }
   }
 }
