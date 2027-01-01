@@ -10,7 +10,7 @@ time, so go by the meaning.
 | Privacy policy | https://graincraft-studio.com/privacy.html | The app links to it too, in Settings under About. |
 | Ads | No, the app does not contain ads | It has no ad code. |
 | Sign-in details: is any part of your app restricted? | Yes | Google Drive sync needs a Google sign-in. It is optional, but Google asks about any part of the app and makes no exception for that. What to enter is under [Sign-in details](#sign-in-details). |
-| Target audience | 18 and over | It is for people who use power tools. A younger group brings in Google's rules for families. |
+| Target audience | 13 to 15, 16 to 17, and 18 and over | Teenagers do woodworking too, and nothing in the app is unsuitable for them. Google's rules for children's apps start with the groups under 13 in most countries. Leave the box that restricts minors unticked. |
 | Advertising ID | No | The app does not ask for the permission. |
 | Government app | No | |
 | Financial features | None | Lumber prices are notes the user types. |
@@ -54,5 +54,5 @@ to someone the developer chose.
 Choose the category for all other app types (not a game, and not a social or communication app).
 Answer No to everything: violence, fear, sexual content, language, drugs, gambling, users talking to
 each other or sharing content, sharing location, and buying digital goods. The rating should come
-out as suitable for everyone. That does not conflict with the target audience of 18 and over: one
+out as suitable for everyone. That does not conflict with the target audience of 13 and over: one
 rates the content, the other says who the app is for.
