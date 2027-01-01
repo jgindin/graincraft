@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -29,7 +28,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
@@ -86,6 +84,7 @@ fun LibraryScreen(
   val snackbars = remember { SnackbarHostState() }
   val scope = rememberCoroutineScope()
   var renaming by remember { mutableStateOf<LibraryItem?>(null) }
+  var deleting by remember { mutableStateOf<LibraryItem?>(null) }
 
   LaunchedEffect(state.pendingUndo) {
     val name = state.pendingUndo ?: return@LaunchedEffect
@@ -103,9 +102,10 @@ fun LibraryScreen(
     viewModel.clearMessage()
   }
 
+  val lumber = libraryLumber(viewModel, filtered = true)
   LibraryContent(
     state = state,
-    lumber = desktopLumber(viewModel),
+    lumber = lumber,
     snackbars = snackbars,
     onImport = { scope.launch { viewModel.importFile() } },
     onOpen = onOpen,
@@ -115,7 +115,10 @@ fun LibraryScreen(
         onRename = { renaming = it },
         onDuplicate = viewModel::duplicate,
         onExport = { id -> scope.launch { viewModel.exportFile(id) } },
-        onDelete = viewModel::delete,
+        onDelete = { item ->
+          if (lumber.builds[item.id]?.inProgress == true) deleting = item
+          else viewModel.delete(item.id)
+        },
       ),
   )
 
@@ -128,16 +131,8 @@ fun LibraryScreen(
       onDismiss = { onCreatingChange(false) },
     )
   }
-  renaming?.let { item ->
-    RenameDialog(
-      current = item.name,
-      onRename = {
-        viewModel.rename(item.id, it)
-        renaming = null
-      },
-      onDismiss = { renaming = null },
-    )
-  }
+  deleting?.let { DeleteInProgressDialog(it, viewModel::delete, onClose = { deleting = null }) }
+  renaming?.let { RenameDialog(it, viewModel::rename, onClose = { renaming = null }) }
 }
 
 /** What the desktop's library can do to designs besides opening them. */
@@ -146,7 +141,7 @@ internal class LibraryEdits(
   val onRename: (LibraryItem) -> Unit,
   val onDuplicate: (String) -> Unit,
   val onExport: (String) -> Unit,
-  val onDelete: (String) -> Unit,
+  val onDelete: (LibraryItem) -> Unit,
 )
 
 /**
@@ -210,7 +205,7 @@ private fun DesignGrid(
       modifier = Modifier.fillMaxSize().testTag("library-grid"),
     ) {
       items(designs, key = { it.id }) { item ->
-        DesignCard(item, lumber.byDesign[item.id], woods, onOpen, edits)
+        DesignCard(item, lumber, woods, onOpen, edits)
       }
       items(unreadable, key = { it.fileName }) { UnreadableCard(it) }
     }
@@ -254,7 +249,7 @@ private fun EmptyLibrary(onNew: (() -> Unit)?) {
 @Composable
 private fun DesignCard(
   item: LibraryItem,
-  lumber: DesignLumber?,
+  lumber: LibraryLumber,
   woods: Woods,
   onOpen: (String) -> Unit,
   edits: LibraryEdits?,
@@ -289,8 +284,11 @@ private fun DesignCard(
           maxLines = 2,
           overflow = TextOverflow.Ellipsis,
         )
-        if (item.compiled != null && lumber != null)
-          LumberLine(item.id, item.compiled, lumber, woods)
+        val build = lumber.builds[item.id]
+        val planned = lumber.byDesign[item.id]
+        if (build != null) BuildLine(item.id, build)
+        else if (item.compiled != null && planned != null)
+          LumberLine(item.id, item.compiled, planned, woods)
         Text(
           "Edited ${formatDate(item.updatedAtMillis)}",
           style = MaterialTheme.typography.bodySmall,
@@ -321,7 +319,7 @@ private fun DesignMenu(item: LibraryItem, onOpen: (String) -> Unit, edits: Libra
       MenuItem("Rename", "menu-rename") { act { edits.onRename(item) } }
       MenuItem("Duplicate", "menu-duplicate") { act { edits.onDuplicate(item.id) } }
       MenuItem("Export file…", "menu-export") { act { edits.onExport(item.id) } }
-      MenuItem("Delete", "menu-delete") { act { edits.onDelete(item.id) } }
+      MenuItem("Delete", "menu-delete") { act { edits.onDelete(item) } }
     }
   }
 }
@@ -352,34 +350,6 @@ private fun UnreadableCard(item: StoredDesign.Unreadable) {
       )
     }
   }
-}
-
-@Composable
-private fun RenameDialog(current: String, onRename: (String) -> Unit, onDismiss: () -> Unit) {
-  var name by remember { mutableStateOf(current) }
-  AlertDialog(
-    onDismissRequest = onDismiss,
-    title = { Text("Rename design") },
-    text = {
-      OutlinedTextField(
-        value = name,
-        onValueChange = { name = it },
-        label = { Text("Name") },
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth().testTag("rename-field"),
-      )
-    },
-    confirmButton = {
-      Button(
-        onClick = { onRename(name) },
-        enabled = name.isNotBlank(),
-        modifier = Modifier.testTag("rename-confirm"),
-      ) {
-        Text("Rename")
-      }
-    },
-    dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-  )
 }
 
 @Composable

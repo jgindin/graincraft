@@ -48,6 +48,7 @@ import com.gindin.graincraft.app.ui.components.isNarrow
 import com.gindin.graincraft.app.ui.components.screenMargin
 import com.gindin.graincraft.app.ui.components.searchWidth
 import com.gindin.graincraft.app.ui.theme.Spacing
+import com.gindin.graincraft.core.stock.leftoversChecked
 import graincraft.app.generated.resources.Res
 import graincraft.app.generated.resources.ic_search
 import org.jetbrains.compose.resources.painterResource
@@ -56,9 +57,14 @@ import org.jetbrains.compose.resources.painterResource
  * The lumber rack: every piece the owner has, what each is good for, and the totals.
  *
  * @param detailsBeside shows a chosen piece beside the list, where otherwise it opens over it.
+ * @param onOpenBoard opens the design whose board holds a piece.
  */
 @Composable
-fun RackScreen(viewModel: RackViewModel, detailsBeside: Boolean = false) {
+fun RackScreen(
+  viewModel: RackViewModel,
+  detailsBeside: Boolean = false,
+  onOpenBoard: (String) -> Unit = {},
+) {
   val state by viewModel.state.collectAsState()
   var dialog by remember { mutableStateOf<RackDialog?>(null) }
   val ready = state as? RackUiState.Ready
@@ -75,7 +81,7 @@ fun RackScreen(viewModel: RackViewModel, detailsBeside: Boolean = false) {
           modifier = Modifier.testTag("rack-newer"),
         )
       is RackUiState.Unreadable -> UnreadableRack(s.fileName, viewModel::startNewRack)
-      is RackUiState.Ready -> RackAndPiece(s, viewModel, detailsBeside) { dialog = it }
+      is RackUiState.Ready -> RackAndPiece(s, viewModel, detailsBeside, onOpenBoard) { dialog = it }
     }
   }
   if (ready != null) dialog?.let { RackDialogs(it, ready, viewModel) { next -> dialog = next } }
@@ -100,12 +106,15 @@ private fun RackAndPiece(
   s: RackUiState.Ready,
   viewModel: RackViewModel,
   beside: Boolean,
+  onOpenBoard: (String) -> Unit,
   onDialog: (RackDialog) -> Unit,
 ) {
   var selected by remember { mutableStateOf<String?>(null) }
   val row = s.rows.firstOrNull { it.piece.id == selected }
   val close = { selected = null }
-  val actions = row?.let { detailActions(it, viewModel, if (beside) ({}) else close, onDialog) }
+  val actions = row?.let {
+    detailActions(it, viewModel, if (beside) ({}) else close, onOpenBoard, onDialog)
+  }
   Row(horizontalArrangement = Arrangement.spacedBy(Spacing.lg)) {
     Column(
       verticalArrangement = Arrangement.spacedBy(Spacing.md),
@@ -203,6 +212,7 @@ private fun ColumnScope.ReadyRack(
               PieceRow(
                 row,
                 onRelabelDone = { viewModel.update { it.relabelDone(row.piece.id) } },
+                onLeftoversChecked = { viewModel.update { it.leftoversChecked(row.piece.id) } },
                 onClick = { onSelect(row.piece.id) },
               )
             }

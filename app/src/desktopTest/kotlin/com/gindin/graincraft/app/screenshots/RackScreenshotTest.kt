@@ -19,7 +19,11 @@ import com.gindin.graincraft.app.testutil.mockupRack
 import com.gindin.graincraft.app.testutil.openWood
 import com.gindin.graincraft.app.testutil.relabelledRack
 import com.gindin.graincraft.app.testutil.screenshotOptions
+import com.gindin.graincraft.app.ui.lumber.PlanLumber
+import com.gindin.graincraft.app.ui.lumber.started
+import com.gindin.graincraft.app.ui.preview.PreviewExamples
 import com.gindin.graincraft.app.ui.theme.ThemeChoice
+import com.gindin.graincraft.core.design.BoardDesign
 import com.gindin.graincraft.core.stock.Rack
 import io.github.takahirom.roborazzi.captureRoboImage
 import kotlin.test.Test
@@ -31,10 +35,12 @@ internal fun rackShot(
   name: String,
   dialog: Boolean = false,
   rack: Rack = mockupRack(),
+  designs: List<BoardDesign> = emptyList(),
   setUp: ComposeUiTest.() -> Unit = {},
 ) =
   runDesktopComposeUiTest(SCREENSHOT_WIDTH, SCREENSHOT_HEIGHT) {
     val store = FakeWorkspaceStore(AppSettings(theme = theme), rack = RackLoad.Ready(rack))
+    designs.forEach { store.designs[it.id] = it }
     setContent { AppShell(FakePlatform(store).graph, version = SCREENSHOT_VERSION) }
     onNodeWithTag("rail-lumber").performClick()
     setUp()
@@ -76,4 +82,23 @@ class RackScreenshotTest {
   @Test fun relabelLight() = relabel(ThemeChoice.LIGHT, "rack_relabel_light")
 
   @Test fun relabelDark() = relabel(ThemeChoice.DARK, "rack_relabel_dark")
+}
+
+/** The Lumber screen while a board in progress holds walnut. */
+class RackInUseScreenshotTest {
+  /** A board holds both walnut pieces. Its design is saved, so it can be opened. */
+  private fun inUse(name: String, details: Boolean) {
+    val board = PreviewExamples.a.copy(id = "end", name = "Walnut end grain")
+    val rack = Rack(PlanLumber.w).started(board, "1")
+    for (theme in listOf(ThemeChoice.LIGHT, ThemeChoice.DARK)) {
+      rackShot(theme, "${name}_${theme.name.lowercase()}", details, rack, listOf(board)) {
+        openWood("black-walnut")
+        if (details) onNodeWithTag("rack-row-WAL_14").performClick()
+      }
+    }
+  }
+
+  @Test fun inUse() = inUse("rack_in_use", details = false)
+
+  @Test fun inUseDetails() = inUse("rack_in_use_piece", details = true)
 }

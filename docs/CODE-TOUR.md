@@ -800,7 +800,7 @@ In [ui/library/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/libra
   chosen pattern moves the choice to stripes. The custom thickness follows core's
   `thicknessRange(mode)` (`core.fabrication.ThicknessRange.kt`, which validation uses too), so face
   grain allows 1/2". Unreadable files show as "Can't open" cards.
-- `LibraryPlanner` (`LibraryLumber.kt`) plans each listed design from the rack on
+- `LibraryPlanner` (`LibraryLumber.kt`) plans each listed design from the pieces no board holds, on
   `AppGraph.compute`, after the cards show, each as if it were the only one.
   `LibraryViewModel.lumber` has the results by design id, and a card says "You have the lumber" or
   what is short (`shortText`). The planner runs again when the designs, the rack or the shop profile
@@ -810,7 +810,10 @@ In [ui/library/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/libra
   was planned for anything earlier at once; a design listed again with the same cut list keeps its
   result. The desktop's "Can build now" chip (`CanBuild.kt`) shows while the rack has lumber, and
   the planner keeps its choice. `alsoPlannedBy(id)` tells an open board which other designs plan on
-  each piece.
+  each piece. A design whose board is started or built (`LibraryPlanner.builds`) isn't planned: its
+  card says "In progress" or "Built" with the date, and it is not under Can build now.
+- Deleting a design whose board is in progress asks first (`LibraryDialogs.kt`), and releases the
+  lumber once the design is in the trash. Undo brings back only the design.
 - `ui/preview/FlatBoardDrawing.kt` draws a compiled layout from above in each species' raw colour;
   `DesignThumbnail` uses it; the editor uses `BoardPreview` beside it.
 - `App` keeps the open design's id and shows the editor for it (see section 18), and purges the
@@ -887,6 +890,12 @@ between Designs and Shop (`Destination.LUMBER`, the Material Symbols `ic_shelves
   what the board still says and has **Done**, and its wood's row counts such pieces. A dialog whose
   piece a sync removes, or resizes while it is being cut, closes, and saving an edit changes only
   the fields the owner touched.
+- A piece that a board in progress holds has `RackRow.usedBy`, with the design's name now, from
+  `LibraryViewModel.names`, or else the one it was started under. Its row says "In use for …", and
+  its details have **Open board**, unless the design is gone, and **Release**. It can't be cut, and
+  Review leaves it out. Removing it releases it, and an edit that no longer fits its strips does
+  too (`releaseMisfits`). A piece with `checkLeftovers`, cut on two devices, says so until
+  **Checked** is pressed.
 - `RackScreen` lists one `WoodRow` per wood (swatch, name, pieces, board feet and value, a warning
   mark when Review lists any of its pieces), which opens in place to show its pieces as
   `PieceRow`s (label, size and location, a warning mark with the verdict as its tooltip, board
@@ -1334,7 +1343,8 @@ that the desktop tests and goldens cover it.
   set their own width use `wideDialog`, which keeps their buttons above an on-screen keyboard, and
   `commitsOnDone` makes that keyboard's Done key commit a number as Enter does.
 - `DesignsScreen` is the library's `LibraryContent` without its `LibraryEdits`, which leaves out New
-  and the cards' menus. Its cards say what the lumber is short of, without the "Can build now" chip.
+  and the cards' menus. Its cards say what the lumber is short of, or that the board is
+  started or built, without the "Can build now" chip.
 - `GrainCraftApplication` keeps the one `AppGraph`, which `androidAppGraph` builds: the files are in
   `workspace/` in the app's private folder, `AndroidFileDialogs` picks a file through FileKit, and
   `androidStorageHost` signs in to Google Drive through `GooglePlayGrants`. `MainActivity` shows

@@ -46,8 +46,18 @@ import org.jetbrains.compose.resources.painterResource
 // The floating Add button and the gap beside it.
 private val FLOATING_BUTTON_ROOM = 72.dp
 
+/** Each device took its leftovers off the same board, so the list can have too many. */
+internal const val CHECK_LEFTOVERS = "Cut on two devices. Check its leftovers."
+
+internal fun inUseText(use: PieceUse) = "In use for ${use.name}"
+
 @Composable
-internal fun PieceRow(row: RackRow, onRelabelDone: () -> Unit, onClick: () -> Unit) {
+internal fun PieceRow(
+  row: RackRow,
+  onRelabelDone: () -> Unit,
+  onLeftoversChecked: () -> Unit,
+  onClick: () -> Unit,
+) {
   val f = LocalUnitFormatter.current
   val piece = row.piece
   val removed = piece.removed
@@ -63,10 +73,12 @@ internal fun PieceRow(row: RackRow, onRelabelDone: () -> Unit, onClick: () -> Un
       supportingContent = {
         Column {
           Text(rowDetails(row, f))
+          row.usedBy?.let { Text(inUseText(it)) }
           if (piece.toRelabel) Text("Relabel this board: ${piece.relabelText()}")
+          if (piece.checkLeftovers) Text(CHECK_LEFTOVERS)
         }
       },
-      trailingContent = { RowTrailing(row, onRelabelDone) },
+      trailingContent = { RowTrailing(row, onRelabelDone, onLeftoversChecked) },
       colors =
         if (removed == null) ListItemDefaults.colors(containerColor = Color.Transparent)
         else
@@ -96,7 +108,11 @@ private fun rowDetails(row: RackRow, f: UnitFormatter): String {
 }
 
 @Composable
-private fun RowTrailing(row: RackRow, onRelabelDone: () -> Unit) {
+private fun RowTrailing(
+  row: RackRow,
+  onRelabelDone: () -> Unit,
+  onLeftoversChecked: () -> Unit,
+) {
   val piece = row.piece
   Row(
     horizontalArrangement = Arrangement.spacedBy(Spacing.md),
@@ -108,6 +124,14 @@ private fun RowTrailing(row: RackRow, onRelabelDone: () -> Unit) {
         modifier = Modifier.testTag("rack-relabel-done-${tagOf(piece.label)}"),
       ) {
         Text("Done")
+      }
+    }
+    if (piece.checkLeftovers) {
+      TextButton(
+        onClick = onLeftoversChecked,
+        modifier = Modifier.testTag("rack-leftovers-checked-${tagOf(piece.label)}"),
+      ) {
+        Text("Checked")
       }
     }
     val verdict = row.check.verdict

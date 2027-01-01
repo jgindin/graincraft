@@ -26,6 +26,7 @@ import com.gindin.graincraft.core.stock.PieceLabel
 import com.gindin.graincraft.core.stock.Rack
 import com.gindin.graincraft.core.stock.StockPiece
 import com.gindin.graincraft.core.stock.WoodCodes
+import com.gindin.graincraft.core.stock.releaseMisfits
 
 /** Adding pieces from a draft, or editing one piece; a piece's wood and label never change. */
 internal sealed interface PieceDialogMode {
@@ -48,6 +49,9 @@ internal class PieceActions(
   val onRemove: () -> Unit,
   val onRestore: () -> Unit,
   val onKeepAnyway: (Boolean) -> Unit,
+  val onLeftoversChecked: () -> Unit,
+  val onOpenBoard: (String) -> Unit,
+  val onRelease: () -> Unit,
 )
 
 /**
@@ -83,7 +87,10 @@ internal fun PieceDialog(
         Button(
           enabled = entry.valid(adding = false),
           onClick = {
-            changes.update { form.saveInto(it, editing) }
+            // A board that holds it finds out at once if its strips no longer fit.
+            changes.update {
+              form.saveInto(it, editing).releaseMisfits(editing.id, state.profile)
+            }
             onDismiss()
           },
           modifier = Modifier.testTag("piece-save"),

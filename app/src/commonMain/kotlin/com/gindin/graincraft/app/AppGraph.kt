@@ -13,6 +13,7 @@ import com.gindin.graincraft.app.ui.shop.ShopViewModel
 import com.gindin.graincraft.app.ui.woods.WoodsViewModel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 
 /**
  * The platform services every screen may need, built once by the entry point and passed down; tests
@@ -38,5 +39,9 @@ class AppGraph(
 )
 
 /** What the Lumber screen, and a piece's details over a design, show of the shared [rack]. */
-internal fun AppGraph.newRack(rack: SharedRack, woods: WoodsViewModel, shop: ShopViewModel) =
-  RackViewModel(rack, woods.woods, shop.profile, compute)
+internal fun AppGraph.newRack(
+  rack: SharedRack,
+  woods: WoodsViewModel,
+  shop: ShopViewModel,
+  designs: Flow<Map<String, String>>,
+) = RackViewModel(rack, woods.woods, shop.profile, designs, compute)

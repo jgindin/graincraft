@@ -36,6 +36,7 @@ import com.gindin.graincraft.app.AppInfo
 import com.gindin.graincraft.app.Destination
 import com.gindin.graincraft.app.EmptyTheTrash
 import com.gindin.graincraft.app.FollowSyncEvents
+import com.gindin.graincraft.app.RackDesigns
 import com.gindin.graincraft.app.RailScreen
 import com.gindin.graincraft.app.appLocals
 import com.gindin.graincraft.app.icon
@@ -173,6 +174,7 @@ private fun ViewerScreens(
             graph,
             version,
             woodSearch,
+            RackDesigns(models.library.names, navigation::openBoard),
             onDesktop = false,
           )
         }

@@ -12,17 +12,20 @@ import com.gindin.graincraft.core.stock.StockPiece
 import com.gindin.graincraft.core.stock.Verdict
 import com.gindin.graincraft.core.stock.WoodTotal
 import com.gindin.graincraft.core.stock.checkPiece
+import com.gindin.graincraft.core.stock.claims
 import com.gindin.graincraft.core.stock.duplicateLabels
 import com.gindin.graincraft.core.stock.totals
 import com.gindin.graincraft.core.wood.WoodSpecies
 import com.gindin.graincraft.core.wood.Woods
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -42,8 +45,9 @@ sealed interface RackUiState {
    * @param groups those pieces by wood, in the order of the woods' names. A wood shows when it has
    *   a piece left; searching leaves only the woods with matching pieces.
    * @param searching true while a search is typed, when every wood shown is open.
-   * @param review the pieces in the rack whose verdict is not Worth keeping and that the owner has
-   *   not chosen to keep anyway, whatever the filters, sorted by label.
+   * @param review the pieces in the rack whose verdict is not Worth keeping, that no board holds
+   *   and that the owner has not chosen to keep anyway, whatever the filters, sorted by label.
+   * @param uses what holds each piece that is not free, by the piece's id.
    * @param keptFile the name the unreadable rack file was kept under, once a new rack is started.
    * @param woods and [profile] are what the pieces were checked with, for the dialogs' live
    *   verdicts.
@@ -58,6 +62,7 @@ sealed interface RackUiState {
     val totals: RackTotals,
     val review: List<RackRow>,
     val keptFile: String? = null,
+    val uses: Map<String, PieceUse> = emptyMap(),
   ) : RackUiState {
     val reviewCount: Int
       get() = review.size
@@ -93,7 +98,14 @@ data class RackRow(
   val check: PieceCheck,
   val duplicateLabel: Boolean,
   val missingParent: Boolean,
+  val usedBy: PieceUse? = null,
 )
+
+/**
+ * The board in progress that holds a piece. [designId] is its design, or null when that is gone and
+ * there is nothing to open.
+ */
+data class PieceUse(val designId: String?, val name: String)
 
 /** What narrows the Lumber screen's list. */
 data class RackFilters(val query: String, val showRemoved: Boolean)
@@ -102,12 +114,14 @@ data class RackFilters(val query: String, val showRemoved: Boolean)
  * What the Lumber screen shows of the [SharedRack], checked against the shop profile whenever it or
  * the rack changes. Every dialog changes the rack through [update].
  *
+ * @param designs the saved designs' names by id, for the pieces their boards hold.
  * @param compute where the pieces are checked, off the main thread.
  */
 class RackViewModel(
   private val rack: SharedRack,
   private val woods: StateFlow<Woods>,
   private val profile: StateFlow<ShopProfile>,
+  designs: Flow<Map<String, String>> = flowOf(emptyMap()),
   compute: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
   private val filterState = MutableStateFlow(RackFilters("", false))
@@ -115,12 +129,19 @@ class RackViewModel(
   private val keptFile = MutableStateFlow<String?>(null)
 
   val state: StateFlow<RackUiState> =
-    combine(rack.load, woods, profile, filters, keptFile) { load, woods, profile, filters, kept ->
+    combine(
+        rack.load.combine(designs, ::Pair),
+        woods,
+        profile,
+        filters,
+        keptFile,
+      ) { (load, names), woods, profile, filters, kept ->
         when (load) {
           null -> RackUiState.Loading
           RackLoad.Newer -> RackUiState.Newer
           is RackLoad.Unreadable -> RackUiState.Unreadable(load.fileName)
-          is RackLoad.Ready -> ready(load.rack, woods, profile, filters, kept)
+          is RackLoad.Ready ->
+            ready(load.rack, usesOf(load.rack, names), woods, profile, filters, kept)
         }
       }
       .flowOn(compute)
@@ -151,8 +172,15 @@ class RackViewModel(
   }
 }
 
+private fun usesOf(rack: Rack, names: Map<String, String>): Map<String, PieceUse> =
+  rack.claims().mapValues { (_, build) ->
+    val name = names[build.designId]
+    PieceUse(build.designId.takeIf { name != null }, name ?: build.designName)
+  }
+
 private fun ready(
   rack: Rack,
+  uses: Map<String, PieceUse>,
   woods: Woods,
   profile: ShopProfile,
   filters: RackFilters,
@@ -173,11 +201,15 @@ private fun ready(
           check = checkPiece(piece.size, wood, profile),
           duplicateLabel = piece.label in duplicates,
           missingParent = piece.parentId != null && piece.parentId !in ids,
+          usedBy = uses[piece.id],
         )
       }
   val totals = rack.totals()
   val review = all.filter {
-    it.piece.removed == null && it.check.verdict != Verdict.WORTH_KEEPING && !it.piece.keptAnyway
+    it.piece.removed == null &&
+      it.usedBy == null &&
+      it.check.verdict != Verdict.WORTH_KEEPING &&
+      !it.piece.keptAnyway
   }
   val rows = all.filter { matches(it, filters) }
   val groups =
@@ -206,6 +238,7 @@ private fun ready(
     totals = totals,
     review = review,
     keptFile = keptFile,
+    uses = uses,
   )
 }
 

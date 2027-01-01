@@ -480,6 +480,9 @@ Material 3 components and Material Symbols only. The words below are proposals f
   Walnut end grain."
 - In progress, Start board becomes a menu with **Mark as built**, **Plan again** and **Stop**, and
   each piece shows **Record cuts** or that it is cut.
+- When the board or the shop has changed since the start, the tab says "This lumber plan is for an
+  earlier version of the board." with **Plan again**. Until then the pieces are named without how to
+  cut them, and the guide and packet go without the lumber.
 - The same tab is on the Android board screen, with the same actions.
 
 ### Start board
@@ -541,6 +544,8 @@ packet says its pieces are not held for it.
 ### Designs library
 
 - A card shows **In progress**, or **Built** with the date.
+- Deleting a design in progress asks first, and releases its lumber. Undo brings back only the
+  design.
 - Otherwise it shows "You have the lumber", or what is short: "Short 2.7 BF Hard Maple".
 - A filter, **Can build now**, shows designs whose whole plan comes from unclaimed pieces.
 - Plans are worked out off the main thread after the thumbnails, so cards appear as fast as today, and
@@ -548,7 +553,9 @@ packet says its pieces are not held for it.
 
 ### Lumber screen
 
-A claimed piece's row says "In use for Walnut end grain", and its details link to the board.
+A claimed piece's row says "In use for Walnut end grain", and its details have **Open board** and
+**Release**. It can be edited or removed, which the board is told of, but not cut by hand, and Review
+leaves it out.
 
 ### Suggest woods
 

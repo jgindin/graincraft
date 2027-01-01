@@ -134,7 +134,7 @@ class LibraryViewModelTest {
     val vm =
       LibraryViewModel(
         platform.graph,
-        sharedRack(platform.store).load,
+        sharedRack(platform.store),
         { Woods(emptyList()) },
         { ShopProfile() },
         compileDispatcher = compute,
@@ -152,8 +152,7 @@ class LibraryViewModelTest {
     val platform = FakePlatform()
     var profile = ShopProfile()
     val woods = Woods(emptyList())
-    val vm =
-      LibraryViewModel(platform.graph, sharedRack(platform.store).load, { woods }, { profile })
+    val vm = LibraryViewModel(platform.graph, sharedRack(platform.store), { woods }, { profile })
     assertEquals(1, platform.store.listCount)
 
     repeat(5) {

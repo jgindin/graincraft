@@ -76,7 +76,7 @@ class RackViewModelTest {
         sharedRack(store),
         MutableStateFlow(Woods(emptyList())),
         profile,
-        Dispatchers.Unconfined,
+        compute = Dispatchers.Unconfined,
       )
     vm.update { Rack() }
     assertIs<RackUiState.Loading>(vm.state.value)

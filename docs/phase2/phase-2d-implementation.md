@@ -708,6 +708,28 @@ A piece both sides cut since `base`, at different times, gets `checkLeftovers = 
 
 ## Task 11: Start, Plan again and Stop
 
+**Status:** Built, before Task 10: the owner asked for the order 11, 12, 10. Until Task 10,
+`combineRacks` drops boards in progress when both devices changed the lumber, so this is not merged
+without it. With these differences:
+
+- The work is in files of its own beside `BoardActions.kt` and `StartBoardDialog.kt`: `Board.kt`
+  (what a plan is made from, and the states), `StartBoard.kt` (the dialog's state), `PlanAgain.kt`,
+  `LostClaim.kt`, `SayTrying.kt` and `ShoppingList.kt`.
+- `BoardLumberState` also has `lost`, the claims that ended without the owner releasing them. They
+  are told of only while the strips they were to give are missing.
+- `start` claims the plan the dialog shows, so it is false when that isn't finished or was made with
+  other pieces left out. The dialog closes when the board is started on another device meanwhile.
+- A board in progress is shown at once, and its `offer` and `inUse` when they are found. Only Plan
+  again shows `CheckingLumber`.
+- While the plan is stale its pieces are named but don't open, and there is no shopping list or
+  offer.
+- Leftovers go by `PlannedPiece`, and the planner is keyed by strips. A part's milling row, the
+  guide and the cards say "already cut" of a cut that is made, and the packet leaves it out.
+- The library plans nothing for a design that is started or built, so such a design is not among
+  those that also plan on a piece.
+- Review on the Lumber screen leaves out a piece that a board holds.
+- Open board shows only while the design exists.
+
 **Files:** Create `ui/lumber/StartBoardDialog.kt`, `ui/lumber/BoardActions.kt`. Modify `BoardLumber.kt`,
 `FromYourLumber.kt`, the library and `ui/rack` screens. Test `BoardLumberTest`, `StartBoardDialogTest`,
 `LibraryScreenTest`, `RackScreenTest`, `ViewerBoardTest`.
