@@ -223,7 +223,9 @@ Measured with made-up racks, six of each kind, against the best plan known:
 | 14 to 30, of several lengths and ways to lie | 60 to 500 | 8.2%, 32.7% | under 0.1% | none |
 
 "None" where nothing is proven means no better plan than these is known, not that there is none. On a
-desktop the quick search takes up to about half a second, and the longer one took about 4 seconds at most.
+desktop the quick search takes up to about half a second. The longer one mostly takes 1 to 3 seconds;
+the slowest of these took 3.7, and the slowest of 60 more woods, most with few pieces for many
+strips, 5.6. A phone takes longer.
 Ten times the steps in the quick search itself take up to 2 seconds and still leave up to 4.6% more.
 
 The app can't tell the owner which plan is the best without explaining the search, so **nothing on

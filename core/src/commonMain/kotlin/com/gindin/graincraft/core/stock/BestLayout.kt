@@ -123,7 +123,8 @@ internal class WoodSearch(
 
   /**
    * Lays out the strips of a [group] afresh with those placed nowhere, as many of these at a time
-   * as the table takes.
+   * as the table takes. Strips of the same sizes give the same layout, and so does the group by
+   * itself when none can join it, so each is tried once.
    */
   private fun improveGroup(group: Set<Board>, most: Int, each: Int, steps: Steps) {
     // What every group costs, however little there is to search in it.
@@ -133,10 +134,12 @@ internal class WoodSearch(
     val ids = group.flatMap { layout.cuts.getValue(it) }.flatMap { it.strips }.map { it.stripId }
     val freed = ids.toSet().let { some -> strips.filter { it.id in some } }
     if (amountsOf(freed) > most) return
+    val tried = mutableSetOf<List<StripNeed>>()
     var waiting = layout.unplaced
     do {
       val joining = waiting.take(roomFor(waiting, freed, most))
       waiting = waiting.drop(maxOf(1, joining.size))
+      if (!tried.add(joining.map(::sizeOf))) continue
       val loose = (freed + joining).sortedWith(LONGEST_FIRST)
       val done = steps.share(each) { fillTable(loose, kept, it) }
       if (done && loose.size == strips.size) exhaustive = true

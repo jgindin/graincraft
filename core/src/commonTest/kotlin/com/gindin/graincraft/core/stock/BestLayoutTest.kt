@@ -589,6 +589,28 @@ class BestLayoutTest {
     }
   }
 
+  /** With hundreds of strips that nothing has room for, the steps would all go to the first few. */
+  @Test
+  fun stripsOfOneSizeThatFindNoPlaceAreLaidOutAfreshOnce() {
+    val board = listOf(board(1, inch(1), inch(4, 1, 8), inch(20)))
+    fun tried(count: Int): Int {
+      val strips = List(count) { strip(it, inch(2), inch(1), inch(20)) }
+      var tried = 0
+      fun plan(budget: SearchBudget) =
+        searchLumber(strips, board, profile, budget, PlanWatch({ tried++ }, {})).plan
+      plan(GREEDY_ONLY)
+      val before = tried
+      // Few enough amounts that first none of the others can join the two that have a place, and
+      // then 27 can at a time.
+      val plan = plan(GREEDY_ONLY.copy(amounts = 3, longer = 100_000, group = 100_000))
+      assertEquals(count - 2, plan.unplaced.size)
+      return tried - 2 * before
+    }
+    val few = tried(2 + 2 * 27)
+    assertTrue(few > 0)
+    assertEquals(few, tried(2 + 20 * 27))
+  }
+
   /** As many strips as calls on the stack, were each tried. */
   @Test
   fun thousandsOfStripsArePlannedWithoutASearch() {
