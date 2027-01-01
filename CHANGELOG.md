@@ -2,6 +2,13 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.142 (not yet released)
+
+- **The Lumber tab plans a board from the lumber you have.** "From your lumber" lists the pieces a
+  board's strips can be cut from. Open one for a drawing of the cuts, the steps, and what is left
+  over. The shopping list then has only what is still to buy, with the smallest board that will do.
+  With no lumber entered, the tab is as it was.
+
 ## 0.141 (not yet released)
 
 - **A part wider than most lumber gets a warning.** A big tumbling cubes board could ask for blanks
