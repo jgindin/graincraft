@@ -399,11 +399,13 @@ In [core/.../guide/](../core/src/commonMain/kotlin/com/gindin/graincraft/core/gu
 - `PieceCuts.kt` is how one planned piece of rack lumber is broken down: `cuttingSteps`,
   `leavesText` and `cuttingDiagram`. The steps (`CuttingStep`, a line with lines under it) go one
   operation at a time over all the sections (`StepWriter`), and name each strip by its letter
-  (`stripLetters`) where it is ripped. The diagram is the piece's wide face: sections from the left,
+  (`stripLetters`) where it is ripped. After the rips they name the label for each edge offcut worth
+  keeping (`OffcutLabels.kt`), from `LabelledLeftovers`. The diagram is the piece's wide face: sections from the left,
   then the end left over, leftovers hatched and waste without a fill. Across the board, `Across`
   keeps everything in proportion and stretches it when strips are too narrow for their letters;
   along it, `Along` shortens the longest stretches of a long board, a longer one always drawn
-  longer, and marks them broken. `Room` is what the texts leave for the board and need on it.
+  longer, and marks them broken. Strips' letters are at their left ends. `Room` is
+  what the texts leave for the board and need on it.
   Nothing may assume where on the board its label is pencilled. It is here because it reads
   `core.stock`, which never reads the guide.
 - `LumberGuide.kt` is `CompiledDesign.withLumber(plan, woods, profile, f)`: the same design, its
@@ -481,7 +483,8 @@ Lumber tab shows (section 18).
   deleted, only marked removed, and a new number is one more than the highest ever used, so no
   label is handed out twice; there is no stored counter. `add` (several alike, consecutive labels),
   `edit` (never the wood or label), `cut` (the marked piece keeps its label, leftovers become
-  children `WAL 14.n`, nothing bigger than its parent), `remove`, `restore`, `keepAnyway`;
+  children `WAL 14.n`, nothing bigger than its parent), `nextChildren` (the labels those get, which
+  the cutting steps name beforehand), `remove`, `restore`, `keepAnyway`;
   `relabelDone` once a new label is on the board; `handedOut` (every label a piece has or still has
   pencilled on it), `inRack`, `duplicateLabels` and `totals` (board feet and value per wood and in all, removed
   pieces left out).
@@ -516,6 +519,9 @@ Lumber tab shows (section 18).
 - `Leftovers.kt`: `leftovers(size, sections, profile)`, what a piece leaves once its sections are
   cut: the end, at the piece's own thickness and width, and an edge offcut per section, surfaced at
   the thickness the section was planed to. Anything below the smallest piece size is dropped.
+  `Rack.leftoversOf(plan, profile)` adds the labels (`LabelledLeftovers`): the piece's own for an end
+  of 1" or more, and the next children's, in the sections' order, for the offcuts that
+  `LeftoverRules` keeps.
 - `Shopping.kt`: `shoppingFor(strips, profile)`, what to buy for the strips not placed: the cut
   list's board feet (`lumber`), and for each wood and thickness the smallest board that gives all of
   its strips. A rip wider than `WIDE_LUMBER` names no width, since that part is glued up.
@@ -1141,8 +1147,8 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/editor
   until then the guide is the design's own. With no lumber to plan from, `LumberTab` lists
   everything to buy. `FromYourLumber` has a row per planned piece, which opens to its cutting
   diagram, steps and leftovers, and the other designs that plan on it; the screens keep which are
-  open (`OpenPieces`). Its **Details** shows the Lumber screen's own `PieceDetails` over the design,
-  with every action, through `rememberPieceDetails` in both apps. Those designs (`alsoPlannedBy`)
+  open (`OpenPieces`). An open one starts with the piece's size and place. Those
+  designs (`alsoPlannedBy`)
   come from the library and join the plan once it is made, so a change to another design plans
   nothing here again.
 - `DiagramCanvas` draws a core `Diagram` (inches) from `LabelPlacer`'s `PlacedDiagram`

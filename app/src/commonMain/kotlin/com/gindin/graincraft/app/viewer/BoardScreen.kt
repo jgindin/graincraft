@@ -57,14 +57,12 @@ import org.jetbrains.compose.resources.painterResource
  *
  * @param lumber how the board comes from the owner's lumber.
  * @param snackbars where a message such as a failed print shows.
- * @param onPieceDetails shows the details of the planned piece with an id over the board.
  * @param onBack leaves the board, or null when the list of designs shows beside it.
  */
 @Composable
 fun BoardScreen(
   viewModel: BoardViewModel,
   lumber: BoardLumberState?,
-  onPieceDetails: (String) -> Unit,
   onBack: (() -> Unit)?,
   onPrint: () -> Unit,
   snackbars: SnackbarHostState = remember { SnackbarHostState() },
@@ -89,7 +87,7 @@ fun BoardScreen(
         BoardUiState.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
         BoardUiState.Gone -> Unit
         is BoardUiState.Ready ->
-          ready?.let { BoardTabs(it, lumber, onPieceDetails, besideTheList = onBack == null) }
+          ready?.let { BoardTabs(it, lumber, besideTheList = onBack == null) }
       }
     }
   }
@@ -137,7 +135,6 @@ private fun BoardTopBar(
 private fun BoardTabs(
   board: BoardUiState.Ready,
   lumber: BoardLumberState?,
-  onPieceDetails: (String) -> Unit,
   besideTheList: Boolean,
 ) {
   var tab by rememberSaveable { mutableStateOf(EditorTab.PREVIEW) }
@@ -145,7 +142,7 @@ private fun BoardTabs(
   val finish = rememberSaveable { mutableStateOf(Finish.RAW) }
   val showDimensions = rememberSaveable { mutableStateOf(true) }
   val openIds = rememberSaveable { mutableStateOf(emptySet<String>()) }
-  val openPieces = remember(openIds, onPieceDetails) { OpenPieces(openIds, onPieceDetails) }
+  val openPieces = remember(openIds) { OpenPieces(openIds) }
   val compiled = (board.compile as? CompileResult.Ok)?.compiled
   val errors = (board.compile as? CompileResult.Failed)?.errors.orEmpty()
   Column(Modifier.fillMaxSize()) {

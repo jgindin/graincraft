@@ -384,10 +384,10 @@ private class Request(
 private fun request(e: DiagramElement, measure: LabelMeasure, gap: Double): Request? =
   when (e) {
     is DiagramElement.Box ->
-      e.label?.let { shapeRequest(it, Rect(e.x, e.y, e.w, e.h), e.fill, measure, gap) }
+      e.label?.let { shapeRequest(it, Rect(e.x, e.y, e.w, e.h), e.fill, e.atLeft, measure, gap) }
     is DiagramElement.Polygon ->
       e.label?.let { text ->
-        pointsBounds(e.points)?.let { shapeRequest(text, it, e.fill, measure, gap) }
+        pointsBounds(e.points)?.let { shapeRequest(text, it, e.fill, e.atLeft, measure, gap) }
       }
     is DiagramElement.Dimension -> dimensionRequest(e, measure, gap)
     is DiagramElement.Text -> textRequest(e, measure, gap)
@@ -395,11 +395,15 @@ private fun request(e: DiagramElement, measure: LabelMeasure, gap: Double): Requ
     is DiagramElement.Line -> null
   }
 
-/** Centred inside its shape when it fits there, else centred above it, else below. */
+/**
+ * Centred inside its shape when it fits there, or at most a gap from its left end for a label
+ * [atLeft]; else centred above it, else below.
+ */
 private fun shapeRequest(
   text: String,
   b: Rect,
   fill: Rgb?,
+  atLeft: LabelAtLeft?,
   measure: LabelMeasure,
   gap: Double,
 ): Request {
@@ -407,13 +411,16 @@ private fun shapeRequest(
   val cx = b.x + b.w / 2
   val cy = b.y + b.h / 2
   val fits = w <= b.w + TOLERANCE && h <= b.h + TOLERANCE
+  val inside =
+    if (atLeft == null) Rect(cx - w / 2, cy - h / 2, w, h)
+    else Rect(b.x + minOf(gap, (b.w - w) / 2), cy - h / 2, w, h, LabelAlign.START)
   val candidates =
     listOfNotNull(
-      if (fits) Rect(cx - w / 2, cy - h / 2, w, h) else null,
+      if (fits) inside else null,
       Rect(cx - w / 2, b.y - gap - h, w, h),
       Rect(cx - w / 2, b.bottom + gap, w, h),
     )
-  return Request(text, candidates, cx to cy, fits, fill)
+  return Request(text, candidates, atLeft?.leaderTo ?: (cx to cy), fits, fill)
 }
 
 /**
@@ -514,8 +521,8 @@ private fun pointsBounds(points: List<Pair<Double, Double>>): Rect? {
 
 private fun withoutLabel(e: DiagramElement): DiagramElement? =
   when (e) {
-    is DiagramElement.Box -> e.copy(label = null)
-    is DiagramElement.Polygon -> e.copy(label = null)
+    is DiagramElement.Box -> e.copy(label = null, atLeft = null)
+    is DiagramElement.Polygon -> e.copy(label = null, atLeft = null)
     is DiagramElement.Dimension -> e.copy(label = "")
     is DiagramElement.Arc,
     is DiagramElement.Line -> e

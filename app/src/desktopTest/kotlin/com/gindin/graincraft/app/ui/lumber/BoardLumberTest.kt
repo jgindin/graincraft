@@ -45,8 +45,8 @@ class BoardLumberTest {
       listOf("wal9" to 1, "wal14" to 3),
       state.plan.pieces.map { p -> p.piece.id to p.sections.sumOf { it.strips.size } },
     )
-    assertEquals(inch(26, 7, 8), state.leftovers.getValue("wal14").end?.length)
-    assertEquals(inch(0, 7, 8), state.leftovers.getValue("wal9").end?.length)
+    assertEquals(inch(26, 7, 8), state.leftovers.getValue("wal14").sizes.end?.length)
+    assertEquals(inch(0, 7, 8), state.leftovers.getValue("wal9").sizes.end?.length)
     assertEquals(listOf("hard-maple"), state.shopping.lines.map { it.lumber.speciesId })
   }
 
@@ -70,7 +70,7 @@ class BoardLumberTest {
 
     val state = board.ready()
     assertEquals(inch(0, 1, 4), state.profile.kerf)
-    assertEquals(inch(26, 3, 4), state.leftovers.getValue("wal14").end?.length)
+    assertEquals(inch(26, 3, 4), state.leftovers.getValue("wal14").sizes.end?.length)
   }
 
   @Test

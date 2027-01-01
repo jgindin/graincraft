@@ -61,8 +61,8 @@ class LumberTabTest {
   fun theOwnersPiecesComeOffTheShoppingList() =
     lumberTab(a, PlanLumber.w) {
       onNodeWithText("From your lumber").assertExists()
-      onNodeWithTag("plan-piece-wal9").assertTextEquals("WAL 9", "1 strip · bin 2")
-      onNodeWithTag("plan-piece-wal14").assertTextEquals("WAL 14", "3 strips · top rack")
+      onNodeWithTag("plan-piece-wal9").assertTextEquals("WAL 9", "1 strip")
+      onNodeWithTag("plan-piece-wal14").assertTextEquals("WAL 14", "3 strips")
       onNodeWithTag("lumber-hard-maple-8")
         .assertTextEquals(
           "Hard Maple, 8/4",
@@ -87,7 +87,7 @@ class LumberTabTest {
         PreviewExamples.woods,
         w.profile,
         fmt,
-        PacketLumber(w.plan, w.shopping, held = false),
+        PacketLumber(w.plan, w.leftovers, w.shopping, held = false),
       )
     lumberTab(a, PlanLumber.w) {
       table.rows.forEachIndexed { i, row ->

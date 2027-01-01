@@ -104,26 +104,20 @@ data class Rack(
     (listOfNotNull(marked) + leftovers).forEach {
       require(it.fitsIn(parent.size)) { "a leftover can't be bigger than ${parent.label}" }
     }
-    val highestChild =
-      handedOut()
-        .filter {
-          it.code == parent.label.code &&
-            it.numbers.size == parent.label.numbers.size + 1 &&
-            it.numbers.take(parent.label.numbers.size) == parent.label.numbers
-        }
-        .maxOfOrNull { it.numbers.last() } ?: 0
-    val children = leftovers.mapIndexed { i, size ->
-      StockPiece(
-        id = newId(),
-        label = parent.label.child(highestChild + i + 1),
-        woodId = parent.woodId,
-        size = size,
-        location = parent.location,
-        pricePerBoardFoot = parent.pricePerBoardFoot,
-        addedAtMillis = nowMillis,
-        parentId = parent.id,
-      )
-    }
+    val labels = nextChildren(parent.label, leftovers.size)
+    val children =
+      leftovers.zip(labels) { size, label ->
+        StockPiece(
+          id = newId(),
+          label = label,
+          woodId = parent.woodId,
+          size = size,
+          location = parent.location,
+          pricePerBoardFoot = parent.pricePerBoardFoot,
+          addedAtMillis = nowMillis,
+          parentId = parent.id,
+        )
+      }
     val cutParent =
       if (marked != null) parent.copy(size = marked)
       else parent.copy(removed = Removal(nowMillis, RemovalReason.USED))
@@ -151,6 +145,20 @@ data class Rack(
 
 /** Every label a piece has or still has pencilled on it; none may be handed out again. */
 fun Rack.handedOut(): List<PieceLabel> = pieces.flatMap { listOfNotNull(it.label, it.relabelFrom) }
+
+/** The labels that the next [count] pieces cut from the one labelled [parent] get, in order. */
+fun Rack.nextChildren(parent: PieceLabel, count: Int): List<PieceLabel> {
+  val depth = parent.numbers.size
+  val highest =
+    handedOut()
+      .filter {
+        it.code == parent.code &&
+          it.numbers.size == depth + 1 &&
+          it.numbers.take(depth) == parent.numbers
+      }
+      .maxOfOrNull { it.numbers.last() } ?: 0
+  return (1..count).map { parent.child(highest + it) }
+}
 
 /** Labels on more than one piece, as a hand edit could leave. */
 fun Rack.duplicateLabels(): Set<PieceLabel> =

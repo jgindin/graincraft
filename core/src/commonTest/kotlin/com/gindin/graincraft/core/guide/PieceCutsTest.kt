@@ -19,6 +19,9 @@ import kotlin.test.assertTrue
 
 private const val TOLERANCE = 1e-9
 
+/** The app draws a wide diagram no smaller than this. */
+private const val SMALLEST_ON_SCREEN = 15.0
+
 internal class PieceCutsTest : CutPieces() {
   private fun diagram(plan: LumberPlan, piece: StockPiece) =
     cuttingDiagram(plan.of(piece), plan.strips, woods, profile, fmt)
@@ -200,6 +203,39 @@ internal class PieceCutsTest : CutPieces() {
     )
   }
 
+  @Test
+  fun theOwnersMapleBoardAsDrawn() {
+    val diagram = PlanExamples.wideMap3.let { diagram(it, it.only()) }
+    assertEquals(
+      listOf("23\"", "23\"", "35-1/4\" left", "81-1/2\" in all", "10\""),
+      diagram.sizes.map { it.label },
+    )
+    assertEquals(
+      listOf("E", "F", "G", "H", "J", "K", "L", "N", "P", "Q"),
+      diagram.shapes.filter(strip).mapNotNull { it.label },
+    )
+  }
+
+  /** In every section, so that the letters read down one column at the end a strip is named by. */
+  @Test
+  fun everyStripsLetterIsAtItsLeftEnd() {
+    for (pixelsPerInch in listOf(SMALLEST_ON_SCREEN, STAGE_PIXELS_PER_INCH)) {
+      val measure = StageDiagramSvgBuilder.labelMeasure(pixelsPerInch)
+      for (diagram in drawings) {
+        val placed = place(diagram, measure)
+        val moved = placed.labels.first().x - MARGIN
+        for ((i, part) in diagram.parts().withIndex()) {
+          val letters = diagram.shapes.filter { strip(it) && it.within(part) }.map { it.label }
+          val labels = placed.labels.filter { it.fill != null && it.text in letters }
+          assertEquals(letters.count { it != null }, labels.size, "part $i: $letters")
+          for (label in labels) {
+            assertEquals(part.first + measure.gap(), label.x - MARGIN - moved, TOLERANCE, "$label")
+          }
+        }
+      }
+    }
+  }
+
   private val shared =
     maple(inch(0, 3, 4), inch(4), inch(40)).let { piece ->
       val strips =
@@ -218,6 +254,7 @@ internal class PieceCutsTest : CutPieces() {
       diagram(w, PlanExamples.wal9),
       PlanExamples.che3.let { diagram(it, it.only()) },
       PlanExamples.wal8.let { diagram(it, it.only()) },
+      PlanExamples.wideMap3.let { diagram(it, it.only()) },
       shared,
     )
 

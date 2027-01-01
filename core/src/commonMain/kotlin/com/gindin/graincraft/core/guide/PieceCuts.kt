@@ -1,12 +1,12 @@
 package com.gindin.graincraft.core.guide
 
 import com.gindin.graincraft.core.shop.ShopProfile
-import com.gindin.graincraft.core.stock.Leftovers
-import com.gindin.graincraft.core.stock.PieceSize
+import com.gindin.graincraft.core.stock.LabelledLeftovers
 import com.gindin.graincraft.core.stock.PieceThickness
 import com.gindin.graincraft.core.stock.PlacedStrip
 import com.gindin.graincraft.core.stock.PlannedPiece
 import com.gindin.graincraft.core.stock.StripNeed
+import com.gindin.graincraft.core.stock.endKeepsLabel
 import com.gindin.graincraft.core.stock.leftovers
 import com.gindin.graincraft.core.stock.stripLetters
 import com.gindin.graincraft.core.stock.text
@@ -21,16 +21,18 @@ import kotlin.math.log2
 /**
  * How to break down a planned piece, one operation at a time over all its sections, as a shop
  * works: every crosscut, then the jointing and planing, then the rips, then what the strips smaller
- * than their section still need. [strips] holds at least those the piece gives. Sections and strips
- * have the numbers and letters of [cuttingDiagram], and every strip is named where it is ripped, so
- * no later step names one the reader hasn't met.
+ * than their section still need. [strips] holds at least those the piece gives, and [leftovers] is
+ * what the piece leaves, whose labels are pencilled on once it is ripped. Sections and strips have
+ * the numbers and letters of [cuttingDiagram], and every strip is named where it is ripped, so no
+ * later step names one the reader hasn't met.
  */
 fun cuttingSteps(
   planned: PlannedPiece,
   strips: List<StripNeed>,
+  leftovers: LabelledLeftovers,
   profile: ShopProfile,
   f: UnitFormatter,
-): List<CuttingStep> = StepWriter(planned, strips, profile, f).steps()
+): List<CuttingStep> = StepWriter(planned, strips, leftovers, profile, f).steps()
 
 /** From this many neighbouring sections on, a list of them is a range. */
 private const val SECTION_RANGE = 4
@@ -38,6 +40,7 @@ private const val SECTION_RANGE = 4
 private class StepWriter(
   private val planned: PlannedPiece,
   strips: List<StripNeed>,
+  private val leftovers: LabelledLeftovers,
   private val profile: ShopProfile,
   private val f: UnitFormatter,
 ) {
@@ -53,6 +56,7 @@ private class StepWriter(
   fun steps(): List<CuttingStep> =
     (crosscuts() + jointing()).map { CuttingStep(it) } +
       rips() +
+      offcutLabels(leftovers, f) +
       planedAgain() +
       cutToLength() +
       listOfNotNull(labelCheck())
@@ -76,10 +80,10 @@ private class StepWriter(
       val length = f.format(sections[run.first()].length)
       val what = if (run.size == 1) length else "${run.size} lengths of $length"
       val end = if (n == 0) "from one end" else "from the same end"
-      val which = if (single) "" else ": ${named(run)}"
+      val which = if (single) "" else ": ${sectionNames(run)}"
       val rest =
         if (n == runs.lastIndex && cut.size < sections.size)
-          " The rest is ${named(listOf(cut.size))}."
+          " The rest is ${sectionNames(listOf(cut.size))}."
         else ""
       "Crosscut $what $end$which.$rest"
     }
@@ -102,7 +106,7 @@ private class StepWriter(
       settings.size == 1 && toPlane.size == sections.size ->
         listOf("Plane each section to ${planedTo(0)}.")
       else -> {
-        val each = settings.map { "${named(it)} to ${planedTo(it.first())}" }
+        val each = settings.map { "${sectionNames(it)} to ${planedTo(it.first())}" }
         listOf("Plane ${joinAnd(each, ", and ")}.")
       }
     }
@@ -124,10 +128,11 @@ private class StepWriter(
         val what = "Rip $count ${if (count == 1) "strip" else "strips"} ${f.formatFine(width)} wide"
         when {
           single -> CuttingStep("$what: ${letters(ids)}.")
-          from.size == 1 -> CuttingStep("$what from ${named(listOf(first))}: ${letters(ids)}.")
+          from.size == 1 ->
+            CuttingStep("$what from ${sectionNames(listOf(first))}: ${letters(ids)}.")
           else ->
             CuttingStep(
-              "$what from each of ${named(from.map { it.first })}:",
+              "$what from each of ${sectionNames(from.map { it.first })}:",
               from.map { (i, _, ids) -> underSection(i, ids) },
             )
         }
@@ -157,7 +162,8 @@ private class StepWriter(
     val (first, ids) = from.entries.first()
     return when {
       single -> CuttingStep("$verb ${byLetter(ids)} $size.")
-      from.size == 1 -> CuttingStep("$verb ${byLetter(ids)}, from ${named(listOf(first))}, $size.")
+      from.size == 1 ->
+        CuttingStep("$verb ${byLetter(ids)}, from ${sectionNames(listOf(first))}, $size.")
       else ->
         CuttingStep("$verb these strips $size:", from.map { (i, ids) -> underSection(i, ids) })
     }
@@ -165,11 +171,10 @@ private class StepWriter(
 
   /** The app can't know where on the board its label is, so it may have gone with a section. */
   private fun labelCheck(): CuttingStep? {
-    val piece = planned.piece
-    val end = leftovers(piece.size, sections, profile).labelledEnd ?: return null
+    val end = leftovers.sizes.end?.takeIf { leftovers.end != null } ?: return null
     // By its length, because a wide board can leave a large offcut beside the strips too.
     return CuttingStep(
-      "Check that ${piece.label} is still on the ${f.format(end.length)} piece left over. Pencil " +
+      "Check that ${leftovers.end} is still on the ${f.format(end.length)} piece left over. Pencil " +
         "it on again if your mark was on a part you cut off.",
     )
   }
@@ -180,7 +185,7 @@ private class StepWriter(
 private fun letters(ids: List<Int>) = joinAnd(ids.map(::stripLetters))
 
 /** `section 3`, `sections 1 and 2`, or `sections 1 to 4`, from indices in order. */
-private fun named(indices: List<Int>): String {
+internal fun sectionNames(indices: List<Int>): String {
   val numbers = indices.map { it + 1 }
   val inARow = numbers.last() - numbers.first() == numbers.size - 1
   return when {
@@ -196,16 +201,13 @@ internal fun byLetter(stripIds: List<Int>): String {
   return "$word ${letters(stripIds)}"
 }
 
-/** An end shorter than this has no room to pencil a label on, and is scrap. */
-private val SHORTEST_LABELLED = Length.inches(1)
-
-/** The end left over, when it is long enough to keep the piece's label. */
-private val Leftovers.labelledEnd: PieceSize?
-  get() = end?.takeIf { it.length >= SHORTEST_LABELLED }
-
-/** The sizes of what is left, the end first; null when nothing is. */
-fun leavesText(leftovers: Leftovers, f: UnitFormatter): String? {
-  val sizes = (listOf(leftovers.end) + leftovers.edges).filterNotNull().map { it.text(f) }
+/** The sizes of what is left, each with its label if it has one, the end first; or null. */
+fun leavesText(leftovers: LabelledLeftovers, f: UnitFormatter): String? {
+  val (left, end, edges) = leftovers
+  val sizes =
+    (listOf(left.end) + left.edges).zip(listOf(end) + edges).mapNotNull { (size, label) ->
+      size?.let { it.text(f) + label?.let { " ($label)" }.orEmpty() }
+    }
   return if (sizes.isEmpty()) null else "Leaves ${joinAnd(sizes, ", and ")}"
 }
 
@@ -217,8 +219,9 @@ private const val LENGTH_DROP = 4 * DIMENSION_GAP
  * order, and the end left over is at the right, where the board still has the full width that is
  * measured beside it. It carries the piece's label, unless it is too short to keep it; nothing says
  * where the label is pencilled, because the app can't know. A strip's box carries the letter of its
- * id in [strips]; the leftovers are hatched, and the wood lost to the jointer and off the ends of
- * short strips is outlined but not filled, so that every section is as wide as the board.
+ * id in [strips] at its left end, in every section alike; the leftovers are hatched, and the wood
+ * lost to the jointer and off the ends of short strips is outlined but not filled, so that every
+ * section is as wide as the board.
  *
  * Across the board everything is in proportion, and stretched when a strip is too narrow for its
  * number ([Across]). Along it, only the order of the ends and cuts matters at the saw, so long
@@ -245,7 +248,7 @@ fun cuttingDiagram(
   val along = Along(spans, endsInside(planned, spans, lengths), size.length, profile.kerf, room)
   val narrowest = planned.sections.flatMap { it.strips }.minOf { it.rip }
   // The label's row, then the one that numbers the sections.
-  val top = MARGIN + LABEL_HEIGHT + if (numbered) NUMBER_ROW else 0.0
+  val top = MARGIN + LABEL_HEIGHT + CLEAR_OF_LETTERS + if (numbered) NUMBER_ROW else 0.0
   val across = Across(top, narrowest, profile.kerf)
   val face = Face(planned, along, across, lengths, woods, profile)
   val bottom = across.at(size.width)
@@ -267,7 +270,7 @@ fun cuttingDiagram(
     else name
   text(MARGIN, MARGIN + LABEL_HEIGHT / 2, title)
   for ((i, span) in spans.withIndex()) {
-    if (numbered) text(along.at(span.start), top - LABEL_HEIGHT / 2, "${i + 1}")
+    if (numbered) text(along.at(span.start), top - CLEAR_OF_LETTERS - LABEL_HEIGHT / 2, "${i + 1}")
     elements += face.section(i, span)
     if (span.end < size.length) {
       val cut = along.at(minOf(span.end + profile.kerf / 2, size.length))
@@ -290,21 +293,20 @@ fun cuttingDiagram(
 private const val NUMBER_ROW = 1.3
 
 /**
- * Where a section starts and ends along the board, from the end it is cut from, and whether its
- * letters go left of its break, which is where the nearer margin is.
+ * From the texts above the board down to it. They start where the letters do, so a narrow strip at
+ * the edge has its letter right under one.
  */
-private class Span(val start: Length, val end: Length, val lettersLeft: Boolean) {
+private const val CLEAR_OF_LETTERS = 0.3
+
+/** Where a section starts and ends along the board, from the end it is cut from. */
+private class Span(val start: Length, val end: Length) {
   val length = end - start
 }
 
 private fun sectionSpans(planned: PlannedPiece, kerf: Length): List<Span> {
   var start = Length.ZERO
-  return planned.sections.mapIndexed { i, section ->
-    val end = start + section.length
-    val further = planned.sections.lastIndex - i
-    // A middle section, or the only one, goes by its place on the board.
-    val left = if (i == further) start < planned.piece.size.length - end else i < further
-    Span(start, end, left).also { start = end + kerf }
+  return planned.sections.map { section ->
+    Span(start, start + section.length).also { start = it.end + kerf }
   }
 }
 
@@ -395,8 +397,8 @@ private val SHORT_END = Length.inches(6)
  */
 private const val SHORTEST_BROKEN = 3.0
 
-/** The share of a section on the side of its break without the letters. */
-private const val NARROWER_SIDE = 0.4
+/** The share of a section left of its break, where the letters are. */
+private const val LETTERS_SIDE = 0.6
 
 /** How much of each doubling of a stretch still shows, at the least limit and per inch over it. */
 private const val LEAST_GROWTH = 0.02
@@ -477,24 +479,19 @@ private class Along(
       limitFor(room.shortest, length.inches, room.board) { limit ->
         parts.sumOf { drawn(it, limit) }
       }
-    val sections = spans.zip(inside).associateBy { (span, _) -> span.start }
+    val sections = spans.zip(inside).associate { (span, ends) -> span.start to ends }
     val all = mutableListOf<Stretch>()
     val marks = mutableListOf<Double>()
     var x = MARGIN
     for ((part, size) in parts.zip(sizes)) {
       val (from, to) = part
       val drawn = drawn(part, limit)
-      val within = shareOut(listOf(from) + sections[from]?.second.orEmpty() + to, x, drawn)
+      val within = shareOut(listOf(from) + sections[from].orEmpty() + to, x, drawn)
       // A short end is whole: a break would say that it is long.
       if (drawn < size && !(shortEnd && from == end)) {
         // Past the ends of the shorter strips where it can be, so that they stay whole.
         val broken = within.reversed().maxBy { it.to - it.from }
-        val share =
-          when (sections[from]?.first?.lettersLeft) {
-            true -> 1 - NARROWER_SIDE
-            false -> NARROWER_SIDE
-            null -> 1.0 / 2
-          }
+        val share = if (from in sections) LETTERS_SIDE else 1.0 / 2
         marks += broken.drawnFrom + (broken.drawnTo - broken.drawnFrom) * share
       }
       all += within
@@ -611,11 +608,11 @@ private class Face(
 
   /**
    * Section [i] at [span]: the jointed edge, its strips, then its edge offcut beyond the last rip.
-   * A letter with no room is written outside the board, and its leader comes in from the margin
-   * nearer to the side of the break the letter is on. So with two sections it comes from the
-   * strip's own end of the board and crosses no other strip. It may cross one when the strip's
-   * section is between two others, or when the strip is too short to be split and lies past the
-   * middle of the drawing.
+   * A letter with no room is written outside the board, and its leader comes in from the margin to
+   * the side of the strip that is nearer to one. So with two sections it comes from the strip's own
+   * end of the board and crosses no other strip. It may cross one when the strip's section is
+   * between two others, or when the strip is too short to be split and lies past the middle of the
+   * drawing.
    */
   fun section(i: Int, span: Span): List<DiagramElement> {
     val section = planned.sections[i]
@@ -623,9 +620,10 @@ private class Face(
     val elements = waste(span.start, Length.ZERO, length, jointed).toMutableList()
     var bottom = jointed
     var y = jointed
+    val leaderLeft = nearLeftMargin(i, span)
     for (strip in section.strips) {
       val cut = lengths.getValue(strip.stripId)
-      elements += box(span.start, y, cut, strip.rip, stripLetters(strip.stripId), span.lettersLeft)
+      elements += box(span.start, y, cut, strip.rip, stripLetters(strip.stripId), leaderLeft)
       elements += waste(span.start + cut, y, length - cut, strip.rip)
       bottom = y + strip.rip
       y = bottom + profile.kerf
@@ -637,13 +635,19 @@ private class Face(
     return elements
   }
 
+  /** A middle section, or the only one, goes by its place on the board. */
+  private fun nearLeftMargin(i: Int, span: Span): Boolean {
+    val further = planned.sections.lastIndex - i
+    return if (i == further) span.start < size.length - span.end else i < further
+  }
+
   /**
    * What is left of the board from [start] on, named [name] if it keeps it; too small a bit is
    * waste.
    */
   fun end(start: Length, name: String): List<DiagramElement> {
     val end = leftovers.end
-    val label = name.takeIf { leftovers.labelledEnd != null }
+    val label = name.takeIf { leftovers.endKeepsLabel }
     return if (end != null) box(start, Length.ZERO, end.length, size.width, label, hatched = true)
     else waste(start, Length.ZERO, size.length - start, size.width)
   }
@@ -651,14 +655,17 @@ private class Face(
   private fun waste(x: Length, y: Length, w: Length, h: Length): List<DiagramElement> =
     if (w > Length.ZERO && h > Length.ZERO) box(x, y, w, h, fill = null) else emptyList()
 
-  /** A box, or its sides from the left when breaks split it, with [label] on one of them. */
+  /**
+   * A box, or its sides from the left when breaks split it, with [label] on the first. A strip's is
+   * at its left end; [leaderLeft] says which side a leader goes to if it has no room there.
+   */
   private fun box(
     x: Length,
     y: Length,
     w: Length,
     h: Length,
     label: String? = null,
-    labelLeft: Boolean = true,
+    leaderLeft: Boolean? = null,
     hatched: Boolean = false,
     fill: Rgb? = this.fill,
   ): List<DiagramElement> {
@@ -667,16 +674,23 @@ private class Face(
     val top = across.at(y)
     val bottom = across.at(y + h)
     val split = breaks.filter { it.x > left && it.x < right }
+    val atLeft = leaderLeft?.let {
+      val from = if (it) left else split.lastOrNull()?.x ?: left
+      val to = if (it) split.firstOrNull()?.x ?: right else right
+      LabelAtLeft((from + to) / 2 to (top + bottom) / 2)
+    }
     if (split.isEmpty()) {
-      return listOf(DiagramElement.Box(left, top, right - left, bottom - top, fill, label, hatched))
+      val (w, h) = right - left to bottom - top
+      return listOf(DiagramElement.Box(left, top, w, h, fill, label, hatched, atLeft))
     }
     val starts =
       listOf(listOf(left to top, left to bottom)) + split.map { it.rightEdge(top, bottom) }
     val ends =
       split.map { it.leftEdge(top, bottom) } + listOf(listOf(right to top, right to bottom))
     return starts.zip(ends).mapIndexed { i, (start, end) ->
-      val lettered = i == if (labelLeft) 0 else split.size
-      DiagramElement.Polygon(end + start.reversed(), fill, label.takeIf { lettered }, hatched)
+      val points = end + start.reversed()
+      if (i == 0) DiagramElement.Polygon(points, fill, label, hatched, atLeft)
+      else DiagramElement.Polygon(points, fill, label = null, hatched)
     }
   }
 }

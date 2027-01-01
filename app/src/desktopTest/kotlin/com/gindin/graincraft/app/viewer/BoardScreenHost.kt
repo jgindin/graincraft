@@ -85,7 +85,6 @@ internal fun board(
           BoardScreen(
             viewModel,
             lumber,
-            onPieceDetails = {},
             onBack = onBack,
             onPrint = onPrint,
           )

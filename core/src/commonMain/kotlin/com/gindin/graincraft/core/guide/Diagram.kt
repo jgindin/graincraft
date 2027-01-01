@@ -7,7 +7,10 @@ import com.gindin.graincraft.core.wood.Rgb
  * screen and as SVG, so the coordinates are plain numbers rather than `Length`s.
  */
 sealed interface DiagramElement {
-  /** A rectangle; a null `fill` is an outline only, and `hatched` marks a rotated slice. */
+  /**
+   * A rectangle; a null `fill` is an outline only, and `hatched` marks a rotated slice. Its label
+   * is in its middle, or at its left end with an `atLeft`.
+   */
   data class Box(
     val x: Double,
     val y: Double,
@@ -16,17 +19,20 @@ sealed interface DiagramElement {
     val fill: Rgb?,
     val label: String?,
     val hatched: Boolean = false,
+    val atLeft: LabelAtLeft? = null,
   ) : DiagramElement
 
   /**
    * A closed shape through `points` in order, for pieces that are not rectangles, such as a
-   * bevelled strip's cross-section; the fill, label and hatching mean what they do on a [Box].
+   * bevelled strip's cross-section; the fill, label, hatching and `atLeft` mean what they do on a
+   * [Box].
    */
   data class Polygon(
     val points: List<Pair<Double, Double>>,
     val fill: Rgb?,
     val label: String?,
     val hatched: Boolean = false,
+    val atLeft: LabelAtLeft? = null,
   ) : DiagramElement
 
   /**
@@ -92,6 +98,13 @@ sealed interface DiagramElement {
     val labelBelow: Boolean = false,
   ) : DiagramElement
 }
+
+/**
+ * A label at the left end of its shape, so that labels of shapes of any length stand in a column.
+ * With no room there, it goes outside and its leader comes to [leaderTo]: a shape may be drawn in
+ * several parts, and another one of them may be easier to reach than the one with the label.
+ */
+data class LabelAtLeft(val leaderTo: Pair<Double, Double>)
 
 /** One species in a diagram's legend; a null `fill` is drawn as an outline only. */
 data class LegendEntry(val fill: Rgb?, val name: String)

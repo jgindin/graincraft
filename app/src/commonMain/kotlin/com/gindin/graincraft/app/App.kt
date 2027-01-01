@@ -23,7 +23,6 @@ import com.gindin.graincraft.app.ui.library.LibraryScreen
 import com.gindin.graincraft.app.ui.library.LibraryViewModel
 import com.gindin.graincraft.app.ui.preview.LocalArgbImageFactory
 import com.gindin.graincraft.app.ui.rack.RackScreen
-import com.gindin.graincraft.app.ui.rack.RackViewModel
 import com.gindin.graincraft.app.ui.settings.HostDevice
 import com.gindin.graincraft.app.ui.settings.SettingsScreen
 import com.gindin.graincraft.app.ui.settings.SettingsViewModel
@@ -92,7 +91,6 @@ internal fun AppShell(
                 graph,
                 rack,
                 newEditor,
-                newRack = { graph.newRack(rack, woodsViewModel, shopViewModel) },
               )
             else ->
               RailScreen(
@@ -132,11 +130,10 @@ private fun DesignsDestination(
   graph: AppGraph,
   rack: SharedRack,
   newEditor: (BoardDesign) -> EditorViewModel,
-  newRack: () -> RackViewModel,
 ) {
   val openId = nav.openDesignId
   if (openId != null) {
-    EditorRoute(openId, library, controller, graph, rack, nav, newEditor, newRack)
+    EditorRoute(openId, library, controller, graph, rack, nav, newEditor)
   } else {
     LibraryScreen(
       library,

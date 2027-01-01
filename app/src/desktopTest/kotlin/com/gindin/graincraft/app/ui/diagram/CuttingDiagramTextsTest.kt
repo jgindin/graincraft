@@ -16,6 +16,7 @@ import com.gindin.graincraft.app.ui.preview.PreviewExamples
 import com.gindin.graincraft.app.ui.preview.PreviewExamples.inch
 import com.gindin.graincraft.app.ui.theme.GrainCraftTheme
 import com.gindin.graincraft.core.guide.DiagramElement
+import com.gindin.graincraft.core.guide.LabelAlign
 import com.gindin.graincraft.core.guide.PlacedLabel
 import com.gindin.graincraft.core.guide.cuttingDiagram
 import com.gindin.graincraft.core.stock.LumberPlan
@@ -71,6 +72,10 @@ private fun assertReadable(what: String, drawing: FittedDiagram) {
     for (b in labels.drop(i + 1)) assertTrue(!overlap(a, b), "$what: $a over $b")
   }
   assertEquals(emptyList(), labels.filter { it.leader != null }, what)
+  for (letter in labels.filter { it.text.length <= 2 && it.text.all(Char::isUpperCase) }) {
+    val atLeft = letter.fill != null && letter.align == LabelAlign.START
+    assertTrue(atLeft, "$what: $letter is not at the left end of its strip")
+  }
   val sizes = labels.mapNotNull { l ->
     (placed.shapes[l.owner ?: return@mapNotNull null] as? DiagramElement.Dimension)?.let {
       l to it
@@ -121,7 +126,8 @@ class CuttingDiagramTextsTest {
       listOf(listOf(PlanLumber.wal14), PlanLumber.w, listOf(PlanLumber.map2)).map {
         planCutList(a, it, OwnersBoards.wal8.profile).plan
       }
-    val plans = examples + OwnersBoards.che3.plan + OwnersBoards.wal8.plan
+    val plans =
+      examples + listOf(OwnersBoards.che3, OwnersBoards.wal8, OwnersBoards.map3).map { it.plan }
     val each = plans.flatMap { plan -> plan.pieces.map { plan.copy(pieces = listOf(it)) } }
     drawn(each.flatMap { listOf(Case(it, inchFormatter), Case(it, metric)) }, ::assertReadable)
   }

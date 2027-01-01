@@ -70,7 +70,7 @@ internal class CutOrderTest : CutPieces() {
   @Test
   fun theOwnersBoardsAndTheExamples() {
     val x = plan(List(2) { strip(it, inch(0, 3, 4), inch(1, 5, 16), inch(18)) }, PlanExamples.map3)
-    for (plan in listOf(PlanExamples.che3, PlanExamples.wal8, v, w, x)) {
+    for (plan in listOf(PlanExamples.che3, PlanExamples.wal8, PlanExamples.wideMap3, v, w, x)) {
       assertTrue(plan.pieces.isNotEmpty())
       assertInOrder(plan, fmt)
       assertInOrder(plan, metric)

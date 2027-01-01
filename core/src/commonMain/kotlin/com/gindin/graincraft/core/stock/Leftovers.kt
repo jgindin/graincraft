@@ -33,3 +33,37 @@ internal fun edgeLeft(planedTo: Length, width: Length, length: Length): PieceSiz
 
 /** Null when a dimension is used up, or smaller than any piece may be. */
 private fun PieceSize.ifLargeEnough(): PieceSize? = takeUnless { it.isTooSmall() }
+
+/** An end shorter than this has no room to pencil a label on, and is scrap. */
+private val SHORTEST_LABELLED = Length.inches(1)
+
+/** Whether the end left over is long enough to keep the piece's label. */
+internal val Leftovers.endKeepsLabel: Boolean
+  get() = end != null && end.length >= SHORTEST_LABELLED
+
+/**
+ * What a piece leaves, with the label that each part of it is to carry. The labels of the edge
+ * offcuts are in the order of [Leftovers.edges]; null where there is no offcut, or one not worth
+ * keeping.
+ */
+data class LabelledLeftovers(
+  val sizes: Leftovers,
+  val end: PieceLabel?,
+  val edges: List<PieceLabel?>,
+)
+
+/**
+ * What each piece of [plan] leaves, by the piece's id. The edge offcuts worth keeping have the
+ * labels this rack gives when they are recorded in their order as cut from the piece. Nothing is
+ * handed out here, so another cut recorded first changes them.
+ */
+fun Rack.leftoversOf(plan: LumberPlan, profile: ShopProfile): Map<String, LabelledLeftovers> {
+  val rules = LeftoverRules(profile)
+  return plan.pieces.associate { (piece, sections) ->
+    val sizes = leftovers(piece.size, sections, profile)
+    val kept = sizes.edges.map { it != null && rules.keeps(it) }
+    val labels = nextChildren(piece.label, kept.count { it }).iterator()
+    val end = piece.label.takeIf { sizes.endKeepsLabel }
+    piece.id to LabelledLeftovers(sizes, end, kept.map { if (it) labels.next() else null })
+  }
+}
