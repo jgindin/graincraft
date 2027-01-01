@@ -1,25 +1,37 @@
 package com.gindin.graincraft.core.stock
 
+import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.units.Length
 
-/** A piece that strips of its wood may be cut from. */
-internal class Board(val piece: StockPiece, val usable: UsableSize)
+/** A piece that strips of its wood may be cut from, as large as it is [measured]. */
+internal class Board(val piece: StockPiece, profile: ShopProfile) {
+  val size = piece.size.measured()
+  val usable = size.usable(profile)
+}
 
 /** The sections cut from each board that gives any, and the strips placed nowhere. */
 internal class Layout(val cuts: Map<Board, List<PlanSection>>, val unplaced: List<StripNeed>)
 
-/** How much searching may still be done, in steps rather than time, so that results repeat. */
-internal class Steps(private var left: Int) {
+/** How many steps pass between two looks at whether the plan is still wanted. */
+private const val CHECK_EVERY = 1_000
+
+/**
+ * How much searching may still be done, in steps rather than time, so that results repeat.
+ * [checkStopped] is called on the way, and throws if the result isn't wanted any more.
+ */
+internal class Steps(private var left: Int, private val checkStopped: () -> Unit) {
   val gone: Boolean
     get() = left <= 0
 
   fun take(steps: Int) {
+    val before = left
     left -= steps
+    if (before / CHECK_EVERY != left / CHECK_EVERY) checkStopped()
   }
 
   /** Lets [work] take at most about [most] of these steps. */
   fun <T> share(most: Int, work: (Steps) -> T): T {
-    val share = Steps(minOf(most, left))
+    val share = Steps(minOf(most, left), checkStopped)
     val before = share.left
     return work(share).also { left -= before - share.left }
   }
@@ -35,9 +47,6 @@ internal val LONGEST_FIRST: Comparator<StripNeed> =
     .thenByDescending { it.width }
     .thenBy { it.orientation }
     .thenBy { it.id }
-
-private fun StripNeed.sameSizeAs(o: StripNeed) =
-  length == o.length && width == o.width && height == o.height && orientation == o.orientation
 
 /**
  * Every strip placed is a few more calls on the stack, which a phone has less of. Searching this
@@ -71,7 +80,8 @@ internal class LayoutSearch(
   private var bestScore = toBeat
 
   /** For each strip, whether it is the first of its size. */
-  private val isNew = strips.indices.map { i -> i == 0 || !strips[i].sameSizeAs(strips[i - 1]) }
+  private val isNew =
+    strips.indices.map { i -> i == 0 || sizeOf(strips[i]) != sizeOf(strips[i - 1]) }
 
   /** The narrowest rip first, as it uses up the least wood. */
   private val ways = strips.map { strip -> strip.ways().distinct().sortedBy { it.rip } }
@@ -95,7 +105,7 @@ internal class LayoutSearch(
     val stock = mutableListOf<StockBoard>()
     for (board in boards) {
       val thickest = sizes.flatMap { fitting(it, board) }.maxOfOrNull { it.thickness } ?: continue
-      val size = board.piece.size
+      val size = board.size
       val added =
         StockBoard(board, stock.size, lastOfSize[size], thickest, rules.stockThickness(size))
       stock += added
@@ -206,7 +216,7 @@ internal class LayoutSearch(
     val cuts = soFar.cuts()
     val score =
       cuts.entries.fold(rest + LayoutScore.uncut(soFar.unplaced.size)) { sum, (board, sections) ->
-        sum + rules.score(board.piece, sections)
+        sum + rules.score(board.size, sections)
       }
     if (BEST_LAYOUT_FIRST.compare(score, bestScore) < 0) {
       bestScore = score

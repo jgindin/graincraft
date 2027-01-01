@@ -2,6 +2,7 @@ package com.gindin.graincraft.app.ui.library
 
 import com.gindin.graincraft.app.data.RackLoad
 import com.gindin.graincraft.app.ui.editor.nameOf
+import com.gindin.graincraft.app.ui.lumber.planWhileWanted
 import com.gindin.graincraft.core.fabrication.CutPart
 import com.gindin.graincraft.core.fabrication.formatBoardFeet
 import com.gindin.graincraft.core.guide.joinAnd
@@ -9,7 +10,6 @@ import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.stock.Shopping
 import com.gindin.graincraft.core.stock.StockPiece
 import com.gindin.graincraft.core.stock.inRack
-import com.gindin.graincraft.core.stock.planCutList
 import com.gindin.graincraft.core.wood.Woods
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -38,12 +38,12 @@ data class DesignLumber(val pieceIds: Set<String>, val shopping: Shopping) {
 }
 
 /** Plans one design from its cut list, by the same rules as its Lumber tab. */
-internal fun designLumber(
+internal suspend fun designLumber(
   parts: List<CutPart>,
   pieces: List<StockPiece>,
   profile: ShopProfile,
 ): DesignLumber {
-  val (plan, shopping) = planCutList(parts, pieces, profile)
+  val (plan, shopping) = planWhileWanted(parts, pieces, profile)
   return DesignLumber(plan.pieces.map { it.piece.id }.toSet(), shopping)
 }
 
@@ -82,7 +82,8 @@ class LibraryPlanner(
   private val profile: () -> ShopProfile,
   private val scope: CoroutineScope,
   private val compute: CoroutineDispatcher,
-  private val plan: (List<CutPart>, List<StockPiece>, ShopProfile) -> DesignLumber = ::designLumber,
+  private val plan: suspend (List<CutPart>, List<StockPiece>, ShopProfile) -> DesignLumber =
+    ::designLumber,
 ) {
   /** What the plans are made from: the cut lists by design id, and the rest. */
   private class Inputs(

@@ -53,7 +53,7 @@ class LayoutScoreTest {
         planerSettings = 2,
         largestLeftover = Volume.of(inch(1, 5, 8), inch(4, 5, 16), inch(23)),
       ),
-      rules.score(PlanExamples.wal14, cuts),
+      rules.score(PlanExamples.wal14.size, cuts),
     )
   }
 
@@ -74,8 +74,8 @@ class LayoutScoreTest {
     val cut = section(inch(20), inch(1, 1, 4) to inch(2, 7, 8))
     val whole = Volume.of(inch(1, 1, 4), inch(6), inch(60))
     val edge = Volume.of(inch(1, 1, 4), inch(2, 3, 4), inch(20))
-    val one = thick.score(board, listOf(cut))
-    val two = thick.score(board, listOf(cut, cut))
+    val one = thick.score(board.size, listOf(cut))
+    val two = thick.score(board.size, listOf(cut, cut))
     val end = Volume.of(inch(1, 1, 4), inch(6), inch(39, 7, 8))
     assertEquals(whole - edge - end, one.woodUsed)
     assertEquals(end, one.largestLeftover)
@@ -83,11 +83,22 @@ class LayoutScoreTest {
     assertEquals(whole - edge - edge - shorter, two.woodUsed)
   }
 
+  /** 200 × 100 inches is more square nanometres than a `Long` holds. */
+  @Test
+  fun aVolumeIsExactWhereItsAreaOverflows() {
+    val strips = List(100) { Volume.of(inch(1, 1, 16), inch(1), inch(200)) }
+    assertEquals(
+      strips.fold(Volume.ZERO, Volume::plus),
+      Volume.of(inch(1, 1, 16), inch(100), inch(200)),
+    )
+    assertTrue(Volume.of(inch(1), inch(100), inch(200)) < Volume.of(inch(1), inch(100), inch(201)))
+  }
+
   /** The end is as the piece was entered: 2 thick, 6-1/4 wide and 26-7/8 long. */
   @Test
   fun aLongEndIsSavedAtItsRoughSize() {
     val small = inch(1, 9, 16) to inch(1, 1, 2)
-    val score = rules.score(PlanExamples.wal14, listOf(section(inch(23), small, small, small)))
+    val score = rules.score(PlanExamples.wal14.size, listOf(section(inch(23), small, small, small)))
     val end = Volume.of(inch(2), inch(6, 1, 4), inch(26, 7, 8))
     val edge = Volume.of(inch(1, 9, 16), inch(1, 1, 8), inch(23))
     assertEquals(Volume.of(inch(2), inch(6, 1, 4), inch(50)) - end - edge, score.woodUsed)
@@ -100,7 +111,7 @@ class LayoutScoreTest {
     val thin = inch(1) to inch(1)
     val score =
       rules.score(
-        PlanExamples.wal14,
+        PlanExamples.wal14.size,
         listOf(section(inch(20), thick, thin, thin), section(inch(20), thin)),
       )
     assertEquals(2, score.planedAgain)
@@ -113,12 +124,12 @@ class LayoutScoreTest {
     val asItIs = inch(1, 3, 4) to inch(1)
     val thinner = inch(1) to inch(1)
     fun settings(vararg cuts: Pair<Length, Length>) =
-      rules.score(PlanExamples.wal20, listOf(section(inch(20), *cuts))).planerSettings
+      rules.score(PlanExamples.wal20.size, listOf(section(inch(20), *cuts))).planerSettings
     assertEquals(0, settings(asItIs))
     assertEquals(1, settings(asItIs, thinner))
     assertEquals(
       1,
-      rules.score(PlanExamples.wal14, listOf(section(inch(20), asItIs))).planerSettings,
+      rules.score(PlanExamples.wal14.size, listOf(section(inch(20), asItIs))).planerSettings,
     )
   }
 

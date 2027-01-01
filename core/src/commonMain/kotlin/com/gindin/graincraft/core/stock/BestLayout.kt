@@ -3,39 +3,60 @@ package com.gindin.graincraft.core.stock
 import com.gindin.graincraft.core.shop.ShopProfile
 
 /**
- * How many steps one wood's search may take: [all] to try every layout of its strips, then [pairs]
- * for two pieces at a time, each two of them at most [each].
+ * How much searching one wood may take.
+ *
+ * @property amounts the most numbers of strips, size by size, that [LayoutTable] is tried for, and
+ *   [table] its steps.
+ * @property all the steps to try every layout in, one by one.
+ * @property pairs the steps for two pieces at a time, each two of them at most [each].
  */
-internal data class SearchBudget(val all: Int, val pairs: Int, val each: Int)
+internal data class SearchBudget(
+  val amounts: Int,
+  val table: Int,
+  val all: Int,
+  val pairs: Int,
+  val each: Int,
+)
 
 /**
- * The same for every board and every screen, so that they agree about a design. On a desktop it
- * plans 50 designs from 500 pieces in about 0.3 seconds. It uses up under 0.5% more wood than a
- * search a hundred times as long does when the rack has up to 30 pieces.
+ * The same for every board and every screen, so that they agree about a design.
+ *
+ * Measured with made-up racks, it finds the best layout there is for every example design from up
+ * to 500 pieces, and for 16 strips of up to four sizes from up to 5 boards. It may miss it from
+ * about eight sizes of strip in one wood, and a large rack. A plan takes a few milliseconds on a
+ * desktop, and at most about 0.3 s, for nine strips of different sizes and 500 pieces.
  */
-internal val BUDGET = SearchBudget(all = 4_000, pairs = 8_000, each = 400)
+internal val BUDGET =
+  SearchBudget(amounts = 1_000, table = 400_000, all = 4_000, pairs = 60_000, each = 1_000)
 
 /** A wood's layout, and whether no other is better by [BEST_LAYOUT_FIRST]. */
 internal class FoundLayout(val layout: Layout, val exhaustive: Boolean)
 
 /**
  * The best layout of one wood's [strips] that the search finds, never worse than the greedy one it
- * starts from. Every layout is tried when there are few enough. Otherwise every two pieces have
- * their strips laid out afresh, with those placed nowhere, until no two can do better: that moves
- * and swaps strips between them, and changes one piece for another.
+ * starts from. First every two pieces have their strips laid out afresh, with those placed nowhere,
+ * until no two can do better: that moves and swaps strips between them, and changes one piece for
+ * another. Then [LayoutTable] finds the best layout there is when the strips are of few sizes, and
+ * [LayoutSearch] when there are few layouts.
  *
  * @param strips those some board fits, in [LONGEST_FIRST] order.
  * @param boards those that fit a strip, by label.
+ * @param checkStopped called now and then, and may throw to give up.
  */
 internal fun bestLayout(
   strips: List<StripNeed>,
   boards: List<Board>,
   profile: ShopProfile,
   budget: SearchBudget,
+  checkStopped: () -> Unit,
 ): FoundLayout {
   val improver = LayoutImprover(strips, boards, profile)
-  val exhaustive = improver.improve(boards, Steps(budget.all))
-  if (!exhaustive) improver.improvePairs(Steps(budget.pairs), budget.each)
+  // The better the layout is already, the more the other two can pass over.
+  improver.improvePairs(Steps(budget.pairs, checkStopped), budget.each)
+  val exhaustive =
+    (amountsOf(strips) <= budget.amounts &&
+      improver.fillTable(Steps(budget.table, checkStopped))) ||
+      improver.improve(boards, Steps(budget.all, checkStopped))
   return FoundLayout(improver.layout, exhaustive)
 }
 
@@ -49,6 +70,13 @@ private class LayoutImprover(
   /** The best so far. */
   var layout = greedyLayout(strips, boards, profile.kerf)
     private set
+
+  /** Finds the best layout of them all, unless [steps] run out; whether it did. */
+  fun fillTable(steps: Steps): Boolean {
+    val now = score(layout.cuts.entries) + LayoutScore.uncut(layout.unplaced.size)
+    val table = LayoutTable(strips, boards, profile.kerf, rules, now)
+    return table.run(steps).also { table.best?.let { layout = it } }
+  }
 
   fun improvePairs(steps: Steps, each: Int) {
     do {
@@ -66,7 +94,7 @@ private class LayoutImprover(
    */
   private fun pairs(): Sequence<List<Board>> {
     val (cut, others) = boards.partition { it in layout.cuts }
-    val uncut = others.distinctBy { it.piece.size }.asSequence()
+    val uncut = others.distinctBy { it.size }.asSequence()
     return cut.asSequence().flatMapIndexed { i, a -> cut.drop(i + 1).map { listOf(a, it) } } +
       uncut.flatMap { b -> cut.map { a -> listOf(a, b) } }
   }
@@ -91,8 +119,8 @@ private class LayoutImprover(
     return exhaustive
   }
 
-  private fun score(cuts: List<Map.Entry<Board, List<PlanSection>>>) =
+  private fun score(cuts: Collection<Map.Entry<Board, List<PlanSection>>>) =
     cuts.fold(LayoutScore.uncut(0)) { sum, (board, sections) ->
-      sum + rules.score(board.piece, sections)
+      sum + rules.score(board.size, sections)
     }
 }

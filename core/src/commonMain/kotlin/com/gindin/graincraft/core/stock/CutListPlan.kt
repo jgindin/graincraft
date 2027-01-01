@@ -8,13 +8,15 @@ data class CutListPlan(val plan: LumberPlan, val shopping: Shopping)
 
 /**
  * Plans a design's cut list, [parts], from [pieces], as if it were the only board to make. Every
- * screen that says what lumber a design has uses this, so that they agree.
+ * screen that says what lumber a design has uses this, so that they agree. [checkStopped] is as for
+ * [planLumber].
  */
 fun planCutList(
   parts: List<CutPart>,
   pieces: List<StockPiece>,
   profile: ShopProfile,
+  checkStopped: () -> Unit = {},
 ): CutListPlan {
-  val plan = planLumber(stripsOf(parts), pieces, profile)
+  val plan = planLumber(stripsOf(parts), pieces, profile, checkStopped)
   return CutListPlan(plan, shoppingFor(plan.unplaced, profile))
 }

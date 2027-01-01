@@ -5,9 +5,11 @@ import androidx.lifecycle.viewModelScope
 import com.gindin.graincraft.app.data.RackLoad
 import com.gindin.graincraft.app.data.SharedRack
 import com.gindin.graincraft.core.compile.CompiledDesign
+import com.gindin.graincraft.core.fabrication.CutPart
 import com.gindin.graincraft.core.guide.withLumber
 import com.gindin.graincraft.core.packet.PacketLumber
 import com.gindin.graincraft.core.shop.ShopProfile
+import com.gindin.graincraft.core.stock.CutListPlan
 import com.gindin.graincraft.core.stock.Leftovers
 import com.gindin.graincraft.core.stock.LumberPlan
 import com.gindin.graincraft.core.stock.Shopping
@@ -19,6 +21,9 @@ import com.gindin.graincraft.core.units.UnitFormatter
 import com.gindin.graincraft.core.wood.Woods
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -26,7 +31,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.yield
 
 /**
  * How a design's strips come from the owner's lumber, all from the same [compiled] design, rack and
@@ -69,6 +76,7 @@ class BoardLumberState(
  * @param alsoPlannedBy the other designs on each piece, which the library works out. A change in it
  *   plans nothing here again.
  */
+@OptIn(ExperimentalCoroutinesApi::class) // mapLatest
 class BoardLumber(
   rack: SharedRack,
   compiled: Flow<CompiledDesign?>,
@@ -90,8 +98,14 @@ class BoardLumber(
         formatter,
       ) { load, design, shop, known, f ->
         if (load is RackLoad.Ready && design != null)
-          planBoard(design, load.rack.inRack(), shop, known, f)
+          suspend { planBoard(design, load.rack.inRack(), shop, known, f) }
         else null
+      }
+      // A plan under way is of no use once something it is made from has changed. That is only
+      // heard of while planning runs by itself, which it does after a yield.
+      .mapLatest { plan ->
+        yield()
+        plan?.invoke()
       }
       .combine(alsoPlannedBy) { planned, others -> planned?.withAlsoPlannedBy(others) }
       .flowOn(compute)
@@ -103,7 +117,7 @@ class BoardLumber(
  * [BoardLumber] may still be at an earlier compile or rack. Null when [rack] gives nothing to plan
  * from.
  */
-internal fun packetLumber(
+internal suspend fun packetLumber(
   compiled: CompiledDesign,
   rack: RackLoad?,
   profile: ShopProfile,
@@ -116,14 +130,27 @@ internal fun packetLumber(
   return PacketLumber(planned.plan, planned.shopping, held = false)
 }
 
-private fun planBoard(
+/**
+ * [planCutList] for as long as the caller isn't cancelled: a board of many different strips takes a
+ * while to plan from a large rack.
+ */
+internal suspend fun planWhileWanted(
+  parts: List<CutPart>,
+  pieces: List<StockPiece>,
+  profile: ShopProfile,
+): CutListPlan {
+  val context = currentCoroutineContext()
+  return planCutList(parts, pieces, profile) { context.ensureActive() }
+}
+
+private suspend fun planBoard(
   compiled: CompiledDesign,
   pieces: List<StockPiece>,
   profile: ShopProfile,
   woods: Woods,
   formatter: UnitFormatter,
 ): BoardLumberState {
-  val (plan, shopping) = planCutList(compiled.cutList, pieces, profile)
+  val (plan, shopping) = planWhileWanted(compiled.cutList, pieces, profile)
   return BoardLumberState(
     compiled = compiled,
     guide = compiled.withLumber(plan, woods, profile, formatter),

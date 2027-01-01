@@ -176,10 +176,14 @@ than 3/4" counts as used up here, whatever the check says. The owner is still to
 worth keeping, and the number may change. The "Leaves" line lists slivers as before.
 
 **How it is found.** Strips are first placed one at a time: longest first, then largest
-cross-section, each where it wastes least. That quick layout is the one to beat. Then every layout
-is tried, one strip after another, and a start that can't end better than the best so far is given
-up. When there are too many layouts for that, the strips of every two pieces are laid out afresh,
-with those placed nowhere, until no two can do better.
+cross-section, each where it wastes least. That quick layout is the one to beat. Then the strips of
+every two pieces are laid out afresh, with those placed nowhere, until no two can do better.
+
+Last comes a search for the best there is. Which of several equal strips goes where makes no
+difference, so it only counts how many of each size a piece gives. It works out the best way to cut
+each such set from each piece, then from the first two pieces together, the first three, and so on.
+With many sizes of strip there are too many sets, and the layouts are tried one by one as far as the
+count of steps allows.
 
 The search is bounded by a count of steps, never by time, so the same lumber gives the same plan on
 every device and however often it is asked. The count is the same for the open board, the library
@@ -188,12 +192,27 @@ and the wood suggestions, so they agree.
 ### What the plan promises
 
 A strip the plan places does fit, and the plan is never worse, by the rules above, than placing the
-strips one at a time. When every layout could be tried it is the best there is. With many strips and
-pieces it is only the best that was found: **from a large rack, of a hundred pieces or more, the
-owner gets a good plan and not always the best.** The app can't tell the owner which without
-explaining the search, so **nothing on screen says "best" or "optimal"**. A strip that isn't placed
-**might** still fit in a layout that wasn't tried, so the app says "Not planned from your lumber",
-never "impossible". Unticking a piece is the way to try another layout.
+strips one at a time. For most boards it is the best there is. What decides that is how many
+different sizes of strip the board has in one wood. Measured with made-up racks:
+
+| Strips of one wood | Pieces of it | Best plan | The rest use, on average |
+|---|---|---|---|
+| The example designs | up to 500 in all woods | all | |
+| 10 to 16, of two sizes | 2 to 5 | all | |
+| 16, of two to four sizes | 3 or 5 | all | |
+| 4 to 8, all different | 5 to 60 | all | |
+| 9, all different | 5 or 20 | all | |
+| 9, all different | 60 | 8 of 10 | 8% more wood |
+| 8, all different | 500 | 8 of 10 | 19% more |
+| 9, all different | 500 | 1 of 10 | 5% more |
+| 12 or 16, all different | 5 to 60 | about half | 2% more, at most 9% |
+| 12 or 16, all different | 500 | none of 20 | 8% more, at most 19% |
+
+In the last rows even the best layout isn't known, so they compare with a search of fifteen times as
+many steps. The app can't tell the owner which plan is the best without explaining the search, so
+**nothing on screen says "best" or "optimal"**. A strip that isn't placed **might** still fit in a
+layout that wasn't tried, so the app says "Not planned from your lumber", never "impossible".
+Unticking a piece is the way to try another layout.
 
 ### Leftovers
 
@@ -478,7 +497,11 @@ and woods with an unclaimed piece, and marks those the owner has all the lumber 
 - **Core, builds:** start, record, spoil a strip, plan again, stop, build; combining in both orders.
 - **App:** two designs and one piece; the locked rack; Android start and record; goldens of the Lumber
   tab, the diagram, the library and the dialog, in light and dark.
-- **Speed:** 50 designs against 500 pieces under about half a second on a desktop. Measured: 0.3 s.
+- **Core, scoring:** the plans are judged by a second reading of the rules, in the tests, in shops
+  with other kerfs, leftovers, edge allowances and surfaced thicknesses.
+- **Speed:** on a desktop, 50 designs against 30 pieces within 1 s and against 500 within 1.5 s.
+  Measured: 0.2 s and 1 s. One plan takes up to 0.1 s for 16 strips and 5 boards, and 0.3 s at the
+  most. Planning stops when what it is made from has changed.
 
 ## Build order
 

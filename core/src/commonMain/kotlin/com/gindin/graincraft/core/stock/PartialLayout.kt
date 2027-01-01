@@ -42,39 +42,17 @@ internal class PartialLayout(private val kerf: Length, private val rules: Leftov
 
   /** What [on] scores with its edge offcuts as thick as they could be, so they count the most. */
   private fun estimate(on: StockBoard): Estimate {
-    val size = on.board.piece.size
-    val end = size.copy(length = on.board.usable.length - on.along)
-    val edges =
-      on.sections.map { s ->
-        val width = on.board.usable.width - sections[s].across
-        PieceSize(PieceThickness.Surfaced(on.thickest), width, sections[s].length)
-      }
-    var woodNeeded = on.volume
-    var woodUsed = on.volume
-    var largest = Volume.ZERO
-    for (left in edges + end) {
-      if (left.width <= Length.ZERO || left.length <= Length.ZERO) continue
-      val volume = Volume.of(if (left === end) on.stock else on.thickest, left.width, left.length)
-      woodNeeded -= volume
-      if (rules.keeps(left)) {
-        woodUsed -= volume
-        largest = maxOf(largest, volume)
-      }
-    }
+    val size = on.board.size
     val cuts = on.sections.map { sections[it] }
+    val edges = cuts.map { edgeLeft(on.thickest, on.board.usable.width - it.across, it.length) }
+    val settings = planerSettings(size, cuts.flatMap { s -> s.strips.map { it.thickness } })
     val score =
-      LayoutScore(
-        unplaced = 0,
-        woodUsed = woodUsed,
-        pieces = 1,
-        pieceLengths = size.length,
-        pieceWidths = size.width,
-        crosscuts = cuts.size,
-        planedAgain = cuts.sumOf { it.planedAgain },
-        planerSettings = planerSettings(size, cuts.map { it.strips }),
-        largestLeftover = largest,
-      )
-    return Estimate(score, woodNeeded)
+      cuts.zip(edges).fold(rules.piece(size, on.along, settings)) { sum, (section, edge) ->
+        sum + rules.section(edge, on.thickest, section.planedAgain)
+      }
+    val end = endLeft(size, on.along)?.let { Volume.of(on.stock, it.width, it.length) }
+    val left = edges.filterNotNull().fold(end ?: Volume.ZERO) { sum, edge -> sum + edge.volume() }
+    return Estimate(score, on.volume - left)
   }
 }
 
@@ -96,7 +74,7 @@ internal class StockBoard(
   val thickest: Length,
   val stock: Length,
 ) {
-  val volume = Volume.of(stock, board.piece.size.width, board.piece.size.length)
+  val volume = Volume.of(stock, board.size.width, board.size.length)
 
   /** Its sections, by their place among all of them. */
   val sections = mutableListOf<Int>()

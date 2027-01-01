@@ -505,9 +505,12 @@ Lumber tab shows (section 18).
   sections to crosscut from each piece, the strips to rip from each, and the strips not placed.
   The caller leaves out removed pieces. Each wood is laid out by itself: `BestLayout.kt` starts from
   `GreedyLayout.kt` (longest strips first, each where it wastes least) and has `LayoutSearch.kt` try
-  every layout, or those of two pieces at a time when there are too many. `BUDGET` bounds it in
-  steps, the same for every screen. `PartialLayout.kt` is where that search has got to.
-  `searchLumber` also says whether every layout was tried, for tests only.
+  the layouts of two pieces at a time. Then `LayoutTable.kt` finds the best of all, by how many
+  strips of each size (`StripAmounts.kt`) a piece gives: `BoardCutter.kt` cuts one piece in every
+  way worth it, in sections from `SectionChoices.kt`. With too many sizes `LayoutSearch.kt` tries
+  what it can, and `PartialLayout.kt` is where it has got to. `BUDGET` bounds it in steps, the same
+  for every screen. `searchLumber` also says whether every layout was considered, for tests only.
+  Screens plan through `planWhileWanted` in the app, which stops when its caller is cancelled.
 - `LayoutScore.kt`: `BEST_LAYOUT_FIRST`, the rules for the better of two layouts in one comparator,
   and `LeftoverRules`, how wood used up is measured. Reorder the rules there.
 - `Leftovers.kt`: `leftovers(size, sections, profile)`, what a piece leaves once its sections are

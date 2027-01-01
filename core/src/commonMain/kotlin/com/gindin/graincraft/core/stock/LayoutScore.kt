@@ -2,6 +2,7 @@ package com.gindin.graincraft.core.stock
 
 import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.units.Length
+import com.gindin.graincraft.core.units.sum
 
 /**
  * How good a layout of one wood's strips is. [BEST_LAYOUT_FIRST] compares two; what each part
@@ -41,9 +42,10 @@ internal data class LayoutScore(
 
 /**
  * The rules for the better of two layouts, the first difference deciding. This is the only place
- * that ranks them: wood comes before work, and another order is these lines in another order. Only
- * rule 6 has to stay after rule 3, which [LayoutSearch] relies on to know when no more pieces can
- * be cut into.
+ * that ranks them: wood comes before work, and another order is these lines in another order. But
+ * the searches rely on two things to know when to give up. Rule 1 stays before rule 2, or leaving a
+ * strip out would be a way to use less wood. And rule 6 stays last, as the only part that another
+ * piece or section can improve, and only by making an earlier one worse.
  */
 internal val BEST_LAYOUT_FIRST: Comparator<LayoutScore> =
   // 1. More strips placed.
@@ -97,59 +99,97 @@ internal class LeftoverRules(private val profile: ShopProfile) {
     maxOf(size.thicknessLength(), size.usable(profile).thickness)
 
   /**
-   * Scores one piece cut into [sections]. Wood is measured as it is in the rack: rough lumber at
-   * its [stockThickness] and full width. So everything the cutting takes counts as used up: the
-   * strips, every kerf, the edge that is jointed off, the ends of strips shorter than their section
-   * and the leftovers not worth keeping.
+   * Scores a piece of this [size] cut into [sections]. Wood is measured as it is in the rack: rough
+   * lumber at its [stockThickness] and full width. So everything the cutting takes counts as used
+   * up: the strips, every kerf, the edge that is jointed off, the ends of strips shorter than their
+   * section and the leftovers not worth keeping.
    *
    * What the planer takes off an edge offcut counts too, or a wide thick board would be planed down
    * for one thin strip as if that cost nothing. But each of a piece's offcuts counts as if it were
    * as thick as the piece's thickest section. Otherwise a thin strip would be put beside thicker
    * ones, and planed again, only to leave another offcut a little thicker.
    */
-  fun score(piece: StockPiece, sections: List<PlanSection>): LayoutScore {
-    val size = piece.size
-    val stock = stockThickness(size)
-    val left = leftovers(size, sections, profile)
-    val end = left.end?.takeIf(::keeps)
-    val edges = left.edges.filterNotNull().filter(::keeps)
+  fun score(size: PieceSize, sections: List<PlanSection>): LayoutScore {
+    val along = sections.map { it.length }.sum() + profile.kerf * sections.size
     val thickest = sections.maxOf { it.planedTo }
-    val endVolume = end?.let { Volume.of(stock, it.width, it.length) } ?: Volume.ZERO
-    val saved =
-      edges.fold(endVolume) { sum, edge ->
-        sum + Volume.of(thickest, edge.width, edge.length)
-      }
+    val settings = planerSettings(size, sections.flatMap { s -> s.strips.map { it.thickness } })
+    return sections.zip(leftovers(size, sections, profile).edges).fold(
+      piece(size, along, settings),
+    ) { sum, (section, edge) ->
+      sum + section(edge, thickest, section.strips.count { it.thickness < section.planedTo })
+    }
+  }
+
+  /** What a piece adds to a score by itself, when its sections take [along], kerfs and all. */
+  fun piece(size: PieceSize, along: Length, planerSettings: Int): LayoutScore {
+    val stock = stockThickness(size)
+    val end = endLeft(size, along)?.takeIf(::keeps)
+    val saved = end?.let { Volume.of(stock, it.width, it.length) } ?: Volume.ZERO
     return LayoutScore(
       unplaced = 0,
       woodUsed = Volume.of(stock, size.width, size.length) - saved,
       pieces = 1,
       pieceLengths = size.length,
       pieceWidths = size.width,
-      crosscuts = sections.size,
-      planedAgain = sections.sumOf { s -> s.strips.count { it.thickness < s.planedTo } },
-      planerSettings = planerSettings(size, sections.map { it.strips }),
-      largestLeftover = edges.fold(endVolume) { most, edge -> maxOf(most, edge.volume()) },
+      crosscuts = 0,
+      planedAgain = 0,
+      planerSettings = planerSettings,
+      largestLeftover = saved,
     )
+  }
+
+  /** What a section adds: its [edge] offcut is taken off the wood used, as thick as [countsAs]. */
+  fun section(edge: PieceSize?, countsAs: Length, planedAgain: Int): LayoutScore {
+    val kept = edge?.takeIf(::keeps)
+    return LayoutScore.uncut(0)
+      .copy(
+        woodUsed =
+          Volume.ZERO - (kept?.let { Volume.of(countsAs, it.width, it.length) } ?: Volume.ZERO),
+        crosscuts = 1,
+        planedAgain = planedAgain,
+        largestLeftover = kept?.volume() ?: Volume.ZERO,
+      )
   }
 }
 
 /**
- * The thicknesses a piece's strips are planed to. A surfaced piece may have one of them as it is.
+ * How often the planer is set for a piece whose strips have these thicknesses. A surfaced piece may
+ * have one of them as it is.
  */
-internal fun planerSettings(size: PieceSize, sections: List<List<PlacedStrip>>): Int {
+internal fun planerSettings(size: PieceSize, thicknesses: List<Length>): Int {
   val asItIs = (size.thickness as? PieceThickness.Surfaced)?.thickness
-  return sections.flatten().map { it.thickness }.distinct().count { it != asItIs }
+  return thicknesses.distinct().count { it != asItIs }
 }
 
 internal fun PieceSize.volume() = Volume.of(thicknessLength(), width, length)
 
-/** How many bits of an area [Volume] multiplies at a time. */
-private const val LOW_BITS = 31
-private const val LOW_MASK = (1L shl LOW_BITS) - 1
+/** How many bits of a number are multiplied at a time. */
+private const val HALF = 31
+private const val LOW_HALF = (1L shl HALF) - 1
+private const val LOW = (1L shl 2 * HALF) - 1
+
+/** More than any lumber: miles of it, and 7 feet thick. */
+private val LONGEST_MEASURED = Length(1L shl 42)
+private val THICKEST_MEASURED = Length(1L shl HALF)
 
 /**
- * An exact volume in cubic nanometres: [high] times 2^31, and [low], which is under 2^31. A board's
- * volume is far past what a `Long` holds, though its area isn't.
+ * The size a piece is planned with. A file may hold a piece of any size, and a mistyped one over
+ * the largest that a [Volume] is made for is taken to be just that large.
+ */
+internal fun PieceSize.measured(): PieceSize {
+  val t = thickness
+  return PieceSize(
+    if (t is PieceThickness.Surfaced) PieceThickness.Surfaced(minOf(t.thickness, THICKEST_MEASURED))
+    else t,
+    minOf(width, LONGEST_MEASURED),
+    minOf(length, LONGEST_MEASURED),
+  )
+}
+
+/**
+ * An exact volume in cubic nanometres: [high] times 2^62, and [low], which is under 2^62. A `Long`
+ * holds no board's volume, and not every board's area. It is exact for sizes up to the largest that
+ * is [measured].
  */
 internal data class Volume(val high: Long, val low: Long) : Comparable<Volume> {
   operator fun plus(o: Volume) = carried(high + o.high, low + o.low)
@@ -163,11 +203,19 @@ internal data class Volume(val high: Long, val low: Long) : Comparable<Volume> {
     val ZERO = Volume(0, 0)
 
     fun of(thickness: Length, width: Length, length: Length): Volume {
-      val area = width.nanometres * length.nanometres
+      val w = width.nanometres
+      val l = length.nanometres
+      val area =
+        carried((w shr HALF) * (l shr HALF), (w and LOW_HALF) * (l and LOW_HALF)) +
+          shifted((w shr HALF) * (l and LOW_HALF)) +
+          shifted((w and LOW_HALF) * (l shr HALF))
       val t = thickness.nanometres
-      return carried((area shr LOW_BITS) * t, (area and LOW_MASK) * t)
+      return carried(area.high * t, (area.low and LOW_HALF) * t) + shifted((area.low shr HALF) * t)
     }
 
-    private fun carried(high: Long, low: Long) = Volume(high + (low shr LOW_BITS), low and LOW_MASK)
+    /** [n] times 2^31. */
+    private fun shifted(n: Long) = Volume(n shr HALF, (n and LOW_HALF) shl HALF)
+
+    private fun carried(high: Long, low: Long) = Volume(high + (low shr 2 * HALF), low and LOW)
   }
 }

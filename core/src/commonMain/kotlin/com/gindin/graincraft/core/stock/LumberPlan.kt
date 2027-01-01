@@ -35,12 +35,16 @@ data class LumberPlan(
  * Matches strips to the pieces of their wood by the rules of [BEST_LAYOUT_FIRST]. Every piece given
  * is offered, so the caller leaves out removed and claimed ones. A placed strip fits; an unplaced
  * one might still fit with a layout that wasn't tried.
+ *
+ * A wood of many different strips takes a while from a large rack. So [checkStopped] is called all
+ * along, and can throw when nobody waits for the plan any more.
  */
 fun planLumber(
   strips: List<StripNeed>,
   pieces: List<StockPiece>,
   profile: ShopProfile,
-): LumberPlan = searchLumber(strips, pieces, profile).plan
+  checkStopped: () -> Unit = {},
+): LumberPlan = searchLumber(strips, pieces, profile, checkStopped = checkStopped).plan
 
 /** [exhaustive] when every layout was tried, so that none is better. Nothing shown says so. */
 internal class LumberSearch(val plan: LumberPlan, val exhaustive: Boolean)
@@ -51,22 +55,24 @@ internal fun searchLumber(
   pieces: List<StockPiece>,
   profile: ShopProfile,
   budget: SearchBudget = BUDGET,
+  checkStopped: () -> Unit = {},
 ): LumberSearch {
   val boards =
     pieces
       .sortedWith(compareBy<StockPiece> { it.label }.thenBy { it.id })
-      .map { Board(it, it.size.usable(profile)) }
+      .map { Board(it, profile) }
       .groupBy { it.piece.woodId }
   val unplaced = mutableListOf<StripNeed>()
   val planned = mutableListOf<PlannedPiece>()
   var exhaustive = true
   for ((wood, needed) in strips.sortedWith(LONGEST_FIRST).groupBy { it.woodId }) {
+    checkStopped()
     val sizes = needed.distinctBy { it.copy(id = 0) }
     val ofWood = boards[wood].orEmpty().filter { board -> sizes.any { it.fits(board.usable) } }
     val (possible, tooBig) = needed.partition { strip -> ofWood.any { strip.fits(it.usable) } }
     unplaced += tooBig
     if (possible.isEmpty()) continue
-    val found = bestLayout(possible, ofWood, profile, budget)
+    val found = bestLayout(possible, ofWood, profile, budget, checkStopped)
     unplaced += found.layout.unplaced
     planned += found.layout.cuts.map { (board, cuts) -> PlannedPiece(board.piece, inOrder(cuts)) }
     exhaustive = exhaustive && found.exhaustive

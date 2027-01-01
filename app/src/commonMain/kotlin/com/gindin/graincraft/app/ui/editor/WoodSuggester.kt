@@ -1,5 +1,6 @@
 package com.gindin.graincraft.app.ui.editor
 
+import com.gindin.graincraft.app.ui.lumber.planWhileWanted
 import com.gindin.graincraft.core.compile.CompileResult
 import com.gindin.graincraft.core.compile.CompiledDesign
 import com.gindin.graincraft.core.compile.DesignCompiler
@@ -12,7 +13,6 @@ import com.gindin.graincraft.core.palette.suggestWoods
 import com.gindin.graincraft.core.palette.touchWeights
 import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.stock.StockPiece
-import com.gindin.graincraft.core.stock.planCutList
 import com.gindin.graincraft.core.units.UnitFormatter
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
@@ -93,7 +93,7 @@ class WoodSuggester(
         is CompileResult.Ok ->
           SuggestionPreview(
             PatternThumbnail.Board(result.compiled.layout),
-            planCutList(result.compiled.cutList, pieces, shop).shopping.nothingToBuy,
+            planWhileWanted(result.compiled.cutList, pieces, shop).shopping.nothingToBuy,
           )
         is CompileResult.Failed ->
           SuggestionPreview(

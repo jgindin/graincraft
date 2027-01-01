@@ -8,11 +8,15 @@ import com.gindin.graincraft.core.units.Nominal
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 private const val WALNUT = "black-walnut"
-private val GREEDY_ONLY = SearchBudget(all = 0, pairs = 0, each = 0)
+
+private fun sixteenths(n: Int) = Length.inches(0, n, 16)
+
+private val GREEDY_ONLY = SearchBudget(amounts = 0, table = 0, all = 0, pairs = 0, each = 0)
 
 /** Which of the layouts that fit is taken: the rules one by one, then the search against others. */
 class BestLayoutTest {
@@ -118,7 +122,7 @@ class BestLayoutTest {
   @Test
   fun rule3FewerPiecesAreCutInto() {
     val strips = List(2) { strip(it, inch(2), inch(1), inch(20)) }
-    val both = board(3, inch(1), inch(4), inch(53))
+    val both = board(3, inch(1), inch(4), inch(80))
     val one = board(1, inch(1), inch(4), inch(39))
     val other = board(2, inch(1), inch(4), inch(39))
     assertEquals(mapOf("WAL 3" to listOf(listOf(0), listOf(1))), best(strips, one, other, both))
@@ -159,7 +163,7 @@ class BestLayoutTest {
     val rules = LeftoverRules(profile)
     val owners = PlanExamples.wal8.pieces.single()
     val piece = owners.piece.copy(size = owners.piece.size.copy(width = inch(6, 1, 4)))
-    val before = rules.score(piece, owners.sections)
+    val before = rules.score(piece.size, owners.sections)
     val after =
       scoreOf(searchLumber(PlanExamples.wal8.strips, listOf(piece), profile).plan, profile)
     assertEquals(before.woodUsed, after.woodUsed)
@@ -244,7 +248,12 @@ class BestLayoutTest {
   }
 
   /** Strips of up to three sizes, and lumber among which some is too small for them. */
-  private class Case(random: Random, strips: Int, pieces: Int) {
+  private class Case(
+    random: Random,
+    strips: Int,
+    pieces: Int,
+    orientation: PartOrientation? = null,
+  ) {
     val pieces =
       List(pieces) { n ->
         val width = sixteenths(random.nextInt(16, 128))
@@ -266,31 +275,135 @@ class BestLayoutTest {
             sixteenths(random.nextInt(4, 28)),
             sixteenths(random.nextInt(4, 40)),
             Length.inches(listOf(12, 14, 20, 23, 30).random(random)),
-            PartOrientation.entries.random(random),
+            orientation ?: PartOrientation.entries.random(random),
             listOf("1"),
           )
         }
       this.strips = List(strips) { sizes.random(random).copy(id = it) }
     }
-
-    private fun sixteenths(n: Int) = Length.inches(0, n, 16)
   }
 
+  /** A shop with its own saw, jointer and planer, some of which make a board thicker than named. */
+  private fun shop(random: Random): ShopProfile {
+    fun inches(vararg sixtyFourths: Int) = Length.inches(0, sixtyFourths.random(random), 64)
+    return profile.copy(
+      kerf = inches(0, 0, 4, 6, 8),
+      shortestWorthKeeping = Length.inches(listOf(6, 12, 20).random(random)),
+      roughEdgeAllowance = inches(0, 16, 32),
+      surfacedThickness =
+        mapOf(
+          Nominal.FOUR_QUARTER to inches(52, 80),
+          Nominal.FIVE_QUARTER to inches(68, 88),
+          Nominal.SIX_QUARTER to inches(84, 104),
+          Nominal.EIGHT_QUARTER to inches(112, 144),
+        ),
+    )
+  }
+
+  /** By the table, and by going through the layouts, which many sizes of strip need. */
   @Test
   fun noLayoutIsBetterWhereAllWereTried() {
     var improved = 0
     for (seed in 1..SMALL_CASES) {
       val random = Random(seed)
       val case = Case(random, strips = random.nextInt(1, 5), pieces = random.nextInt(1, 4))
-      val found = searchLumber(case.strips, case.pieces, profile)
-      assertCanBeCut(found.plan, case.pieces, profile)
-      assertTrue(found.exhaustive, "seed $seed")
-      val score = scoreOf(found.plan, profile)
-      assertEquals(bruteForce(case.strips, case.pieces, profile), score, "seed $seed")
-      val greedy = searchLumber(case.strips, case.pieces, profile, GREEDY_ONLY)
-      if (scoreOf(greedy.plan, profile) != score) improved++
+      val shop = shop(random)
+      val best = bruteForce(case.strips, case.pieces, shop)
+      for (budget in listOf(BUDGET, BUDGET.copy(amounts = 0))) {
+        val found = searchLumber(case.strips, case.pieces, shop, budget)
+        assertCanBeCut(found.plan, case.pieces, shop)
+        assertTrue(found.exhaustive, "seed $seed")
+        assertEquals(best, rulesOf(found.plan, shop), "seed $seed, $budget")
+      }
+      val greedy = searchLumber(case.strips, case.pieces, shop, GREEDY_ONLY)
+      if (rulesOf(greedy.plan, shop) != best) improved++
     }
     assertTrue(improved > SMALL_CASES / 10, "only $improved were better than greedy")
+  }
+
+  /**
+   * Strips that may lie either way can take as much of a board at different thicknesses. In these
+   * cases the better of two such sections isn't the one that looks better by itself.
+   */
+  @Test
+  fun theTableKeepsWhatMayStillTurnOutBetter() {
+    for (seed in listOf(41, 741, 963, 1740, 5436)) {
+      val random = Random(seed)
+      val strips = random.nextInt(2, 8)
+      val case = Case(random, strips, pieces = random.nextInt(1, 4), PartOrientation.CHEAPEST)
+      val shop = shop(random)
+      val found = searchLumber(case.strips, case.pieces, shop, BUDGET.copy(pairs = 0))
+      assertCanBeCut(found.plan, case.pieces, shop)
+      val best = bruteForce(case.strips, case.pieces, shop)
+      assertEquals(best, rulesOf(found.plan, shop), "seed $seed")
+    }
+  }
+
+  @Test
+  fun aSearchThatRanOutDoesNotClaimTheBest() {
+    val case = Case(Random(1), strips = 8, pieces = 3)
+    for (steps in listOf(1, 20)) {
+      val found = searchLumber(case.strips, case.pieces, profile, GREEDY_ONLY.copy(1_000, steps))
+      assertFalse(found.exhaustive, "$steps steps")
+    }
+  }
+
+  /** As most designs are: up to 16 strips of two sizes, from a few boards of the same wood. */
+  @Test
+  fun theBestLayoutOfAnOrdinaryBoardIsFound() {
+    for (seed in 1..ORDINARY_CASES) {
+      val random = Random(seed)
+      val widths = listOf(random.nextInt(4, 9), random.nextInt(9, 13))
+      val high = random.nextInt(20, 30)
+      val strips =
+        List(random.nextInt(10, 17)) {
+          val wide = Length.inches(0, widths[if (it < 4) 0 else 1], 16)
+          strip(it, wide, Length.inches(0, high, 16), inch(20))
+            .copy(orientation = PartOrientation.EDGE_ON)
+        }
+      val pieces =
+        List(random.nextInt(2, 6)) {
+          val wide = Length.inches(0, high * random.nextInt(2, 5) + random.nextInt(6, 26), 16)
+          val size = PlanExamples.rough(Nominal.FOUR_QUARTER, wide, inch(random.nextInt(24, 90)))
+          board(it + 1, inch(1), inch(1), inch(1)).copy(size = size)
+        }
+      val found = searchLumber(strips, pieces, profile)
+      assertCanBeCut(found.plan, pieces, profile)
+      assertTrue(found.exhaustive, "seed $seed")
+      val longer = BUDGET.copy(amounts = 0, all = 40_000)
+      val other = searchLumber(strips, pieces, profile, longer)
+      val better =
+        FIRST_DIFFERENCE.compare(rulesOf(other.plan, profile), rulesOf(found.plan, profile))
+      if (other.exhaustive) assertEquals(0, better, "seed $seed")
+      assertTrue(better >= 0, "seed $seed")
+    }
+  }
+
+  @Test
+  fun aSearchStopsWhenItsResultIsNoLongerWanted() {
+    class Stopped : Exception()
+    val strips = List(10) { strip(it, sixteenths(16 + it), sixteenths(12 + it), inch(20)) }
+    val pieces = List(20) { board(it + 1, inch(2), sixteenths(60 + it), inch(70)) }
+    var calls = 0
+    assertFailsWith<Stopped> {
+      planLumber(strips, pieces, profile) { if (++calls == 50) throw Stopped() }
+    }
+    assertEquals(50, calls)
+  }
+
+  /** A mistyped size in a file still loads, and its area alone is more than a `Long` holds. */
+  @Test
+  fun aNonsensePieceIsPlannedLikeAnyOther() {
+    val strips = List(2) { strip(it, inch(2), inch(1), inch(20)) }
+    val huge = Length(Long.MAX_VALUE / 2)
+    val nonsense = board(1, inch(1), huge, huge)
+    val thick = board(2, huge, huge, huge)
+    val right = board(3, inch(1), inch(4, 1, 8), inch(20))
+    assertEquals(mapOf("WAL 3" to listOf(listOf(0, 1))), best(strips, nonsense, thick, right))
+    assertEquals(setOf("WAL 1"), best(strips, nonsense, thick).keys)
+    val long = board(4, inch(1), inch(4, 1, 8), huge)
+    assertEquals(setOf("WAL 3"), best(strips, right, long).keys)
+    assertEquals(setOf("WAL 4"), best(strips, long, nonsense).keys)
   }
 
   @Test
@@ -322,7 +435,7 @@ class BestLayoutTest {
     val some = Case(Random(5), strips = 30, pieces = 20)
     fun score(budget: SearchBudget) =
       scoreOf(searchLumber(some.strips, some.pieces, profile, budget).plan, profile)
-    val moved = score(SearchBudget(all = 0, pairs = 8_000, each = 400))
+    val moved = score(SearchBudget(amounts = 0, table = 0, all = 0, pairs = 8_000, each = 400))
     assertTrue(BEST_LAYOUT_FIRST.compare(moved, score(GREEDY_ONLY)) < 0)
   }
 
@@ -339,6 +452,7 @@ class BestLayoutTest {
 
   private companion object {
     const val SMALL_CASES = 300
+    const val ORDINARY_CASES = 40
     const val LARGE_CASES = 60
   }
 }

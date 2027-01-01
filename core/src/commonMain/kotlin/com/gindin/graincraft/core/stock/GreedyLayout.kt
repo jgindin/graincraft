@@ -73,7 +73,7 @@ private class Candidate(val filling: Filling, val sectionIndex: Int, val way: Wa
 /** Best first. Waste is seen from the end of the board; the strip's own area there is constant. */
 private fun leastWaste(strip: StripNeed, kerf: Length): Comparator<Candidate> =
   compareBy(
-    { it.filling.board.usable.thickness.nanometres * (it.way.rip + kerf).nanometres },
+    { Volume.of(it.filling.board.usable.thickness, it.way.rip + kerf, strip.length) },
     { it.section == null }, // a started section first
     { (it.section?.length ?: strip.length) - strip.length },
     { it.filling.board.usable.length },

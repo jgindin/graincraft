@@ -59,33 +59,110 @@ fun waysToLie(need: StripNeed): List<Pair<Length, Length>> {
 internal fun scoreOf(plan: LumberPlan, profile: ShopProfile): LayoutScore {
   val rules = LeftoverRules(profile)
   return plan.pieces.fold(LayoutScore.uncut(plan.unplaced.size)) { sum, planned ->
-    sum + rules.score(planned.piece, planned.sections)
+    sum + rules.score(planned.piece.size, planned.sections)
   }
 }
 
-/** The best score of any plan, by trying every strip in every place with no shortcuts at all. */
+/**
+ * How good a plan for one wood is, worked out from the design's rules and not from the planner's
+ * own score: a number for each rule, the first difference deciding, less being better. Sizes are in
+ * 64ths of an inch, so the strips, the lumber and the shop must be too.
+ */
+internal fun rulesOf(plan: LumberPlan, shop: ShopProfile): List<Long> {
+  val perPiece = plan.pieces.map { RuledPiece(it, shop) }
+  return listOf(
+    plan.unplaced.size.toLong(),
+    perPiece.sumOf { it.woodUsed },
+    perPiece.size.toLong(),
+    perPiece.sumOf { it.long },
+    perPiece.sumOf { it.wide },
+    perPiece.sumOf { it.sections.size.toLong() },
+    perPiece.sumOf { it.planedAgain },
+    perPiece.sumOf { it.planerSettings },
+    -(perPiece.maxOfOrNull { it.largestLeftover } ?: 0),
+  )
+}
+
+internal val FIRST_DIFFERENCE: Comparator<List<Long>> = Comparator { a, b ->
+  a.indices.map { a[it].compareTo(b[it]) }.firstOrNull { it != 0 } ?: 0
+}
+
+private fun Length.in64ths(): Long {
+  val one = Length.inches(0, 1, 64).nanometres
+  assertEquals(0, nanometres % one, "$this is not in 64ths")
+  return nanometres / one
+}
+
+private class RuledPiece(planned: PlannedPiece, private val shop: ShopProfile) {
+  val sections = planned.sections
+  private val size = planned.piece.size
+  private val surfaced = (size.thickness as? PieceThickness.Surfaced)?.thickness
+  private val nominal = (size.thickness as? PieceThickness.Rough)?.nominal
+  val long = size.length.in64ths()
+  val wide = size.width.in64ths()
+
+  /** Rough lumber is as thick as its name says, or as it is once surfaced if that is more. */
+  private val thick =
+    (surfaced ?: maxOf(nominal!!.nominalThickness, shop.surfacedThickness.getValue(nominal)))
+      .in64ths()
+  private val kerf = shop.kerf.in64ths()
+  private val jointed = if (nominal == null) 0 else shop.roughEdgeAllowance.in64ths()
+  private val end = long - sections.sumOf { it.length.in64ths() + kerf }
+  private val endKept = if (keeps(size.copy(length = sixtyFourths(end)))) end else 0
+
+  /** The offcut beside each section, by its width and length, or none if it isn't worth keeping. */
+  private val edges = sections.map { s ->
+    val left = wide - jointed - s.strips.sumOf { it.rip.in64ths() + kerf }
+    val thickness = s.strips.maxOf { it.thickness }
+    val edge = PieceSize(PieceThickness.Surfaced(thickness), sixtyFourths(left), s.length)
+    Triple(thickness.in64ths(), if (keeps(edge)) left else 0, s.length.in64ths())
+  }
+
+  /** All of the piece but what is kept, each offcut as thick as the piece's thickest section. */
+  val woodUsed =
+    thick * wide * (long - endKept) - edges.maxOf { it.first } * edges.sumOf { (_, w, l) -> w * l }
+  val largestLeftover = maxOf(thick * wide * endKept, edges.maxOf { (t, w, l) -> t * w * l })
+  val planedAgain = sections.sumOf { s ->
+    s.strips.count { strip -> s.strips.any { it.thickness > strip.thickness } }.toLong()
+  }
+  val planerSettings =
+    sections
+      .flatMap { s -> s.strips.map { it.thickness } }
+      .filter { it != surfaced }
+      .toSet()
+      .size
+      .toLong()
+
+  private fun keeps(left: PieceSize) =
+    left.length > Length.ZERO &&
+      left.width >= Length.inches(0, 3, 4) &&
+      checkPiece(left, null, shop).verdict == Verdict.WORTH_KEEPING
+
+  private fun sixtyFourths(n: Long) = Length(n * Length.inches(0, 1, 64).nanometres)
+}
+
+/** The best that any plan does by [rulesOf], by trying every strip in every place. */
 internal fun bruteForce(
   strips: List<StripNeed>,
   pieces: List<StockPiece>,
   profile: ShopProfile,
-): LayoutScore = BruteForce(strips, pieces, profile).best()
+): List<Long> = BruteForce(strips, pieces, profile).best()
 
 private class BruteForce(
   private val strips: List<StripNeed>,
   private val pieces: List<StockPiece>,
   private val profile: ShopProfile,
 ) {
-  private val rules = LeftoverRules(profile)
   private val length = strips.associate { it.id to it.length }
 
   /** For each piece, the strips of each of its sections. */
   private val cuts = pieces.map { mutableListOf<MutableList<PlacedStrip>>() }
-  private var unplaced = 0
-  private val scores = mutableListOf<LayoutScore>()
+  private val unplaced = mutableListOf<StripNeed>()
+  private val scores = mutableListOf<List<Long>>()
 
-  fun best(): LayoutScore {
+  fun best(): List<Long> {
     tryFrom(0)
-    return scores.minWith(BEST_LAYOUT_FIRST)
+    return scores.minWith(FIRST_DIFFERENCE)
   }
 
   private fun tryFrom(i: Int) {
@@ -100,9 +177,9 @@ private class BruteForce(
         }
       }
     }
-    unplaced++
+    unplaced += strips[i]
     tryFrom(i + 1)
-    unplaced--
+    unplaced.removeLast()
   }
 
   /** In each section of the piece, and in one more. */
@@ -131,8 +208,9 @@ private class BruteForce(
       }
   }
 
-  private fun score() =
-    pieces.indices
-      .filter { cuts[it].isNotEmpty() }
-      .fold(LayoutScore.uncut(unplaced)) { sum, p -> sum + rules.score(pieces[p], sectionsOf(p)) }
+  private fun score(): List<Long> {
+    val used = pieces.indices.filter { cuts[it].isNotEmpty() }
+    val planned = used.map { PlannedPiece(pieces[it], sectionsOf(it)) }
+    return rulesOf(LumberPlan(strips, planned, unplaced), profile)
+  }
 }

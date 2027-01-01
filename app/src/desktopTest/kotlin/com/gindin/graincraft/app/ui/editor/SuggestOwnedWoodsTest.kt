@@ -379,7 +379,7 @@ class SuggestionLumberTest {
     assertFalse(judged[0][2])
   }
 
-  private fun libraryCanBuild(woods: List<String>, profile: ShopProfile): Boolean {
+  private suspend fun libraryCanBuild(woods: List<String>, profile: ShopProfile): Boolean {
     val a = PreviewExamples.a
     val design = a.copy(pattern = a.pattern.withWoods(woods))
     val result = DesignCompiler.compile(design, PreviewExamples.woods, profile, inchFormatter)
