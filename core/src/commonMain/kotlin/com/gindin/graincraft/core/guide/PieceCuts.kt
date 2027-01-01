@@ -51,11 +51,9 @@ private fun sectionSteps(
   if (crosscut) {
     add("Crosscut ${f.format(section.length)} from the end without the label.")
   }
-  val planedTo = f.formatFine(section.planedTo)
-  when (thickness) {
-    is PieceThickness.Rough -> add("Joint one edge, and plane to $planedTo.")
-    is PieceThickness.Surfaced ->
-      if (thickness.thickness > section.planedTo) add("Plane to $planedTo.")
+  section.planedBeforeRipping(thickness)?.let {
+    val joint = if (thickness is PieceThickness.Rough) "Joint one edge, and plane" else "Plane"
+    add("$joint to ${f.formatFine(it)}.")
   }
   val rips =
     section.strips
@@ -69,7 +67,7 @@ private fun sectionSteps(
 /** For the strips thinner than their section, which is planed to its thickest. */
 private fun planingSteps(section: PlanSection, f: UnitFormatter): List<String> =
   section.strips
-    .filter { it.thickness < section.planedTo }
+    .filter { section.planedAfterRipping(it) != null }
     .groupBy { it.rip to it.thickness }
     .map { (cross, alike) ->
       val (rip, thickness) = cross

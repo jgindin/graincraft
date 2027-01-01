@@ -115,7 +115,7 @@ class LumberTabTest {
       val y = lumberFor(a, storeWith(listOf(PlanLumber.wal20)))
       val lines = y.shopping.lines.map { it.copy(minWidth = null, minLength = inch(23, 1, 64)) }
       val wide =
-        BoardLumberState(a, y.profile, y.pieces, y.plan, y.leftovers, y.shopping.copy(lines))
+        BoardLumberState(a, a, y.profile, y.pieces, y.plan, y.leftovers, y.shopping.copy(lines))
       setContent { LumberTabHost(a, wide) }
       onNodeWithTag("lumber-hard-maple-8")
         .assertTextEquals(

@@ -401,6 +401,11 @@ In [core/.../guide/](../core/src/commonMain/kotlin/com/gindin/graincraft/core/gu
   everything in proportion and stretches it when strips are too narrow for their numbers; along it,
   `Along` shortens each stretch over 6" between two ends or cuts and marks it broken. It is here
   because it reads `core.stock`, which never reads the guide.
+- `LumberGuide.kt` is `CompiledDesign.withLumber(plan, woods, profile, f)`: the same design, its
+  milling stage saying which piece each strip comes from ("Plane WAL 14 to 1-9/16", then rip to
+  1-1/2"."), or what stock to buy. A `MillRow` is copies of one part milled alike, so a part is split
+  where its copies come from different places. What to plane comes from `PlanSection`,
+  which `cuttingSteps` reads too, so a row and the piece's own steps agree. A plan with no pieces gives the same design back.
 - `StageDiagramSvgBuilder.kt` turns a `Diagram` into a self-contained SVG string, polygons as
   paths. Numbers are written by hand so the JVM and Wasm give identical text.
 - `DesignCompiler.kt` runs the whole pipeline. It adds the design's embedded custom woods and
@@ -504,12 +509,15 @@ Lumber tab shows (section 18).
 
 In [core/.../packet/](../core/src/commonMain/kotlin/com/gindin/graincraft/core/packet/).
 
-- `ShopPacketExporter.kt`: `html(compiled, woods, profile, formatter)` returns one self-contained
-  page (inline CSS with `@media print`, inline SVG): cover with a flat top-view board drawing in raw
-  species colours (`BoardDrawing.kt`: a `<rect>` per rectangular piece, a `<polygon>` otherwise),
-  issues, shopping list, cut list (from `cutListTable`), each stage with its diagram, and the shop
-  settings, whose bandsaw rows are written to the 64th. `defaultFileName(name)` gives
+- `ShopPacketExporter.kt`: `html(compiled, woods, profile, formatter, lumber)` returns one
+  self-contained page (inline CSS with `@media print`, inline SVG): cover with a flat top-view board
+  drawing in raw species colours (`BoardDrawing.kt`: a `<rect>` per rectangular piece, a `<polygon>`
+  otherwise), issues, shopping list, cut list (from `cutListTable`), each stage with its diagram,
+  and the shop settings, whose bandsaw rows are written to the 64th. `defaultFileName(name)` gives
   `"<name> - shop packet.html"`. All text is escaped.
+- `PacketLumber.kt`: what the rack gives of the board. With a piece planned, the packet adds "From
+  your lumber" (each piece's place, diagram, steps and leftovers) before a shopping list of only the
+  rest, and its guide names the pieces. With none it is the same packet as without lumber.
 
 ## 10a. Combining two devices' changes
 
@@ -1084,10 +1092,11 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/editor
   [ui/lumber/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/lumber/). `BoardLumber` is
   a view model that `EditorRoute` and the phone's `BoardRoute` each keep beside their own; its
   `BoardLumberState` has the plan, the leftovers and the shopping list for one compile, made on
-  `compute`, and is null while the rack loads or is locked. `LumberTab` uses it only for the compile
-  it shows, and with no lumber to plan from it lists everything to buy. `FromYourLumber` has a row
-  per planned piece, which opens to its cutting diagram, steps and leftovers; the screens keep
-  which are open.
+  `compute`, and is null while the rack loads or is locked. Its `guide` is that compile with the
+  pieces named in its build guide. `BuildTab` and `LumberTab` use it only for the compile they show;
+  until then the guide is the design's own. With no lumber to plan from, `LumberTab` lists
+  everything to buy. `FromYourLumber` has a row per planned piece, which opens to its cutting
+  diagram, steps and leftovers; the screens keep which are open.
 - `DiagramCanvas` draws a core `Diagram` (inches) from `LabelPlacer`'s `PlacedDiagram`
   (`placedFor`, `FittedDiagram`): labels are at the theme's small label size however the drawing
   is scaled, and the drawing is fitted to the pane but never below 15 dp an inch (unless it is at
@@ -1124,11 +1133,12 @@ In [ui/editor/ExportPacket.kt](../app/src/commonMain/kotlin/com/gindin/graincraf
 [ShellNavigation.kt](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ShellNavigation.kt)
 and [desktopMain/.../Shortcuts.kt](../app/src/desktopMain/kotlin/com/gindin/graincraft/app/Shortcuts.kt).
 
-- `exportPacket(compiled, woods, profile, formatter, dialogs)` builds the packet with
-  `ShopPacketExporter` and saves it through `FileDialogs.saveFile` as `<name> - shop packet` with
-  extension `html` (the dialog adds the extension). `EditorViewModel.exportPacket(dialogs)` calls
-  it with the design as it is now, waiting for the compile of a change just made, and the inputs
-  the editor follows.
+- `exportPacket(compiled, rack, woods, profile, formatter, dialogs, compute)` plans the board from
+  the rack (`packetLumber`, which shares `BoardLumber`'s planning), builds the packet with
+  `ShopPacketExporter`, both on `compute`, and saves it through `FileDialogs.saveFile` as `<name> -
+  shop packet` with extension `html` (the dialog adds the extension).
+  `EditorViewModel.exportPacket(rack, dialogs)` calls it with the design as it is now, waiting for
+  the rack to load and for the compile of a change just made, and the inputs the editor follows.
   `rememberPacketExport` is the button's action: the dialog, then a "Packet saved" snackbar whose
   "Open in browser" (`snackbar-open-packet`) hands the file to `ExternalBrowser.openFile`. A
   write that fails (`SaveResult.Failed`, from `writeFile` in `DesktopPlatform.kt` catching the
@@ -1180,8 +1190,9 @@ that the desktop tests and goldens cover it.
 - `BoardScreen` has a `TopAppBar` with back (left out when the list shows beside the board) and
   print (disabled while the design does not compile), over the editor's own `ResultTabs`,
   `ResultContent`, `FinishPicker`, `DimensionsChip` and `BoardPreview`.
-- `rememberPacketPrint` hands the board's shop packet, the same HTML the desktop exports, to a
-  `PacketPrinter` (in `app.platform`), one job at a time, and says why in a snackbar when it fails.
+- `rememberPacketPrint` hands the board's shop packet, the same HTML the desktop exports and planned
+  from the rack in the same way, to a `PacketPrinter` (in `app.platform`), one job at a time, and
+  says why in a snackbar when it fails.
   `AndroidPacketPrinter` lays the packet out in a `WebView` that is never shown and opens Android's
   print screen, which also saves PDFs. It adds the half-inch page margins that a browser would,
   gives up on pages that are not laid out within 30 seconds, and keeps the view for a minute after

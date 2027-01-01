@@ -117,7 +117,8 @@ internal fun issueSummary(
  * The Build, Lumber or Issues tab. Issues always shows, listing the compile errors when there are
  * any; Build and Lumber wait for a design that compiles, rather than show a stale plan.
  *
- * @param lumber how the board comes from the owner's lumber, for the Lumber tab.
+ * @param lumber how the board comes from the owner's lumber. The guide names its pieces only when
+ *   it is the plan of the very compile shown; the Lumber tab checks the same.
  * @param openPieces the ids of the pieces whose cuts that tab shows. The screen keeps it, because
  *   the results leave the composition while the preview shows.
  */
@@ -139,7 +140,10 @@ internal fun ResultContent(
       current == null && errors.isNotEmpty() ->
         Waiting("Fix the errors in the design to see its ${tab.label.lowercase()}.")
       current == null -> Waiting("Working it out…")
-      tab == EditorTab.BUILD -> BuildTab(current, Modifier.fillMaxSize())
+      tab == EditorTab.BUILD -> {
+        val planned = lumber?.takeIf { it.compiled === current }
+        BuildTab(planned?.guide ?: current, Modifier.fillMaxSize())
+      }
       else -> LumberTab(current, woods, lumber, openPieces, Modifier.fillMaxSize())
     }
   }

@@ -7,37 +7,115 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import com.gindin.graincraft.app.data.RackLoad
 import com.gindin.graincraft.app.platform.SaveResult
 import com.gindin.graincraft.app.testutil.FakeFileDialogs
 import com.gindin.graincraft.app.testutil.FakePlatform
 import com.gindin.graincraft.app.testutil.enterText
+import com.gindin.graincraft.app.ui.lumber.PlanLumber
 import com.gindin.graincraft.app.ui.preview.PreviewExamples
 import com.gindin.graincraft.app.ui.preview.PreviewExamples.inch
 import com.gindin.graincraft.core.packet.ShopPacketExporter
 import com.gindin.graincraft.core.shop.ShopProfile
+import com.gindin.graincraft.core.stock.Rack
+import com.gindin.graincraft.core.stock.Removal
+import com.gindin.graincraft.core.stock.RemovalReason
+import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Runnable
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
 private const val WIDE = 1400
 private const val TALL = 900
 
-@OptIn(ExperimentalTestApi::class)
+@OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
 class ExportPacketTest {
   private val compiled = PreviewExamples.compile(PreviewExamples.a.copy(name = "Walnut checker"))
+
+  private suspend fun export(
+    rack: RackLoad?,
+    dialogs: FakeFileDialogs,
+    compute: CoroutineDispatcher = Dispatchers.Unconfined,
+  ): SaveResult =
+    exportPacket(
+      compiled,
+      rack,
+      PreviewExamples.woods,
+      ShopProfile(),
+      inchFormatter,
+      dialogs,
+      compute,
+    )
+
+  private val withoutLumber =
+    ShopPacketExporter.html(compiled, PreviewExamples.woods, ShopProfile(), inchFormatter)
+
+  @Test
+  fun theOwnersPiecesAreInThePacketAndNotHeld() = runTest {
+    val dialogs = FakeFileDialogs()
+    export(RackLoad.Ready(Rack(PlanLumber.w)), dialogs)
+
+    val page = dialogs.saves.single().contents
+    assertTrue("<h3>WAL 14 · top rack</h3>" in page)
+    assertTrue("These pieces are not held for this board." in page)
+    assertTrue("<td>Plane WAL 9 to " in page)
+  }
+
+  @Test
+  fun aRackThatGivesNothingExportsThePacketWithoutLumber() = runTest {
+    val removed = PlanLumber.wal14.copy(removed = Removal(1, RemovalReason.USED))
+    val nothing =
+      listOf(
+        null,
+        RackLoad.Newer,
+        RackLoad.Unreadable("rack.json"),
+        RackLoad.Ready(Rack()),
+        RackLoad.Ready(Rack(listOf(removed))),
+        RackLoad.Ready(Rack(listOf(PlanLumber.wal20))),
+      )
+    for (rack in nothing) {
+      val dialogs = FakeFileDialogs()
+      export(rack, dialogs)
+      assertEquals(withoutLumber, dialogs.saves.single().contents, "$rack")
+    }
+  }
+
+  @Test
+  fun thePacketIsMadeOnItsDispatcher() = runTest {
+    val waiting = mutableListOf<Runnable>()
+    val compute =
+      object : CoroutineDispatcher() {
+        override fun dispatch(context: CoroutineContext, block: Runnable) {
+          waiting += block
+        }
+      }
+    val dialogs = FakeFileDialogs()
+    val job = launch { export(RackLoad.Ready(Rack(PlanLumber.w)), dialogs, compute) }
+    runCurrent()
+    assertTrue(dialogs.saves.isEmpty())
+
+    waiting.single().run()
+    job.join()
+
+    assertEquals(1, dialogs.saves.size)
+  }
 
   @Test
   fun exportUsesDefaultName() = runTest {
     val dialogs = FakeFileDialogs()
-    val saved = exportPacket(compiled, PreviewExamples.woods, ShopProfile(), inchFormatter, dialogs)
+    val saved = export(RackLoad.Ready(Rack()), dialogs)
 
     val save = dialogs.saves.single()
     // The dialog adds the extension itself, so the name and extension together are the file name.
     assertEquals("Walnut checker - shop packet.html", "${save.suggestedName}.${save.extension}")
-    val html =
-      ShopPacketExporter.html(compiled, PreviewExamples.woods, ShopProfile(), inchFormatter)
-    assertEquals(html, save.contents)
+    assertEquals(withoutLumber, save.contents)
     assertEquals(dialogs.saveResult, saved)
   }
 
@@ -47,7 +125,7 @@ class ExportPacketTest {
       val dialogs = FakeFileDialogs().apply { saveResult = SaveResult.Cancelled }
       assertEquals(
         SaveResult.Cancelled,
-        exportPacket(compiled, PreviewExamples.woods, ShopProfile(), inchFormatter, dialogs),
+        export(RackLoad.Ready(Rack()), dialogs),
       )
     }
     runDesktopComposeUiTest(WIDE, TALL) {

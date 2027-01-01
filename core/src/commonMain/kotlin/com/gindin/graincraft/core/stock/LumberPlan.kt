@@ -14,6 +14,18 @@ data class PlanSection(val length: Length, val strips: List<PlacedStrip>) {
   /** The thickest strip: thinner ones are planed again after ripping. */
   val planedTo: Length
     get() = strips.maxOf { it.thickness }
+
+  /**
+   * What the section is planed to once crosscut from a piece of [pieceThickness]; null when the
+   * piece is that thick already. The piece's cutting steps and the build guide both read this and
+   * [planedAfterRipping], so that they ask for the same planing.
+   */
+  fun planedBeforeRipping(pieceThickness: PieceThickness): Length? = planedTo.takeIf {
+    pieceThickness !is PieceThickness.Surfaced || pieceThickness.thickness > it
+  }
+
+  /** What [strip] is planed to once ripped; null when it is as thick as the section. */
+  fun planedAfterRipping(strip: PlacedStrip): Length? = strip.thickness.takeIf { it < planedTo }
 }
 
 /** A piece and the sections to crosscut from it, in order; `cut` once that is done. */

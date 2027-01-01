@@ -2,6 +2,8 @@ package com.gindin.graincraft.app.ui.editor
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -9,11 +11,16 @@ import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import com.gindin.graincraft.app.ui.lumber.PlanLumber
+import com.gindin.graincraft.app.ui.lumber.lumberFor
+import com.gindin.graincraft.app.ui.lumber.storeWith
 import com.gindin.graincraft.app.ui.preview.PreviewExamples
 import com.gindin.graincraft.app.ui.preview.PreviewHost
+import com.gindin.graincraft.core.compile.CompileResult
 import com.gindin.graincraft.core.guide.StageKind
 import com.gindin.graincraft.core.guide.StageStep
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -94,6 +101,32 @@ class BuildTabTest {
     runDesktopComposeUiTest(800, 1600) {
       setContent { PreviewHost { BuildTab(one, Modifier.width(RESULTS_PANE_WIDTH)) } }
       assertColumnsLineUp(table)
+    }
+  }
+
+  /** While an edit is planned, the plan at hand is still the last design's. */
+  @Test
+  fun theGuideOfAnotherCompileIsNotUsed() {
+    val compiled = PreviewExamples.compile(PreviewExamples.a)
+    for ((planned, names) in listOf(compiled to true, compiled.copy() to false)) {
+      runDesktopComposeUiTest(1280, 1600) {
+        val lumber = lumberFor(planned, storeWith(PlanLumber.w))
+        setContent {
+          PreviewHost {
+            ResultContent(
+              EditorTab.BUILD,
+              CompileResult.Ok(compiled),
+              PreviewExamples.woods,
+              compiled,
+              emptyList(),
+              lumber,
+              remember { mutableStateOf(emptySet()) },
+              Modifier.fillMaxSize(),
+            )
+          }
+        }
+        assertEquals(names, "WAL 14" in allText())
+      }
     }
   }
 }

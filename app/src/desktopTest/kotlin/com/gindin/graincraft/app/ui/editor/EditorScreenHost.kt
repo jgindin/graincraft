@@ -82,6 +82,8 @@ class LiveEditor(
       rack,
       viewModel.state.map { (it.compile as? CompileResult.Ok)?.compiled },
       profile,
+      viewModel.woods,
+      viewModel.formatter,
       Dispatchers.Unconfined,
       scope,
     )

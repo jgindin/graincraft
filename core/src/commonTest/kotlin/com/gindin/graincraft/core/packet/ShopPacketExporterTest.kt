@@ -15,10 +15,17 @@ import com.gindin.graincraft.core.design.PatternSpec
 import com.gindin.graincraft.core.design.Strip
 import com.gindin.graincraft.core.fabrication.cutListTable
 import com.gindin.graincraft.core.guide.LegendEntry
+import com.gindin.graincraft.core.guide.StageDiagramSvgBuilder
 import com.gindin.graincraft.core.guide.StageKind
 import com.gindin.graincraft.core.guide.StageStep
+import com.gindin.graincraft.core.guide.cuttingDiagram
 import com.gindin.graincraft.core.readTestResource
 import com.gindin.graincraft.core.shop.ShopProfile
+import com.gindin.graincraft.core.stock.PlanExamples
+import com.gindin.graincraft.core.stock.StockPiece
+import com.gindin.graincraft.core.stock.planLumber
+import com.gindin.graincraft.core.stock.shoppingFor
+import com.gindin.graincraft.core.stock.stripsOf
 import com.gindin.graincraft.core.units.FractionPrecision
 import com.gindin.graincraft.core.units.LengthUnit
 import com.gindin.graincraft.core.units.UnitFormatter
@@ -314,5 +321,105 @@ class ShopPacketExporterTest {
     assertTrue("<p>Grain: End grain</p>" in html(Examples.a))
     assertTrue("<p>Grain: Edge grain</p>" in html(Examples.b))
     assertTrue("<p>Grain: Face grain</p>" in html(Examples.exampleG))
+  }
+
+  /** The packet of [design] with what [pieces] give of it. */
+  private fun planned(
+    vararg pieces: StockPiece,
+    design: BoardDesign = Examples.a,
+    held: Boolean = false,
+  ): String {
+    val compiled = compile(design)
+    val plan = planLumber(stripsOf(compiled.cutList), pieces.toList(), profile)
+    val lumber = PacketLumber(plan, shoppingFor(plan.unplaced, profile), held)
+    return ShopPacketExporter.html(compiled, woods, profile, fmt, lumber)
+  }
+
+  private val wal9 = PlanExamples.wal9.copy(location = "bin <2>")
+
+  /** The page's text, a line for each element that has any. */
+  private fun String.texts(): List<String> =
+    replace(Regex("<[^>]*>"), "").lines().filter { it.isNotBlank() }
+
+  @Test
+  fun exampleWShowsHowToCutEachPieceBeforeTheShoppingList() {
+    val page = planned(PlanExamples.wal14, wal9)
+    val section = page.substringAfter("<h2>From your lumber</h2>").substringBefore("</section>")
+    assertTrue(page.substringAfter(section).startsWith("</section>\n<section>\n<h2>Shopping list"))
+    val text = section.replace(Regex("<svg.*</svg>"), "").texts()
+    assertEquals(
+      listOf(
+          "These pieces are not held for this board.",
+          "WAL 9 · bin <2>",
+          "Crosscut 23\" from the end without the label.",
+          "Plane to 1-5/8\".",
+          "Rip 1 strip 1-9/16\" wide.",
+          """Leaves 1-3/4" × 1-3/4" × 7/8", and 1-5/8" × 1/16" × 23"""",
+          "WAL 14",
+          "Crosscut 23\" from the end without the label.",
+          "Joint one edge, and plane to 1-9/16\".",
+          "Rip 3 strips 1-1/2\" wide.",
+          """Leaves 8/4 × 6-1/4" × 26-7/8", and 1-9/16" × 1-1/8" × 23"""",
+        )
+        .map(::escapeHtml),
+      text,
+    )
+    assertFalse("<2>" in page)
+  }
+
+  /** The drawing is the Lumber tab's, so its strips have the same numbers. */
+  @Test
+  fun eachPieceHasItsCuttingDiagramAndIsKeptOnOnePage() {
+    val page = planned(PlanExamples.wal14, wal9)
+    val strips = stripsOf(compile(Examples.a).cutList)
+    val plan = planLumber(strips, listOf(PlanExamples.wal14, wal9), profile)
+    val pieces =
+      page
+        .substringAfter("<h2>From your lumber</h2>")
+        .substringBefore("</section>")
+        .split("<div class=\"stage\">")
+        .drop(1)
+    assertEquals(2, pieces.size)
+    for ((piece, html) in plan.pieces.zip(pieces)) {
+      val diagram = cuttingDiagram(piece, strips, woods, profile, fmt)
+      assertTrue(StageDiagramSvgBuilder.svg(diagram, STAGE_PIXELS_PER_INCH) in html, html)
+    }
+    assertTrue(".stage { break-inside: avoid; page-break-inside: avoid; }" in page)
+  }
+
+  @Test
+  fun thePacketsGuideNamesThePiecesAndItsShoppingListLeavesThemOut() {
+    val page = planned(PlanExamples.wal14, wal9)
+    assertTrue("<td>Plane WAL 14 to ${escapeHtml("1-9/16\", then rip to 1-1/2\".")}</td>" in page)
+    val list = page.substringAfter("<h2>Shopping list</h2>").substringBefore("</section>")
+    assertFalse("Black Walnut" in list, list)
+    assertTrue("Hard Maple</td><td>8/4</td><td>2.7 BF</td>" in list, list)
+    assertTrue("<th>Total</th><th></th><th>2.7 BF</th>" in list, list)
+  }
+
+  @Test
+  fun heldPiecesHaveNoNote() {
+    val page = planned(wal9, held = true)
+    assertTrue("<h2>From your lumber</h2>" in page)
+    assertFalse("not held" in page)
+  }
+
+  @Test
+  fun aBoardWhollyFromTheRackHasNothingToBuy() {
+    val size = PlanExamples.surfaced(inch(1, 3, 4), inch(8), inch(60))
+    val page =
+      planned(
+        PlanExamples.wal14.copy(size = size),
+        PlanExamples.map3.copy(size = size),
+      )
+    val list = page.substringAfter("<h2>Shopping list</h2>").substringBefore("</section>")
+    assertEquals(listOf("Nothing to buy."), list.texts())
+  }
+
+  /** An empty rack, and a piece too short for any strip. */
+  @Test
+  fun aPlanWithNoPiecesPrintsThePacketAsWithoutLumber() {
+    assertEquals(html(), planned())
+    assertEquals(html(), planned(PlanExamples.wal20))
   }
 }

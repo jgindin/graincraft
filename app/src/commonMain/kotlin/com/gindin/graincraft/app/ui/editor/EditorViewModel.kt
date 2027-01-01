@@ -54,13 +54,13 @@ private const val SAVE_DELAY_MILLIS = 1000L
 class EditorViewModel(
   initial: BoardDesign,
   private val store: WorkspaceStore,
-  private val woods: StateFlow<Woods>,
+  internal val woods: StateFlow<Woods>,
   private val profile: StateFlow<ShopProfile>,
   internal val formatter: StateFlow<UnitFormatter>,
   private val clock: () -> Long,
   deviceName: String = "",
   scope: CoroutineScope? = null,
-  private val compileDispatcher: CoroutineDispatcher = Dispatchers.Default,
+  internal val compileDispatcher: CoroutineDispatcher = Dispatchers.Default,
   private val compile: (BoardDesign, Woods, ShopProfile, UnitFormatter) -> CompileResult =
     DesignCompiler::compile,
 ) : ViewModel() {

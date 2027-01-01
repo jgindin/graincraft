@@ -51,6 +51,9 @@ internal class StoredValue<T>(
     }
   }
 
+  /** Waits until the store has been read, or the read has failed. */
+  suspend fun awaitFirstRead() = firstRead.await()
+
   /** Reads the store again, after something other than an edit changed it. */
   suspend fun read() {
     saving.withLock {
@@ -82,7 +85,7 @@ internal class StoredValue<T>(
    * failed.
    */
   suspend fun updateAndWait(change: (T) -> T) {
-    firstRead.await()
+    awaitFirstRead()
     state.value = change(state.value)
     write()
   }

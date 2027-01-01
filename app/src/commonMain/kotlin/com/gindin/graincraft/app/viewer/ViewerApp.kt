@@ -205,6 +205,8 @@ private fun BoardRoute(
       models.rack,
       board.state.map { ((it as? BoardUiState.Ready)?.compile as? CompileResult.Ok)?.compiled },
       models.shop.profile,
+      models.woods.woods,
+      models.units.formatter,
       graph.compute,
     )
   }
@@ -222,7 +224,7 @@ private fun BoardRoute(
     board,
     lumberState,
     onBack = if (besideTheDesigns) null else navigation::back,
-    onPrint = rememberPacketPrint(board, printer, snackbars),
+    onPrint = rememberPacketPrint(board, models.rack, printer, snackbars),
     snackbars = snackbars,
   )
 }

@@ -350,6 +350,19 @@ shopping list. Otherwise:
 
 ## Task 6: The build guide and shop packet
 
+**Status:** Built, with these differences:
+
+- `BoardLumberState.compiled` stays the design the plan was made for, which the screens compare by
+  identity. A second property, `guide`, is that design with its pieces named, and the Build tab shows
+  it. `BoardLumber` also takes the woods and the formatter, which the guide's text needs.
+- The packet is planned for exactly the design it prints, off the main thread, with the rack and the
+  shop of that moment, and waits for a rack still loading (`SharedRack.loaded`). It shares
+  `BoardLumber`'s planning. `ShopPacketExporter.html` names the pieces in the guide itself, so its
+  parts can't disagree.
+- A surfaced piece already at its thickness is only ripped: `Rip WAL 9 to 1-1/2".`
+- The owned pieces come first within each part, and the parts stay in cut-list order.
+- One part from one source is a sentence, as before; any more rows are the table.
+
 **Files:** Create `guide/LumberGuide.kt`. Modify `BoardStages.kt`, `ShopPacketExporter.kt`,
 `BoardLumber.kt`, `ExportPacket.kt`, `BoardViewModel.kt`. Test `LumberGuideTest`,
 `ShopPacketExporterTest`, `ExportPacketTest`, `PrintPacketTest`.
@@ -367,8 +380,8 @@ data class PacketLumber(val plan: LumberPlan, val shopping: Shopping, val held: 
 thickness, rip and the section's planing, in cut-list order, owned pieces first. "How" reads
 `Plane WAL 14 to 1-9/16", then rip to 1-1/2".`, with ` Then plane to 1-9/16".` when the section was
 planed thicker; rows to buy keep today's text. With no pieces the same `CompiledDesign` comes back.
-`BoardLumberState.compiled` becomes this design, so the Build tab needs no change; compare designs by
-`compiled.design`.
+`BoardLumberState` gets `guide`, this design, beside `compiled`; the Build tab shows it when
+`compiled` is the very design on screen, and that design's own guide otherwise.
 
 The packet adds "From your lumber" before the shopping list: each piece's label, where it is,
 diagram, steps and leaves line. When not `held` it says "These pieces are not held for this board."

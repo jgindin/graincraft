@@ -33,6 +33,12 @@ class SharedRack(
   /** What the store holds, with the changes still to be saved; null while loading. */
   val load: StateFlow<RackLoad?> = stored.value
 
+  /** [load] once the store has been read; null when it could not be. */
+  suspend fun loaded(): RackLoad? {
+    stored.awaitFirstRead()
+    return load.value
+  }
+
   private suspend fun save(changed: RackLoad?, before: RackLoad?): RackLoad? =
     if (changed is RackLoad.Ready && before is RackLoad.Ready)
       RackLoad.Ready(store.saveRack(changed.rack, before.rack))

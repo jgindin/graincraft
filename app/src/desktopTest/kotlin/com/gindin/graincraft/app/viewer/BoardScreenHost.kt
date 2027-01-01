@@ -70,6 +70,8 @@ internal fun board(
           ((it as? BoardUiState.Ready)?.compile as? CompileResult.Ok)?.compiled
         },
         MutableStateFlow(ShopProfile()),
+        MutableStateFlow(PreviewExamples.woods),
+        MutableStateFlow(inchFormatter),
         Dispatchers.Unconfined,
       )
     setContent {

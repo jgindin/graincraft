@@ -4,24 +4,18 @@ import com.gindin.graincraft.app.data.RackLoad
 import com.gindin.graincraft.app.testutil.FakeWorkspaceStore
 import com.gindin.graincraft.app.testutil.inch
 import com.gindin.graincraft.app.ui.preview.PreviewExamples
-import com.gindin.graincraft.app.ui.rack.sharedRack
-import com.gindin.graincraft.core.compile.CompiledDesign
 import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.stock.RemovalReason
-import com.gindin.graincraft.core.stock.StockPiece
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -37,23 +31,14 @@ class BoardLumberTest {
 
   private val a = PreviewExamples.compile(PreviewExamples.a)
 
-  /** Example A over [pieces], with every input a test can change. */
-  private inner class Board(
-    pieces: List<StockPiece> = PlanLumber.w,
-    store: FakeWorkspaceStore = storeWith(pieces),
+  private fun board(
+    store: FakeWorkspaceStore = storeWith(PlanLumber.w),
     compute: CoroutineDispatcher = Dispatchers.Unconfined,
-  ) {
-    val rack = sharedRack(store)
-    val compiled = MutableSharedFlow<CompiledDesign?>(replay = 1).also { it.tryEmit(a) }
-    val profile = MutableStateFlow(ShopProfile())
-    val lumber = BoardLumber(rack, compiled, profile, compute)
-
-    fun ready(): BoardLumberState = assertNotNull(lumber.state.value)
-  }
+  ) = PlannedBoard(a, store, compute)
 
   @Test
   fun anOffcutAndALongBoardShareTheWalnut() {
-    val state = Board().ready()
+    val state = board().ready()
 
     assertSame(a, state.compiled)
     assertEquals(
@@ -67,7 +52,7 @@ class BoardLumberTest {
 
   @Test
   fun aPieceRemovedFromTheRackPlansAgain() {
-    val board = Board()
+    val board = board()
 
     board.rack.update { it.remove("wal9", RemovalReason.USED, "", 42L) }
 
@@ -79,7 +64,7 @@ class BoardLumberTest {
 
   @Test
   fun aWiderKerfPlansAgain() {
-    val board = Board()
+    val board = board()
 
     board.profile.value = ShopProfile(kerf = inch(0, 1, 4))
 
@@ -90,7 +75,7 @@ class BoardLumberTest {
 
   @Test
   fun anotherDesignPlansAgainAndNoneHasNoPlan() {
-    val board = Board()
+    val board = board()
     val b = PreviewExamples.compile(PreviewExamples.b)
 
     board.compiled.tryEmit(b)
@@ -102,7 +87,7 @@ class BoardLumberTest {
 
   @Test
   fun theSameCompileDoesNotPlanAgain() {
-    val board = Board()
+    val board = board()
     val before = board.ready()
 
     board.compiled.tryEmit(a)
@@ -113,7 +98,7 @@ class BoardLumberTest {
   /** The screen looks for its own compile, and one equal to it is not it. */
   @Test
   fun aCompileEqualToTheLastIsStillFollowed() {
-    val board = Board()
+    val board = board()
     val again = PreviewExamples.compile(PreviewExamples.a)
     assertEquals(a, again)
     assertNotSame(a, again)
@@ -126,14 +111,14 @@ class BoardLumberTest {
   @Test
   fun aRackThatIsLockedHasNoPlan() {
     for (locked in listOf(RackLoad.Newer, RackLoad.Unreadable("rack.json"))) {
-      assertNull(Board(store = FakeWorkspaceStore(rack = locked)).lumber.state.value)
+      assertNull(board(store = FakeWorkspaceStore(rack = locked)).lumber.state.value)
     }
   }
 
   @Test
   fun planningWaitsForItsDispatcher() {
     val scheduler = TestCoroutineScheduler()
-    val board = Board(compute = StandardTestDispatcher(scheduler))
+    val board = board(compute = StandardTestDispatcher(scheduler))
     assertNull(board.lumber.state.value)
 
     scheduler.runCurrent()

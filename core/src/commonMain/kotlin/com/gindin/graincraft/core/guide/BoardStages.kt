@@ -7,7 +7,7 @@ import com.gindin.graincraft.core.units.Length
 // The stages that concern the whole board rather than one shop step: milling the stock,
 // preparing for glue-up, then the edge details and the finish once the board is to size.
 
-internal fun mill(g: GuideContext, parts: List<CutPart>): Stage {
+internal fun mill(g: GuideContext, rows: List<MillRow>): Stage {
   val irritants = g.species.filter { g.woods.byId(it)?.irritant == true }
   val callouts =
     listOfNotNull(
@@ -26,25 +26,26 @@ internal fun mill(g: GuideContext, parts: List<CutPart>): Stage {
           "of one size at one machine setting so they match.",
       ),
     )
-  return stage(StageKind.MILL, "Mill the stock", millSteps(g, parts), callouts)
+  return stage(StageKind.MILL, "Mill the stock", millSteps(g, rows), callouts)
 }
 
-/** One part's sentence when it is the only one, else a table of every part to mill. */
-private fun millSteps(g: GuideContext, parts: List<CutPart>): List<StageStep> =
-  if (parts.size == 1) {
-    listOf(StageStep.Text(millSentence(g, parts.single())))
+/** One row's sentence when it is the only one, else a table of every part to mill. */
+internal fun millSteps(g: GuideContext, rows: List<MillRow>): List<StageStep> =
+  if (rows.size == 1) {
+    listOf(StageStep.Text(millSentence(g, rows.single())))
   } else {
     listOf(
       StageStep.Table(
         "Mill these parts:",
         listOf("Parts", "Wood", "Size", "For", "How"),
-        parts.map { part ->
+        rows.map { row ->
+          val part = row.part
           listOf(
-            "${part.count}",
+            "${row.count}",
             g.name(part.speciesId),
             millSize(g, part),
             panelsOf(part),
-            millHow(g, part),
+            millHow(g, row),
           )
         },
       ),
@@ -62,11 +63,23 @@ private fun millSize(g: GuideContext, part: CutPart): String =
 private fun panelsOf(part: CutPart): String =
   "${if (part.panelNames.size == 1) "panel" else "panels"} ${part.panelNames.joinToString(", ")}"
 
-private fun millHow(g: GuideContext, part: CutPart): String {
+/** As in `plane WAL 14 to 1-5/8", then rip to 1-1/2". Then plane to 1-9/16".` */
+private fun pieceHow(g: GuideContext, part: CutPart, from: PieceCut): String {
+  fun f(length: Length) = millLength(g, part, length)
+  val rip =
+    if (from.planedTo == null) "rip ${from.piece.label} to ${f(from.rip)}."
+    else "plane ${from.piece.label} to ${f(from.planedTo)}, then rip to ${f(from.rip)}."
+  return if (from.planedAgainTo == null) rip else "$rip Then plane to ${f(from.planedAgainTo)}."
+}
+
+private fun millHow(g: GuideContext, row: MillRow): String {
+  val part = row.part
   fun f(length: Length) = millLength(g, part, length)
   val stock = part.stock
   val how =
-    if (stock == null) {
+    if (row.from != null) {
+      pieceHow(g, part, row.from).replaceFirstChar { it.uppercase() }
+    } else if (stock == null) {
       "No stock is that thick: laminate it from thinner boards or buy thicker stock."
     } else {
       "Plane ${stock.label} stock to ${f(part.fromThickness)}, then rip to ${f(part.ripWidth)}."
@@ -74,14 +87,17 @@ private fun millHow(g: GuideContext, part: CutPart): String {
   return if (part.laminated) "$how Face-glue in pairs." else how
 }
 
-private fun millSentence(g: GuideContext, part: CutPart): String {
+private fun millSentence(g: GuideContext, row: MillRow): String {
+  val part = row.part
   fun f(length: Length) = millLength(g, part, length)
   val head =
-    "Mill ${plural(part.count, "${g.name(part.speciesId)} part")} ${millSize(g, part)} " +
+    "Mill ${plural(row.count, "${g.name(part.speciesId)} part")} ${millSize(g, part)} " +
       "(${panelsOf(part)})"
   val stock = part.stock
   val how =
-    if (stock == null) {
+    if (row.from != null) {
+      ": ${pieceHow(g, part, row.from)}"
+    } else if (stock == null) {
       ": no stock in your shop profile is that thick, so laminate it from thinner boards or " +
         "buy thicker stock."
     } else {

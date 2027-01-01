@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.gindin.graincraft.app.data.RackLoad
 import com.gindin.graincraft.app.data.SharedRack
 import com.gindin.graincraft.core.compile.CompiledDesign
+import com.gindin.graincraft.core.guide.withLumber
+import com.gindin.graincraft.core.packet.PacketLumber
 import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.stock.Leftovers
 import com.gindin.graincraft.core.stock.LumberPlan
@@ -15,6 +17,8 @@ import com.gindin.graincraft.core.stock.leftovers
 import com.gindin.graincraft.core.stock.planLumber
 import com.gindin.graincraft.core.stock.shoppingFor
 import com.gindin.graincraft.core.stock.stripsOf
+import com.gindin.graincraft.core.units.UnitFormatter
+import com.gindin.graincraft.core.wood.Woods
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -33,12 +37,15 @@ import kotlinx.coroutines.flow.stateIn
  * compared by their contents would let a design compiled again to the same result keep the state of
  * the earlier compile, which that screen would then never use.
  *
+ * @property guide the same design, its build guide naming the piece each strip comes from; it is
+ *   [compiled] itself when no piece gives any.
  * @property pieces the pieces the plan could use: those in the rack.
  * @property leftovers what each planned piece leaves, by the piece's id.
  * @property shopping what to buy for the strips no piece gives.
  */
 class BoardLumberState(
   val compiled: CompiledDesign,
+  val guide: CompiledDesign,
   val profile: ShopProfile,
   val pieces: List<StockPiece>,
   val plan: LumberPlan,
@@ -47,8 +54,9 @@ class BoardLumberState(
 )
 
 /**
- * The plan of one open board, worked out again whenever the design, the rack or the shop profile
- * changes. It is a view model so that turning a phone doesn't plan the board afresh.
+ * The plan of one open board, worked out again whenever the design, the rack, the shop profile, the
+ * woods or the units change. It is a view model so that turning a phone doesn't plan the board
+ * afresh.
  *
  * @param compiled the open design's latest compile, null while it can't be built.
  * @param compute where planning runs, off the main thread.
@@ -58,6 +66,8 @@ class BoardLumber(
   rack: SharedRack,
   compiled: Flow<CompiledDesign?>,
   profile: StateFlow<ShopProfile>,
+  woods: StateFlow<Woods>,
+  formatter: StateFlow<UnitFormatter>,
   compute: CoroutineDispatcher,
   scope: CoroutineScope? = null,
 ) : ViewModel() {
@@ -68,22 +78,46 @@ class BoardLumber(
         // The editor's state changes with every key typed, and most changes bring no new compile.
         compiled.distinctUntilChanged { old, new -> old === new },
         profile,
-      ) { load, design, shop ->
-        if (load is RackLoad.Ready && design != null) plan(design, load.rack.inRack(), shop)
+        woods,
+        formatter,
+      ) { load, design, shop, known, f ->
+        if (load is RackLoad.Ready && design != null)
+          planBoard(design, load.rack.inRack(), shop, known, f)
         else null
       }
       .flowOn(compute)
       .stateIn(scope ?: viewModelScope, SharingStarted.Eagerly, null)
 }
 
-private fun plan(
+/**
+ * The packet's lumber for exactly the [compiled] design it is made from, planned afresh:
+ * [BoardLumber] may still be at an earlier compile or rack. Null when [rack] gives nothing to plan
+ * from.
+ */
+internal fun packetLumber(
+  compiled: CompiledDesign,
+  rack: RackLoad?,
+  profile: ShopProfile,
+  woods: Woods,
+  formatter: UnitFormatter,
+): PacketLumber? {
+  val pieces = (rack as? RackLoad.Ready)?.rack?.inRack() ?: return null
+  val planned = planBoard(compiled, pieces, profile, woods, formatter)
+  // Only a board in progress holds its pieces, and none can be started yet.
+  return PacketLumber(planned.plan, planned.shopping, held = false)
+}
+
+private fun planBoard(
   compiled: CompiledDesign,
   pieces: List<StockPiece>,
   profile: ShopProfile,
+  woods: Woods,
+  formatter: UnitFormatter,
 ): BoardLumberState {
   val plan = planLumber(stripsOf(compiled.cutList), pieces, profile)
   return BoardLumberState(
     compiled = compiled,
+    guide = compiled.withLumber(plan, woods, profile, formatter),
     profile = profile,
     pieces = pieces,
     plan = plan,
