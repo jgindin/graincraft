@@ -1,6 +1,7 @@
 package com.gindin.graincraft.app.ui.lumber
 
 import com.gindin.graincraft.core.stock.BoardBuild
+import com.gindin.graincraft.core.stock.BuildPiece
 import com.gindin.graincraft.core.stock.LostReason
 import com.gindin.graincraft.core.stock.PieceLabel
 import com.gindin.graincraft.core.stock.claims
@@ -37,15 +38,24 @@ internal fun Board.lostClaims(build: BoardBuild): List<LostClaim> {
         LostReason.CHANGED -> true
       }
     if (reason == null || !told || !wanted) null
-    else LostClaim(piece.id, piece.label, reason, takerOf(piece.id, build))
+    else LostClaim(piece.id, piece.label, reason, takerOf(piece.id, claim, build))
   }
 }
 
-/** The name of the board that holds a piece now, or cut it. */
-private fun Board.takerOf(pieceId: String, loser: BoardBuild): String? {
-  val holder = rack.claims()[pieceId]
-  val cutFor = rack.builds.filter { b -> b.cuts.any { it.pieceId == pieceId } }
-  return (listOfNotNull(holder) + cutFor).firstOrNull { it.id != loser.id }?.let(::nameOf)
+/**
+ * The name of the board that holds a piece now, or else the one that has cut it since [claim].
+ * Every cut of a piece has a later time than the one before, whatever the clock says, so the cut
+ * that was there when the piece was claimed tells which came after. Null when two boards cut it
+ * since then, as nothing tells which of them took it.
+ */
+private fun Board.takerOf(pieceId: String, claim: BuildPiece, loser: BoardBuild): String? {
+  val before = claim.pieceCutAtMillis
+  val cutFor =
+    rack.builds.filter { build ->
+      build.id != loser.id &&
+        build.cuts.any { it.pieceId == pieceId && (before == null || it.cutAtMillis > before) }
+    }
+  return (rack.claims()[pieceId] ?: cutFor.singleOrNull())?.let(::nameOf)
 }
 
 internal fun lostText(claim: LostClaim): String =
