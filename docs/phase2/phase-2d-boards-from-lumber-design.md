@@ -342,13 +342,14 @@ Unticking one plans again at once. Below: what is still to buy. **Start** claims
 ### Cutting diagram
 
 One per piece used, drawn by the build guide's diagram code: the piece's wide face, its sections and
-numbered strips, and the leftovers shaded. The end with the label is marked.
+lettered strips, and the leftovers shaded. Strips are A to Z, then AA, AB and so on, across the whole
+board: letters, because the glue-up tables number the strips by their place in the panel. The end with the label is marked.
 
 Across the board everything is in proportion, and stretched, at most four times, when the narrowest
-strip is too narrow to hold its number. Along it, a stretch over 6" long between two neighbouring
+strip is too narrow to hold its letters. Along it, a stretch over 6" long between two neighbouring
 ends or cuts is drawn 6" long with a break mark in its middle, so that a long board shows whole
 without scrolling. *(The owner's choice, over a drawing to scale that scrolls.)* The measurements
-give the true sizes. On strips thinner than about 1/4", numbers may still be outside, with a line to
+give the true sizes. On strips thinner than about 1/4", letters may still be outside, with a line to
 the strip. A piece of many sections may still scroll.
 
 ### Build guide and shop packet

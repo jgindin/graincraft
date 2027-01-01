@@ -13,6 +13,7 @@ import com.gindin.graincraft.core.stock.StockPiece
 import com.gindin.graincraft.core.stock.StripNeed
 import com.gindin.graincraft.core.stock.leftovers
 import com.gindin.graincraft.core.stock.planLumber
+import com.gindin.graincraft.core.stock.stripLetters
 import com.gindin.graincraft.core.stock.walnutOf
 import com.gindin.graincraft.core.units.Length
 import com.gindin.graincraft.core.wood.Rgb
@@ -167,10 +168,10 @@ class PieceCutsTest {
   }
 
   @Test
-  fun thinnerStripsSharingARipWithAThickOneArePlanedByNumber() {
+  fun thinnerStripsSharingARipWithAThickOneArePlanedByLetter() {
     val rip = inch(1, 5, 16)
     assertEquals(
-      listOf("Rip 3 strips 1-5/16\" wide.", "Plane strips 2 and 3 to 3/4\" thick."),
+      listOf("Rip 3 strips 1-5/16\" wide.", "Plane strips B and C to 3/4\" thick."),
       stepsFromOneInch(
         strip(0, inch(1), rip, inch(23)),
         strip(1, inch(0, 3, 4), rip, inch(23)),
@@ -184,8 +185,8 @@ class PieceCutsTest {
     assertEquals(
       listOf(
         "Rip 3 strips 2\" wide.",
-        "Plane strip 2 to 3/4\" thick.",
-        "Plane strip 3 to 1/2\" thick.",
+        "Plane strip B to 3/4\" thick.",
+        "Plane strip C to 1/2\" thick.",
       ),
       stepsFromOneInch(
         strip(0, inch(1), inch(2), inch(23)),
@@ -196,11 +197,11 @@ class PieceCutsTest {
   }
 
   @Test
-  fun aShorterStripAmongDifferentRipsIsCutByNumber() {
+  fun aShorterStripAmongDifferentRipsIsCutByLetter() {
     assertEquals(
       listOf(
         "Rip 1 strip 2\" wide and 2 strips 1\" wide.",
-        "Cut strips 2 and 3 to 18\" long.",
+        "Cut strips B and C to 18\" long.",
       ),
       stepsFromOneInch(
         strip(0, inch(1), inch(2), inch(23)),
@@ -211,12 +212,12 @@ class PieceCutsTest {
   }
 
   @Test
-  fun aShorterStripOfAnotherThicknessIsCutByNumber() {
+  fun aShorterStripOfAnotherThicknessIsCutByLetter() {
     assertEquals(
       listOf(
         "Rip 2 strips 1\" wide.",
-        "Plane strip 2 to 3/4\" thick.",
-        "Cut strip 2 to 18\" long.",
+        "Plane strip B to 3/4\" thick.",
+        "Cut strip B to 18\" long.",
       ),
       stepsFromOneInch(
         strip(0, inch(1), inch(1), inch(23)),
@@ -349,8 +350,8 @@ class PieceCutsTest {
   fun exampleVDiagramLaysSectionsFromTheFarEndWithKerfsAsGaps() {
     val diagram = diagram(v, PlanExamples.wal14)
     val strips = diagram.shapes.filter { !it.hatched }
-    // Ids are the whole board's, so the maple strips take the numbers between.
-    assertEquals(listOf("1", "5", "6", "7"), strips.mapNotNull { it.label })
+    // Ids are the whole board's, so the maple strips take the letters between.
+    assertEquals(listOf("A", "E", "F", "G"), strips.mapNotNull { it.label })
     assertTrue(strips.all { it.fill != null })
     // Section 1 ends at the far end, section 2 a kerf before it; 1/4" is jointed off the top.
     assertBoxes(
@@ -390,7 +391,7 @@ class PieceCutsTest {
       ),
       strips.joined(),
     )
-    assertEquals(listOf("5", "6", "7"), strips.mapNotNull { it.label })
+    assertEquals(listOf("E", "F", "G"), strips.mapNotNull { it.label })
   }
 
   private val shared =
@@ -457,17 +458,17 @@ class PieceCutsTest {
   }
 
   @Test
-  fun aNumberIsClearOfTheBreak() {
+  fun aLetterIsClearOfTheBreak() {
     for (diagram in drawings) {
       val placed = place(diagram, StageDiagramSvgBuilder.labelMeasure(STAGE_PIXELS_PER_INCH))
       val marks = placed.shapes.filterIsInstance<DiagramElement.Line>().filter { !it.dashed }
-      // A number the mark crossed would be moved off its strip.
-      val numbers = placed.labels.filter { it.fill != null }
+      // A letter the mark crossed would be moved off its strip.
+      val letters = placed.labels.filter { it.fill != null }
       assertEquals(
         diagram.shapes.mapNotNull { it.label }.sorted(),
-        numbers.map { it.text }.sorted(),
+        letters.map { it.text }.sorted(),
       )
-      for (label in numbers) {
+      for (label in letters) {
         for (line in marks) {
           val clear =
             label.x + label.width < minOf(line.x1, line.x2) || label.x > maxOf(line.x1, line.x2)
@@ -475,6 +476,18 @@ class PieceCutsTest {
         }
       }
     }
+  }
+
+  /** 30 narrow strips, the last four past Z, in the two sections of a piece as long as both. */
+  @Test
+  fun twoLettersFitInsideTheirStrip() {
+    val piece = maple(inch(0, 3, 4), inch(10), inch(40))
+    val strips = List(30) { strip(it, inch(0, 3, 4), inch(0, 1, 2), inch(18)) }
+    val diagram = diagram(plan(strips, piece), piece)
+    val placed = place(diagram, StageDiagramSvgBuilder.labelMeasure(STAGE_PIXELS_PER_INCH))
+    val inside = placed.labels.filter { it.fill != null && it.leader == null }.map { it.text }
+    assertEquals(strips.map { stripLetters(it.id) }.toSet(), inside.toSet())
+    assertTrue("AD" in inside, "$inside")
   }
 
   @Test
@@ -508,7 +521,7 @@ class PieceCutsTest {
     assertPlaces(listOf(6.125, 11.125, 17.125), joined.map { it[0] })
     assertPlaces(List(3) { 23.125 }, joined.map { it[0] + it[2] })
     assertPlaces(listOf(3.0, 14.125, 20.125), shared.breaks)
-    assertEquals(listOf("1", "2", "3"), strips.mapNotNull { it.label })
+    assertEquals(listOf("A", "B", "C"), strips.mapNotNull { it.label })
     assertPlaces(listOf(6.125, 23.125), shared.dimensions("23\"").single().toList())
     assertPlaces(listOf(0.0, 23.125), shared.dimensions("40\"").single().toList())
   }
@@ -557,9 +570,9 @@ class PieceCutsTest {
 
   @Test
   fun narrowStripsAreStretchedInProportion() {
-    // A number needs 1.1", and 0.22" more to the next one, which these strips' kerfs give.
+    // A letter needs 1.1", and 0.22" more to the next one, which these strips' kerfs give.
     assertEquals(2.2, stretch(inch(0, 1, 2), inch(2)), TOLERANCE)
-    // 1" strips and 1/8" kerfs give the next number too little, so they decide.
+    // 1" strips and 1/8" kerfs give the next letter too little, so they decide.
     assertEquals(1.32 / 1.125, stretch(inch(1), inch(4)), TOLERANCE)
   }
 

@@ -203,10 +203,12 @@ in `fabrication/CutList.kt`, for the lumber width auditor to use too): the part 
 **Status:** Built in `core.guide`, not `core.stock`: the guide may read the rack's types, never the
 other way round. `cuttingDiagram` also takes the strips, for their lengths, and both it and
 `cuttingSteps` take the shop profile, whose kerf and rough edge allowance place the strips and
-leftovers. A strip's number, in the diagram and the steps, is its id plus one, so a wood's numbers
-need not run on. The owner later chose to shorten long pieces: between two neighbouring ends or cuts,
-a stretch over 6" is drawn 6" long with a break mark. Across the board everything is in proportion,
-stretched by one factor, at most 4, when the narrowest strip is too narrow to hold its number.
+leftovers. A strip's letter, in the diagram and the steps, comes from its id through `stripLetters`
+in `StripNeed.kt` (A to Z, then AA, AB), so a wood's letters need not run on. They are letters
+because the glue-up tables number the strips by their place in the panel. The owner later chose to
+shorten long pieces: between two neighbouring ends or cuts, a stretch over 6" is drawn 6" long with
+a break mark. Across the board everything is in proportion, stretched by one factor, at most 4, when
+the narrowest strip is too narrow to hold its letters.
 
 **Files:** Create `core/.../guide/PieceCuts.kt`; move `PieceSize.text(f)` from the app's `RackText.kt` to
 `StockPiece.kt`, public. Test `PieceCutsTest`, `LabelPlacerTest` (the new diagrams keep labels apart).
@@ -233,22 +235,22 @@ Steps, per section in order, sections started by "Section 2: " when there are se
 | surfaced and thicker than `planedTo` | `Plane to 1-9/16".` |
 | always | `Rip 3 strips 1-1/2" wide.` or `Rip 1 strip 1-9/16" wide and 2 strips 1-1/2" wide.` |
 | strips thinner than `planedTo`, and every strip of that rip is as thin | `Plane the 1-1/2" strips to 1-9/16" thick.` |
-| strips thinner than `planedTo`, among thicker or thinner ones of that rip | `Plane strips 2 and 3 to 3/4" thick.` |
+| strips thinner than `planedTo`, among thicker or thinner ones of that rip | `Plane strips B and C to 3/4" thick.` |
 | strips shorter than the section, all its strips of one rip and thickness | `Cut 2 strips to 18" long.` |
-| strips shorter than the section, its strips differing | `Cut strips 2 and 3 to 18" long.` |
+| strips shorter than the section, its strips differing | `Cut strips B and C to 18" long.` |
 
 Cross-sections use `formatFine`, lengths `format`. `leavesText` is
 `Leaves 8/4 × 6-1/4" × 26-7/8", and 1-9/16" × 1-1/8" × 23"`.
 
 The diagram is the piece's wide face, in proportion across the board, stretched when strips are
 narrow, and with long stretches along it shortened by a break mark, its length across the page: the
-label's end at the left with the label as `Text`, sections from the right, strips as filled numbered
+label's end at the left with the label as `Text`, sections from the right, strips as filled lettered
 `Box`es, leftovers `hatched`, dashed `Line`s at crosscuts, and a `Dimension` for the length, the
 width and each section.
 
 - [ ] **Step 1: Write the failing tests.** The exact steps for V (two sections), W's `WAL 14`
   (the design's three lines) and X; a surfaced piece already to thickness; a shared section with a
-  shorter strip. For the diagram of V: 4 numbered boxes, 3 hatched ones, none overlapping or outside
+  shorter strip. For the diagram of V: 4 lettered boxes, 3 hatched ones, none overlapping or outside
   50 × 6-1/4.
 - [ ] **Step 2:** Run; they fail. **Step 3:** Implement. **Step 4:** `./gradlew :core:allTests`.
 - [ ] **Step 5: Commit** (`piece-cuts`).
@@ -303,8 +305,8 @@ It takes over `RackViewModel`'s `StoredValue`, `save`, `update` and `startNewRac
   precision can't round it down to a board that is too small.
 - `WAL 14` shows whole at both sizes, because its long stretches are drawn shortened with a break
   mark, as the owner decided (Task 3). A piece with many sections may still scroll sideways.
-- Narrow strips are drawn taller, with the whole board in proportion, so that their numbers fit inside
-  them. Strips thinner than about 1/4" may still have their numbers outside.
+- Narrow strips are drawn taller, with the whole board in proportion, so that their letters fit inside
+  them. Strips thinner than about 1/4" may still have their letters outside.
 - Which pieces are open is kept by the screens, so it outlasts a visit to the preview, and an open
   piece shows nothing while its new cuts are worked out, never the last plan's.
 
@@ -576,7 +578,7 @@ leftover with a `kept` tick and each strip with a `good` tick. `BoardLumber` gai
 
 - The dialog is `CutDialog`'s form filled in: the end is the marked piece, or Used up without one;
   each edge is a leftover, ticked when `checkPiece` says `WORTH_KEEPING`. Under them, "Strips you got
-  from it", all ticked, with "Untick a spoiled strip to plan it again." Only ticked leftovers are
+  from it", each by its letter from the cutting diagram (`stripLetters`), all ticked, with "Untick a spoiled strip to plan it again." Only ticked leftovers are
   saved. With `planned = null` the plain Cut dialog is as today.
 - **Record cuts** is on each claimed piece in the tab, and is what Cut opens on the Lumber screen for
   a claimed piece.

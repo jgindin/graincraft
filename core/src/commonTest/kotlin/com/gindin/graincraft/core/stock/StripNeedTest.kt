@@ -26,4 +26,13 @@ class StripNeedTest {
     assertEquals(parts.sumOf { it.count }, strips.size)
     assertEquals(List(strips.size) { it }, strips.map { it.id })
   }
+
+  @Test
+  fun stripsAreLetteredPastZ() {
+    val letters =
+      mapOf(0 to "A", 1 to "B", 25 to "Z", 26 to "AA", 27 to "AB", 51 to "AZ", 52 to "BA")
+    assertEquals(letters, letters.mapValues { (id, _) -> stripLetters(id) })
+    assertEquals(listOf("ZZ", "AAA"), listOf(701, 702).map(::stripLetters))
+    assertEquals(1000, List(1000, ::stripLetters).toSet().size)
+  }
 }

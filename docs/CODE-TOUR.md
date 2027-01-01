@@ -397,8 +397,9 @@ In [core/.../guide/](../core/src/commonMain/kotlin/com/gindin/graincraft/core/gu
   the glue-up, and in the opened book, carries its ring arc (`GuideStrip.heartUp`).
 - `PieceCuts.kt` is how one planned piece of rack lumber is broken down: `cuttingSteps`,
   `leavesText` and `cuttingDiagram`, the piece's wide face with its sections cut from the end without
-  the label, strips numbered and leftovers hatched. Across the board, `Across` keeps
-  everything in proportion and stretches it when strips are too narrow for their numbers; along it,
+  the label, strips lettered (`stripLetters`, which the
+  steps share) and leftovers hatched. Across the board, `Across` keeps
+  everything in proportion and stretches it when strips are too narrow for their letters; along it,
   `Along` shortens each stretch over 6" between two ends or cuts and marks it broken. It is here
   because it reads `core.stock`, which never reads the guide.
 - `LumberGuide.kt` is `CompiledDesign.withLumber(plan, woods, profile, f)`: the same design, its

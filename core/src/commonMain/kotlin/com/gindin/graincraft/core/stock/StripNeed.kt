@@ -44,6 +44,17 @@ fun stripsOf(parts: List<CutPart>): List<StripNeed> =
       )
     }
 
+private const val LETTERS = 26
+
+/**
+ * What the cutting diagrams and steps call a strip, from its id: `A` to `Z`, then `AA`, `AB` and so
+ * on. Letters, because the glue-up tables number the strips by their place in the panel.
+ */
+fun stripLetters(id: Int): String {
+  val last = ('A' + id % LETTERS).toString()
+  return if (id < LETTERS) last else stripLetters(id / LETTERS - 1) + last
+}
+
 /** The strips as cut list rows, those alike but for the id counted in one row. */
 fun partsOf(strips: List<StripNeed>, profile: ShopProfile): List<CutPart> =
   strips
