@@ -240,8 +240,8 @@ fun cuttingDiagram(
   val lengths = strips.associate { it.id to it.length }
   val spans = sectionSpans(planned, profile.kerf)
   val width = f.format(size.width)
-  val left = leftovers(size, planned.sections, profile).end?.let { "${f.format(it.length)} left" }
-  val room = Room(width, name, left.orEmpty())
+  val left = leftovers(size, planned.sections, profile).end?.length
+  val room = Room(width, name, spans.map { f.format(it.length) }, left?.let(f::format).orEmpty())
   val along = Along(spans, endsInside(planned, spans, lengths), size.length, profile.kerf, room)
   val narrowest = planned.sections.flatMap { it.strips }.minOf { it.rip }
   // The label's row, then the one that numbers the sections.
@@ -273,11 +273,12 @@ fun cuttingDiagram(
       val cut = along.at(minOf(span.end + profile.kerf / 2, size.length))
       elements += DiagramElement.Line(cut, top, cut, bottom, dashed = true)
     }
-    measure(span.start, span.end, sizesY, f.format(span.end - span.start))
+    measure(span.start, span.end, sizesY, f.format(span.length))
   }
   elements += face.end(spans.last().end + profile.kerf, name)
-  face.leftovers.end?.let {
-    measure(size.length - it.length, size.length, sizesY, left.orEmpty())
+  left?.let {
+    val start = size.length - it
+    measure(start, size.length, sizesY, room.endLabel(right - along.at(start)))
   }
   along.breaks.forEach { elements += BreakMark(it, top).lines(top, bottom) }
   measure(Length.ZERO, size.length, wholeY, "${f.format(size.length)} in all")
@@ -327,38 +328,77 @@ private fun endsInside(
  */
 private const val WHOLE_DRAWING = 19.6
 
-/** The gap either side of a label at that scale, and about the width of each of its characters. */
-private const val LABEL_GAP = 0.41
-private const val CHARACTER = 0.352
-private const val CAPITAL = 0.45
+/** The gap either side of a label at that scale, and the least between two of them. */
+private const val LABEL_GAP = 0.47
+private const val LABELS_APART = 0.2
 
-/** The room, in inches, that a drawing's texts leave for the board and need on its end. */
-private class Room(width: String, name: String, left: String) {
+/** About how wide a label's characters are at that scale; the marks among the digits are narrow. */
+private const val DIGIT = 0.42
+private const val CAPITAL = 0.5
+private const val LETTER_M = 0.69
+private const val OTHER = 0.3
+
+/**
+ * The room, in inches, that a drawing's texts leave for the board and need on it.
+ *
+ * @param width the board's measured width.
+ * @param sections the length of each section.
+ * @param end the length of the end left over, empty when there is none.
+ */
+private class Room(
+  width: String,
+  private val name: String,
+  sections: List<String>,
+  private val end: String,
+) {
   /**
    * What the measured width takes beside its line. Without room there it would be written over the
    * end of its line instead, where it can be taken for another measurement.
    */
-  val besideWidth = 2 * LABEL_GAP + CHARACTER * width.length
+  val besideWidth = 2 * LABEL_GAP + across(width)
 
   /** The most the whole board may be drawn long. */
   val board = WHOLE_DRAWING - MARGIN - DIMENSION_GAP - besideWidth
 
-  /** What an end needs to hold its piece's name and have its length under it. */
-  val endTexts = maxOf(CAPITAL * name.length, CHARACTER * left.length)
+  /** A stretch is never shortened to less than this, so that a section has its length under it. */
+  val shortest = maxOf(SHORTEST_BROKEN, sections.maxOf { across(it) + LABELS_APART })
+
+  /** What an end needs to hold its piece's name and have its length, as what is left, under it. */
+  val endTexts = maxOf(across(name), across(end + LEFT))
+
+  /** The end's length where it is [drawn] inches long: only a number when there is no room. */
+  fun endLabel(drawn: Double): String =
+    if (across(end + LEFT) <= drawn + ROUNDING) end + LEFT else end
+
+  private fun across(text: String) = text.sumOf {
+    when {
+      it.isDigit() -> DIGIT
+      it.isUpperCase() -> CAPITAL
+      it == 'm' -> LETTER_M
+      else -> OTHER
+    }
+  }
+
+  private companion object {
+    const val LEFT = " left"
+
+    /** How far a sum of inches may be off, when an end is drawn just as long as its text. */
+    const val ROUNDING = 1e-6
+  }
 }
 
 /** An end shorter than this has to look short beside the sections, which have a break mark. */
 private val SHORT_END = Length.inches(6)
 
-/** A stretch is never shortened to less than this: room for two letters by a break. */
+/**
+ * No stretch is shortened to less than this, whatever its texts: room for two letters by a break.
+ */
 private const val SHORTEST_BROKEN = 3.0
 
 /** The share of a section on the side of its break without the letters. */
 private const val NARROWER_SIDE = 0.4
 
-/**
- * How much of each doubling of a stretch still shows, at [SHORTEST_BROKEN] and per inch over it.
- */
+/** How much of each doubling of a stretch still shows, at the least limit and per inch over it. */
 private const val LEAST_GROWTH = 0.02
 private const val GROWTH_PER_INCH = 0.07
 private const val MOST_GROWTH = 0.25
@@ -388,7 +428,7 @@ private fun limitFor(least: Double, most: Double, room: Double, drawn: (Double) 
 /**
  * Where a place along the board is drawn. The sections, the saw cuts between them and what is left
  * of the board are drawn to scale when the board is at most [Room.board] long; otherwise the
- * longest of them are shortened until it is, or as far as [SHORTEST_BROKEN] allows, and the board
+ * longest of them are shortened until it is, or as far as [Room.shortest] allows, and the board
  * scrolls. Then an end under [SHORT_END] is as short as its texts allow. In the sections' own scale
  * it would have no room for them, and at its full length it would look as long as a shortened
  * section.
@@ -424,18 +464,17 @@ private class Along(
     val parts = edges.zipWithNext()
     val sizes = parts.map { (from, to) -> (to - from).inches }
     fun growth(limit: Double) =
-      (LEAST_GROWTH + GROWTH_PER_INCH * (limit - SHORTEST_BROKEN)).coerceAtMost(MOST_GROWTH)
+      (LEAST_GROWTH + GROWTH_PER_INCH * (limit - room.shortest)).coerceAtMost(MOST_GROWTH)
     val shortEnd =
-      length - end < SHORT_END &&
-        sizes.sum() > room.board &&
-        spans.all { it.length >= length - end }
+      length - end < SHORT_END && sizes.sum() > room.board && spans.all { it.length > length - end }
     fun drawn(part: Pair<Length, Length>, limit: Double): Double {
       val size = (part.second - part.first).inches
-      return if (shortEnd && part.first == end) minOf(size, room.endTexts)
-      else shortened(size, limit, growth(limit))
+      val ordinary = shortened(size, limit, growth(limit))
+      // Never longer than the rule draws its length, so that it keeps its place among the sections.
+      return if (shortEnd && part.first == end) minOf(ordinary, room.endTexts) else ordinary
     }
     val limit =
-      limitFor(SHORTEST_BROKEN, length.inches, room.board) { limit ->
+      limitFor(room.shortest, length.inches, room.board) { limit ->
         parts.sumOf { drawn(it, limit) }
       }
     val sections = spans.zip(inside).associateBy { (span, _) -> span.start }

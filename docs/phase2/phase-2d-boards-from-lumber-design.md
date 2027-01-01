@@ -364,10 +364,12 @@ Across the board everything is in proportion, and stretched, at most four times,
 strip is too narrow to hold its letters. Along it, a long board's longest stretches are shortened
 with a break mark in each, so that the whole of it, with its measured width beside it, shows on a
 360 dp phone without scrolling. *(The owner's choice, over a drawing to scale that scrolls.)* A
-longer stretch is always drawn longer, and no section under 3". Beside sections that are shortened,
-an end under 6" is drawn only as long as its texts need, with no break mark, so that it looks like
-the short one. The measurements give the true sizes. On strips thinner than about 1/4", letters may
-still be outside, with a line to the strip. A piece of many sections may still scroll.
+longer stretch is always drawn longer, and no section under 3". Beside longer sections that are
+shortened, an end under 6" is drawn only as long as its texts need, and never longer than the order
+of the lengths allows, with no break mark, so that it looks like the short one. Without room for
+`5-1/2" left` under it, the end says only `5-1/2"`, and a number wider than the end starts where the
+end does. The measurements give the true sizes. On strips thinner than about 1/4", letters may still
+be outside, with a line to the strip. A piece of many sections may still scroll.
 
 ### Build guide and shop packet
 

@@ -418,8 +418,9 @@ private fun shapeRequest(
 
 /**
  * Centred beside the middle of the line (above, then below, for a level line, or the other way
- * round if it says so; right, then left, for an upright one), then past its far end, then past its
- * near end. A label beside an end or an upright line is drawn from the edge nearest the line.
+ * round if it says so, from the line's start when it is wider than the line; right, then left, for
+ * an upright one), then past its far end, then past its near end. A label beside an end or an
+ * upright line is drawn from the edge nearest the line.
  */
 private fun dimensionRequest(
   d: DiagramElement.Dimension,
@@ -432,7 +433,10 @@ private fun dimensionRequest(
   val candidates =
     if (abs(d.x2 - d.x1) >= abs(d.y2 - d.y1)) {
       val above = Rect(mx - w / 2, my - gap - h, w, h)
-      val below = Rect(mx - w / 2, my + gap, w, h)
+      // Too wide for the line it is under, it starts with it, clear of the line before.
+      val start = minOf(d.x1, d.x2)
+      val belowX = if (d.labelBelow && w > abs(d.x2 - d.x1) + TOLERANCE) start else mx - w / 2
+      val below = Rect(belowX, my + gap, w, h)
       listOf(
         if (d.labelBelow) below else above,
         if (d.labelBelow) above else below,

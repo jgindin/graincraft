@@ -403,8 +403,9 @@ In [core/.../guide/](../core/src/commonMain/kotlin/com/gindin/graincraft/core/gu
   then the end left over, leftovers hatched and waste without a fill. Across the board, `Across`
   keeps everything in proportion and stretches it when strips are too narrow for their letters;
   along it, `Along` shortens the longest stretches of a long board, a longer one always drawn
-  longer, and marks them broken. Nothing may assume where on the board its label is pencilled. It is
-  here because it reads `core.stock`, which never reads the guide.
+  longer, and marks them broken. `Room` is what the texts leave for the board and need on it.
+  Nothing may assume where on the board its label is pencilled. It is here because it reads
+  `core.stock`, which never reads the guide.
 - `LumberGuide.kt` is `CompiledDesign.withLumber(plan, woods, profile, f)`: the same design, its
   milling stage naming the strips each piece gives ("Cut strips E, F and G from WAL 14, by its steps
   under "From your lumber"."), or what stock to buy. How to cut a piece is only in its own

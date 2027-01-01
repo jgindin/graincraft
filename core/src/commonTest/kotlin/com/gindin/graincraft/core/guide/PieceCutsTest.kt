@@ -288,7 +288,7 @@ internal class PieceCutsTest : CutPieces() {
       val piece = maple(inch(0, 3, 4), inch(2), inch(8) + profile.kerf + left)
       val strips = listOf(strip(0, inch(0, 3, 4), inch(1, 1, 2), inch(8)))
       val diagram = diagram(plan(strips, piece), piece)
-      assertTrue(diagram.sizes.any { it.label == "${fmt.format(left)} left" })
+      assertTrue(diagram.sizes.any { it.label == fmt.format(left) })
       return diagram.shapes
         .filter { leftover(it) && it.within(diagram.parts()[1]) }
         .map { it.label }
@@ -351,11 +351,20 @@ internal class PieceCutsTest : CutPieces() {
   fun aShortEndIsDrawnShorterThanTheSectionsAndWhole() {
     val diagram = sections(List(4) { 23 }, inch(3))
     val lengths = diagram.drawnLengths()
-    assertTrue(lengths.last() in 2.3..2.6, "$lengths")
+    assertTrue(lengths.last() in 2.1..2.5, "$lengths")
     assertTrue(lengths.dropLast(1).all { it > 1.25 * lengths.last() }, "$lengths")
     val start = diagram.sizes[lengths.lastIndex].x1
     val breaks = diagram.elements.filterIsInstance<DiagramElement.Line>().filter { !it.dashed }
     assertTrue(breaks.isNotEmpty() && breaks.all { it.x1 < start && it.x2 < start })
+  }
+
+  /** Hatched and named, a short end is still what is left when it has no room to say so. */
+  @Test
+  fun anEndWithoutRoomSaysOnlyItsLength() {
+    fun said(end: Length) = sections(List(4) { 23 }, end).sizes[4].label
+    assertEquals("3\" left", said(inch(3)))
+    assertEquals("5-1/2\"", said(inch(5, 1, 2)))
+    assertEquals("1-15/16\"", said(inch(1, 15, 16)))
   }
 
   /** An end longer than a section never looks shorter than it. */

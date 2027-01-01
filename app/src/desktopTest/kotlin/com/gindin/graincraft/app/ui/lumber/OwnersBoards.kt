@@ -43,6 +43,19 @@ internal object OwnersBoards {
       ),
     )
 
+  /** A board like WAL 8 in [count] sections of [length], three strips in each, with [end] left. */
+  fun sectionsOf(
+    length: Length,
+    count: Int,
+    end: Length,
+    width: Length = inch(5, 1, 2),
+  ): BoardLumberState {
+    val whole = (length + ShopProfile().kerf) * count + end
+    val piece = rough("wal8", "WAL 8", "black-walnut", Nominal.FOUR_QUARTER, width, whole)
+    val cut = List(count) { strips(half, 3 * it + 15, 3 * it + 16, 3 * it + 17) }
+    return lumber(piece, cut, length)
+  }
+
   private fun rough(
     id: String,
     label: String,
@@ -56,15 +69,19 @@ internal object OwnersBoards {
     PlacedStrip(it, thickness, rip)
   }
 
-  private fun lumber(piece: StockPiece, sections: List<List<PlacedStrip>>): BoardLumberState {
+  private fun lumber(
+    piece: StockPiece,
+    sections: List<List<PlacedStrip>>,
+    length: Length = inch(23),
+  ): BoardLumberState {
     val compiled = PreviewExamples.compile(PreviewExamples.a)
     val profile = ShopProfile()
     val needs =
       sections.flatten().map {
         val part = PartOrientation.EDGE_ON
-        StripNeed(it.stripId, piece.woodId, it.thickness, it.rip, inch(23), part, listOf("1"))
+        StripNeed(it.stripId, piece.woodId, it.thickness, it.rip, length, part, listOf("1"))
       }
-    val planned = PlannedPiece(piece, sections.map { PlanSection(inch(23), it) })
+    val planned = PlannedPiece(piece, sections.map { PlanSection(length, it) })
     return BoardLumberState(
       compiled = compiled,
       guide = compiled,
