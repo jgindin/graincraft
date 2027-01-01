@@ -369,7 +369,9 @@ shortened, an end under 6" is drawn only as long as its texts need, and never lo
 of the lengths allows, with no break mark, so that it looks like the short one. Without room for
 `5-1/2" left` under it, the end says only `5-1/2"`, and a number wider than the end starts where the
 end does. The measurements give the true sizes. On strips thinner than about 1/4", letters may still
-be outside, with a line to the strip. A piece of many sections may still scroll.
+be outside, with a line to the strip. On such a phone four
+sections with more than about 3" left over may still scroll a little, as may five sections, or three
+in millimetres.
 
 ### Build guide and shop packet
 
