@@ -14,6 +14,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.navigationevent.NavigationEventInput
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import com.gindin.graincraft.app.data.loadDesign
+import com.gindin.graincraft.app.ui.editor.finish
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -58,7 +59,7 @@ private data class Visited(val places: List<Place> = listOf(DESIGN_LIST), val in
 /**
  * Where the shell is: the rail's destination, the design open in the editor, the places visited
  * before, and the requests the shortcuts make. Leaving the editor, by any route, writes its last
- * change first.
+ * change first, and doesn't happen while that change can't be written.
  *
  * @param canOpen whether the design with an id is still there to go back to.
  * @param isCovered whether a dialog or a menu is open, which back must not leave behind.
@@ -93,7 +94,11 @@ internal class ShellNavigation(
   /** The Woods search field should take the focus once it is showing. */
   var focusWoodSearch by mutableStateOf(false)
 
+  /** The open design is being written. */
   private var leaving = false
+
+  // How often somewhere was asked for, by which back tells that it is no longer the last to ask.
+  private var requests = 0
 
   /** Goes to [to]. Designs is the design left open there, or the list when it shows already. */
   fun select(to: Destination) = go {
@@ -109,15 +114,14 @@ internal class ShellNavigation(
   /** The open design was deleted, or can't be read: the list takes its place. */
   fun openDesignGone() = go { it.replaceHere(DESIGN_LIST) }
 
-  fun newDesign() =
-    go(then = { creatingDesign = true }) {
-      it.then(DESIGN_LIST)
-    }
+  // The window sees the keys for these two before a dialog that is open does.
+  fun newDesign() {
+    if (!isCovered()) go(then = { creatingDesign = true }) { it.then(DESIGN_LIST) }
+  }
 
-  fun findWood() =
-    go(then = { focusWoodSearch = true }) {
-      it.then(Place(Destination.WOODS))
-    }
+  fun findWood() {
+    if (!isCovered()) go(then = { focusWoodSearch = true }) { it.then(Place(Destination.WOODS)) }
+  }
 
   fun back() = step(-1)
 
@@ -125,20 +129,15 @@ internal class ShellNavigation(
 
   private fun go(then: () -> Unit = {}, next: (Visited) -> Visited) {
     if (controller.openEditor == null) {
+      requests++
       show(next(visited))
       return then()
     }
     // A second click while the first leave is saving would otherwise save and leave twice.
     if (leaving) return
-    leaving = true
+    requests++
     scope.launch {
-      val left =
-        try {
-          leaveEditor()
-        } finally {
-          // A failed flush must not block every later leave.
-          leaving = false
-        }
+      val left = leaveEditor() ?: return@launch
       show(next(left))
       then()
     }
@@ -146,33 +145,42 @@ internal class ShellNavigation(
 
   private fun step(by: Int) {
     if (leaving || isCovered()) return
-    leaving = true
+    val request = ++requests
+    // A place chosen, or a dialog opened, while the disk is busy comes after this.
+    fun isCurrent() = request == requests && !isCovered()
     val from = visited
     scope.launch {
-      try {
-        val to = from.nearest(by, canOpen)
-        if (to != null) {
-          val left = leaveEditor()
-          // A place chosen, or a dialog opened, while the disk was busy came after this.
-          if (visited === from && !isCovered()) show(left.copy(index = to))
-        }
-      } finally {
-        leaving = false
-      }
+      val to = from.nearest(by, canOpen)
+      if (to == null || !isCurrent()) return@launch
+      val left = leaveEditor()
+      if (left != null && isCurrent()) show(left.copy(index = to))
     }
   }
 
   /**
    * Writes what is being typed and the open design, and returns the places with the design's id as
-   * it is then: a sync can have made the open board a copy under an id of its own.
+   * it is then: a sync can have made the open board a copy under an id of its own. Null when the
+   * design has to stay open, because a change in it could not be written.
    */
-  private suspend fun leaveEditor(): Visited {
-    controller.flushOpenEditor()
+  private suspend fun leaveEditor(): Visited? {
     val editor = controller.openEditor
-    // Until the next frame the controller can still have the editor of the place before.
-    if (editor == null || editor.openedId != openDesignId) return visited
-    designs = Place(Destination.DESIGNS, editor.state.value.design.id)
-    return visited.replaceHere(designs)
+    leaving = true
+    val written =
+      try {
+        editor == null || editor.finish { controller.commitTyping() }
+      } finally {
+        // A failed write must not block every later leave.
+        leaving = false
+      }
+    return when {
+      !written -> null
+      // Until the next frame the controller can still have the editor of the place before.
+      editor == null || editor.openedId != openDesignId -> visited
+      else -> {
+        designs = Place(Destination.DESIGNS, editor.state.value.design.id)
+        visited.replaceHere(designs)
+      }
+    }
   }
 
   private fun show(next: Visited) {

@@ -39,7 +39,7 @@ private const val SAVE_DELAY_MILLIS = 1000L
 /**
  * The open design: edits with undo and redo, a compile 150 ms after the last change (and whenever
  * the woods, shop profile or units change), and an autosave 1 s after the last change. Nothing is
- * lost on close as long as the caller awaits [flush]. A paint stroke compiles once, after it ends,
+ * lost on close as long as the caller awaits [finish]. A paint stroke compiles once, after it ends,
  * however long it takes.
  *
  * When a sync changes the design's file, an editor with nothing unsaved shows the new version. One
@@ -55,7 +55,7 @@ private const val SAVE_DELAY_MILLIS = 1000L
  */
 class EditorViewModel(
   initial: BoardDesign,
-  private val store: WorkspaceStore,
+  internal val store: WorkspaceStore,
   internal val woods: StateFlow<Woods>,
   private val profile: StateFlow<ShopProfile>,
   internal val formatter: StateFlow<UnitFormatter>,
@@ -133,7 +133,15 @@ class EditorViewModel(
 
   private val file = EditorFile(initial, store, deviceName)
   private val saving = Mutex()
-  private var dirty = false
+
+  /** A change is not on disk yet. */
+  internal var dirty = false
+    private set
+
+  /** Why the last write failed; null once one works. */
+  internal var saveFailure: Exception? = null
+    private set
+
   private var saveDelay: Job? = null
 
   init {
@@ -201,7 +209,7 @@ class EditorViewModel(
     keptUndo.keep(mutable.value.design, woods.value.customs, history)
   }
 
-  /** Writes any pending change now; the editor calls this before it closes. */
+  /** Writes any pending change now. */
   suspend fun flush() {
     saveDelay?.cancel()
     saveDelay = null
@@ -296,12 +304,14 @@ class EditorViewModel(
       } catch (e: CancellationException) {
         dirty = true
         throw e
-      } catch (ignored: Exception) {
+      } catch (e: Exception) {
+        saveFailure = e
         // The status is the whole message: the change stays pending and is written next time.
         dirty = true
         mutable.update { it.copy(saveStatus = SaveStatus.ERROR) }
         return
       }
+    saveFailure = null
     if (saved.id != current.id) moveTo(saved, from = current.name)
     mutable.update {
       // An edit made during the write may use a wood the saved list dropped, so keep both then.

@@ -220,20 +220,15 @@ private fun ColumnScope.ReadyRack(
 
 @Composable
 private fun SearchBar(viewModel: RackViewModel) {
-  // Kept as long as the view model they filter, which outlasts the screen.
-  var query by rememberSaveable { mutableStateOf("") }
-  var removed by rememberSaveable { mutableStateOf(false) }
+  val filters by viewModel.filters.collectAsState()
   FlowRow(
     horizontalArrangement = Arrangement.spacedBy(Spacing.md),
     verticalArrangement = Arrangement.spacedBy(Spacing.sm),
     itemVerticalAlignment = Alignment.CenterVertically,
   ) {
     OutlinedTextField(
-      value = query,
-      onValueChange = {
-        query = it
-        viewModel.search(it)
-      },
+      value = filters.query,
+      onValueChange = viewModel::search,
       placeholder = { Text("Search label, wood, location…") },
       leadingIcon = { Icon(painterResource(Res.drawable.ic_search), contentDescription = null) },
       singleLine = true,
@@ -243,13 +238,14 @@ private fun SearchBar(viewModel: RackViewModel) {
     Row(
       verticalAlignment = Alignment.CenterVertically,
       modifier =
-        Modifier.toggleable(value = removed, role = Role.Checkbox) {
-            removed = it
-            viewModel.showRemoved(it)
-          }
+        Modifier.toggleable(
+            value = filters.showRemoved,
+            role = Role.Checkbox,
+            onValueChange = viewModel::showRemoved,
+          )
           .testTag("rack-show-removed"),
     ) {
-      Checkbox(checked = removed, onCheckedChange = null)
+      Checkbox(checked = filters.showRemoved, onCheckedChange = null)
       Text("Show removed", modifier = Modifier.padding(start = Spacing.sm))
     }
   }

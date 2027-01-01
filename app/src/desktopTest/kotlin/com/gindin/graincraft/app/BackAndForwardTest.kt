@@ -91,7 +91,7 @@ class BackAndForwardTest {
   }
 
   @Test
-  fun backNeitherLeavesNorClearsAnOpenDialog() {
+  fun noShortcutLeavesOrClearsAnOpenDialog() {
     val controller = AppController()
     inApp(controller = controller) {
       tap("editor-back")
@@ -100,7 +100,9 @@ class BackAndForwardTest {
       mouse(BACK, at = "new-name")
       mouse(BACK, at = "rail-shop") // on the scrim
       // The window sees keys before the dialog does.
-      runOnIdle { controller.perform(AppAction.BACK) }
+      for (action in listOf(AppAction.BACK, AppAction.FIND_WOOD, AppAction.NEW_DESIGN)) {
+        runOnIdle { controller.perform(action) }
+      }
       waitForIdle()
       onNodeWithTag("new-name").assertTextContains("Half typed")
       onNodeWithTag("screen-designs").assertExists()
@@ -112,12 +114,14 @@ class BackAndForwardTest {
   }
 
   @Test
-  fun backWithAMenuOpenStaysInTheDesign() {
+  fun noShortcutLeavesADesignWithAMenuOpen() {
     val controller = AppController()
     inApp(controller = controller) {
       tap("checker-a")
       awaitTag("checker-a-search")
-      runOnIdle { controller.perform(AppAction.BACK) }
+      for (action in listOf(AppAction.BACK, AppAction.FIND_WOOD, AppAction.NEW_DESIGN)) {
+        runOnIdle { controller.perform(action) }
+      }
       waitForIdle()
       onNodeWithTag("screen-editor").assertExists()
       mouse(BACK)
@@ -149,7 +153,7 @@ class BackAndForwardTest {
     awaitUntil { platform.store.shopProfile.kerf == inch(0, 3, 16) }
   }
 
-  /** Such as a stroke being painted, which would be cut short. */
+  /** Such as a stroke being painted, whose canvas would go. */
   @Test
   fun backDoesNothingWhileTheMouseIsDragging() = inApp {
     clickAwtButton(BACK, at = "rail-shop", dragging = true)

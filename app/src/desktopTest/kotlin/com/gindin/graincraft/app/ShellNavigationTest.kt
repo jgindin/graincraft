@@ -4,6 +4,7 @@ import com.gindin.graincraft.app.ui.editor.editor
 import com.gindin.graincraft.app.ui.preview.PreviewExamples
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -12,7 +13,6 @@ import kotlinx.coroutines.test.runTest
 class ShellNavigationTest {
   private var covered = false
   private var disk = CompletableDeferred(Unit)
-  private var reads = 0
 
   private val controller = AppController()
 
@@ -21,7 +21,6 @@ class ShellNavigationTest {
       CoroutineScope(Dispatchers.Unconfined),
       controller,
       canOpen = {
-        reads++
         disk.await()
         true
       },
@@ -68,7 +67,7 @@ class ShellNavigationTest {
   }
 
   @Test
-  fun aSecondBackWhileTheFirstReadsTheDiskIsIgnored() {
+  fun aSecondBackWhileTheFirstReadsTheDiskGoesNoFurther() {
     navigation.openDesign("a")
     navigation.select(Destination.WOODS)
     disk = CompletableDeferred()
@@ -76,7 +75,6 @@ class ShellNavigationTest {
     navigation.back()
     disk.complete(Unit)
     assertEquals(designA, navigation.place)
-    assertEquals(1, reads)
   }
 
   /** Writing the field being typed in takes the focus from the dialog's. */
@@ -107,14 +105,57 @@ class ShellNavigationTest {
   }
 
   @Test
-  fun aDialogOpenedWhileBackReadsTheDiskStays() {
+  fun aDialogOpenedWhileBackReadsTheDiskStays() = runTest {
+    navigation.openDesign("b")
     navigation.openDesign("a")
-    navigation.select(Destination.WOODS)
+    controller.openEditor = editor(PreviewExamples.a.copy(id = "a"))
+    var commits = 0
+    controller.commitTyping = { commits++ }
     disk = CompletableDeferred()
     navigation.back()
     covered = true
     disk.complete(Unit)
-    assertEquals(woods, navigation.place)
+    assertEquals(designA, navigation.place)
+    assertEquals(0, commits)
+  }
+
+  /** With an editor open, whose change leaving has to write. */
+  @Test
+  fun theRailWinsOverABackThatStillReadsTheDisk() = runTest {
+    navigation.openDesign("b")
+    navigation.openDesign("a")
+    controller.openEditor = editor(PreviewExamples.a.copy(id = "a"))
+    disk = CompletableDeferred()
+    navigation.back()
+    navigation.select(Destination.SHOP)
+    assertEquals(shop, navigation.place)
+    disk.complete(Unit)
+    assertEquals(shop, navigation.place)
+  }
+
+  @Test
+  fun aDesignGoneWhileBackReadsTheDiskLeavesTheList() = runTest {
+    navigation.openDesign("b")
+    navigation.openDesign("a")
+    controller.openEditor = editor(PreviewExamples.a.copy(id = "a"))
+    disk = CompletableDeferred()
+    navigation.back()
+    navigation.openDesignGone()
+    disk.complete(Unit)
+    assertEquals(Place(Destination.DESIGNS), navigation.place)
+  }
+
+  /** The list stays in its place, so only the request tells that something came after back. */
+  @Test
+  fun aNewDesignAskedForWhileBackReadsTheDiskStaysAtTheList() {
+    navigation.openDesign("a")
+    navigation.select(Destination.DESIGNS)
+    disk = CompletableDeferred()
+    navigation.back()
+    navigation.newDesign()
+    disk.complete(Unit)
+    assertEquals(Place(Destination.DESIGNS), navigation.place)
+    assertTrue(navigation.creatingDesign)
   }
 
   /** Until the next frame, the controller has the editor of the design before. */

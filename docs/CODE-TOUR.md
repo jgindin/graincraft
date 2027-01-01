@@ -714,13 +714,14 @@ In [app/.../app/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/) and
   provides `LocalUnitFormatter` (in `ui/LocalUnitFormatter.kt`) and shows `AppScaffold`: the
   `NavigationRail` with the five `Destination`s (`Destination.kt`, with their icons and test-tag
   names) and the current screen beside it. Each screen brings its own top bar.
-  `ShellNavigation` holds the last 20 places visited (a `Place` is a destination, or a design in
-  its editor) and the shortcut requests, and makes every way out of the editor await its `flush()`
-  first. Choosing Designs from another page returns to the design left open there; choosing it in a
-  design goes to the list. `AsLeft` keeps each place's `rememberSaveable` state (the results tab,
-  the open pieces, the scrolling) while the app runs. `back()` and `forward()` skip a design that
-  is gone, and do nothing while a dialog or menu is open, which `Overlays` learns from the window's
-  navigation events.
+  `ShellNavigation` holds the last 20 places visited (a `Place` is a destination, or a design in its
+  editor) and the shortcut requests, and makes every way out of the editor await its `finish()`
+  first, which keeps it open while a change can't be written. Choosing Designs from another page
+  returns to the design left open there; choosing it in a design goes to the list. `AsLeft` keeps
+  each place's `rememberSaveable` state (the results tab, the open pieces, the scrolling) while the
+  app runs. `back()` and `forward()` skip a design that is gone, and give way to anything asked for
+  while they read the disk. They and the shortcuts for a new design and the wood search do nothing
+  while a dialog or menu is open, which `Overlays` learns from the window's navigation events.
 - `SettingsViewModel` loads `AppSettings` once and saves every change in order. `SettingsScreen`
   shows units, precision (disabled for metric), theme, the Storage card (section 12d), and About. `AppInfo.VERSION` is generated from `version.properties` by the `generateAppInfo` Gradle
   task.
@@ -1156,9 +1157,12 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/editor
 - Opening a design: `EditorRoute` reads it through `LibraryViewModel.load` (behind the library's
   lock, so a just-created design is found), and creates its `EditorViewModel` in a `ViewModelStore`
   of its own, cleared when the editor goes, so a design returned to is read again. `KeptUndo` gives
-  it its undo steps back unless the board or the custom woods have changed. Back and the rail await
-  `flush()` before leaving, and a second click meanwhile is ignored.
-  `AppController.flushOpenEditor()` lets the window do the same before it closes.
+  it its undo steps back unless the board or the custom woods have changed. Every way out awaits
+  `finish()` ([EditorClosing.kt](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/editor/EditorClosing.kt)),
+  and a second click meanwhile is ignored. It writes edits made during the write too, and keeps the
+  editor open when the disk fails. A file the store refuses to overwrite (`IllegalStateException`)
+  lets it close, with a notice. The window awaits `AppController.flushOpenEditor()` and then closes
+  whatever happened.
 - Export packet: see section 19.
 - Tests: `EditorScreenTest` drives a live editor (`EditorScreenHost.kt`): lumber following the
   width, an unsuitable wood raising an issue, the stage list, undo, the grain-switch dialog, metric

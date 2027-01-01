@@ -49,7 +49,8 @@ fun MouseNavigation(
           val action = pressed?.let { mouseAction(it.button, osName) }
           if (action != null) {
             event.changes.forEach { it.consume() }
-            // A drag, such as a paint stroke, is not cut short.
+            // Leaving in the middle of a drag would take away what is being dragged on. A click of
+            // button 4 or 5 on Windows still ends a paint stroke, as any other button's does.
             if (!event.buttons.isPrimaryPressed) controller.perform(action)
           }
         }

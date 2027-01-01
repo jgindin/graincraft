@@ -35,10 +35,16 @@ class StoreNotices {
 
   fun dismiss(notice: String) = state.update { it - notice }
 
+  /** Says "Couldn't [what]: reason." and [after], with the reason [failure] gives. */
+  fun failed(what: String, failure: Exception, after: String = "") {
+    val reason = (failure.message ?: failure::class.simpleName).orEmpty().removeSuffix(".")
+    add("Couldn't $what: $reason.$after")
+  }
+
   /**
-   * [action]'s result, or null when it failed, which a notice then says: "Couldn't [what]: reason."
-   * and [after]. Files fail with platform exceptions (an IOException) that common code cannot name,
-   * so everything but cancellation is caught.
+   * [action]'s result, or null when it failed, which a notice then says as [failed] does. Files
+   * fail with platform exceptions (an IOException) that common code cannot name, so everything but
+   * cancellation is caught.
    */
   @Suppress("TooGenericExceptionCaught")
   suspend fun <T> attempt(what: String, after: String = "", action: suspend () -> T): T? =
@@ -47,8 +53,7 @@ class StoreNotices {
     } catch (e: CancellationException) {
       throw e
     } catch (e: Exception) {
-      val reason = (e.message ?: e::class.simpleName).orEmpty().removeSuffix(".")
-      add("Couldn't $what: $reason.$after")
+      failed(what, e, after)
       null
     }
 }
