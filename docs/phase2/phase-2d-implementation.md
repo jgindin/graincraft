@@ -497,6 +497,19 @@ lumber. A suggestion whose plan leaves nothing unplaced shows "You have the lumb
 - The packet leaves the shopping list out when the plan leaves nothing to buy.
 - Clicking the words of a labelled switch turns it, in every screen that has one (`LabelledSwitch`).
 
+## Task 8d: The best layout of the strips
+
+**Status:** Built. The owner asked for the best layout after `WAL 8`, where a 1/2" strip was ripped
+from a 9/16" section and planed again, though the section planed to 1/2" had room for it.
+
+- The order of the rules, how wood is measured and how the layouts are searched are in the design,
+  under "Which piece a strip takes". The code is `LayoutScore.kt` (the rules), `LayoutSearch.kt`
+  (every layout of some strips on some boards) and `BestLayout.kt` (which ones, and the budget).
+- V's large strip has a section to itself and W's `WAL 9` gives a small strip, so Tasks 1, 3, 5 and
+  10 here quote layouts that have changed. The design's examples are right.
+- Planning can't be stopped partway: one plan takes about 50 ms at most on a desktop, for a made-up
+  worst case, and its callers check between plans.
+
 ## Task 9: Boards in progress (core and the file)
 
 **Files:** Create `BoardBuild.kt`, `Builds.kt`. Modify `Rack.kt`, `StockPiece.kt`, `RackJson.kt`. Test

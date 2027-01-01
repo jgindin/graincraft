@@ -407,7 +407,7 @@ In [core/.../guide/](../core/src/commonMain/kotlin/com/gindin/graincraft/core/gu
   Nothing may assume where on the board its label is pencilled. It is here because it reads
   `core.stock`, which never reads the guide.
 - `LumberGuide.kt` is `CompiledDesign.withLumber(plan, woods, profile, f)`: the same design, its
-  milling stage naming the strips each piece gives ("Cut strips E, F and G from WAL 14, by its steps
+  milling stage naming the strips each piece gives ("Cut strips E and F from WAL 14, by its steps
   under "From your lumber"."), or what stock to buy. How to cut a piece is only in its own
   `cuttingSteps`, because parts may share a crosscut. A `MillRow` is copies of one part from one
   source, so a part is split where its copies come from different places. A plan with no pieces
@@ -503,7 +503,13 @@ Lumber tab shows (section 18).
   `PartOrientation`.
 - `LumberPlan.kt`: `planLumber(strips, pieces, profile)`, a pure function giving a `LumberPlan`: the
   sections to crosscut from each piece, the strips to rip from each, and the strips not placed.
-  Strips go longest first, each where it wastes least. The caller leaves out removed pieces.
+  The caller leaves out removed pieces. Each wood is laid out by itself: `BestLayout.kt` starts from
+  `GreedyLayout.kt` (longest strips first, each where it wastes least) and has `LayoutSearch.kt` try
+  every layout, or those of two pieces at a time when there are too many. `BUDGET` bounds it in
+  steps, the same for every screen. `PartialLayout.kt` is where that search has got to.
+  `searchLumber` also says whether every layout was tried, for tests only.
+- `LayoutScore.kt`: `BEST_LAYOUT_FIRST`, the rules for the better of two layouts in one comparator,
+  and `LeftoverRules`, how wood used up is measured. Reorder the rules there.
 - `Leftovers.kt`: `leftovers(size, sections, profile)`, what a piece leaves once its sections are
   cut: the end, at the piece's own thickness and width, and an edge offcut per section, surfaced at
   the thickness the section was planed to. Anything below the smallest piece size is dropped.

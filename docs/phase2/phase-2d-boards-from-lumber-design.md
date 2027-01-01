@@ -38,7 +38,7 @@ Both are the same work, matching strips to pieces, so they are designed together
   ones. That is phase 2f, below.
 - Several strips out of one piece's thickness, such as two 3/4" strips from an 8/4 board turned on
   edge. A strip takes the full thickness of where it is cut.
-- The best possible layout. See "What the plan promises".
+- A promise that the layout is the best possible. See "What the plan promises".
 - Gluing offcuts together to make one strip.
 - Several copies of one design in progress at once.
 - Defects inside a piece. A piece's length is already its sound length.
@@ -145,21 +145,48 @@ section, then rip its strips.** *(My call.)* It keeps the rest of the piece whol
 
 ### Which piece a strip takes
 
-Strips are placed one at a time: longest first, then largest cross-section, then in cut-list order.
-Each goes where it wastes least, with these tie-breaks in order:
+The app looks for the best layout of all a wood's strips on all its pieces. *(The owner asked for
+this after `WAL 8`, below.)* Two layouts are compared by these rules, and the first that tells them
+apart decides. Wood comes before work.
 
-1. The least waste, seen from the end of the board: `t × (r + kerf)`, less the strip's own
-   cross-section. Length doesn't count here; the next two rules look after it. This prefers the thinnest
-   piece that will do, and the way round that rips least off the width.
-2. A section already started, over a new one; of those, the one closest in length.
-3. The shortest piece, then the narrowest, so long and wide boards stay whole.
-4. The lowest label, then the piece's id.
+1. **More strips placed.**
+2. **Less wood used up:** what was in the pieces that are cut into, less the leftovers worth keeping
+   by phase 2c's keep-or-toss check.
+3. **Fewer pieces cut into.** Then shorter ones, then narrower ones, so long and wide boards stay
+   whole when that wastes no more wood.
+4. **Fewer crosscuts**, one for each section.
+5. **Fewer strips planed again** after ripping. Then fewer thicknesses to set the planer to, counted
+   for each piece; a surfaced piece already as thick as a strip needs no planing for it.
+6. **The larger single leftover**, of those worth keeping.
+7. Of layouts equal in all of that, the one found first. The search starts and goes on in a fixed
+   order, with pieces by label, so equal boards are used lowest label first.
+
+**How wood is measured.** In whole cubic nanometres, as it is in the rack: rough lumber at its
+nominal thickness and its full width. So the strips, every kerf, the jointed edge, the ends of
+strips shorter than their section and the leftovers not worth keeping are all used up. What is
+planed off an edge offcut is used up too: a wide 6/4 board isn't planed to 1/2" for one strip when a
+short 4/4 board gives it. *(My call:)* each offcut of a piece counts as if it were as thick as the
+piece's thickest section. By its own thickness, a layout that puts a 1/2" strip beside 9/16" ones
+and planes it again would win, because it leaves another offcut 1/16" thicker.
+
+**How it is found.** Strips are first placed one at a time: longest first, then largest
+cross-section, each where it wastes least. That quick layout is the one to beat. Then every layout
+is tried, one strip after another, and a start that can't end better than the best so far is given
+up. When there are too many layouts for that, the strips of every two pieces are laid out afresh,
+with those placed nowhere, until no two can do better.
+
+The search is bounded by a count of steps, never by time, so the same lumber gives the same plan on
+every device and however often it is asked. The count is the same for the open board, the library
+and the wood suggestions, so they agree.
 
 ### What the plan promises
 
-A strip the plan places does fit. A strip it does not place **might** still fit with a cleverer
-layout, so the app says "Not planned from your lumber", never "impossible". Unticking a piece is the
-way to try another layout.
+A strip the plan places does fit, and the plan is never worse, by the rules above, than placing the
+strips one at a time. When every layout could be tried it is the best there is. With many strips and
+pieces it is only the best that was found. The app can't tell the owner which without explaining the
+search, so **nothing on screen says "best" or "optimal"**. A strip that isn't placed **might** still
+fit in a layout that wasn't tried, so the app says "Not planned from your lumber", never
+"impossible". Unticking a piece is the way to try another layout.
 
 ### Leftovers
 
@@ -194,25 +221,38 @@ The board in V, W and Y is example A, the end-grain walnut and maple checkerboar
 
 `WAL 14`, 8/4 rough, 6-1/4" × 50". Usable: 1-3/4" × 6" × 50".
 
-- The large strip goes first. Taken 1-5/8" thick it rips 1-9/16", which wastes less than the other
-  way round. It starts section 1, 23" long.
-- Two of the others join it, 1-9/16" thick and ripped 1-1/2": 1-9/16 + 1-1/2 + 1-1/2 + 2 × 1/8 =
-  4-13/16". A third would need 6-7/16", more than 6".
-- The last starts section 2: 23 + 1/8 + 23 = 46-1/8" ≤ 50".
-- Section 1 is planed to 1-5/8", section 2 to 1-9/16".
-- Leftovers: the end, 50 − 46 − 2 × 1/8 = 3-3/4" long. An edge offcut 1-5/8" × 1-1/16" × 23" from
-  section 1, and one 1-9/16" × 4-3/8" × 23" from section 2.
+- The large strip is taken 1-5/8" thick, which rips 1-9/16", and the others 1-9/16" thick, which
+  rips 1-1/2". The other way round each takes more off the width.
+- All four side by side need 1-9/16 + 3 × 1-1/2 + 3 × 1/8 = 6-7/16", more than 6". So there are two
+  sections: 23 + 1/8 + 23 = 46-1/8" ≤ 50".
+- However the four are shared out, the two edge offcuts are 2 × 6 − 6-1/16 − 4 × 1/8 = 5-7/16" wide
+  together, and the end is too short to keep. So rules 1 to 4 don't decide.
+- Rule 5 does. Beside the large strip a small one is planed again, so the large one has section 1 to
+  itself, planed to 1-5/8", and the three small ones share section 2, planed to 1-9/16": 3 × 1-1/2 +
+  2 × 1/8 = 4-3/4".
+- Leftovers: the end, 50 − 46 − 2 × 1/8 = 3-3/4" long. An edge offcut 1-5/8" × 4-5/16" × 23" from
+  section 1, and one 1-9/16" × 1-1/8" × 23" from section 2.
 - Nothing walnut to buy.
 
 ### Example W: an offcut saves the long board
 
 As V, with `WAL 9` too: surfaced, 1-3/4" × 1-3/4" × 24".
 
-- Both pieces are 1-3/4" thick, so waste ties, and the large strip takes the shorter one, `WAL 9`.
-- The other three share one section of `WAL 14`: 3 × 1-1/2 + 2 × 1/8 = 4-3/4" ≤ 6".
-- Leftovers of `WAL 14`: the end, 50 − 23 − 1/8 = 26-7/8" long, still 8/4 rough and 6-1/4" wide, and
-  an edge offcut 1-9/16" × 1-1/8" × 23".
-- `WAL 9` leaves an end 7/8" long and an edge 1/16" wide.
+- `WAL 9` has room for one strip, and then the other three share one section of `WAL 14`. That keeps
+  an end of 50 − 23 − 1/8 = 26-7/8", so less wood is used up than in V, which wastes 3-3/4" of it.
+- Rule 2 also says which strip `WAL 9` gives. Of the offcuts, in square inches of their ends:
+  - the large one: `WAL 9` keeps nothing, its edge being 1-3/4 − 1-9/16 − 1/8 = 1/16". Beside the
+    three small ones `WAL 14` keeps 1-1/8 × 1-9/16 = 1.76.
+  - a small one: `WAL 9` keeps an edge of 1-3/4 − 1-1/2 − 1/8 = 1/8", so 1/8 × 1-9/16 = 0.20. Beside
+    the others `WAL 14` keeps 1-1/16 × 1-5/8 = 1.73. Together that is more, 1.92.
+- So `WAL 9` gives a small strip. The large one and two small ones are 1-9/16 + 2 × 1-1/2 + 2 × 1/8
+  = 4-13/16" across `WAL 14`, planed to 1-5/8", and the two small ones are planed again to 1-9/16".
+- Leftovers of `WAL 14`: the end, still 8/4 rough and 6-1/4" wide, and an edge offcut 1-5/8" ×
+  1-1/16" × 23".
+- `WAL 9` leaves an end 7/8" long and an edge 1-9/16" × 1/8" × 23".
+
+The keep-or-toss check keeps that 1/8" edge because it is thick enough for a face-grain board, and
+the check asks for no width there. Here that costs two strips planed again.
 
 ### Example X: a thicker piece than the cut list asks for
 
@@ -222,6 +262,23 @@ Two edge-grain maple strips 3/4" × 1-5/16" × 18". The cut list says 4/4. The o
 - Edge grain, so 3/4" comes from the thickness and 1-5/16" from the rip: 2 × 1-5/16 + 1/8 = 2-3/4"
   ≤ 3-3/4". Both come from one 18" section, planed to 3/4".
 - The guide says "plane `MAP 3` to 3/4"", not "plane 4/4 stock".
+
+### Example WAL 8: a strip among its own
+
+The owner's board: `WAL 8`, 4/4 rough, 5-1/2" × 95-1/2", usable 13/16" × 5-1/4" × 95-1/2". Ten
+edge-grain strips 1-9/16" high and 23" long: eight 9/16" wide and two 1/2" wide, A and B.
+
+- Three go across a section: 3 × 1-9/16 + 2 × 1/8 = 4-15/16" ≤ 5-1/4". Four would need 6-5/8". So
+  there are at least four sections: 4 × 23 + 3 × 1/8 = 92-3/8", and a fifth doesn't fit.
+- Placed one at a time, the 9/16" strips fill two sections, and A joins the last two of them. B is
+  alone in the fourth, planed to 1/2". A is planed again.
+- With A beside B instead, no strip is planed again, and the crosscuts are the same four.
+- Rule 2 doesn't tell them apart. A full section leaves 5-1/4 − 4-11/16 − 3/8 = 3/16". The edges are
+  3 × 3/16 + 3-9/16 = 4-1/8" in the first, and 2 × 3/16 + 2 × 1-7/8 = 4-1/8" in the second, all
+  worth keeping by the check. Rule 5 decides.
+- Sections 1 and 2 have three 9/16" strips each, section 3 two, and section 4 A and B.
+- Leftovers: the end, 95-1/2 − 92 − 4 × 1/8 = 3" long. Edges 9/16" × 3/16" × 23" from sections 1 and
+  2, 9/16" × 1-7/8" × 23" from section 3 and 1/2" × 1-7/8" × 23" from section 4.
 
 ### Example Y: too short, and a shopping list
 
@@ -320,11 +377,13 @@ Material 3 components and Material Symbols only. The words below are proposals f
  ■ WAL 14   3 strips   top rack                                 ▾
    (cutting diagram)
    1. Crosscut 23" from one end.
-   2. Joint one edge, and plane to 1-9/16".
-   3. Rip 3 strips 1-1/2" wide: E, F and G.
-   4. Check that WAL 14 is still on the 26-7/8" piece left over. Pencil it on
+   2. Joint one edge, and plane to 1-5/8".
+   3. Rip 1 strip 1-9/16" wide: A.
+   4. Rip 2 strips 1-1/2" wide: E and F.
+   5. Plane strips E and F to 1-9/16" thick.
+   6. Check that WAL 14 is still on the 26-7/8" piece left over. Pencil it on
       again if your mark was on a part you cut off.
-   Leaves 8/4 × 6-1/4" × 26-7/8", and 1-9/16" × 1-1/8" × 23"
+   Leaves 8/4 × 6-1/4" × 26-7/8", and 1-5/8" × 1-1/16" × 23"
    Cherry checkerboard also plans on this piece.
 
  Shopping list
@@ -402,9 +461,12 @@ and woods with an unclaimed piece, and marks those the owner has all the lumber 
 
 ## Testing
 
-- **Core:** V to Z; each way a strip may lie; strips of two lengths sharing a
-  section; a fit that is exact and one short by the smallest unit; kerf counted between and never
-  after an exact fit; ties in label order; an empty rack giving today's lumber to the last digit.
+- **Core:** V to Z and `WAL 8`; each rule by itself, in a case it alone decides; random small cases
+  against trying every layout without shortcuts; random large ones never worse than one strip at a
+  time, and the same in any order of strips and pieces; each way a strip may lie; strips of two
+  lengths sharing a section; a fit that is exact and one short by the smallest unit; kerf counted
+  between and never after an exact fit; ties in label order; an empty rack giving today's lumber to
+  the last digit.
 - **Core, for every pattern:** no plan overlaps strips or leaves its piece, every strip is placed or
   bought exactly once, and strips plus leftovers never exceed the piece.
 - **Core, agreement:** a piece the keep-or-toss check says no board can use never gets an edge- or
@@ -413,7 +475,7 @@ and woods with an unclaimed piece, and marks those the owner has all the lumber 
 - **Core, builds:** start, record, spoil a strip, plan again, stop, build; combining in both orders.
 - **App:** two designs and one piece; the locked rack; Android start and record; goldens of the Lumber
   tab, the diagram, the library and the dialog, in light and dark.
-- **Speed:** 200 designs against 500 pieces, measured in the first step before the library uses it.
+- **Speed:** 50 designs against 500 pieces under about half a second on a desktop. Measured: 0.3 s.
 
 ## Build order
 

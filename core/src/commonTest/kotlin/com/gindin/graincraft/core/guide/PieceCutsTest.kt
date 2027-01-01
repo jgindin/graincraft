@@ -7,6 +7,7 @@ import com.gindin.graincraft.core.stock.PlanExamples
 import com.gindin.graincraft.core.stock.PlanSection
 import com.gindin.graincraft.core.stock.PlannedPiece
 import com.gindin.graincraft.core.stock.StockPiece
+import com.gindin.graincraft.core.stock.StripNeed
 import com.gindin.graincraft.core.stock.stripLetters
 import com.gindin.graincraft.core.units.Length
 import com.gindin.graincraft.core.units.Nominal
@@ -151,13 +152,13 @@ internal class PieceCutsTest : CutPieces() {
     // 1/4" is jointed off the top of each section, and the end left over keeps it.
     assertBoxes(listOf(listOf(0.0, 0.25)), diagram.rows(0, waste))
     assertBoxes(
-      listOf(listOf(0.25, 1.5625), listOf(1.9375, 1.5), listOf(3.5625, 1.5)),
-      diagram.rows(0, strip),
+      listOf(listOf(0.25, 1.5), listOf(1.875, 1.5), listOf(3.5, 1.5)),
+      diagram.rows(1, strip),
     )
-    assertBoxes(listOf(listOf(5.1875, 1.0625)), diagram.rows(0, leftover))
+    assertBoxes(listOf(listOf(5.125, 1.125)), diagram.rows(1, leftover))
     assertBoxes(listOf(listOf(0.0, 0.25)), diagram.rows(1, waste))
-    assertBoxes(listOf(listOf(0.25, 1.5)), diagram.rows(1, strip))
-    assertBoxes(listOf(listOf(1.875, 4.375)), diagram.rows(1, leftover))
+    assertBoxes(listOf(listOf(0.25, 1.5625)), diagram.rows(0, strip))
+    assertBoxes(listOf(listOf(1.9375, 4.3125)), diagram.rows(0, leftover))
     assertBoxes(listOf(listOf(0.0, 6.25)), diagram.rows(2, leftover))
   }
 
@@ -304,9 +305,16 @@ internal class PieceCutsTest : CutPieces() {
     val strips = listOf(24, 12).mapIndexed { i, l -> strip(i, inch(0, 3, 4), inch(1), inch(l)) }
     val (long, short) =
       listOf("A", "B").map { letter ->
-        diagram(plan(strips, piece), piece).shapes.single { it.label == letter }
+        diagram(oneSection(strips, piece), piece).shapes.single { it.label == letter }
       }
     assertTrue(long.broken && !short.broken)
+  }
+
+  /** All of the strips side by side in a section as long as the first. */
+  private fun oneSection(strips: List<StripNeed>, piece: StockPiece): LumberPlan {
+    val cuts = strips.map { PlacedStrip(it.id, it.width, it.height) }
+    val section = PlanSection(strips.first().length, cuts)
+    return LumberPlan(strips, listOf(PlannedPiece(piece, listOf(section))), emptyList())
   }
 
   /** One strip from each of several sections of a piece with [left] over. */
@@ -342,7 +350,7 @@ internal class PieceCutsTest : CutPieces() {
     val piece = maple(inch(0, 3, 4), inch(6), inch(54))
     val strips =
       listOf(23, 18, 9, 4).mapIndexed { i, l -> strip(i, inch(0, 3, 4), inch(1), inch(l)) }
-    val (section, end) = diagram(plan(strips, piece), piece).drawnLengths()
+    val (section, end) = diagram(oneSection(strips, piece), piece).drawnLengths()
     assertTrue(end > section, "$section and $end")
   }
 

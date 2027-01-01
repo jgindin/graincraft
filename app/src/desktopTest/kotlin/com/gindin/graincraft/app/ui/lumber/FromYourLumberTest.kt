@@ -38,10 +38,11 @@ class FromYourLumberTest {
       for (text in
         listOf(
           "Crosscut 23\" from one end.",
-          "Joint one edge, and plane to 1-9/16\".",
-          "Rip 3 strips 1-1/2\" wide: E, F and G.",
+          "Joint one edge, and plane to 1-5/8\".",
+          "Rip 2 strips 1-1/2\" wide: E and F.",
+          "Plane strips E and F to 1-9/16\" thick.",
           "3.",
-          """Leaves 8/4 × 6-1/4" × 26-7/8", and 1-9/16" × 1-1/8" × 23"""",
+          """Leaves 8/4 × 6-1/4" × 26-7/8", and 1-5/8" × 1-1/16" × 23"""",
         )) {
         onNodeWithText(text).assertExists()
       }
@@ -98,14 +99,14 @@ class FromYourLumberTest {
       onNodeWithTag("plan-piece-wal14").performClick()
       waitForIdle()
       scheduler.runCurrent()
-      onNodeWithText("Rip 3 strips 1-1/2\" wide: E, F and G.").assertExists()
+      onNodeWithText("Rip 2 strips 1-1/2\" wide: E and F.").assertExists()
 
       lumber = lumberFor(a, storeWith(listOf(PlanLumber.wal14)))
       onNodeWithTag("plan-piece-wal14").assertTextContains("4 strips", substring = true)
       onNodeWithTag("plan-cuts-wal14").assertDoesNotExist()
 
       scheduler.runCurrent()
-      onNodeWithText("Plane strips E and F, from section 1, to 1-9/16\" thick.").assertExists()
+      onNodeWithText("Rip 3 strips 1-1/2\" wide from section 2: E, F and G.").assertExists()
     }
 
   @Test
@@ -155,10 +156,10 @@ class FromYourLumberTest {
       withEditor(PreviewExamples.a, pieces = PlanLumber.w) { editor ->
         onNodeWithTag("tab-lumber").performClick()
         onNodeWithTag("plan-piece-wal14").performClick()
-        onNodeWithText("Rip 3 strips 1-1/2\" wide: E, F and G.").assertExists()
+        onNodeWithText("Rip 2 strips 1-1/2\" wide: E and F.").assertExists()
 
         editor.rack.update { it.remove("wal9", RemovalReason.USED, "", 42L) }
-        awaitText("Plane strips E and F, from section 1, to 1-9/16\" thick.")
+        awaitText("Rip 3 strips 1-1/2\" wide from section 2: E, F and G.")
 
         editor.viewModel.edit { it.copy(finished = it.finished.copy(length = inch(0))) }
         awaitText("Fix the errors in the design to see its lumber.")

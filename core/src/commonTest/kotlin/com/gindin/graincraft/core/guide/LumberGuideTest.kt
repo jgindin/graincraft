@@ -68,14 +68,21 @@ class LumberGuideTest {
           "Black Walnut",
           """1-5/8" × 1-9/16" × 23"""",
           "panel 1A",
-          """Cut strip A from WAL 9, by its steps under "From your lumber".""",
+          """Cut strip A from WAL 14, by its steps under "From your lumber".""",
         ),
         listOf(
-          "3",
+          "2",
           "Black Walnut",
           """1-1/2" × 1-9/16" × 23"""",
           "panels 1A, 1B",
-          """Cut strips E, F and G from WAL 14, by its steps under "From your lumber".""",
+          """Cut strips E and F from WAL 14, by its steps under "From your lumber".""",
+        ),
+        listOf(
+          "1",
+          "Black Walnut",
+          """1-1/2" × 1-9/16" × 23"""",
+          "panels 1A, 1B",
+          """Cut strip G from WAL 9, by its steps under "From your lumber".""",
         ),
       )
     val rows = a.from(PlanExamples.wal14, PlanExamples.wal9).rows()
@@ -83,10 +90,12 @@ class LumberGuideTest {
     val maple = a.rows().filter { it[1] == "Hard Maple" }
     assertEquals(maple, rows.filter { it[1] == "Hard Maple" })
     assertTrue(maple.all { it.last().startsWith("Plane 8/4 stock to ") }, "$maple")
-    assertEquals(a.rows().map { it.take(4) }, rows.map { it.take(4) })
+    // The small strips' one row is two, for the two pieces they come from.
+    fun counts(of: List<List<String>>) =
+      of.groupingBy { it[1] to it[2] }.fold(0) { sum, row -> sum + row[0].toInt() }
+    assertEquals(counts(a.rows()), counts(rows))
   }
 
-  /** Strips of both parts share a section, and two strips of one part are in different ones. */
   @Test
   fun exampleVNamesEachStripOnce() {
     val rows = compiled(Examples.a).from(PlanExamples.wal14).rows()
