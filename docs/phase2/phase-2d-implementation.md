@@ -796,9 +796,12 @@ holding each) and `offer: LumberPlan?` (unclaimed pieces for `build.missing()`).
 - `CutForm`'s `planned` is `LabelledLeftovers`, and a leftover is ticked when the cutting steps give
   it a label. `checkPiece` alone also keeps slivers that the steps don't label. The ticked ones show
   the labels that saving gives them.
-- `CutToRecord.kt` has what a claimed piece was to give, and closes the dialog when the piece or the
-  claim changes. `FinishBoard.kt` is the state of both dialogs, and `BoardDialogs.kt` shows them in
-  the editor and on the phone. The Lumber screen opens the same dialog from `RackDialog.Record`.
+- `BoardLumber` has no `record`. `CutRecorder.kt` holds the piece being recorded, with what the owner
+  has entered (`CutToRecord.kt`), and saves it only under the labels the dialog shows. The editor, the
+  phone and the Lumber screen all use it. `FinishBoard.kt` has whether the board is being marked as
+  built, and `BoardDialogs.kt` shows these dialogs in the editor and on the phone.
+- `Rack.cut` takes `RecordedCuts`, which also says how thick the piece counts in the shop, so that an
+  offcut the plan offers can always be saved.
 - Mark as built always asks, also with no piece left to settle, because nothing takes it back. A
   claimed piece that is no longer in the file can only be released.
 - Step 6 is `BoardOnDiskTest`: the whole app over files in a temporary folder, restarted once.

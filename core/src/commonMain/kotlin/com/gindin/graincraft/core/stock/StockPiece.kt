@@ -63,6 +63,13 @@ fun PieceSize.usable(profile: ShopProfile): UsableSize =
       )
   }
 
+/**
+ * How thick a piece and its end count. Rough lumber is as thick as its name says, or as the shop
+ * can surface it to where that is more, so that no offcut is more wood than it was cut from.
+ */
+fun PieceSize.stockThickness(profile: ShopProfile): Length =
+  maxOf(thicknessLength(), usable(profile).thickness)
+
 /** The nominal thickness when rough, the measured one when surfaced. */
 fun PieceSize.thicknessLength(): Length =
   when (val t = thickness) {

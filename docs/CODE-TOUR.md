@@ -894,7 +894,7 @@ between Designs and Shop (`Destination.LUMBER`, the Material Symbols `ic_shelves
 - A piece that a board in progress holds has `RackRow.usedBy`, with the design's name now, from
   `LibraryViewModel.names`, or else the one it was started under. Its row says "In use for …", and
   its details have **Open board**, unless the design is gone, and **Release**. **Cut** opens
-  the board's Record cuts for it (`RackDialog.Record`), and Review leaves it out. Removing it releases it, and an edit that no longer fits its strips does
+  the board's Record cuts for it (`RackViewModel.recorder`), and Review leaves it out. Removing it releases it, and an edit that no longer fits its strips does
   too (`releaseMisfits`). A piece with `checkLeftovers`, cut on two devices, says so until
   **Checked** is pressed.
 - `RackScreen` lists one `WoodRow` per wood (swatch, name, pieces, board feet and value, a warning
@@ -1221,12 +1221,16 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/editor
   shopping list. `planAgain` (`PlanAgain.kt`) plans on a copy of the rack and changes the real one
   in one update at the end.
 - What ends a board is about its record and the rack, not a plan, so it also works while the board is
-  stale. `FinishBoard` holds which dialog is open. `RecordCutsDialog` is filled in from `CutToRecord`
-  (`Rack.cutToRecord`): the plan the board was started with, its leftovers with the labels of the
-  steps, and its strips. It shows the labels from `nextChildren`, which `recordCuts` then gives, and
-  closes when `standsIn` says that the piece or the claim is another. `MarkBuiltDialog` has each
-  piece still held, to record or release first. `BoardDialogs` shows them, with the Start dialog, over
-  the editor and the phone's board.
+  stale. `FinishBoard` holds whether it is being marked as built, and a `CutRecorder` the piece whose
+  cuts are being recorded; the Lumber screen's view model has a `CutRecorder` of its own. What it
+  asks is a `CutToRecord` (`Rack.cutToRecord`): the piece, the board's claim on it, and the dialog's
+  `CutForm`, filled in from the plan the board was started with. The form is kept there because
+  Android builds the screen afresh when the phone turns dark, say. `RecordCuts` shows the dialog
+  with the labels that the rack would give now (`labelsIn`), and closes it when `standsIn` says that
+  the piece or the claim is another. `CutRecorder.save` is given the labels shown and records
+  nothing if the rack would give others. `MarkBuiltDialog` has each piece still held, to record or
+  release first. `BoardDialogs` shows them, with the Start dialog, over the editor and the phone's
+  board.
 - `BoardActions.kt` has Start board, the In progress menu and these
   notices. `EditorScreen` and `BoardScreen` show the actions only when given the `BoardLumber`. All
   of this changes only the rack, so the phone has the same.

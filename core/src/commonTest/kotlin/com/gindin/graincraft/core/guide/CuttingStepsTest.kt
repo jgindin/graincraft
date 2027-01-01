@@ -10,6 +10,7 @@ import com.gindin.graincraft.core.stock.PlanExamples
 import com.gindin.graincraft.core.stock.PlanSection
 import com.gindin.graincraft.core.stock.PlannedPiece
 import com.gindin.graincraft.core.stock.Rack
+import com.gindin.graincraft.core.stock.RecordedCuts
 import com.gindin.graincraft.core.stock.Removal
 import com.gindin.graincraft.core.stock.RemovalReason
 import com.gindin.graincraft.core.stock.StockPiece
@@ -462,7 +463,7 @@ internal class CuttingStepsTest : CutPieces() {
           .flatMap { Regex("MAP [0-9.]*[0-9]").findAll(it.text).map { m -> m.value } }
       val offcuts = left.sizes.edges.zip(left.edges).filter { it.second != null }.map { it.first!! }
       var id = 0
-      val cut = rack.cut(piece.id, left.sizes.end, offcuts, { "new ${id++}" }, 0)
+      val cut = rack.cut(piece.id, RecordedCuts(left.sizes.end, offcuts), { "new ${id++}" }, 0)
       val recorded = cut.pieces.filter { it.id.startsWith("new ") }.map { "${it.label}" }
       assertEquals(List(4) { "MAP 1.${first + it}" }, named)
       assertEquals(recorded, named)

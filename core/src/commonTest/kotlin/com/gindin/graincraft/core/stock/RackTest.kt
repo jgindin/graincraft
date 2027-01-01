@@ -1,5 +1,6 @@
 package com.gindin.graincraft.core.stock
 
+import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.units.Length
 import com.gindin.graincraft.core.units.Nominal
 import kotlin.test.Test
@@ -67,13 +68,15 @@ class RackTest {
     val wal4 = rack.byLabel("WAL 4").id
     val shorter = walnutBoard.copy(length = inch(10))
     val leftover = walnutBoard.copy(length = inch(8))
-    rack = rack.cut(wal4, shorter, listOf(leftover), ::newId, nowMillis = 13)
+    rack = rack.cut(wal4, RecordedCuts(shorter, listOf(leftover)), ::newId, nowMillis = 13)
     assertEquals(inch(10), rack.byLabel("WAL 4").size.length)
     assertEquals(wal4, rack.byLabel("WAL 4").id)
     assertEquals(wal4, rack.byLabel("WAL 4.1").parentId)
 
-    rack = rack.cut(wal4, shorter, listOf(leftover, leftover), ::newId, nowMillis = 14)
-    rack = rack.cut(rack.byLabel("WAL 4.1").id, leftover, listOf(leftover), ::newId, 15)
+    rack =
+      rack.cut(wal4, RecordedCuts(shorter, listOf(leftover, leftover)), ::newId, nowMillis = 14)
+    rack =
+      rack.cut(rack.byLabel("WAL 4.1").id, RecordedCuts(leftover, listOf(leftover)), ::newId, 15)
     rack = rack.add(NewPiece("american-cherry", cherry1.size), 1, ::newId, nowMillis = 16)
 
     assertEquals(
@@ -131,10 +134,33 @@ class RackTest {
     assertFailsWith<IllegalArgumentException> { used.withCustomCode("custom-olive", "OL") }
   }
 
+  /** A shop that surfaces 8/4 to 2-1/8" plans offcuts as thick, though 8/4 is 2" by its name. */
+  @Test
+  fun aCutMayBeAsThickAsTheShopSurfacesThePiece() {
+    val rough = PieceSize(PieceThickness.Rough(Nominal.EIGHT_QUARTER), inch(6), inch(50))
+    val rack = start.add(NewPiece("black-walnut", rough), 1, ::newId, 1)
+    val id = rack.pieces.last().id
+    val profile =
+      ShopProfile().let {
+        it.copy(surfacedThickness = it.surfacedThickness + (Nominal.EIGHT_QUARTER to inch(2, 1, 8)))
+      }
+    val stock = rough.stockThickness(profile)
+    assertEquals(inch(2, 1, 8), stock)
+    assertEquals(inch(2), rough.stockThickness(ShopProfile()))
+    val offcut = PieceSize(PieceThickness.Surfaced(stock), inch(1), inch(23))
+    val cut = rack.cut(id, RecordedCuts(rough, listOf(offcut), stock = stock), ::newId, 2)
+    assertEquals(offcut, cut.pieces.last().size)
+    val thicker = offcut.copy(thickness = PieceThickness.Surfaced(inch(2, 3, 16)))
+    assertFailsWith<IllegalArgumentException> {
+      rack.cut(id, RecordedCuts(rough, listOf(thicker), stock = stock), ::newId, 2)
+    }
+  }
+
   @Test
   fun cutRules() {
     val wal1 = "w1"
-    val usedUp = start.cut(wal1, null, listOf(walnutBoard.copy(length = inch(5))), ::newId, 9)
+    val usedUp =
+      start.cut(wal1, RecordedCuts(null, listOf(walnutBoard.copy(length = inch(5)))), ::newId, 9)
     assertEquals(RemovalReason.USED, usedUp.pieces.single { it.id == wal1 }.removed?.reason)
     val child = usedUp.byLabel("WAL 1.1")
     assertEquals("bin 2", child.location)
@@ -144,28 +170,30 @@ class RackTest {
     // When it was cut is the cut piece's own, used up or not.
     assertEquals(9, usedUp.pieces.single { it.id == wal1 }.cutAtMillis)
     assertNull(child.cutAtMillis)
-    val shorter = start.cut(wal1, walnutBoard.copy(length = inch(9)), emptyList(), ::newId, 8)
+    val shorter = start.cut(wal1, RecordedCuts(walnutBoard.copy(length = inch(9))), ::newId, 8)
     assertEquals(listOf(8L, null, null, null), shorter.pieces.map { it.cutAtMillis })
 
     // Its next cut is later, also by a clock that stands still or went back.
     val size = walnutBoard.copy(length = inch(9))
     for ((now, then) in listOf(50L to 50L, 8L to 9L, 3L to 9L)) {
-      val again = shorter.cut(wal1, size, listOf(size), ::newId, now)
+      val again = shorter.cut(wal1, RecordedCuts(size, listOf(size)), ::newId, now)
       assertEquals(then, again.pieces.single { it.id == wal1 }.cutAtMillis)
-      val gone = shorter.cut(wal1, null, emptyList(), ::newId, now).pieces.single { it.id == wal1 }
+      val gone = shorter.cut(wal1, RecordedCuts(null), ::newId, now).pieces.single { it.id == wal1 }
       assertEquals(then, gone.cutAtMillis)
       // The history tells when by the clock.
       assertEquals(now, gone.removed?.atMillis)
     }
 
     val longer = walnutBoard.copy(length = inch(20, 1, 16))
-    assertFailsWith<IllegalArgumentException> { start.cut(wal1, null, listOf(longer), ::newId, 9) }
-    assertFailsWith<IllegalArgumentException> { start.cut(wal1, longer, emptyList(), ::newId, 9) }
+    assertFailsWith<IllegalArgumentException> {
+      start.cut(wal1, RecordedCuts(null, listOf(longer)), ::newId, 9)
+    }
+    assertFailsWith<IllegalArgumentException> { start.cut(wal1, RecordedCuts(longer), ::newId, 9) }
     val thicker = walnutBoard.copy(thickness = PieceThickness.Rough(Nominal.FOUR_QUARTER))
     assertFailsWith<IllegalArgumentException> {
-      start.cut(wal1, null, listOf(thicker), ::newId, 9)
+      start.cut(wal1, RecordedCuts(null, listOf(thicker)), ::newId, 9)
     }
-    assertFailsWith<IllegalArgumentException> { start.cut("w2", null, emptyList(), ::newId, 9) }
+    assertFailsWith<IllegalArgumentException> { start.cut("w2", RecordedCuts(null), ::newId, 9) }
   }
 
   @Test

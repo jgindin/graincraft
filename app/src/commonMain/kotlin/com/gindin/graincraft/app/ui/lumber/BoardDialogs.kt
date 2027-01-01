@@ -13,29 +13,13 @@ import com.gindin.graincraft.core.wood.Woods
 internal fun BoardDialogs(board: BoardLumber, woods: Woods) {
   StartBoardDialog(board, woods)
   val load by board.finishing.rack.collectAsState()
-  val recording by board.finishing.recording.collectAsState()
+  val recording by board.finishing.recorder.recording.collectAsState()
   val marking by board.finishing.marking.collectAsState()
   val rack = (load as? RackLoad.Ready)?.rack
-  val cut = recording
   val built = marking
   // A piece is recorded from the other dialog too, which shows again after that.
-  if (cut != null) RecordCuts(cut, rack, board)
+  if (recording != null) RecordCuts(board.finishing.recorder)
   else if (built != null) MarkBuilt(built, rack, board)
-}
-
-/** Closed once a sync has changed what [cut] is about, or the rack is locked. */
-@Composable
-private fun RecordCuts(cut: CutToRecord, rack: Rack?, board: BoardLumber) {
-  if (rack == null || !cut.standsIn(rack)) {
-    LaunchedEffect(cut) { board.finishing.closeRecord() }
-    return
-  }
-  RecordCutsDialog(
-    cut,
-    rack,
-    onRecord = { board.record(cut.piece.id, it.marked, it.leftovers, it.spoiled) },
-    onDismiss = board.finishing::closeRecord,
-  )
 }
 
 /** Closed once the board is built or stopped, here or on another device. */
@@ -51,7 +35,7 @@ private fun MarkBuilt(buildId: String, rack: Rack?, board: BoardLumber) {
     shown?.compiled?.design?.name ?: build.designName,
     build,
     rack,
-    onRecord = { board.finishing.openRecord(buildId, it) },
+    onRecord = { board.finishing.recorder.open(it, buildId) },
     onRelease = board::release,
     onMark = { board.markBuilt() },
     onDismiss = board.finishing::closeMarkBuilt,

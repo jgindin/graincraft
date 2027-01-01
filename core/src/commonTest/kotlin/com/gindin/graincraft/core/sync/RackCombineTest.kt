@@ -5,6 +5,7 @@ import com.gindin.graincraft.core.stock.PieceLabel
 import com.gindin.graincraft.core.stock.PieceSize
 import com.gindin.graincraft.core.stock.PieceThickness
 import com.gindin.graincraft.core.stock.Rack
+import com.gindin.graincraft.core.stock.RecordedCuts
 import com.gindin.graincraft.core.stock.RemovalReason
 import com.gindin.graincraft.core.stock.StockPiece
 import com.gindin.graincraft.core.stock.duplicateLabels
@@ -22,7 +23,7 @@ abstract class RackCombineBase {
     add(NewPiece(wood, size(20)), 1, { id }, at)
 
   protected fun Rack.cutOff(parent: String, id: String, at: Long, was: Int = 20) =
-    cut(parent, size(was), listOf(size(5)), { id }, at)
+    cut(parent, RecordedCuts(size(was), listOf(size(5))), { id }, at)
 
   /** Combines both ways round, and the result with itself; all must agree. */
   protected fun combine(

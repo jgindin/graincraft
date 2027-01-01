@@ -29,6 +29,7 @@ import com.gindin.graincraft.app.ui.LocalUnitFormatter
 import com.gindin.graincraft.app.ui.components.FormDialog
 import com.gindin.graincraft.app.ui.components.ScrollingColumn
 import com.gindin.graincraft.app.ui.theme.Spacing
+import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.stock.LabelledLeftovers
 import com.gindin.graincraft.core.stock.PieceLabel
 import com.gindin.graincraft.core.stock.PieceSize
@@ -36,8 +37,10 @@ import com.gindin.graincraft.core.stock.RecordedCuts
 import com.gindin.graincraft.core.stock.StockPiece
 import com.gindin.graincraft.core.stock.StripNeed
 import com.gindin.graincraft.core.stock.fitsIn
+import com.gindin.graincraft.core.stock.stockThickness
 import com.gindin.graincraft.core.stock.stripLetters
 import com.gindin.graincraft.core.stock.text
+import com.gindin.graincraft.core.stock.thicknessLength
 import com.gindin.graincraft.core.units.Length
 import com.gindin.graincraft.core.units.UnitFormatter
 import graincraft.app.generated.resources.Res
@@ -72,11 +75,13 @@ internal class CutStrip(val strip: StripNeed) {
  * @param planned what the board's plan leaves of the piece, which fills in the form. What the
  *   cutting steps give a label is kept. Null for a cut that no board planned.
  * @param strips those the plan takes from it.
+ * @param stock how thick the piece counts in the shop, which nothing cut from it may exceed.
  */
 internal class CutForm(
   val piece: StockPiece,
   planned: LabelledLeftovers? = null,
   strips: List<StripNeed> = emptyList(),
+  private val stock: Length = piece.size.thicknessLength(),
 ) {
   val forBoard = planned != null
   var usedUp by mutableStateOf(planned != null && planned.end == null)
@@ -109,7 +114,7 @@ internal class CutForm(
     leftovers += CutLeftover(piece.size)
   }
 
-  fun fits(form: PieceForm): Boolean = form.size.fitsIn(piece.size)
+  fun fits(form: PieceForm): Boolean = form.size.fitsIn(piece.size, stock)
 
   private fun valid(form: PieceForm) = form.sizeErrors.isEmpty() && fits(form)
 
@@ -126,6 +131,7 @@ internal class CutForm(
       if (usedUp) null else marked.size,
       kept.map { it.form.size },
       strips.filter { !it.good }.map { it.strip.id }.toSet(),
+      stock,
     )
 }
 
@@ -134,17 +140,21 @@ internal class CutForm(
  * (its new size, or used up) and any other leftovers, which become its children.
  */
 @Composable
-internal fun CutDialog(piece: StockPiece, changes: RackChanges, onDismiss: () -> Unit) {
-  val form = remember(piece.id) { CutForm(piece) }
+internal fun CutDialog(
+  piece: StockPiece,
+  profile: ShopProfile,
+  changes: RackChanges,
+  onDismiss: () -> Unit,
+) {
+  val form = remember(piece.id) { CutForm(piece, stock = piece.size.stockThickness(profile)) }
   CutFormDialog(
     title = "Cut ${piece.label}",
     form = form,
+    label = piece.label,
     labels = emptyList(),
     onSave = {
       val cuts = form.recorded()
-      changes.update {
-        it.cut(piece.id, cuts.marked, cuts.leftovers, changes.newId, changes.now())
-      }
+      changes.update { it.cut(piece.id, cuts, changes.newId, changes.now()) }
       onDismiss()
     },
     onDismiss = onDismiss,
@@ -154,6 +164,7 @@ internal fun CutDialog(piece: StockPiece, changes: RackChanges, onDismiss: () ->
 /**
  * The [form] of a cut, for a piece no board holds and for one of a board's.
  *
+ * @param label the piece's own.
  * @param labels those the leftovers that are kept will get, in their order, or none to only number
  *   them.
  */
@@ -161,12 +172,12 @@ internal fun CutDialog(piece: StockPiece, changes: RackChanges, onDismiss: () ->
 internal fun CutFormDialog(
   title: String,
   form: CutForm,
+  label: PieceLabel,
   labels: List<PieceLabel>,
   onSave: () -> Unit,
   onDismiss: () -> Unit,
 ) {
   val f = LocalUnitFormatter.current
-  val piece = form.piece
   FormDialog(
     title = title,
     maxWidth = 640.dp,
@@ -184,9 +195,9 @@ internal fun CutFormDialog(
     },
   ) {
     ScrollingColumn("cut-scrollbar", verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-      Text("What is left of ${piece.label}, ${piece.size.text(f)}.")
+      Text("What is left of $label, ${form.piece.size.text(f)}.")
       SizeHint()
-      MarkedPiece(form)
+      MarkedPiece(form, label)
       val labelOf = form.kept.zip(labels).toMap()
       form.leftovers.forEachIndexed { i, leftover ->
         Leftover(form, i, leftover, labelOf[leftover])
@@ -204,10 +215,10 @@ internal fun CutFormDialog(
 }
 
 @Composable
-private fun MarkedPiece(form: CutForm) {
+private fun MarkedPiece(form: CutForm, label: PieceLabel) {
   val which = if (form.forBoard) "The end left over" else "The piece with the pencil mark"
   Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-    Text("$which, ${form.piece.label}", style = MaterialTheme.typography.titleSmall)
+    Text("$which, $label", style = MaterialTheme.typography.titleSmall)
     Tick(form.usedUp, "cut-used-up", { form.usedUp = it }) { Text("Used up") }
     if (!form.usedUp) {
       PieceSizeFields(form.marked, verdict = null, tags = "cut-marked", showHint = false)
@@ -216,20 +227,22 @@ private fun MarkedPiece(form: CutForm) {
   }
 }
 
-/** A checkbox whose whole row toggles it, label included. */
+/** A checkbox whose whole row toggles it, label included, high enough for a finger. */
 @Composable
 private fun Tick(
   on: Boolean,
   tag: String,
   onChange: (Boolean) -> Unit,
-  modifier: Modifier = Modifier,
   label: @Composable () -> Unit,
 ) {
   Row(
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
     modifier =
-      modifier.toggleable(value = on, role = Role.Checkbox, onValueChange = onChange).testTag(tag),
+      Modifier.fillMaxWidth()
+        .heightIn(min = TOUCH_HEIGHT)
+        .toggleable(value = on, role = Role.Checkbox, onValueChange = onChange)
+        .testTag(tag),
   ) {
     Checkbox(checked = on, onCheckedChange = null)
     label()
@@ -276,7 +289,6 @@ private fun PlannedLeftover(index: Int, leftover: CutLeftover, label: PieceLabel
     leftover.kept,
     "cut-keep-$index",
     { leftover.kept = it },
-    Modifier.fillMaxWidth().heightIn(min = TOUCH_HEIGHT),
   ) {
     Text(
       label?.toString() ?: "Not kept: ${leftover.form.size.text(f)}",
@@ -304,7 +316,6 @@ private fun Strips(strips: List<CutStrip>) {
         cut.good,
         "cut-strip-${strip.id}",
         { cut.good = it },
-        Modifier.fillMaxWidth().heightIn(min = TOUCH_HEIGHT),
       ) {
         Text(stripLetters(strip.id), style = MaterialTheme.typography.bodyLarge)
         Text(

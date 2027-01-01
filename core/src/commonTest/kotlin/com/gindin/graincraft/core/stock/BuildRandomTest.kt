@@ -65,7 +65,7 @@ class BuildRandomTest : BuildTestBase() {
       2 -> remove(piece.id, RemovalReason.DISCARDED, "", now)
       3 -> restore(piece.id)
       else ->
-        cut(piece.id, piece.size, listOf(piece.size), ::newId, now).also {
+        cut(piece.id, RecordedCuts(piece.size, listOf(piece.size)), ::newId, now).also {
           assertTrue(it.piece(piece.id).cutAfter(piece))
         }
     }

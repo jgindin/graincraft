@@ -75,6 +75,17 @@ private fun counting(): () -> String {
 private fun recording(rack: Rack = started, check: ComposeUiTest.(PlannedBoard) -> Unit) =
   boardTab(emptyList(), { PlannedBoard(a, storeOf(rack), newId = counting()) }, check = check)
 
+/** What the open dialog asks, and the labels it shows for it. */
+private fun PlannedBoard.shown(): Pair<CutToRecord, CutLabels> {
+  val cut = assertNotNull(lumber.finishing.recorder.recording.value)
+  return cut to assertNotNull(cut.labelsIn(rackNow()))
+}
+
+private fun PlannedBoard.saveShown(): Boolean {
+  val (cut, labels) = shown()
+  return lumber.finishing.recorder.save(cut, labels)
+}
+
 private fun PlannedBoard.sizes(): List<Pair<String, PieceSize>> =
   rackNow().inRack().map { it.label.toString() to it.size }
 
@@ -171,7 +182,7 @@ class RecordCutsDialogTest {
     onNodeWithTag("cut-save").assertIsEnabled()
     onNodeWithTag("cut-marked-length").enterText("51")
     onNodeWithTag("cut-save").assertIsNotEnabled()
-    assertFalse(board.lumber.record("wal14", end14.copy(length = inch(51)), emptyList(), setOf()))
+    assertFalse(board.saveShown())
     assertEquals(started, board.rackNow())
   }
 
@@ -276,18 +287,19 @@ class RecordedLabelsTest {
   fun metricSizesAreSavedExactly() =
     runDesktopComposeUiTest(1280, 1000) {
       val cut = assertNotNull(started.cutToRecord("wal14", ShopProfile()))
+      val labels = assertNotNull(cut.labelsIn(started))
       var saved: RecordedCuts? = null
       setContent {
         PreviewHost {
           val metric = UnitFormatter(LengthUnit.MILLIMETRE, FractionPrecision.SIXTEENTH)
           CompositionLocalProvider(LocalUnitFormatter provides metric) {
-            RecordCutsDialog(cut, started, { true.also { _ -> saved = it } }, onDismiss = {})
+            RecordCutsDialog(cut, labels, { saved = cut.form.recorded() }, onDismiss = {})
           }
         }
       }
       onNodeWithTag("cut-marked-length").assertTextContains("mm", substring = true)
       tap("cut-save")
-      assertEquals(RecordedCuts(end14, listOf(edge14)), saved)
+      assertEquals(RecordedCuts(end14, listOf(edge14), stock = inch(2)), saved)
     }
 }
 
@@ -300,7 +312,7 @@ class RecordCutsMeanwhileTest {
     runOnIdle { board.rack.update(change) }
     waitForIdle()
     assertClosed()
-    assertNull(board.lumber.finishing.recording.value)
+    assertNull(board.lumber.finishing.recorder.recording.value)
   }
 
   @Test
@@ -331,7 +343,7 @@ class RecordCutsMeanwhileTest {
       runOnIdle { store.changeOutside { rack = RackLoad.Newer } }
       waitForIdle()
       assertClosed()
-      assertNull(board.lumber.finishing.recording.value)
+      assertNull(board.lumber.finishing.recorder.recording.value)
     }
   }
 
@@ -362,12 +374,35 @@ class RecordCutsMeanwhileTest {
     Dispatchers.setMain(UnconfinedTestDispatcher())
     try {
       val board = PlannedBoard(a, storeOf(started), newId = counting())
-      board.lumber.finishing.openRecord("1", "wal14")
-      assertTrue(board.lumber.record("wal14", end14, listOf(edge14), emptySet()))
-      assertNull(board.lumber.finishing.recording.value)
-      assertFalse(board.lumber.record("wal14", end14, listOf(edge14), emptySet()))
+      val recorder = board.lumber.finishing.recorder
+      recorder.open("wal14", "1")
+      val (cut, labels) = board.shown()
+      assertTrue(recorder.save(cut, labels))
+      assertNull(recorder.recording.value)
+      assertFalse(recorder.save(cut, labels))
       assertEquals(1, board.rackNow().builds.single().cuts.size)
       assertEquals(3, board.sizes().size)
+    } finally {
+      Dispatchers.resetMain()
+    }
+  }
+
+  @Test
+  fun onlyThePieceThatIsShownIsRecorded() {
+    Dispatchers.setMain(UnconfinedTestDispatcher())
+    try {
+      val board = PlannedBoard(a, storeOf(started), newId = counting())
+      val recorder = board.lumber.finishing.recorder
+      recorder.open("wal14", "1")
+      val (cut, labels) = board.shown()
+      recorder.close()
+      assertFalse(recorder.save(cut, labels))
+      recorder.open("wal9", "1")
+      assertFalse(recorder.save(cut, labels))
+      // Nor is a piece asked about for a board that doesn't hold it.
+      assertFalse(recorder.open("wal14", "2"))
+      assertNull(recorder.recording.value)
+      assertEquals(started, board.rackNow())
     } finally {
       Dispatchers.resetMain()
     }
@@ -379,11 +414,11 @@ class RecordCutsMeanwhileTest {
     Dispatchers.setMain(UnconfinedTestDispatcher())
     try {
       val board = PlannedBoard(a, storeOf(started), newId = counting())
-      board.lumber.finishing.openRecord("1", "wal14")
+      board.lumber.finishing.recorder.open("wal14", "1")
       val build = started.builds.single()
       val anew = build.pieces.mapValues { (_, claim) -> claim.copy(claimedAtMillis = 9) }
       board.rack.update { it.copy(builds = listOf(build.copy(pieces = anew))) }
-      assertFalse(board.lumber.record("wal14", end14, listOf(edge14), emptySet()))
+      assertFalse(board.saveShown())
       assertEquals(2, board.claimed().size)
     } finally {
       Dispatchers.resetMain()
@@ -411,7 +446,8 @@ class RecordedOnDiskTest {
     val board = PlannedBoard(a, slow, newId = counting())
     val controller = AppController()
     controller.finishBeforeClosing(board.rack::flush)
-    assertTrue(board.lumber.record("wal14", end14, listOf(edge14), emptySet()))
+    board.lumber.finishing.recorder.open("wal14", "1")
+    assertTrue(board.saveShown())
     controller.prepareToClose(null)
     assertEquals(1, inner.savedRacks.last().builds.single().cuts.size)
   }

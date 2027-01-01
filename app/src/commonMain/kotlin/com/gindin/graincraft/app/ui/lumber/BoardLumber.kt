@@ -11,14 +11,11 @@ import com.gindin.graincraft.core.stock.LabelledLeftovers
 import com.gindin.graincraft.core.stock.LostReason
 import com.gindin.graincraft.core.stock.LumberPlan
 import com.gindin.graincraft.core.stock.PieceLabel
-import com.gindin.graincraft.core.stock.PieceSize
 import com.gindin.graincraft.core.stock.PlannedPiece
-import com.gindin.graincraft.core.stock.RecordedCuts
 import com.gindin.graincraft.core.stock.Shopping
 import com.gindin.graincraft.core.stock.StockPiece
 import com.gindin.graincraft.core.stock.claim
 import com.gindin.graincraft.core.stock.markBuilt
-import com.gindin.graincraft.core.stock.recordCuts
 import com.gindin.graincraft.core.stock.release
 import com.gindin.graincraft.core.stock.stop
 import com.gindin.graincraft.core.units.UnitFormatter
@@ -340,31 +337,6 @@ class BoardLumber(
   fun stop() {
     val build = state.value?.build ?: return
     rack.update { it.stop(build.id) }
-  }
-
-  /**
-   * Records what came out of a piece the board holds: [marked] is the size of the end that keeps
-   * its label, null when it is used up, and the [leftovers] get the labels after it in their order.
-   * The [spoiled] strips are needed again.
-   *
-   * @return false when the board doesn't hold the piece as the open dialog shows it, or the sizes
-   *   can't be. Nothing is recorded then.
-   */
-  fun record(
-    pieceId: String,
-    marked: PieceSize?,
-    leftovers: List<PieceSize>,
-    spoiled: Set<Int>,
-  ): Boolean {
-    val shown = finishing.recording.value
-    val buildId = shown?.buildId ?: state.value?.build?.id ?: return false
-    val cuts = RecordedCuts(marked, leftovers, spoiled)
-    val recorded = rack.update {
-      require(shown == null || shown.standsIn(it)) { "the piece or its claim has changed" }
-      it.recordCuts(buildId, pieceId, cuts, rack::newId, rack.now())
-    }
-    if (recorded) finishing.closeRecord()
-    return recorded
   }
 
   /** Gives up a piece the board holds, whose strips are then needed from elsewhere. */

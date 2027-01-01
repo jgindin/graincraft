@@ -3,8 +3,6 @@ package com.gindin.graincraft.app.ui.rack
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import com.gindin.graincraft.app.ui.lumber.CutToRecord
-import com.gindin.graincraft.app.ui.lumber.RecordCutsDialog
 import com.gindin.graincraft.core.stock.LostReason
 import com.gindin.graincraft.core.stock.Rack
 import com.gindin.graincraft.core.stock.StockPiece
@@ -21,11 +19,8 @@ internal sealed interface RackDialog {
 
   data object Check : RackDialog
 
-  /** For a piece no board holds. */
+  /** For a piece no board holds. One that a board does is for [RackViewModel.recorder]. */
   data class Cut(val piece: StockPiece) : RackDialog
-
-  /** For one that a board holds. */
-  data class Record(val cut: CutToRecord) : RackDialog
 
   data class Remove(val piece: StockPiece) : RackDialog
 
@@ -43,7 +38,6 @@ private fun RackDialog.fits(rack: Rack): Boolean {
     is RackDialog.Remove -> has(piece)
     is RackDialog.Cut ->
       piece.id !in rack.claims() && rack.inRack().any { it.id == piece.id && it.size == piece.size }
-    is RackDialog.Record -> cut.standsIn(rack)
     is RackDialog.Add,
     RackDialog.Check,
     RackDialog.Review -> true
@@ -65,8 +59,8 @@ internal fun detailActions(
   return PieceActions(
     onEdit = closeFor(RackDialog.Edit(row.piece)),
     onCut = {
-      val held = viewModel.cutToRecord(row.piece.id)
-      closeFor(held?.let(RackDialog::Record) ?: RackDialog.Cut(row.piece))()
+      close()
+      if (!viewModel.recorder.open(row.piece.id)) open(RackDialog.Cut(row.piece))
     },
     onRemove = closeFor(RackDialog.Remove(row.piece)),
     onRestore = { viewModel.update { it.restore(row.piece.id) } },
@@ -109,14 +103,8 @@ internal fun RackDialogs(
         onAddToRack = { onDialog(RackDialog.Add(it)) },
         onDismiss = { onDialog(null) },
       )
-    is RackDialog.Cut -> CutDialog(dialog.piece, changes, onDismiss = { onDialog(null) })
-    is RackDialog.Record ->
-      RecordCutsDialog(
-        dialog.cut,
-        state.rack,
-        onRecord = { viewModel.record(dialog.cut, it) },
-        onDismiss = { onDialog(null) },
-      )
+    is RackDialog.Cut ->
+      CutDialog(dialog.piece, state.profile, changes, onDismiss = { onDialog(null) })
     is RackDialog.Remove ->
       RemoveDialog(
         dialog.piece,

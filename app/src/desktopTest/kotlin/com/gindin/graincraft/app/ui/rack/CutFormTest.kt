@@ -34,7 +34,7 @@ class CutFormTest {
     val form = CutForm(piece, labelled(sliver to null, offcut to 1, null to null, sliver to null))
     assertEquals(listOf(sliver, offcut, sliver), form.leftovers.map { it.form.size })
     assertEquals(listOf(false, true, false), form.leftovers.map { it.kept })
-    assertEquals(RecordedCuts(end, listOf(offcut)), form.recorded())
+    assertEquals(RecordedCuts(end, listOf(offcut), stock = inch(2)), form.recorded())
   }
 
   /** The dialog doesn't make up a length for an end the plan doesn't have. */

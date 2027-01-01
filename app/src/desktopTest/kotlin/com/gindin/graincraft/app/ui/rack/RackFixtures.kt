@@ -8,6 +8,7 @@ import com.gindin.graincraft.app.testutil.mockupRack
 import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.wood.Woods
 import kotlin.test.assertIs
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -25,12 +26,13 @@ internal fun rackViewModel(
 internal fun rackViewModel(
   rack: SharedRack,
   profile: MutableStateFlow<ShopProfile> = MutableStateFlow(ShopProfile()),
+  compute: CoroutineDispatcher = Dispatchers.Unconfined,
 ) =
   RackViewModel(
     rack,
     MutableStateFlow(Woods(emptyList())),
     profile,
-    compute = Dispatchers.Unconfined,
+    compute = compute,
   )
 
 internal fun mockupStore() = FakeWorkspaceStore(rack = RackLoad.Ready(mockupRack()))

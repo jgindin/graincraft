@@ -67,7 +67,7 @@ internal fun FromYourLumber(
       PlannedPieceCard(id, planned, lumber, woods, open) {
         if (build != null && actions != null && !planned.cut) {
           TextButton(
-            onClick = { actions.finishing.openRecord(build.id, planned.piece.id) },
+            onClick = { actions.finishing.recorder.open(planned.piece.id, build.id) },
             modifier =
               Modifier.padding(start = Spacing.sm, bottom = Spacing.sm)
                 .testTag("plan-record-${planned.piece.id}"),

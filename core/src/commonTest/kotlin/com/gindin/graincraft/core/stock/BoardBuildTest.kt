@@ -263,7 +263,7 @@ class BoardBuildTest : BuildTestBase() {
     assertEquals(emptyList(), plan.pieces.single().sections)
     assertEquals(3, odd.missing().walnut().size)
     refused { rack.recordCuts("1", "gone", RecordedCuts(null), ::newId, 20) }
-    refused { rackW.cut("gone", null, emptyList(), ::newId, 20) }
+    refused { rackW.cut("gone", RecordedCuts(null), ::newId, 20) }
     assertEquals(
       LostReason.REMOVED,
       rack.releaseMisfits("gone", profile).build("1").pieces["gone"]?.lost,
@@ -338,11 +338,11 @@ class BoardBuildTest : BuildTestBase() {
     assertEquals(listOf(20L, 21L), both.build("1").cuts.map { it.cutAtMillis })
 
     // Every way to claim, for a piece that was cut for no board.
-    val before = rackW.cut("wal14", PlanExamples.wal14.size, emptyList(), ::newId, 5)
+    val before = rackW.cut("wal14", RecordedCuts(PlanExamples.wal14.size), ::newId, 5)
     assertEquals(5, before.started(first, "1").remembered())
     assertEquals(20, cut.planAgain("1", stripsFor(first), profile, 30).remembered())
     // A cut that left the size as it was isn't in a plan made before it, but it is in the rack.
-    val late = before.cut("wal14", PlanExamples.wal14.size, emptyList(), ::newId, 6)
+    val late = before.cut("wal14", RecordedCuts(PlanExamples.wal14.size), ::newId, 6)
     assertEquals(6, late.start("1", first, before.planned(first), 10).remembered())
   }
 
@@ -381,10 +381,10 @@ class BoardBuildTest : BuildTestBase() {
   @Test
   fun aClaimedPieceIsNeitherCutNorRemovedOnItsOwn() {
     val rack = rackW.started(first, "1")
-    refused { rack.cut("wal14", end14, emptyList(), ::newId, 20) }
+    refused { rack.cut("wal14", RecordedCuts(end14), ::newId, 20) }
     refused { rack.remove("wal14", RemovalReason.DISCARDED, "", 20) }
     val released = rack.release("1", "wal14", LostReason.REMOVED)
-    assertEquals(20, released.cut("wal14", end14, emptyList(), ::newId, 20).pieces[0].cutAtMillis)
+    assertEquals(20, released.cut("wal14", RecordedCuts(end14), ::newId, 20).pieces[0].cutAtMillis)
     val removed = released.remove("wal14", RemovalReason.DISCARDED, "", 20)
     assertEquals(listOf("WAL 9"), removed.inRack().map { "${it.label}" })
   }
