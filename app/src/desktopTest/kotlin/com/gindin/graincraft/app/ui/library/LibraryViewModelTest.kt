@@ -1,6 +1,7 @@
 package com.gindin.graincraft.app.ui.library
 
 import com.gindin.graincraft.app.testutil.FakePlatform
+import com.gindin.graincraft.app.ui.rack.sharedRack
 import com.gindin.graincraft.core.design.Dimensions
 import com.gindin.graincraft.core.design.GrainMode
 import com.gindin.graincraft.core.design.PatternKind
@@ -132,6 +133,7 @@ class LibraryViewModelTest {
     val vm =
       LibraryViewModel(
         platform.graph,
+        sharedRack(platform.store).load,
         { Woods(emptyList()) },
         { ShopProfile() },
         compileDispatcher = compute,
@@ -149,7 +151,8 @@ class LibraryViewModelTest {
     val platform = FakePlatform()
     var profile = ShopProfile()
     val woods = Woods(emptyList())
-    val vm = LibraryViewModel(platform.graph, { woods }, { profile })
+    val vm =
+      LibraryViewModel(platform.graph, sharedRack(platform.store).load, { woods }, { profile })
     assertEquals(1, platform.store.listCount)
 
     repeat(5) {

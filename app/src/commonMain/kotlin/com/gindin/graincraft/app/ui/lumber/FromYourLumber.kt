@@ -133,6 +133,9 @@ private fun Cuts(planned: PlannedPiece, lumber: BoardLumberState, woods: Woods) 
       }
     }
     shown.leaves?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+    lumber.alsoPlannedBy[planned.piece.id]?.let {
+      Text(alsoPlansText(it), style = MaterialTheme.typography.bodySmall)
+    }
   }
 }
 
@@ -149,6 +152,10 @@ private fun cutsOf(
     leavesText(lumber.leftovers.getValue(planned.piece.id), f),
   )
 }
+
+/** That the other [designs] want this piece too; none of them holds it. */
+private fun alsoPlansText(designs: List<String>): String =
+  "${joinAnd(designs)} also ${if (designs.size == 1) "plans" else "plan"} on this piece."
 
 /** `1 strip`, or `4 Black Walnut strips` of a [wood]. */
 private fun strips(n: Int, wood: String? = null): String =

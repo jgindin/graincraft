@@ -20,6 +20,8 @@ import com.gindin.graincraft.app.data.WindowPlacement
 import com.gindin.graincraft.app.ui.editor.EditorScreen
 import com.gindin.graincraft.app.ui.editor.EditorViewModel
 import com.gindin.graincraft.app.ui.editor.rememberPacketExport
+import com.gindin.graincraft.app.ui.library.LibraryViewModel
+import com.gindin.graincraft.app.ui.library.alsoPlannedBy
 import com.gindin.graincraft.app.ui.lumber.BoardLumber
 import com.gindin.graincraft.app.ui.settings.SettingsViewModel
 import com.gindin.graincraft.app.ui.shop.ShopViewModel
@@ -222,6 +224,7 @@ private fun boardLumber(
   id: String,
   editor: EditorViewModel,
   rack: SharedRack,
+  library: LibraryViewModel,
   graph: AppGraph,
 ): BoardLumber =
   viewModel(key = "lumber-$id") {
@@ -232,6 +235,7 @@ private fun boardLumber(
       editor.woods,
       editor.formatter,
       graph.compute,
+      alsoPlannedBy = library.alsoPlannedBy(id),
     )
   }
 
@@ -242,14 +246,14 @@ private fun boardLumber(
 @Composable
 internal fun EditorRoute(
   id: String,
-  load: suspend (String) -> BoardDesign?,
+  library: LibraryViewModel,
   controller: AppController,
   graph: AppGraph,
   rack: SharedRack,
   onBack: () -> Unit,
   newEditor: (BoardDesign) -> EditorViewModel,
 ) {
-  val loaded by produceState<Loaded?>(null, id) { value = Loaded(load(id)) }
+  val loaded by produceState<Loaded?>(null, id) { value = Loaded(library.load(id)) }
   val design = loaded?.design
   if (loaded != null && design == null) {
     // The file went away (or cannot be read) between the library listing and the click.
@@ -260,7 +264,7 @@ internal fun EditorRoute(
   DisposableEffect(owner) { onDispose { owner.viewModelStore.clear() } }
   CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
     val editor = viewModel(key = "editor-$id") { newEditor(design) }
-    val lumber by boardLumber(id, editor, rack, graph).state.collectAsState()
+    val lumber by boardLumber(id, editor, rack, library, graph).state.collectAsState()
     DisposableEffect(editor) {
       controller.openEditor = editor
       onDispose { if (controller.openEditor === editor) controller.openEditor = null }

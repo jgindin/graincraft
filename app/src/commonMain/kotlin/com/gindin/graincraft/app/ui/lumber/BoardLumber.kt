@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 
@@ -42,6 +43,7 @@ import kotlinx.coroutines.flow.stateIn
  * @property pieces the pieces the plan could use: those in the rack.
  * @property leftovers what each planned piece leaves, by the piece's id.
  * @property shopping what to buy for the strips no piece gives.
+ * @property alsoPlannedBy the names of the other saved designs that plan on a piece, by its id.
  */
 class BoardLumberState(
   val compiled: CompiledDesign,
@@ -51,7 +53,12 @@ class BoardLumberState(
   val plan: LumberPlan,
   val leftovers: Map<String, Leftovers>,
   val shopping: Shopping,
-)
+  val alsoPlannedBy: Map<String, List<String>> = emptyMap(),
+) {
+  /** The same plan, beside other designs' plans. */
+  internal fun withAlsoPlannedBy(others: Map<String, List<String>>) =
+    BoardLumberState(compiled, guide, profile, pieces, plan, leftovers, shopping, others)
+}
 
 /**
  * The plan of one open board, worked out again whenever the design, the rack, the shop profile, the
@@ -61,6 +68,8 @@ class BoardLumberState(
  * @param compiled the open design's latest compile, null while it can't be built.
  * @param compute where planning runs, off the main thread.
  * @param scope where the plan is kept up to date; null means [viewModelScope].
+ * @param alsoPlannedBy the other designs on each piece, which the library works out. A change in it
+ *   plans nothing here again.
  */
 class BoardLumber(
   rack: SharedRack,
@@ -70,6 +79,7 @@ class BoardLumber(
   formatter: StateFlow<UnitFormatter>,
   compute: CoroutineDispatcher,
   scope: CoroutineScope? = null,
+  alsoPlannedBy: Flow<Map<String, List<String>>> = flowOf(emptyMap()),
 ) : ViewModel() {
   /** Null while the rack loads or is locked, and while the design can't be built. */
   val state: StateFlow<BoardLumberState?> =
@@ -85,6 +95,7 @@ class BoardLumber(
           planBoard(design, load.rack.inRack(), shop, known, f)
         else null
       }
+      .combine(alsoPlannedBy) { planned, others -> planned?.withAlsoPlannedBy(others) }
       .flowOn(compute)
       .stateIn(scope ?: viewModelScope, SharingStarted.Eagerly, null)
 }

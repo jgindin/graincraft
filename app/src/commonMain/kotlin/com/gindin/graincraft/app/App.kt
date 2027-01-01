@@ -67,13 +67,13 @@ internal fun AppShell(
   RegisterTyping(controller, shopViewModel)
   val woods by woodsViewModel.woods.collectAsState()
   val profile by shopViewModel.profile.collectAsState()
-  val libraryViewModel = libraryViewModel(graph, woodsViewModel, shopViewModel) { formatterNow }
+  val library = libraryViewModel(graph, rack, woodsViewModel, shopViewModel) { formatterNow }
   // Thumbnails are compiled from these, so they are rebuilt when any of them changes.
-  LaunchedEffect(formatter, woods, profile) { libraryViewModel.inputsChanged() }
+  LaunchedEffect(formatter, woods, profile) { library.inputsChanged() }
   LaunchedEffect(Unit) {
     graph.store.notices.attempt("empty the trash") { graph.store.purgeTrash(graph.clock()) }
   }
-  val nav = rememberShellNavigation(controller, onLeftEditor = libraryViewModel::refresh)
+  val nav = rememberShellNavigation(controller, onLeftEditor = library::refresh)
   val woodSearch = rememberWoodSearchFocus(nav)
   val notices = rememberStoreNotices(graph)
   val woodName = { id: String -> woodsViewModel.woods.value.byId(id)?.name }
@@ -90,7 +90,7 @@ internal fun AppShell(
           Destination.DESIGNS ->
             DesignsDestination(
               nav,
-              libraryViewModel,
+              library,
               controller,
               graph,
               rack,
@@ -116,11 +116,12 @@ internal fun AppShell(
 @Composable
 private fun libraryViewModel(
   graph: AppGraph,
+  rack: SharedRack,
   woods: WoodsViewModel,
   shop: ShopViewModel,
   formatter: () -> UnitFormatter,
 ): LibraryViewModel = viewModel {
-  LibraryViewModel(graph, { woods.woods.value }, { shop.profile.value }, formatter)
+  LibraryViewModel(graph, rack.load, { woods.woods.value }, { shop.profile.value }, formatter)
 }
 
 /** The open design's editor, or the library when none is open. */
@@ -135,7 +136,7 @@ private fun DesignsDestination(
 ) {
   val openId = nav.openDesignId
   if (openId != null) {
-    EditorRoute(openId, library::load, controller, graph, rack, onBack = nav::back, newEditor)
+    EditorRoute(openId, library, controller, graph, rack, onBack = nav::back, newEditor)
   } else {
     LibraryScreen(
       library,

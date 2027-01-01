@@ -27,12 +27,14 @@ internal data class CompileInputs(
 /**
  * The library's work queue. Actions run one at a time, so each sees the files the previous one
  * left; a failure becomes "Couldn't <what>: reason" in [state]; and after each action the designs
- * are listed again and compiled on [compileDispatcher], off the main thread.
+ * are listed again and compiled on [compileDispatcher], off the main thread, and handed to
+ * [planner].
  */
 internal class LibraryWork(
   private val store: WorkspaceStore,
   private val state: MutableStateFlow<LibraryState>,
   private val compileDispatcher: CoroutineDispatcher,
+  private val planner: LibraryPlanner,
   private val inputs: () -> CompileInputs,
 ) {
   private val working = Mutex()
@@ -75,6 +77,8 @@ internal class LibraryWork(
         listed.filterIsInstance<StoredDesign.Readable>().map { item(it.design, now) }
       }
     compiledWith = now
+    // First, so that no new item ever shows beside what was planned for an earlier one.
+    planner.list(items, now.profile)
     state.value =
       state.value.copy(
         items = items,
