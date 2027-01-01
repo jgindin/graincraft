@@ -29,9 +29,16 @@ import com.gindin.graincraft.core.stock.LostReason
 import com.gindin.graincraft.core.stock.Rack
 import com.gindin.graincraft.core.stock.claims
 import com.gindin.graincraft.core.stock.stop
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
 
 /** The Lumber screen for pieces that a board in progress holds. */
 @OptIn(ExperimentalTestApi::class)
@@ -96,6 +103,14 @@ class PieceInUseTest {
       onNodeWithTag("rack-row-WAL_14").assertTextContains("In use for For Anna", substring = true)
     }
   }
+}
+
+/** Reviewing pieces that a board holds. The view model has its rows at once. */
+@OptIn(ExperimentalCoroutinesApi::class, ExperimentalTestApi::class)
+class HeldPieceReviewTest {
+  @BeforeTest fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+  @AfterTest fun tearDown() = Dispatchers.resetMain()
 
   /** A piece too short to keep is still no waste while a board is made from it. */
   @Test
@@ -107,46 +122,6 @@ class PieceInUseTest {
       rackViewModel(storeOf(rack.stop("1"))).ready().review.map { it.piece.id },
     )
     assertEquals(emptyList(), rackViewModel(storeOf(rack)).ready().review.map { it.piece.id })
-  }
-}
-
-/** Changing pieces that a board holds, or that two devices cut. */
-@OptIn(ExperimentalTestApi::class)
-class HeldPieceChangesTest {
-  @Test
-  fun removingAHeldPieceSaysSoAndReleasesIt() = lumber { platform ->
-    tap("rack-row-WAL_14")
-    tap("piece-remove")
-    onNodeWithTag("remove-in-use")
-      .assertTextEquals(
-        "It is in use for Walnut end grain, which will need its strips from other lumber.",
-      )
-    tap("remove-confirm")
-    assertEquals(LostReason.REMOVED, platform.claim("wal14").lost)
-    assertEquals(setOf("wal9"), platform.rack().claims().keys)
-    assertNotNull(platform.rack().pieces.single { it.id == "wal14" }.removed)
-  }
-
-  @Test
-  fun removingAFreePieceSaysNothingOfBoards() =
-    lumber(platform(Rack(PlanLumber.w))) {
-      tap("rack-row-WAL_14")
-      tap("piece-remove")
-      onNodeWithTag("remove-in-use").assertDoesNotExist()
-    }
-
-  @Test
-  fun aPieceEditedTooSmallIsLostToItsBoard() = lumber { platform ->
-    fun edit(length: String) {
-      tap("rack-row-WAL_14")
-      tap("piece-edit")
-      onNodeWithTag("piece-length").performTextReplacement(length)
-      tap("piece-save")
-    }
-    edit("48")
-    assertEquals(setOf("wal9", "wal14"), platform.rack().claims().keys)
-    edit("12")
-    assertEquals(LostReason.CHANGED, platform.claim("wal14").lost)
   }
 
   /** A sync can give the piece to a board just before the press. */
@@ -190,6 +165,46 @@ class HeldPieceChangesTest {
       onNodeWithText(CHECK, substring = true).assertDoesNotExist()
       assertEquals(false, platform.rack().pieces.single { it.id == "wal14" }.checkLeftovers)
     }
+  }
+}
+
+/** Changing pieces that a board holds, or that two devices cut. */
+@OptIn(ExperimentalTestApi::class)
+class HeldPieceChangesTest {
+  @Test
+  fun removingAHeldPieceSaysSoAndReleasesIt() = lumber { platform ->
+    tap("rack-row-WAL_14")
+    tap("piece-remove")
+    onNodeWithTag("remove-in-use")
+      .assertTextEquals(
+        "It is in use for Walnut end grain, which will need its strips from other lumber.",
+      )
+    tap("remove-confirm")
+    assertEquals(LostReason.REMOVED, platform.claim("wal14").lost)
+    assertEquals(setOf("wal9"), platform.rack().claims().keys)
+    assertNotNull(platform.rack().pieces.single { it.id == "wal14" }.removed)
+  }
+
+  @Test
+  fun removingAFreePieceSaysNothingOfBoards() =
+    lumber(platform(Rack(PlanLumber.w))) {
+      tap("rack-row-WAL_14")
+      tap("piece-remove")
+      onNodeWithTag("remove-in-use").assertDoesNotExist()
+    }
+
+  @Test
+  fun aPieceEditedTooSmallIsLostToItsBoard() = lumber { platform ->
+    fun edit(length: String) {
+      tap("rack-row-WAL_14")
+      tap("piece-edit")
+      onNodeWithTag("piece-length").performTextReplacement(length)
+      tap("piece-save")
+    }
+    edit("48")
+    assertEquals(setOf("wal9", "wal14"), platform.rack().claims().keys)
+    edit("12")
+    assertEquals(LostReason.CHANGED, platform.claim("wal14").lost)
   }
 
   @Test
