@@ -9,9 +9,7 @@ import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.stock.Shopping
 import com.gindin.graincraft.core.stock.StockPiece
 import com.gindin.graincraft.core.stock.inRack
-import com.gindin.graincraft.core.stock.planLumber
-import com.gindin.graincraft.core.stock.shoppingFor
-import com.gindin.graincraft.core.stock.stripsOf
+import com.gindin.graincraft.core.stock.planCutList
 import com.gindin.graincraft.core.wood.Woods
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -36,7 +34,7 @@ private const val MOST_WOODS_NAMED = 2
  */
 data class DesignLumber(val pieceIds: Set<String>, val shopping: Shopping) {
   val canBuild: Boolean
-    get() = shopping.lines.isEmpty()
+    get() = shopping.nothingToBuy
 }
 
 /** Plans one design from its cut list, by the same rules as its Lumber tab. */
@@ -45,11 +43,8 @@ internal fun designLumber(
   pieces: List<StockPiece>,
   profile: ShopProfile,
 ): DesignLumber {
-  val plan = planLumber(stripsOf(parts), pieces, profile)
-  return DesignLumber(
-    plan.pieces.map { it.piece.id }.toSet(),
-    shoppingFor(plan.unplaced, profile),
-  )
+  val (plan, shopping) = planCutList(parts, pieces, profile)
+  return DesignLumber(plan.pieces.map { it.piece.id }.toSet(), shopping)
 }
 
 /**

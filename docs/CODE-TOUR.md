@@ -507,6 +507,8 @@ Lumber tab shows (section 18).
 - `Shopping.kt`: `shoppingFor(strips, profile)`, what to buy for the strips not placed: the cut
   list's board feet (`lumber`), and for each wood and thickness the smallest board that gives all of
   its strips. A rip wider than `WIDE_LUMBER` names no width, since that part is glued up.
+- `CutListPlan.kt`: `planCutList(parts, pieces, profile)`, the plan of a whole cut list with what is
+  left to buy. The Lumber tab, packet and library all use it, so they agree about a board.
 
 ## 10. Shop packet
 

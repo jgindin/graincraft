@@ -15,7 +15,10 @@ import com.gindin.graincraft.core.units.UnitFormatter
 data class ToBuy(val lumber: StockLumber, val minWidth: Length?, val minLength: Length)
 
 /** The shopping list, and its board feet in all. */
-data class Shopping(val lines: List<ToBuy>, val total: Double)
+data class Shopping(val lines: List<ToBuy>, val total: Double) {
+  val nothingToBuy: Boolean
+    get() = lines.isEmpty()
+}
 
 /** What to buy for [strips], by the cut list's board-feet rules, milling waste included. */
 fun shoppingFor(strips: List<StripNeed>, profile: ShopProfile): Shopping {
