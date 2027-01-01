@@ -5,6 +5,7 @@ import com.gindin.graincraft.core.fabrication.PartOrientation
 import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.units.Length
 import com.gindin.graincraft.core.units.Nominal
+import com.gindin.graincraft.core.units.sum
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -321,6 +322,44 @@ class BestLayoutTest {
     assertTrue(improved > SMALL_CASES / 10, "only $improved were better than greedy")
   }
 
+  /** Strips from 1/32" wide, on boards that some of them nearly fill. */
+  private fun thinCase(random: Random, kerf: Length): Pair<List<StripNeed>, List<StockPiece>> {
+    val lengths = List(2) { inch(random.nextInt(12, 24)) }
+    val strips =
+      List(random.nextInt(2, 6)) {
+        val wide = Length.inches(0, listOf(1, 1, 2, 3, 20, 41).random(random), 32)
+        strip(it, wide, Length.inches(0, random.nextInt(8, 11), 16), lengths.random(random))
+      }
+    val pieces =
+      List(random.nextInt(1, 3)) { n ->
+        val beside = strips.shuffled(random).take(random.nextInt(1, strips.size + 1))
+        val width = beside.map { it.width + kerf }.sum() + Length.inches(0, random.nextInt(3), 32)
+        val length = lengths.random(random) * random.nextInt(1, 3) + inch(random.nextInt(2))
+        board(n + 1, Length.inches(0, 11, 16), maxOf(width, inch(1)), length)
+      }
+    return strips to pieces
+  }
+
+  /**
+   * A thin strip can be cut from what is too narrow to be a leftover at all, so that wood isn't
+   * used up until every strip is placed.
+   */
+  @Test
+  fun thinStripsComeOutOfWhatIsTooNarrowToKeep() {
+    for (seed in 1..THIN_CASES) {
+      val random = Random(seed)
+      val shop = shop(random)
+      val (strips, pieces) = thinCase(random, shop.kerf)
+      val best = bruteForce(strips, pieces, shop)
+      for (budget in listOf(BUDGET, BUDGET.copy(amounts = 0), GREEDY_ONLY.copy(all = 4_000))) {
+        val found = searchLumber(strips, pieces, shop, budget)
+        assertCanBeCut(found.plan, pieces, shop)
+        assertTrue(found.exhaustive, "seed $seed")
+        assertEquals(best, rulesOf(found.plan, shop), "seed $seed, $budget")
+      }
+    }
+  }
+
   /**
    * Strips that may lie either way can take as much of a board at different thicknesses. In these
    * cases the better of two such sections isn't the one that looks better by itself.
@@ -452,6 +491,7 @@ class BestLayoutTest {
 
   private companion object {
     const val SMALL_CASES = 300
+    const val THIN_CASES = 2_500
     const val ORDINARY_CASES = 40
     const val LARGE_CASES = 60
   }

@@ -50,11 +50,18 @@ internal class PartialLayout(private val kerf: Length, private val rules: Leftov
       cuts.zip(edges).fold(rules.piece(size, on.along, settings)) { sum, (section, edge) ->
         sum + rules.section(edge, on.thickest, section.planedAgain)
       }
-    val end = endLeft(size, on.along)?.let { Volume.of(on.stock, it.width, it.length) }
-    val left = edges.filterNotNull().fold(end ?: Volume.ZERO) { sum, edge -> sum + edge.volume() }
+    // A thin strip may come out of what is too small to be a leftover, so here nothing is left out.
+    val end = Volume.of(on.stock, size.width, notNegative(size.length - on.along))
+    val left =
+      cuts.fold(end) { sum, section ->
+        val beside = notNegative(on.board.usable.width - section.across)
+        sum + Volume.of(on.thickest, beside, section.length)
+      }
     return Estimate(score, on.volume - left)
   }
 }
+
+private fun notNegative(length: Length) = maxOf(length, Length.ZERO)
 
 /** The best a board can score, and the wood it uses up had all its leftovers been kept. */
 internal class Estimate(val score: LayoutScore, val woodNeeded: Volume)

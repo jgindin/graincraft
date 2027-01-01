@@ -133,8 +133,10 @@ private class RuledPiece(planned: PlannedPiece, private val shop: ShopProfile) {
       .size
       .toLong()
 
+  /** No piece is under 1/16" in any dimension, and no strip's offcut is saved under 3/4" wide. */
   private fun keeps(left: PieceSize) =
-    left.length > Length.ZERO &&
+    left.length >= sixtyFourths(4) &&
+      ((left.thickness as? PieceThickness.Surfaced)?.thickness ?: left.length) >= sixtyFourths(4) &&
       left.width >= Length.inches(0, 3, 4) &&
       checkPiece(left, null, shop).verdict == Verdict.WORTH_KEEPING
 
