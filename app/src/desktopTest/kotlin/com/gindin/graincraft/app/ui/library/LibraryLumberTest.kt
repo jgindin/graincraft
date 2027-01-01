@@ -2,17 +2,21 @@ package com.gindin.graincraft.app.ui.library
 
 import com.gindin.graincraft.app.data.RackLoad
 import com.gindin.graincraft.app.testutil.inch
+import com.gindin.graincraft.app.ui.lumber.HeldSearch
+import com.gindin.graincraft.app.ui.lumber.LumberPlanner
 import com.gindin.graincraft.app.ui.lumber.PlanLumber
 import com.gindin.graincraft.app.ui.preview.PreviewExamples
 import com.gindin.graincraft.core.compile.CompiledDesign
 import com.gindin.graincraft.core.fabrication.CutPart
 import com.gindin.graincraft.core.fabrication.StockLumber
 import com.gindin.graincraft.core.shop.ShopProfile
+import com.gindin.graincraft.core.stock.CutListPlan
 import com.gindin.graincraft.core.stock.Rack
 import com.gindin.graincraft.core.stock.RemovalReason
 import com.gindin.graincraft.core.stock.Shopping
 import com.gindin.graincraft.core.stock.StockPiece
 import com.gindin.graincraft.core.stock.ToBuy
+import com.gindin.graincraft.core.stock.planCutListQuickly
 import com.gindin.graincraft.core.units.Nominal
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -79,6 +83,8 @@ class ShortTextTest {
   }
 }
 
+private typealias PlanParts = suspend (List<CutPart>, List<StockPiece>, ShopProfile) -> CutListPlan
+
 /** Which designs the rack can build, kept to the designs, rack and shop of the moment. */
 class LibraryLumberTest {
   private val a = PreviewExamples.compile(PreviewExamples.a)
@@ -91,15 +97,23 @@ class LibraryLumberTest {
     /** The cut lists planned, in order. */
     val planned = mutableListOf<List<CutPart>>()
     var whilePlanning: () -> Unit = {}
+    var quick: PlanParts = { parts, pieces, shop -> planCutListQuickly(parts, pieces, shop) }
+    var full: PlanParts = { _, _, _ -> error("the quick search settles these") }
     val planner =
-      LibraryPlanner(rack, { profile }, CoroutineScope(Dispatchers.Unconfined), compute) {
-        parts,
-        pieces,
-        shop ->
-        planned += parts
-        whilePlanning()
-        designLumber(parts, pieces, shop)
-      }
+      LibraryPlanner(
+        rack,
+        { profile },
+        CoroutineScope(Dispatchers.Unconfined),
+        compute,
+        LumberPlanner(
+          quick = { parts, pieces, shop ->
+            planned += parts
+            whilePlanning()
+            quick(parts, pieces, shop)
+          },
+          full = { parts, pieces, shop, _ -> full(parts, pieces, shop) },
+        ),
+      )
 
     fun list(vararg designs: Pair<String, CompiledDesign?>, shop: ShopProfile = profile) =
       planner.list(designs.map { (id, c) -> LibraryItem(id, id, "", 0, c) }, shop)
@@ -235,5 +249,85 @@ class LibraryLumberTest {
     assertEquals(setOf("wal14"), f.lumber("a").pieceIds)
   }
 }
+
+/** What the library says while the quick search may have missed a layout that places more. */
+class LibraryLooksLongerTest {
+  private val a = PreviewExamples.compile(PreviewExamples.a)
+  private val b = PreviewExamples.compile(PreviewExamples.b)
+  private val time = TestCoroutineScheduler()
+  private val search = HeldSearch()
+
+  /** Example A has all it needs, but the quick search doesn't see that. */
+  private val blind =
+    LumberPlanner(
+      quick = { parts, _, shop ->
+        planCutListQuickly(parts, emptyList(), shop).copy(isBest = false)
+      },
+      full = { parts, pieces, shop, trying -> search.planner.plan(parts, pieces, shop, trying) },
+    )
+
+  private fun library(planner: LumberPlanner, vararg designs: Pair<String, CompiledDesign>) =
+    LibraryPlanner(
+        MutableStateFlow(ready(ENOUGH)),
+        { ShopProfile() },
+        CoroutineScope(Dispatchers.Unconfined),
+        StandardTestDispatcher(time),
+        planner,
+      )
+      .also { library ->
+        library.list(designs.map { (id, c) -> LibraryItem(id, id, "", 0, c) }, ShopProfile())
+        time.runCurrent()
+      }
+
+  private fun LibraryPlanner.canBuild() = lumber.value.mapValues { it.value.canBuild }
+
+  @Test
+  fun nothingIsSaidToBeShortUntilTheLongerSearchIsDone() {
+    val library = library(blind, "a" to a)
+    assertEquals(emptyMap(), library.canBuild())
+
+    search.goOn(ENOUGH.size)
+    time.runCurrent()
+
+    assertEquals(mapOf("a" to true), library.canBuild())
+  }
+
+  @Test
+  fun oneDesignIsSearchedAtATimeAndShowsAtOnce() {
+    val library = library(blind, "a" to a, "b" to b)
+    assertEquals(1, search.searches)
+
+    search.goOn(ENOUGH.size)
+    time.runCurrent()
+
+    assertEquals(setOf("a"), library.lumber.value.keys)
+    assertEquals(2, search.searches)
+    search.goOn(ENOUGH.size)
+    time.runCurrent()
+    assertEquals(setOf("a", "b"), library.lumber.value.keys)
+  }
+
+  @Test
+  fun listingTheSameDesignsAgainGoesOnWithTheSearch() {
+    val library = library(blind, "a" to a)
+    val again = LibraryItem("a", "a", "", 0, PreviewExamples.compile(PreviewExamples.a))
+    library.list(listOf(again), ShopProfile())
+    search.goOn(ENOUGH.size)
+    time.runCurrent()
+    assertEquals(mapOf("a" to true), library.canBuild())
+    assertEquals(1, search.searches)
+  }
+
+  /** The quick plan of a design that has its lumber says all that a card does. */
+  @Test
+  fun aDesignThatCanBeBuiltNeedsNoLongerSearch() {
+    val library = library(search.planner, "a" to a)
+    assertEquals(mapOf("a" to true), library.canBuild())
+    assertEquals(0, search.searches)
+  }
+}
+
+/** Walnut and maple enough for every design here. */
+private val ENOUGH = PlanLumber.w + PlanLumber.wal14.copy(id = "more") + PlanLumber.map2
 
 private fun ready(pieces: List<StockPiece>) = RackLoad.Ready(Rack(pieces))

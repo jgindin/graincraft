@@ -30,6 +30,9 @@ import com.gindin.graincraft.app.ui.LocalUnitFormatter
 import com.gindin.graincraft.app.ui.diagram.LocalDiagramDispatcher
 import com.gindin.graincraft.app.ui.lumber.BoardLumber
 import com.gindin.graincraft.app.ui.lumber.BoardLumberState
+import com.gindin.graincraft.app.ui.lumber.CheckingLumber
+import com.gindin.graincraft.app.ui.lumber.LumberOfBoard
+import com.gindin.graincraft.app.ui.lumber.LumberPlanner
 import com.gindin.graincraft.app.ui.lumber.storeWith
 import com.gindin.graincraft.app.ui.preview.LocalArgbImageFactory
 import com.gindin.graincraft.app.ui.preview.PreviewExamples
@@ -61,6 +64,7 @@ class LiveEditor(
   profile: StateFlow<ShopProfile> = MutableStateFlow(ShopProfile()),
   compile: (BoardDesign, Woods, ShopProfile, UnitFormatter) -> CompileResult =
     DesignCompiler::compile,
+  planner: LumberPlanner = LumberPlanner(),
 ) {
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
   val viewModel =
@@ -87,6 +91,7 @@ class LiveEditor(
       viewModel.formatter,
       Dispatchers.Unconfined,
       scope,
+      planner = planner,
     )
 
   fun close() {
@@ -104,7 +109,7 @@ fun EditorHost(
   viewModel: EditorViewModel,
   formatter: UnitFormatter = inchFormatter,
   dark: Boolean = false,
-  lumber: BoardLumberState? = null,
+  lumber: LumberOfBoard? = null,
 ) {
   GrainCraftTheme(dark) {
     CompositionLocalProvider(
@@ -119,8 +124,8 @@ fun EditorHost(
 
 /**
  * Shows [design] in an editor over a rack of [pieces], waits until the screen has its first
- * compile, and its plan when there are pieces, runs [block], then stops it. The view model has a
- * compile before the screen does, so its state alone doesn't tell.
+ * compile, and with pieces its plan or what is checked for it, runs [block], then stops it. The
+ * view model has a compile before the screen does, so its state alone doesn't tell.
  */
 @OptIn(ExperimentalTestApi::class)
 fun ComposeUiTest.withEditor(
@@ -131,10 +136,11 @@ fun ComposeUiTest.withEditor(
   profile: StateFlow<ShopProfile> = MutableStateFlow(ShopProfile()),
   compile: (BoardDesign, Woods, ShopProfile, UnitFormatter) -> CompileResult =
     DesignCompiler::compile,
+  planner: LumberPlanner = LumberPlanner(),
   block: ComposeUiTest.(LiveEditor) -> Unit,
 ) {
-  val editor = LiveEditor(design, formatter, storeWith(pieces), profile, compile)
-  val shown = AtomicReference<BoardLumberState?>()
+  val editor = LiveEditor(design, formatter, storeWith(pieces), profile, compile, planner)
+  val shown = AtomicReference<LumberOfBoard?>()
   try {
     setContent {
       val lumber by editor.lumber.state.collectAsState()
@@ -143,13 +149,20 @@ fun ComposeUiTest.withEditor(
     }
     awaitUntil { showsCompile(editor.viewModel.state.value.compile) }
     val compiled = (editor.viewModel.state.value.compile as? CompileResult.Ok)?.compiled
-    if (pieces.isNotEmpty() && compiled != null) awaitUntil { shown.get()?.compiled === compiled }
+    if (pieces.isNotEmpty() && compiled != null)
+      awaitUntil {
+        shown.get().let { it?.compiled === compiled && it.isReadyToShow() }
+      }
     waitForIdle()
     block(editor)
   } finally {
     editor.close()
   }
 }
+
+/** That a plan is there, or that one is so long in coming that the screen says so. */
+private fun LumberOfBoard?.isReadyToShow() =
+  this is BoardLumberState || (this as? CheckingLumber)?.trying != null
 
 /** Whether the editor shows [compile]: a board that can be exported, or the count of its errors. */
 @OptIn(ExperimentalTestApi::class)

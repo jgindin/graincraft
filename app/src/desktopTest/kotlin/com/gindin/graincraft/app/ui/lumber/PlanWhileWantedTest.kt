@@ -37,7 +37,7 @@ class PlanWhileWantedTest {
     var planned = false
     launch {
       coroutineContext.cancel()
-      planWhileWanted(a.cutList, PlanLumber.w, ShopProfile())
+      planWhileWanted(a.cutList, PlanLumber.w, ShopProfile()) {}
       planned = true
     }
     runCurrent()
@@ -66,7 +66,9 @@ class PlanWhileWantedTest {
       }
     val seen = mutableListOf<Length>()
     CoroutineScope(Dispatchers.Unconfined).launch {
-      board.lumber.state.collect { state -> state?.let { seen += it.profile.kerf } }
+      board.lumber.state.collect { state ->
+        (state as? BoardLumberState)?.let { seen += it.profile.kerf }
+      }
     }
 
     board.compiled.tryEmit(a.copy(cutList = parts))

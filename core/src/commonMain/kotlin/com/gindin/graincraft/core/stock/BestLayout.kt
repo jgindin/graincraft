@@ -71,14 +71,13 @@ internal class WoodSearch(
    * [LayoutSearch] when there are few layouts.
    *
    * @param table the steps left for the table.
-   * @param checkStopped called now and then, and may throw to give up.
    */
-  fun quick(budget: SearchBudget, table: Steps, checkStopped: () -> Unit) {
+  fun quick(budget: SearchBudget, table: Steps, watch: PlanWatch) {
     // The better the layout is already, the more the other two can pass over.
-    improvePairs(Steps(budget.pairs, checkStopped), budget.each)
+    improvePairs(Steps(budget.pairs, watch), budget.each)
     exhaustive =
       (amountsOf(strips) <= budget.amounts && fillTable(strips, emptySet(), table)) ||
-        improve(boards, Steps(budget.all, checkStopped))
+        improve(boards, Steps(budget.all, watch))
   }
 
   /**

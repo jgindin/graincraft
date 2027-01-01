@@ -44,7 +44,7 @@ fun planLumber(
   pieces: List<StockPiece>,
   profile: ShopProfile,
   checkStopped: () -> Unit = {},
-): LumberPlan = searchLumber(strips, pieces, profile, checkStopped = checkStopped).plan
+): LumberPlan = searchLumber(strips, pieces, profile, watch = PlanWatch({}, checkStopped)).plan
 
 /** [exhaustive] when every layout was tried, so that none is better. Nothing shown says so. */
 internal class LumberSearch(val plan: LumberPlan, val exhaustive: Boolean)
@@ -58,7 +58,7 @@ internal fun searchLumber(
   pieces: List<StockPiece>,
   profile: ShopProfile,
   budget: SearchBudget = LONG,
-  checkStopped: () -> Unit = {},
+  watch: PlanWatch = PlanWatch({}, {}),
 ): LumberSearch {
   val boards =
     pieces
@@ -67,20 +67,19 @@ internal fun searchLumber(
       .groupBy { it.piece.woodId }
   val unplaced = mutableListOf<StripNeed>()
   val searches = mutableListOf<WoodSearch>()
-  val table = Steps(budget.table, checkStopped)
+  val table = Steps(budget.table, watch)
   for ((wood, needed) in strips.sortedWith(LONGEST_FIRST).groupBy { it.woodId }) {
-    checkStopped()
+    watch.checkStopped()
     val sizes = needed.distinctBy { it.copy(id = 0) }
     val ofWood = boards[wood].orEmpty().filter { board -> sizes.any { it.fits(board.usable) } }
     val (possible, tooBig) = needed.partition { strip -> ofWood.any { strip.fits(it.usable) } }
     unplaced += tooBig
     if (possible.isNotEmpty()) {
-      searches +=
-        WoodSearch(possible, ofWood, profile).also { it.quick(budget, table, checkStopped) }
+      searches += WoodSearch(possible, ofWood, profile).also { it.quick(budget, table, watch) }
     }
   }
   val hard = searches.filter { !it.exhaustive }
-  val longer = Steps(budget.longer, checkStopped)
+  val longer = Steps(budget.longer, watch)
   // Each has its share of what is left, so that the first doesn't leave the others without.
   hard.forEachIndexed { i, wood ->
     longer.shareAmong(hard.size - i) { wood.longer(budget, it) }

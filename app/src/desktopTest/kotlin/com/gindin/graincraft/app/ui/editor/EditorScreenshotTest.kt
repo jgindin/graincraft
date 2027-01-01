@@ -8,6 +8,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import com.gindin.graincraft.app.testutil.screenshotOptions
+import com.gindin.graincraft.app.ui.lumber.LumberPlanner
 import com.gindin.graincraft.app.ui.preview.PreviewExamples
 import com.gindin.graincraft.app.ui.preview.PreviewExamples.inch
 import com.gindin.graincraft.core.design.BoardDesign
@@ -27,10 +28,11 @@ internal fun editorShot(
   width: Int = 1400,
   height: Int = 900,
   pieces: List<StockPiece> = emptyList(),
+  planner: LumberPlanner = LumberPlanner(),
   setUp: ComposeUiTest.() -> Unit = {},
 ) =
   runDesktopComposeUiTest(width, height) {
-    withEditor(design, dark = dark, pieces = pieces) {
+    withEditor(design, dark = dark, pieces = pieces, planner = planner) {
       setUp()
       waitForIdle()
       onAllNodes(isRoot())[0].captureRoboImage("screenshots/$name.png", screenshotOptions)

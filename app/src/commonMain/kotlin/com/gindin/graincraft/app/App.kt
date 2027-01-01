@@ -164,6 +164,7 @@ private fun rememberEditorFactory(
       graph.storage.state.value.deviceName,
       compileDispatcher = graph.compute,
       keptUndo = keptUndo,
+      lumberPlanner = graph.lumberPlanner,
     )
   }
 }

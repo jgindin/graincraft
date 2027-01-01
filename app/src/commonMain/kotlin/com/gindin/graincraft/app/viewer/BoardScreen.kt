@@ -39,7 +39,7 @@ import com.gindin.graincraft.app.ui.editor.FinishPicker
 import com.gindin.graincraft.app.ui.editor.ResultContent
 import com.gindin.graincraft.app.ui.editor.ResultTabs
 import com.gindin.graincraft.app.ui.editor.issueSummary
-import com.gindin.graincraft.app.ui.lumber.BoardLumberState
+import com.gindin.graincraft.app.ui.lumber.LumberOfBoard
 import com.gindin.graincraft.app.ui.lumber.OpenPieces
 import com.gindin.graincraft.app.ui.preview.BoardPreview
 import com.gindin.graincraft.app.ui.theme.Spacing
@@ -62,7 +62,7 @@ import org.jetbrains.compose.resources.painterResource
 @Composable
 fun BoardScreen(
   viewModel: BoardViewModel,
-  lumber: BoardLumberState?,
+  lumber: LumberOfBoard?,
   onBack: (() -> Unit)?,
   onPrint: () -> Unit,
   snackbars: SnackbarHostState = remember { SnackbarHostState() },
@@ -134,7 +134,7 @@ private fun BoardTopBar(
 @Composable
 private fun BoardTabs(
   board: BoardUiState.Ready,
-  lumber: BoardLumberState?,
+  lumber: LumberOfBoard?,
   besideTheList: Boolean,
 ) {
   var tab by rememberSaveable { mutableStateOf(EditorTab.PREVIEW) }

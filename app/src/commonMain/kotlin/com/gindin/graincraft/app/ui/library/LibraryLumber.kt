@@ -2,11 +2,12 @@ package com.gindin.graincraft.app.ui.library
 
 import com.gindin.graincraft.app.data.RackLoad
 import com.gindin.graincraft.app.ui.editor.nameOf
-import com.gindin.graincraft.app.ui.lumber.planWhileWanted
+import com.gindin.graincraft.app.ui.lumber.LumberPlanner
 import com.gindin.graincraft.core.fabrication.CutPart
 import com.gindin.graincraft.core.fabrication.formatBoardFeet
 import com.gindin.graincraft.core.guide.joinAnd
 import com.gindin.graincraft.core.shop.ShopProfile
+import com.gindin.graincraft.core.stock.CutListPlan
 import com.gindin.graincraft.core.stock.Shopping
 import com.gindin.graincraft.core.stock.StockPiece
 import com.gindin.graincraft.core.stock.inRack
@@ -37,15 +38,8 @@ data class DesignLumber(val pieceIds: Set<String>, val shopping: Shopping) {
     get() = shopping.nothingToBuy
 }
 
-/** Plans one design from its cut list, by the same rules as its Lumber tab. */
-internal suspend fun designLumber(
-  parts: List<CutPart>,
-  pieces: List<StockPiece>,
-  profile: ShopProfile,
-): DesignLumber {
-  val (plan, shopping) = planWhileWanted(parts, pieces, profile)
-  return DesignLumber(plan.pieces.map { it.piece.id }.toSet(), shopping)
-}
+private fun CutListPlan.designLumber() =
+  DesignLumber(plan.pieces.map { it.piece.id }.toSet(), shopping)
 
 /**
  * What a design that can't be built yet is short of, in the board feet its Lumber tab gives. An
@@ -73,20 +67,23 @@ private fun boardFeetOrNull(bf: Double): String? =
  * its replacement is worked out. It reuses the compiled designs, so a change to the rack compiles
  * nothing. Call it on the main thread.
  *
+ * Every design gets the quick search first, so that a large library isn't slow. Where that leaves a
+ * design short of lumber it may yet find, the design has no plan until the longer search is done,
+ * one design at a time. So a card never says "Short" of a board whose Lumber tab has everything.
+ *
  * @param profile the shop profile now. Designs compiled with another wait to be compiled again.
  * @param compute where planning runs.
- * @param plan plans one design; tests record its calls.
+ * @param planner the app's planner, which the Lumber tab uses too.
  */
 class LibraryPlanner(
   rack: StateFlow<RackLoad?>,
   private val profile: () -> ShopProfile,
   private val scope: CoroutineScope,
   private val compute: CoroutineDispatcher,
-  private val plan: suspend (List<CutPart>, List<StockPiece>, ShopProfile) -> DesignLumber =
-    ::designLumber,
+  private val planner: LumberPlanner,
 ) {
   /** What the plans are made from: the cut lists by design id, and the rest. */
-  private class Inputs(
+  private data class Inputs(
     val cutLists: Map<String, List<CutPart>>,
     val pieces: List<StockPiece>,
     val profile: ShopProfile,
@@ -137,10 +134,12 @@ class LibraryPlanner(
   fun inputsChanged() = update()
 
   private fun update() {
-    planning?.cancel()
     val before = current
     val now =
       if (listed.profile == profile()) listed else Inputs(emptyMap(), listed.pieces, listed.profile)
+    // The designs are often listed again as they were, which is no reason to begin anew.
+    if (now == before && planning?.isActive == true) return
+    planning?.cancel()
     current = now
     val kept =
       if (before.pieces == now.pieces && before.profile == now.profile)
@@ -150,15 +149,23 @@ class LibraryPlanner(
     val missing = now.cutLists - kept.keys
     if (now.pieces.isEmpty() || missing.isEmpty()) return
     planning = scope.launch {
-      val planned =
+      val quick =
         withContext(compute) {
           missing.mapValues { (_, parts) ->
             // A large library takes a while, and a newer rack may have made this one pointless.
             ensureActive()
-            plan(parts, now.pieces, now.profile)
+            planner.quickPlan(parts, now.pieces, now.profile)
           }
         }
-      mutableLumber.value = kept + planned
+      val (settled, open) = quick.entries.partition { it.value.isSettled }
+      mutableLumber.value = kept + settled.associate { (id, plan) -> id to plan.designLumber() }
+      for ((id) in open) {
+        val plan =
+          withContext(compute) {
+            planner.plan(missing.getValue(id), now.pieces, now.profile)
+          }
+        mutableLumber.value += id to plan.designLumber()
+      }
     }
   }
 }

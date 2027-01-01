@@ -16,25 +16,35 @@ internal class Layout(val cuts: Map<Board, List<PlanSection>>, val unplaced: Lis
 private const val CHECK_EVERY = 1_000
 
 /**
- * How much searching may still be done, in steps rather than time, so that results repeat.
- * [checkStopped] is called on the way, and throws if the result isn't wanted any more.
+ * Who follows a plan while it is made.
+ *
+ * @property trying told of each piece when the search gets to it, and again when it comes back.
+ * @property checkStopped called all along, and throws if the plan isn't wanted any more.
  */
-internal class Steps(private var left: Int, private val checkStopped: () -> Unit) {
+internal class PlanWatch(val trying: (StockPiece) -> Unit, val checkStopped: () -> Unit)
+
+/**
+ * How much searching may still be done, in steps rather than time, so that results repeat. What is
+ * searched meanwhile is told to [watch].
+ */
+internal class Steps(private var left: Int, private val watch: PlanWatch) {
   val gone: Boolean
     get() = left <= 0
 
   fun take(steps: Int) {
     val before = left
     left -= steps
-    if (before / CHECK_EVERY != left / CHECK_EVERY) checkStopped()
+    if (before / CHECK_EVERY != left / CHECK_EVERY) watch.checkStopped()
   }
+
+  fun trying(board: Board) = watch.trying(board.piece)
 
   /** Lets [work] take its share of these steps, when there are [n] to do. */
   fun <T> shareAmong(n: Int, work: (Steps) -> T): T = share(left / n, work)
 
   /** Lets [work] take at most about [most] of these steps. */
   fun <T> share(most: Int, work: (Steps) -> T): T {
-    val share = Steps(minOf(most, left), checkStopped)
+    val share = Steps(minOf(most, left), watch)
     val before = share.left
     return work(share).also { left -= before - share.left }
   }
@@ -184,6 +194,7 @@ internal class LayoutSearch(
     val from = last?.startedOn?.index ?: 0
     val open = stock.drop(from).filter { !it.hasTwin(from) && it.hasRoomFor(strips[i].length) }
     for (on in open) {
+      steps.trying(on.board)
       val section = OpenSection(on, strips[i].length)
       for ((w, way) in ways[i].withIndex()) {
         if (section.holds(way)) {

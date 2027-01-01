@@ -1,11 +1,13 @@
 package com.gindin.graincraft.core.stock
 
 import com.gindin.graincraft.core.Examples
+import com.gindin.graincraft.core.compile.CompileResult
 import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.units.Length
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 class CutListPlanTest {
@@ -33,5 +35,34 @@ class CutListPlanTest {
       }
 
     assertTrue(planCutList(parts, plenty, ShopProfile()).shopping.nothingToBuy)
+  }
+
+  /** The quick plan is short of a strip that the longer search finds a place for. */
+  @Test
+  fun aQuickPlanSaysWhetherLookingLongerMayPlaceMore() {
+    val real = RealDesigns.all.single { it.name == "end pixel initials" }
+    val parts = assertIs<CompileResult.Ok>(real.compile()).compiled.cutList
+    val pieces = RealRacks.of(stripsOf(parts), real.shop).getValue("enough")
+
+    val quick = planCutListQuickly(parts, pieces, real.shop)
+    val longer = planCutList(parts, pieces, real.shop)
+
+    assertFalse(quick.shopping.nothingToBuy)
+    assertFalse(quick.isSettled)
+    assertTrue(longer.shopping.nothingToBuy)
+    assertTrue(longer.isSettled)
+  }
+
+  @Test
+  fun aQuickPlanThatIsTheBestIsSettledEvenWhenShort() {
+    val real = RealDesigns.all.single { it.name == "edge stripes 18x12" }
+    val parts = assertIs<CompileResult.Ok>(real.compile()).compiled.cutList
+    val pieces = RealRacks.of(stripsOf(parts), real.shop).getValue("short")
+
+    val quick = planCutListQuickly(parts, pieces, real.shop)
+
+    assertFalse(quick.shopping.nothingToBuy)
+    assertTrue(quick.isBest && quick.isSettled)
+    assertEquals(planCutList(parts, pieces, real.shop), quick)
   }
 }

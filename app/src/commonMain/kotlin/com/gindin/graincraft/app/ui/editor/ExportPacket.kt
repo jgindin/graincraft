@@ -14,6 +14,7 @@ import com.gindin.graincraft.app.data.SharedRack
 import com.gindin.graincraft.app.platform.ExternalBrowser
 import com.gindin.graincraft.app.platform.FileDialogs
 import com.gindin.graincraft.app.platform.SaveResult
+import com.gindin.graincraft.app.ui.lumber.LumberPlanner
 import com.gindin.graincraft.app.ui.lumber.packetLumber
 import com.gindin.graincraft.core.compile.CompileResult
 import com.gindin.graincraft.core.compile.CompiledDesign
@@ -31,7 +32,8 @@ private const val PACKET_EXTENSION = "html"
 /**
  * Builds the shop packet for [compiled] on [compute] and lets the user save it, starting from
  * `<design name> - shop packet.html`. What [rack] gives of the board is planned with the rest, so
- * the packet never has another design's plan.
+ * the packet never has another design's plan, and the packet waits while that takes: nobody should
+ * print a plan that is about to change.
  */
 suspend fun exportPacket(
   compiled: CompiledDesign,
@@ -41,10 +43,11 @@ suspend fun exportPacket(
   formatter: UnitFormatter,
   dialogs: FileDialogs,
   compute: CoroutineDispatcher,
+  planner: LumberPlanner,
 ): SaveResult {
   val html =
     withContext(compute) {
-      val lumber = packetLumber(compiled, rack, profile, woods, formatter)
+      val lumber = planner.packetLumber(compiled, rack, profile, woods, formatter)
       ShopPacketExporter.html(compiled, woods, profile, formatter, lumber)
     }
   // The save dialog adds the extension itself.
@@ -117,5 +120,6 @@ suspend fun EditorViewModel.exportPacket(rack: SharedRack, dialogs: FileDialogs)
     formatter.value,
     dialogs,
     compileDispatcher,
+    lumberPlanner,
   )
 }

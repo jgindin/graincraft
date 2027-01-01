@@ -238,6 +238,7 @@ private fun boardLumber(
       editor.formatter,
       graph.compute,
       alsoPlannedBy = library.alsoPlannedBy(id),
+      planner = graph.lumberPlanner,
     )
   }
 

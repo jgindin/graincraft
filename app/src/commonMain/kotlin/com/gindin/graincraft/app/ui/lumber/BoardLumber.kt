@@ -5,36 +5,73 @@ import androidx.lifecycle.viewModelScope
 import com.gindin.graincraft.app.data.RackLoad
 import com.gindin.graincraft.app.data.SharedRack
 import com.gindin.graincraft.core.compile.CompiledDesign
-import com.gindin.graincraft.core.fabrication.CutPart
 import com.gindin.graincraft.core.guide.withLumber
 import com.gindin.graincraft.core.packet.PacketLumber
 import com.gindin.graincraft.core.shop.ShopProfile
-import com.gindin.graincraft.core.stock.CutListPlan
 import com.gindin.graincraft.core.stock.LabelledLeftovers
 import com.gindin.graincraft.core.stock.LumberPlan
+import com.gindin.graincraft.core.stock.PieceLabel
 import com.gindin.graincraft.core.stock.Rack
 import com.gindin.graincraft.core.stock.Shopping
 import com.gindin.graincraft.core.stock.StockPiece
 import com.gindin.graincraft.core.stock.inRack
 import com.gindin.graincraft.core.stock.leftoversOf
-import com.gindin.graincraft.core.stock.planCutList
 import com.gindin.graincraft.core.units.UnitFormatter
 import com.gindin.graincraft.core.wood.Woods
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.yield
+
+/**
+ * What is known of how a board comes from the owner's lumber: that it is being planned, or the
+ * finished plan. Nothing of a plan shows before it is finished, so nobody cuts from one that is
+ * about to change.
+ */
+sealed interface LumberOfBoard {
+  /** The very design this is for. */
+  val compiled: CompiledDesign
+
+  /** The pieces the plan can use: those in the rack. */
+  val pieces: List<StockPiece>
+}
+
+/**
+ * The board is being planned.
+ *
+ * @property trying the label of the piece being tried, or null while the plan hasn't taken long
+ *   enough to say so.
+ */
+class CheckingLumber(
+  override val compiled: CompiledDesign,
+  override val pieces: List<StockPiece>,
+  val trying: PieceLabel?,
+) : LumberOfBoard
+
+/**
+ * What to show beside [compiled]. An edit shows a moment before its planning starts, and is then
+ * being planned as well. It is null when there is no lumber to plan from.
+ */
+internal fun LumberOfBoard?.beside(compiled: CompiledDesign): LumberOfBoard? =
+  when {
+    this == null || pieces.isEmpty() -> null
+    this.compiled === compiled -> this
+    else -> CheckingLumber(compiled, pieces, null)
+  }
 
 /**
  * How a design's strips come from the owner's lumber, all from the same [compiled] design, rack and
@@ -46,26 +83,31 @@ import kotlinx.coroutines.yield
  *
  * @property guide the same design, its build guide naming the piece each strip comes from; it is
  *   [compiled] itself when no piece gives any.
- * @property pieces the pieces the plan could use: those in the rack.
  * @property leftovers what each planned piece leaves and the labels to pencil on it, by the piece's
  *   id.
  * @property shopping what to buy for the strips no piece gives.
  * @property alsoPlannedBy the names of the other saved designs that plan on a piece, by its id.
  */
 class BoardLumberState(
-  val compiled: CompiledDesign,
+  override val compiled: CompiledDesign,
   val guide: CompiledDesign,
   val profile: ShopProfile,
-  val pieces: List<StockPiece>,
+  override val pieces: List<StockPiece>,
   val plan: LumberPlan,
   val leftovers: Map<String, LabelledLeftovers>,
   val shopping: Shopping,
   val alsoPlannedBy: Map<String, List<String>> = emptyMap(),
-) {
+) : LumberOfBoard {
   /** The same plan, beside other designs' plans. */
   internal fun withAlsoPlannedBy(others: Map<String, List<String>>) =
     BoardLumberState(compiled, guide, profile, pieces, plan, leftovers, shopping, others)
 }
+
+/** A plan that is ready sooner than this, in milliseconds, comes without a word of planning it. */
+private const val SAID_AFTER = 333L
+
+/** How long the name of a piece being tried shows at least, in milliseconds, to be read. */
+private const val EACH_NAMED_FOR = 400L
 
 /**
  * The plan of one open board, worked out again whenever the design, the rack, the shop profile, the
@@ -77,8 +119,9 @@ class BoardLumberState(
  * @param scope where the plan is kept up to date; null means [viewModelScope].
  * @param alsoPlannedBy the other designs on each piece, which the library works out. A change in it
  *   plans nothing here again.
+ * @param planner the app's planner, which remembers plans from one visit to the next.
  */
-@OptIn(ExperimentalCoroutinesApi::class) // mapLatest
+@OptIn(ExperimentalCoroutinesApi::class) // flatMapLatest
 class BoardLumber(
   rack: SharedRack,
   compiled: Flow<CompiledDesign?>,
@@ -88,9 +131,10 @@ class BoardLumber(
   compute: CoroutineDispatcher,
   scope: CoroutineScope? = null,
   alsoPlannedBy: Flow<Map<String, List<String>>> = flowOf(emptyMap()),
+  private val planner: LumberPlanner = LumberPlanner(),
 ) : ViewModel() {
   /** Null while the rack loads or is locked, and while the design can't be built. */
-  val state: StateFlow<BoardLumberState?> =
+  val state: StateFlow<LumberOfBoard?> =
     combine(
         rack.load,
         // The editor's state changes with every key typed, and most changes bring no new compile.
@@ -99,27 +143,56 @@ class BoardLumber(
         woods,
         formatter,
       ) { load, design, shop, known, f ->
-        if (load is RackLoad.Ready && design != null)
-          suspend { planBoard(design, load.rack, shop, known, f) }
+        if (load is RackLoad.Ready && design != null) Board(design, load.rack, shop, known, f)
         else null
       }
-      // A plan under way is of no use once something it is made from has changed. That is only
-      // heard of while planning runs by itself, which it does after a yield.
-      .mapLatest { plan ->
-        yield()
-        plan?.invoke()
+      // A plan under way is of no use once something it is made from has changed.
+      .flatMapLatest { board -> board?.let(::planning) ?: flowOf(null) }
+      .combine(alsoPlannedBy) { lumber, others ->
+        if (lumber is BoardLumberState) lumber.withAlsoPlannedBy(others) else lumber
       }
-      .combine(alsoPlannedBy) { planned, others -> planned?.withAlsoPlannedBy(others) }
       .flowOn(compute)
       .stateIn(scope ?: viewModelScope, SharingStarted.Eagerly, null)
+
+  /**
+   * That [board] is being planned, then its plan. What is being tried changes far faster than it
+   * can be read, so it is looked at now and then. Each name is that of the piece tried just then.
+   */
+  private fun planning(board: Board): Flow<LumberOfBoard> = channelFlow {
+    // A change is only heard of while this doesn't hold the thread, so let the next one in first.
+    yield()
+    val pieces = board.rack.inRack()
+    val trying = MutableStateFlow<StockPiece?>(null)
+    val telling = launch {
+      send(CheckingLumber(board.compiled, pieces, null))
+      delay(SAID_AFTER)
+      while (true) {
+        trying.value?.let { send(CheckingLumber(board.compiled, pieces, it.label)) }
+        delay(EACH_NAMED_FOR)
+      }
+    }
+    val planned = planner.plan(board) { trying.value = it }
+    // Joined, so that nothing is said of planning once the plan is there.
+    telling.cancelAndJoin()
+    send(planned)
+  }
 }
 
+/** All that a board's plan is made from and written with. */
+private class Board(
+  val compiled: CompiledDesign,
+  val rack: Rack,
+  val profile: ShopProfile,
+  val woods: Woods,
+  val formatter: UnitFormatter,
+)
+
 /**
- * The packet's lumber for exactly the [compiled] design it is made from, planned afresh:
- * [BoardLumber] may still be at an earlier compile or rack. Null when [rack] gives nothing to plan
- * from.
+ * The packet's lumber for exactly the [compiled] design it is made from, which [BoardLumber] may
+ * not have got to yet. It waits for the finished plan, the one the Lumber tab shows, and shares its
+ * search. Null when [rack] gives nothing to plan from.
  */
-internal suspend fun packetLumber(
+internal suspend fun LumberPlanner.packetLumber(
   compiled: CompiledDesign,
   rack: RackLoad?,
   profile: ShopProfile,
@@ -127,40 +200,24 @@ internal suspend fun packetLumber(
   formatter: UnitFormatter,
 ): PacketLumber? {
   val ready = rack as? RackLoad.Ready ?: return null
-  val planned = planBoard(compiled, ready.rack, profile, woods, formatter)
+  val planned = plan(Board(compiled, ready.rack, profile, woods, formatter))
   // Only a board in progress holds its pieces, and none can be started yet.
   return PacketLumber(planned.plan, planned.leftovers, planned.shopping, held = false)
 }
 
-/**
- * [planCutList] for as long as the caller isn't cancelled: a board of many different strips takes a
- * while to plan from a large rack.
- */
-internal suspend fun planWhileWanted(
-  parts: List<CutPart>,
-  pieces: List<StockPiece>,
-  profile: ShopProfile,
-): CutListPlan {
-  val context = currentCoroutineContext()
-  return planCutList(parts, pieces, profile) { context.ensureActive() }
-}
-
-private suspend fun planBoard(
-  compiled: CompiledDesign,
-  rack: Rack,
-  profile: ShopProfile,
-  woods: Woods,
-  formatter: UnitFormatter,
+private suspend fun LumberPlanner.plan(
+  board: Board,
+  trying: (StockPiece) -> Unit = {},
 ): BoardLumberState {
-  val pieces = rack.inRack()
-  val (plan, shopping) = planWhileWanted(compiled.cutList, pieces, profile)
+  val pieces = board.rack.inRack()
+  val (plan, shopping) = plan(board.compiled.cutList, pieces, board.profile, trying)
   return BoardLumberState(
-    compiled = compiled,
-    guide = compiled.withLumber(plan, woods, profile, formatter),
-    profile = profile,
+    compiled = board.compiled,
+    guide = board.compiled.withLumber(plan, board.woods, board.profile, board.formatter),
+    profile = board.profile,
     pieces = pieces,
     plan = plan,
-    leftovers = rack.leftoversOf(plan, profile),
+    leftovers = board.rack.leftoversOf(plan, board.profile),
     shopping = shopping,
   )
 }

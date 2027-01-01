@@ -51,7 +51,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.gindin.graincraft.app.AppAction
-import com.gindin.graincraft.app.ui.lumber.BoardLumberState
+import com.gindin.graincraft.app.ui.lumber.LumberOfBoard
 import com.gindin.graincraft.app.ui.lumber.OpenPieces
 import com.gindin.graincraft.app.ui.theme.Spacing
 import com.gindin.graincraft.core.compile.CompileResult
@@ -83,7 +83,7 @@ private val NAME_FIELD_WIDTH = 320.dp
 @Composable
 fun EditorScreen(
   viewModel: EditorViewModel,
-  lumber: BoardLumberState?,
+  lumber: LumberOfBoard?,
   onBack: () -> Unit,
   onExport: () -> Unit,
   snackbars: SnackbarHostState = remember { SnackbarHostState() },
@@ -158,7 +158,7 @@ private fun EditorPanes(
   viewModel: EditorViewModel,
   compiled: CompiledDesign?,
   errors: List<CompileError>,
-  lumber: BoardLumberState?,
+  lumber: LumberOfBoard?,
   openPieces: OpenPieces,
   centre: CentreState,
   tab: MutableState<EditorTab>,

@@ -3,6 +3,7 @@ package com.gindin.graincraft.app.viewer
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gindin.graincraft.app.data.SharedRack
+import com.gindin.graincraft.app.ui.lumber.LumberPlanner
 import com.gindin.graincraft.app.ui.lumber.packetLumber
 import com.gindin.graincraft.core.compile.CompileResult
 import com.gindin.graincraft.core.compile.DesignCompiler
@@ -44,6 +45,7 @@ sealed interface BoardUiState {
  *   each.
  * @param compileDispatcher where compiling runs, off the main thread.
  * @param compile the compiler; tests record its calls.
+ * @param planner the app's planner, which the Lumber tab uses too.
  */
 class BoardViewModel(
   load: suspend () -> BoardDesign?,
@@ -55,6 +57,7 @@ class BoardViewModel(
   scope: CoroutineScope? = null,
   compile: (BoardDesign, Woods, ShopProfile, UnitFormatter) -> CompileResult =
     DesignCompiler::compile,
+  private val planner: LumberPlanner = LumberPlanner(),
 ) : ViewModel() {
   private val mutable = MutableStateFlow<BoardUiState>(BoardUiState.Loading)
   val state: StateFlow<BoardUiState> = mutable.asStateFlow()
@@ -81,8 +84,8 @@ class BoardViewModel(
   }
 
   /**
-   * The board's shop packet with what [rack] gives of it, for which it waits while it loads. Null
-   * while the design does not compile.
+   * The board's shop packet with what [rack] gives of it, for which it waits while it loads and
+   * while the board is planned. Null while the design does not compile.
    */
   internal suspend fun packet(rack: SharedRack): ShopPacket? {
     val lumber = rack.loaded()
@@ -91,7 +94,7 @@ class BoardViewModel(
     val shop = profile.value
     val f = formatter.value
     return withContext(compileDispatcher) {
-      val planned = packetLumber(compiled, lumber, shop, ready.woods, f)
+      val planned = planner.packetLumber(compiled, lumber, shop, ready.woods, f)
       val html = ShopPacketExporter.html(compiled, ready.woods, shop, f, planned)
       ShopPacket(ready.design.name, html)
     }

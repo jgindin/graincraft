@@ -435,6 +435,13 @@ Material 3 components and Material Symbols only. The words below are proposals f
 ```
 
 - Without any matching piece the first part is not shown.
+- A board that takes longer than a third of a second to plan shows a spinner and **Checking WAL 14**
+  in place of the plan and the shopping list, and above the build guide. The name follows the piece
+  being tried, through all of them, and stays for 0.4 s so it can be read. No plan shows until it is
+  finished. Changing the board or leaving it stops the search, and an exported or printed packet
+  waits for it. A finished plan is remembered until the app closes.
+- In the library, a design that is short after the quick search says nothing until the longer one
+  has been done for it, in the background.
 - An open piece says its own size and place first, which is all the owner needs to find it. The
   Lumber screen has the rest. *(The owner's choice, over a button to its details.)*
 - A piece another board has claimed, that this plan would have used, is named: "WAL 14 is in use for

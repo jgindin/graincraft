@@ -1,6 +1,7 @@
 package com.gindin.graincraft.app.ui.editor
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -18,7 +19,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import com.gindin.graincraft.app.ui.lumber.BoardLumberState
+import com.gindin.graincraft.app.ui.lumber.CheckingLumber
+import com.gindin.graincraft.app.ui.lumber.CheckingRow
+import com.gindin.graincraft.app.ui.lumber.LumberOfBoard
 import com.gindin.graincraft.app.ui.lumber.OpenPieces
+import com.gindin.graincraft.app.ui.lumber.beside
 import com.gindin.graincraft.app.ui.theme.Spacing
 import com.gindin.graincraft.core.audit.Severity
 import com.gindin.graincraft.core.compile.CompileResult
@@ -118,7 +123,7 @@ internal fun issueSummary(
  * any; Build and Lumber wait for a design that compiles, rather than show a stale plan.
  *
  * @param lumber how the board comes from the owner's lumber. The guide names its pieces only when
- *   it is the plan of the very compile shown; the Lumber tab checks the same.
+ *   it is the finished plan of the very compile shown; the Lumber tab checks the same.
  * @param openPieces the pieces whose cuts that tab shows.
  */
 @Composable
@@ -128,7 +133,7 @@ internal fun ResultContent(
   woods: Woods,
   compiled: CompiledDesign?,
   errors: List<CompileError>,
-  lumber: BoardLumberState?,
+  lumber: LumberOfBoard?,
   openPieces: OpenPieces,
   modifier: Modifier,
 ) {
@@ -139,12 +144,23 @@ internal fun ResultContent(
       current == null && errors.isNotEmpty() ->
         Waiting("Fix the errors in the design to see its ${tab.label.lowercase()}.")
       current == null -> Waiting("Working it out…")
-      tab == EditorTab.BUILD -> {
-        val planned = lumber?.takeIf { it.compiled === current }
-        BuildTab(planned?.guide ?: current, Modifier.fillMaxSize())
-      }
+      tab == EditorTab.BUILD -> GuideWithLumber(current, lumber.beside(current))
       else -> LumberTab(current, woods, lumber, openPieces, Modifier.fillMaxSize())
     }
+  }
+}
+
+/** The guide names no pieces while the board is being planned, and says that it is. */
+@Composable
+private fun GuideWithLumber(compiled: CompiledDesign, lumber: LumberOfBoard?) {
+  Column(Modifier.fillMaxSize()) {
+    if (lumber is CheckingLumber) {
+      CheckingRow(
+        lumber,
+        Modifier.padding(start = Spacing.lg, top = Spacing.lg, end = Spacing.lg),
+      )
+    }
+    BuildTab((lumber as? BoardLumberState)?.guide ?: compiled, Modifier.weight(1f))
   }
 }
 

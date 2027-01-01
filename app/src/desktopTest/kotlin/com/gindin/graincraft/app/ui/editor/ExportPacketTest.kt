@@ -12,6 +12,7 @@ import com.gindin.graincraft.app.platform.SaveResult
 import com.gindin.graincraft.app.testutil.FakeFileDialogs
 import com.gindin.graincraft.app.testutil.FakePlatform
 import com.gindin.graincraft.app.testutil.enterText
+import com.gindin.graincraft.app.ui.lumber.LumberPlanner
 import com.gindin.graincraft.app.ui.lumber.PlanLumber
 import com.gindin.graincraft.app.ui.preview.PreviewExamples
 import com.gindin.graincraft.app.ui.preview.PreviewExamples.inch
@@ -52,6 +53,7 @@ class ExportPacketTest {
       inchFormatter,
       dialogs,
       compute,
+      LumberPlanner(),
     )
 
   private val withoutLumber =

@@ -76,7 +76,7 @@ class LibraryViewModel(
   val state: StateFlow<LibraryState> = mutable.asStateFlow()
 
   /** Which designs the rack can build, and the choice to show only those. */
-  val planner = LibraryPlanner(rack, profile, viewModelScope, graph.compute)
+  val planner = LibraryPlanner(rack, profile, viewModelScope, graph.compute, graph.lumberPlanner)
 
   /** What the rack gives each design, by its id; see [LibraryPlanner.lumber]. */
   val lumber: StateFlow<Map<String, DesignLumber>> = planner.lumber

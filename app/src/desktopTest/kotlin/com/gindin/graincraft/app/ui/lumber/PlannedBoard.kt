@@ -6,8 +6,9 @@ import com.gindin.graincraft.app.ui.preview.PreviewExamples
 import com.gindin.graincraft.app.ui.rack.sharedRack
 import com.gindin.graincraft.core.compile.CompiledDesign
 import com.gindin.graincraft.core.shop.ShopProfile
-import kotlin.test.assertNotNull
+import kotlin.test.assertIs
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,6 +18,8 @@ internal class PlannedBoard(
   design: CompiledDesign,
   store: FakeWorkspaceStore = storeWith(PlanLumber.w),
   compute: CoroutineDispatcher = Dispatchers.Unconfined,
+  planner: LumberPlanner = LumberPlanner(),
+  scope: CoroutineScope? = null,
 ) {
   val rack = sharedRack(store)
   val compiled = MutableSharedFlow<CompiledDesign?>(replay = 1).also { it.tryEmit(design) }
@@ -32,8 +35,10 @@ internal class PlannedBoard(
       woods,
       formatter,
       compute,
+      scope = scope,
       alsoPlannedBy = others,
+      planner = planner,
     )
 
-  fun ready(): BoardLumberState = assertNotNull(lumber.state.value)
+  fun ready(): BoardLumberState = assertIs(lumber.state.value)
 }

@@ -478,6 +478,47 @@ class BestLayoutTest {
     assertEquals(50, calls)
   }
 
+  /** What the owner is shown of a long search: each piece, of every wood, as it is tried. */
+  @Test
+  fun aSearchTellsOfEveryPieceItTries() {
+    val hard = REAL_CASES.single { "$it" == "edge 16 widths of walnut, mixed" }
+    val oak = "red-oak"
+    val strips = hard.strips + hard.strips.map { it.copy(id = it.id + 100, woodId = oak) }
+    val pieces = hard.pieces + hard.pieces.map { it.copy(id = "${it.id} too", woodId = oak) }
+    fun tried(budget: SearchBudget) =
+      mutableListOf<String>().also { ids ->
+        searchLumber(strips, pieces, hard.shop, budget, PlanWatch({ ids += it.id }, {}))
+      }
+    val useful = pieces.filter { p ->
+      strips.any { it.woodId == p.woodId && it.fits(p.size.usable(hard.shop)) }
+    }
+    assertTrue(useful.size < pieces.size, "some are of no use")
+
+    val quick = tried(QUICK)
+    val all = tried(QUICK.copy(longer = 400_000, group = 400_000))
+
+    assertEquals(useful.map { it.id }.toSet(), quick.toSet())
+    assertEquals(quick, all.take(quick.size))
+    val longer = all.drop(quick.size)
+    assertEquals(useful.map { it.id }.toSet(), longer.toSet())
+    val changes = longer.zipWithNext().count { (a, b) -> a != b }
+    assertTrue(changes > longer.size / 2, "$changes changes in ${longer.size}")
+  }
+
+  /** Equal pieces are cut alike, so the table works that out once, but it tries each of them. */
+  @Test
+  fun theTableTellsOfPiecesOfOneSizeToo() {
+    val strips = List(4) { strip(it, inch(2), inch(1), inch(20)) }
+    val pieces = List(3) { board(it + 1, inch(2), inch(5), inch(30)) }
+    val tried = mutableListOf<String>()
+    val tableOnly = QUICK.copy(all = 0, pairs = 0)
+
+    searchLumber(strips, pieces, profile, tableOnly, PlanWatch({ tried += it.id }, {}))
+
+    // First how to cut a piece of their size, then each piece.
+    assertEquals(listOf(pieces[0].id) + pieces.map { it.id }, tried)
+  }
+
   /** A mistyped size in a file still loads, and its area alone is more than a `Long` holds. */
   @Test
   fun aNonsensePieceIsPlannedLikeAnyOther() {

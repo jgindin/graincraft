@@ -19,7 +19,8 @@ import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import com.gindin.graincraft.app.testutil.inch
 import com.gindin.graincraft.app.testutil.stockPiece
 import com.gindin.graincraft.app.testutil.surfaced
-import com.gindin.graincraft.app.ui.library.designLumber
+import com.gindin.graincraft.app.ui.lumber.HeldSearch
+import com.gindin.graincraft.app.ui.lumber.LumberPlanner
 import com.gindin.graincraft.app.ui.lumber.PlanLumber
 import com.gindin.graincraft.app.ui.lumber.storeWith
 import com.gindin.graincraft.app.ui.preview.PreviewExamples
@@ -35,6 +36,8 @@ import com.gindin.graincraft.core.stock.PieceSize
 import com.gindin.graincraft.core.stock.PieceThickness
 import com.gindin.graincraft.core.stock.RemovalReason
 import com.gindin.graincraft.core.stock.StockPiece
+import com.gindin.graincraft.core.stock.planCutList
+import com.gindin.graincraft.core.stock.planCutListQuickly
 import com.gindin.graincraft.core.units.Nominal
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -45,6 +48,8 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -333,9 +338,13 @@ class SuggestionCardTest {
             current = suggestion.woods,
             woods = PreviewExamples.woods,
             suggest = { _, _, _, _ -> listOf(suggestion) },
-            preview = {
-              if (now == first) SuggestionPreview(PatternThumbnail.Board(board.layout), true)
-              else never.await()
+            previews = {
+              flow {
+                emit(
+                  if (now == first) SuggestionPreview(PatternThumbnail.Board(board.layout), true)
+                  else never.await(),
+                )
+              }
             },
             onApply = {},
             onDismiss = {},
@@ -368,7 +377,7 @@ class SuggestionLumberTest {
     val judged = profiles.map { profile ->
       inputs.profile.value = profile
       listOf(listOf(WALNUT, MAPLE), listOf(MAPLE, WALNUT), listOf(WALNUT, "yellowheart")).map {
-        val preview = vm.woodSuggester.preview(it, ENOUGH)
+        val preview = vm.woodSuggester.previews(it, ENOUGH).last()
         assertIs<PatternThumbnail.Board>(preview.board)
         assertEquals(libraryCanBuild(it, profile), preview.haveLumber, "$it")
         preview.haveLumber
@@ -384,13 +393,39 @@ class SuggestionLumberTest {
     val design = a.copy(pattern = a.pattern.withWoods(woods))
     val result = DesignCompiler.compile(design, PreviewExamples.woods, profile, inchFormatter)
     val parts = assertIs<CompileResult.Ok>(result).compiled.cutList
-    return designLumber(parts, ENOUGH, profile).canBuild
+    return planCutList(parts, ENOUGH, profile).shopping.nothingToBuy
+  }
+
+  /** The board shows at once, and its mark once the longer search has found the lumber. */
+  @Test
+  fun theMarkWaitsForTheLongerSearchButTheBoardDoesNot() = runTest {
+    val search = HeldSearch()
+    val blind =
+      LumberPlanner(
+        quick = { parts, _, shop ->
+          planCutListQuickly(parts, emptyList(), shop).copy(isBest = false)
+        },
+        full = { parts, pieces, shop, trying -> search.planner.plan(parts, pieces, shop, trying) },
+      )
+    val vm = editor(PreviewExamples.a, lumberPlanner = blind)
+    val made = mutableListOf<SuggestionPreview>()
+    val previews = launch {
+      vm.woodSuggester.previews(listOf(WALNUT, MAPLE), ENOUGH).collect { made += it }
+    }
+    runCurrent()
+    assertEquals(listOf(false), made.map { it.haveLumber })
+    assertIs<PatternThumbnail.Board>(made.single().board)
+
+    search.goOn(ENOUGH.size)
+    previews.join()
+
+    assertEquals(listOf(false, true), made.map { it.haveLumber })
   }
 
   @Test
   fun aBoardThatCannotBeBuiltHasNoLumber() = runTest {
     val vm = editor(PreviewExamples.a)
-    val preview = vm.woodSuggester.preview(listOf("no-such-wood", MAPLE), ENOUGH)
+    val preview = vm.woodSuggester.previews(listOf("no-such-wood", MAPLE), ENOUGH).last()
     assertIs<PatternThumbnail.Unavailable>(preview.board)
     assertFalse(preview.haveLumber)
   }

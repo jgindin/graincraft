@@ -198,6 +198,7 @@ private fun BoardRoute(
       profile = models.shop.profile,
       formatter = models.units.formatter,
       compileDispatcher = graph.compute,
+      planner = graph.lumberPlanner,
     )
   }
   val lumber = viewModel {
@@ -209,6 +210,7 @@ private fun BoardRoute(
       models.units.formatter,
       graph.compute,
       alsoPlannedBy = models.library.alsoPlannedBy(id),
+      planner = graph.lumberPlanner,
     )
   }
   val lumberState by lumber.state.collectAsState()
