@@ -14,7 +14,7 @@ class RecordPlansTest {
     val file = File("src/commonTest/kotlin/com/gindin/graincraft/core/stock/RecordedPlans.kt")
     val quotes = "\"\"\""
     val (before, _, after) = file.readText().split(quotes)
-    val rows = REAL_PLANS.map { (case, found) -> PlanRow.of(case, found) }
+    val rows = REAL_CASES.map { PlanRow.of(it, planned(it)) }
     file.writeText("$before$quotes\n${PlanRow.tableOf(rows)}\n$quotes$after")
   }
 }

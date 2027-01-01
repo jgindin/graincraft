@@ -10,6 +10,19 @@ internal fun amountsOf(strips: List<StripNeed>): Long =
     minOf(all * (count + 1), Int.MAX_VALUE + 1L)
   }
 
+/** How many of [more] can join [strips], from the first on, with at most [most] numbers for all. */
+internal fun roomFor(more: List<StripNeed>, strips: List<StripNeed>, most: Int): Int {
+  val counts = strips.groupingBy(::sizeOf).eachCount().toMutableMap()
+  var all = amountsOf(strips)
+  for ((n, strip) in more.withIndex()) {
+    val count = counts.getOrElse(sizeOf(strip)) { 0 }
+    all = all / (count + 1) * (count + 2)
+    if (all > most) return n
+    counts[sizeOf(strip)] = count + 1
+  }
+  return more.size
+}
+
 /** Strips of one size. */
 internal class Kind(val strips: List<StripNeed>) {
   val strip = strips.first()
@@ -37,7 +50,7 @@ internal class Amounts(strips: List<StripNeed>) {
     }
   private val counts = IntArray(size) { each[it].sum() }
 
-  /** Where each kind's count starts in [packed]. Each has a bit to spare above it. */
+  /** Where each kind's count starts in [allPacked]. Each has a bit to spare above it. */
   private val starts: List<Int> =
     kinds.runningFold(0) { at, kind ->
       at + Int.SIZE_BITS - kind.strips.size.countLeadingZeroBits() + 1
@@ -45,7 +58,7 @@ internal class Amounts(strips: List<StripNeed>) {
   private val spare = starts.drop(1).fold(0L) { bits, next -> bits or (1L shl (next - 1)) }
 
   /** All of an amount's counts in one number, as [has] is asked more than anything else. */
-  private val packed =
+  private val allPacked =
     LongArray(size) { amount ->
       kinds.indices.fold(0L) { bits, k -> bits or (each[amount][k].toLong() shl starts[k]) }
     }
@@ -57,8 +70,13 @@ internal class Amounts(strips: List<StripNeed>) {
   /** How many of a kind there are in an amount. */
   fun of(amount: Int, kind: Int) = each[amount][kind]
 
+  fun packed(amount: Int) = allPacked[amount]
+
   /** Whether [all] has all that [some] has. */
-  fun has(all: Int, some: Int): Boolean = (packed[all] or spare) - packed[some] and spare == spare
+  fun has(all: Int, some: Int): Boolean = hasPacked(allPacked[all], allPacked[some])
+
+  /** [has] for two [packed] amounts. */
+  fun hasPacked(all: Long, some: Long): Boolean = (all or spare) - some and spare == spare
 
   /** The first kind of which there is any, which is the longest. */
   fun longest(amount: Int) = each[amount].indexOfFirst { it > 0 }

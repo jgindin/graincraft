@@ -185,32 +185,46 @@ each such set from each piece, then from the first two pieces together, the firs
 With many sizes of strip there are too many sets, and the layouts are tried one by one as far as the
 count of steps allows.
 
+That quick search settles nearly every board, in a few milliseconds. A wood whose layout isn't known to
+be the best by then is searched for some seconds more: the strips of every one to four cut pieces are
+laid out afresh, by the same counting, on those pieces and all that aren't cut. However many sizes of
+strip a wood has, only a few are laid out at a time, and several pieces can still change for others
+at once.
+
 The search is bounded by a count of steps, never by time, so the same lumber gives the same plan on
-every device and however often it is asked. The count is the same for the open board, the library
-and the wood suggestions, so they agree. The woods of a board share the last search's steps, so for a
-board with very many strips, a change to one wood's strips can change another wood's plan.
+every device and however often it is asked. The woods of a board share the steps, so for a board with
+very many strips, a change to one wood's strips can change another wood's plan.
 
 ### What the plan promises
 
 A strip the plan places does fit, and the plan is never worse, by the rules above, than placing the
-strips one at a time. For most boards it is the best there is. What decides that is how many strips
-of each size a wood has and how many pieces of it there are. Measured with made-up racks:
+strips one at a time. For most boards it is the best there is: of 284 plans of real designs, every
+pattern at every suggested size, custom sizes and changed patterns from four racks each, 279 are
+proven to be. The rest are as good as any plan known, which five times the steps don't improve. The
+tests keep what each scores.
 
-| Strips of one wood | Pieces | Best plan for | The others use, on average |
-|---|---|---|---|
-| The example designs | up to 500 | all | |
-| 10 to 16, of up to five sizes | up to 5 | all | |
-| 16, of six sizes | 5 | 28 of 30 | 17% more wood |
-| 16, of two sizes | 500 | all | |
-| 16, of three or four sizes | 500 | 1 in 10 to all, by the rack | 2 to 37% more, most for narrow strips |
-| 16, of six sizes | 500 | 4 of 10 | 11% more |
-| 36, of three sizes | 500 | 3 of 10 | 7% more |
-| 9 to 16, all different | 5 to 60 | about half | 1 to 4% more |
-| 9 to 16, all different | 500 | few | 3 to 26% more, most for narrow strips |
+What decides it is how many strips of each size a wood has and how many pieces of it there are.
+Measured with made-up racks, six of each kind, against the best plan known:
 
-So with many sizes of strip, or a large rack of one wood, a plan may not be the best. The worst one
-measured took 62% more wood than the best known. On a desktop an ordinary plan takes a few
-milliseconds, and none measured took more than about half a second.
+| Strips of one wood | Pieces | Quick search: more wood, on average and at most | Longer search | Proven best |
+|---|---|---|---|---|
+| 16, of six sizes | 5 | none | none | all |
+| 12, all different | 60 | none | none | all |
+| 14, all different and narrow | 40 to 80 | 0.3%, 0.8% | none | all |
+| 16, all different | 60 | 1.2%, 2.9% | none | none |
+| 16, of four sizes, narrow | 500 | 4.2%, 13.2% | none | all |
+| 16, of six sizes | 500 | 3.2%, 5.5% | none | all |
+| 36, of three sizes | 500 | 0.7%, 4.3% | none | 5 of 6 |
+| 9, all different and narrow | 500 | 4.0%, 11.4% | none | all |
+| 12, all different and narrow | 500 | 5.9%, 12.4% | 0.2%, 0.5% | none |
+| 12, all different | 500 | 4.0%, 7.6% | none | all |
+| 16, all different | 500 | 6.7%, 11.2% | none | none |
+| 40, of 12 sizes | 200 | 9.9%, 16.5% | none | none |
+| 14 to 30, of several lengths and ways to lie | 60 to 500 | 8.2%, 32.7% | under 0.1% | none |
+
+"None" where nothing is proven means no better plan than these is known, not that there is none. On a
+desktop the quick search takes up to about half a second, and the longer one took about 4 seconds at most.
+Ten times the steps in the quick search itself take up to 2 seconds and still leave up to 4.6% more.
 
 The app can't tell the owner which plan is the best without explaining the search, so **nothing on
 screen says "best" or "optimal"**. A strip that isn't placed **might** still fit in a layout that

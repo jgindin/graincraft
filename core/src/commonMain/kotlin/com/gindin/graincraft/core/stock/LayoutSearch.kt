@@ -29,6 +29,9 @@ internal class Steps(private var left: Int, private val checkStopped: () -> Unit
     if (before / CHECK_EVERY != left / CHECK_EVERY) checkStopped()
   }
 
+  /** Lets [work] take its share of these steps, when there are [n] to do. */
+  fun <T> shareAmong(n: Int, work: (Steps) -> T): T = share(left / n, work)
+
   /** Lets [work] take at most about [most] of these steps. */
   fun <T> share(most: Int, work: (Steps) -> T): T {
     val share = Steps(minOf(most, left), checkStopped)

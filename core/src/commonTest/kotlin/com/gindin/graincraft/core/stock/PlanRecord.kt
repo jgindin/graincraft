@@ -26,9 +26,43 @@ internal val REAL_CASES: List<RealCase> by lazy {
   }
 }
 
-/** Every case as the app plans it, made once for all the tests that look at them. */
+/**
+ * The cases that take seconds each, and five times as long on Wasm. Every target counts the same
+ * steps and so makes the same plans, so these are planned on the JVM only, by `SlowPlansTest`.
+ */
+internal val SLOW_CASES =
+  setOf(
+    "edge 16 widths of walnut, mixed",
+    "edge 16 widths of walnut, large",
+    "end pixel initials, short",
+    "end pixel initials, mixed",
+    "end pixel initials, large",
+  )
+
+/** Every other case as the app plans it, made once for all the tests that look at them. */
 internal val REAL_PLANS: Map<RealCase, LumberSearch> by lazy {
-  REAL_CASES.associateWith { searchLumber(it.strips, it.pieces, it.shop) }
+  REAL_CASES.filter { "$it" !in SLOW_CASES }.associateWith(::planned)
+}
+
+internal fun planned(case: RealCase) = searchLumber(case.strips, case.pieces, case.shop)
+
+/** What is wrong with these plans: one can't be cut, or doesn't score what is recorded for it. */
+internal fun changesIn(plans: Map<RealCase, LumberSearch>): List<String> {
+  val recorded = PlanRow.read(RECORDED_PLANS)
+  return plans.mapNotNull { (case, found) ->
+    assertCanBeCut(found.plan, case.pieces, case.shop)
+    val row = PlanRow.of(case, found)
+    val before = recorded[case.name to case.rack]
+    if (row.toString() == before.toString()) return@mapNotNull null
+    val change = before?.let(row::comparedTo) ?: 0
+    val how = if (change < 0) "better" else if (change > 0) "WORSE" else "changed"
+    "$how: $row\n  was: $before"
+  }
+}
+
+/** The same cases as far as the quick search gets. */
+internal val QUICK_PLANS: Map<RealCase, LumberSearch> by lazy {
+  REAL_PLANS.keys.associateWith { searchLumber(it.strips, it.pieces, it.shop, QUICK) }
 }
 
 /**

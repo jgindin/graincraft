@@ -511,13 +511,15 @@ Lumber tab shows (section 18).
   the layouts of two pieces at a time. Then `LayoutTable.kt` finds the best of all, by how many
   strips of each size (`StripAmounts.kt`) a piece gives: `BoardCutter.kt` cuts one piece in every
   way worth it, in sections from `SectionChoices.kt`. With too many sizes `LayoutSearch.kt` tries
-  what it can, and `PartialLayout.kt` is where it has got to. `BUDGET` bounds it in steps, the same
-  for every screen. `searchLumber` also says whether every layout was considered, for tests only.
+  what it can, and `PartialLayout.kt` is where it has got to. That is the `QUICK` search. Woods it
+  doesn't settle are searched on, up to `LONG`: `WoodSearch.longer` has the table lay out afresh the
+  strips of up to four pieces at a time. Both are bounded in steps, not time. `searchLumber` also says whether every layout was considered, for tests only.
   Screens plan through `planWhileWanted` in the app, which stops when its caller is cancelled.
 - The plans are tested on boards as owners make them: `RealDesigns.kt` in the tests has every pattern
   at every suggested size, custom sizes, changed patterns and other shops, and `RealRacks.kt` four
   racks for each. `RecordedPlans.kt` is a table of what each plan scores, which `RealDesignsTest`
-  compares exactly, so a better plan fails it too. It says how to write it again on purpose.
+  compares exactly, so a better plan fails it too. It says how to write it again on purpose. The few
+  that take seconds are in `SlowPlansTest`, on the JVM only.
 - `LayoutScore.kt`: `BEST_LAYOUT_FIRST`, the rules for the better of two layouts in one comparator,
   and `LeftoverRules`, how wood used up is measured. Reorder the rules there.
 - `Leftovers.kt`: `leftovers(size, sections, profile)`, what a piece leaves once its sections are

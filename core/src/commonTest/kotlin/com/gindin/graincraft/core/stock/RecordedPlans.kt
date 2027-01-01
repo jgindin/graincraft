@@ -84,7 +84,7 @@ end pixel grid 16x10                                    large         2   818.35
 end pixel grid 24x16                                    enough        0  3281.58     22 281.75 128.25        22        0       22     0.00 yes
 end pixel grid 24x16                                    short         2  2819.96     20 255.75 110.50        20        0       20     0.00 yes
 end pixel grid 24x16                                    mixed         4  2311.14      4 205.75  26.38        13        1        5   525.63 yes
-end pixel grid 24x16                                    large         0  2940.08     12 631.38  68.63        21        0       12  1474.75 no
+end pixel grid 24x16                                    large         0  2889.26     11 622.13  65.75        18        0       11  1517.41 yes
 end chaotic 18x12                                       enough        0   961.83     10 240.50  20.50        10        0       10    26.95 yes
 end chaotic 18x12                                       short         3   758.78      9 215.00  15.88         9        0        9     0.00 yes
 end chaotic 18x12                                       mixed         0   808.20      3 205.00  20.00         3        0        3  1245.19 yes
@@ -220,11 +220,11 @@ edge 12 widths of two woods                             large         0   542.97
 edge 12 widths of walnut                                enough        0   727.76     11 250.00  24.06        11        0       11     0.00 yes
 edge 12 widths of walnut                                short         2   627.13     10 227.00  20.56        10        0       10     0.00 yes
 edge 12 widths of walnut                                mixed         0   663.81      4 284.00  24.63         4        9       11  1259.69 yes
-edge 12 widths of walnut                                large         0   514.60      5 195.88  24.00         5        6        9   426.56 no
-edge 16 widths of walnut                                enough        0   987.02     15 373.25  31.50        15        0       15     0.00 no
-edge 16 widths of walnut                                short         1   876.55     14 348.00  29.31        14        0       14     0.00 no
-edge 16 widths of walnut                                mixed         0   955.66      5 314.63  26.75         6        9       14  1230.69 no
-edge 16 widths of walnut                                large         0   754.43      6 248.88  29.00         6        9       14   411.56 no
+edge 12 widths of walnut                                large         0   511.72      5 189.88  25.38         5        6        9   469.00 yes
+edge 16 widths of walnut                                enough        0   987.02     15 373.25  31.50        15        0       15     0.00 yes
+edge 16 widths of walnut                                short         1   876.55     14 348.00  29.31        14        0       14     0.00 yes
+edge 16 widths of walnut                                mixed         0   895.12      3 220.63  19.13         4       12       14  1230.69 yes
+edge 16 widths of walnut                                large         0   735.37      6 261.00  29.38         6        9       12   865.05 no
 end stripes of 10 widths                                enough        0   669.22      9 189.50  16.56         9        0        9    31.25 yes
 end stripes of 10 widths                                short         4   366.75      6 124.50   9.56         6        0        6    31.25 yes
 end stripes of 10 widths                                mixed         0   627.36      4 145.00  22.88         4        1        5   245.81 yes
@@ -249,10 +249,10 @@ end pixel heart                                         enough        0  1401.34
 end pixel heart                                         short         6   708.00      8 103.25  36.63         8        0        8    21.97 yes
 end pixel heart                                         mixed         6  1118.97      4 119.75  21.63         7        1        5   281.81 yes
 end pixel heart                                         large         0  1223.80      7 413.25  43.13        13        0        7   839.37 yes
-end pixel initials                                      enough        1  1561.76     16 275.88  82.33        21        0       16     9.79 no
-end pixel initials                                      short         7  1128.15     14 208.50  69.53        16        0       14    10.47 no
-end pixel initials                                      mixed         0  1740.58      7 368.00  38.38        18        0        7   691.64 no
-end pixel initials                                      large         0  1664.95     18 621.75 100.88        22        1       19   980.55 no
+end pixel initials                                      enough        0  1662.40     16 276.38  85.04        21        0       16     9.79 no
+end pixel initials                                      short         6  1238.89     15 222.00  73.68        17        0       15     9.79 no
+end pixel initials                                      mixed         0  1711.08      9 447.00  48.88        18        1       10   691.64 no
+end pixel initials                                      large         0  1613.62     17 577.25  91.63        21        5       19   329.60 no
 end chaotic of four woods                               enough        0  1012.02     12 288.50  22.31        12        0       12    33.69 yes
 end chaotic of four woods                               short         4   627.64      8 191.75  13.63         8        0        8    26.95 yes
 end chaotic of four woods                               mixed         2   705.32      4 175.00  20.38         4        0        4   430.00 yes

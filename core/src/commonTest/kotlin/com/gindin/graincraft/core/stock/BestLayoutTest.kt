@@ -310,7 +310,7 @@ class BestLayoutTest {
       val case = Case(random, strips = random.nextInt(1, 5), pieces = random.nextInt(1, 4))
       val shop = shop(random)
       val best = bruteForce(case.strips, case.pieces, shop)
-      for (budget in listOf(BUDGET, BUDGET.copy(amounts = 0))) {
+      for (budget in listOf(QUICK, QUICK.copy(amounts = 0))) {
         val found = searchLumber(case.strips, case.pieces, shop, budget)
         assertCanBeCut(found.plan, case.pieces, shop)
         assertTrue(found.exhaustive, "seed $seed")
@@ -351,7 +351,7 @@ class BestLayoutTest {
       val shop = shop(random)
       val (strips, pieces) = thinCase(random, shop.kerf)
       val best = bruteForce(strips, pieces, shop)
-      for (budget in listOf(BUDGET, BUDGET.copy(amounts = 0), GREEDY_ONLY.copy(all = 4_000))) {
+      for (budget in listOf(QUICK, QUICK.copy(amounts = 0), GREEDY_ONLY.copy(all = 4_000))) {
         val found = searchLumber(strips, pieces, shop, budget)
         assertCanBeCut(found.plan, pieces, shop)
         assertTrue(found.exhaustive, "seed $seed")
@@ -371,7 +371,7 @@ class BestLayoutTest {
       val strips = random.nextInt(2, 8)
       val case = Case(random, strips, pieces = random.nextInt(1, 4), PartOrientation.CHEAPEST)
       val shop = shop(random)
-      val found = searchLumber(case.strips, case.pieces, shop, BUDGET.copy(pairs = 0))
+      val found = searchLumber(case.strips, case.pieces, shop, QUICK.copy(pairs = 0))
       assertCanBeCut(found.plan, case.pieces, shop)
       val best = bruteForce(case.strips, case.pieces, shop)
       assertEquals(best, rulesOf(found.plan, shop), "seed $seed")
@@ -409,7 +409,7 @@ class BestLayoutTest {
       val found = searchLumber(strips, pieces, profile)
       assertCanBeCut(found.plan, pieces, profile)
       assertTrue(found.exhaustive, "seed $seed")
-      val longer = BUDGET.copy(amounts = 0, all = 40_000)
+      val longer = QUICK.copy(amounts = 0, all = 40_000)
       val other = searchLumber(strips, pieces, profile, longer)
       val better =
         FIRST_DIFFERENCE.compare(rulesOf(other.plan, profile), rulesOf(found.plan, profile))
@@ -446,7 +446,7 @@ class BestLayoutTest {
           .copy(orientation = PartOrientation.CHEAPEST)
       }
     val pieces = Case(Random(1), strips = 1, pieces = 200).pieces
-    val budget = BUDGET.copy(table = LOOKS)
+    val budget = QUICK.copy(table = LOOKS)
     assertFalse(searchLumber(strips, pieces, profile, budget).exhaustive)
   }
 
@@ -501,7 +501,7 @@ class BestLayoutTest {
       val random = Random(seed)
       val case = Case(random, strips = random.nextInt(8, 40), pieces = random.nextInt(4, 60))
       // Few boards are too much for the table, so half of these do without it.
-      val budget = if (seed % 2 == 0) BUDGET else BUDGET.copy(amounts = 0)
+      val budget = if (seed % 2 == 0) QUICK else QUICK.copy(amounts = 0)
       val found = searchLumber(case.strips, case.pieces, profile, budget)
       assertCanBeCut(found.plan, case.pieces, profile)
       val greedy = searchLumber(case.strips, case.pieces, profile, GREEDY_ONLY).plan
@@ -529,12 +529,31 @@ class BestLayoutTest {
     assertTrue(BEST_LAYOUT_FIRST.compare(moved, score(GREEDY_ONLY)) < 0)
   }
 
+  /** Each of two hard woods gets its share of the longer search, or the second would get none. */
+  @Test
+  fun theWoodsOfABoardShareTheStepsOfTheLongerSearch() {
+    val hard = REAL_CASES.single { "$it" == "edge 16 widths of walnut, mixed" }
+    val oak = "red-oak"
+    val strips = hard.strips + hard.strips.map { it.copy(id = it.id + 100, woodId = oak) }
+    val pieces = hard.pieces + hard.pieces.map { it.copy(id = "${it.id} too", woodId = oak) }
+    fun scores(budget: SearchBudget): List<LayoutScore> {
+      val plan = searchLumber(strips, pieces, hard.shop, budget).plan
+      return plan.woods().map { scoreOf(plan.of(it), hard.shop) }
+    }
+    val quick = scores(QUICK)
+    val longer = scores(QUICK.copy(longer = 400_000, group = 400_000))
+    assertEquals(2, longer.size)
+    for ((better, before) in longer.zip(quick)) {
+      assertTrue(BEST_LAYOUT_FIRST.compare(better, before) < 0)
+    }
+  }
+
   /** As many strips as calls on the stack, were each tried. */
   @Test
   fun thousandsOfStripsArePlannedWithoutASearch() {
     val strips = List(3_000) { strip(it, inch(0, 1, 4), inch(0, 1, 4), inch(12)) }
     val pieces = List(3) { board(it + 1, inch(1), inch(24), inch(240)) }
-    val found = searchLumber(strips, pieces, profile, BUDGET.copy(amounts = 0))
+    val found = searchLumber(strips, pieces, profile, QUICK.copy(amounts = 0))
     assertFalse(found.exhaustive)
     assertCanBeCut(found.plan, pieces, profile)
     assertEquals(emptyList(), found.plan.unplaced)
