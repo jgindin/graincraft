@@ -1020,8 +1020,9 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/editor
   again. `SuggestWoodsState` holds the pins (role index to wood), the Caution switch, the "Only
   woods I have" switch, the pages loaded so far and the chosen card. That switch shows while the
   rack has lumber, and limits the free roles to woods with a piece in it, whatever the size; with no
-  lumber it is hidden and limits nothing. An empty result shows `suggest-empty` instead of cards;
-  Low contrast suggestions carry a chip. Tags: `suggest-woods`, `suggest-dialog`,
+  lumber it is hidden and limits nothing. An empty result shows `suggest-empty` instead of cards,
+  which names the switch or the pins, whichever could help (`emptyMessage`). Low contrast
+  suggestions carry a chip. Tags: `suggest-woods`, `suggest-dialog`,
   `suggest-pin-<role>`, `suggest-caution`, `suggest-owned`, `suggest-card-<i>`,
   `suggest-have-lumber-<i>`, `suggest-low-contrast-<i>`,
   `suggest-more`, `suggest-apply`, `suggest-empty`.

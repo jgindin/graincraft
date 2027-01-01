@@ -202,6 +202,15 @@ internal class SuggestWoodsState(
     loaded = true
   }
 
+  /** Why there is nothing to choose, naming only the choices that could change that. */
+  val emptyMessage: String
+    get() =
+      when {
+        only == null -> "No wood fits the woods you pinned — unpin one"
+        pins.isEmpty() -> "Your woods don't make a board here. Turn off Only woods I have."
+        else -> "Your woods don't make a board here. Turn off Only woods I have, or unpin a wood."
+      }
+
   val chosen: Suggestion?
     get() = shown.getOrNull(selected)
 }
@@ -331,7 +340,7 @@ private fun Suggestions(
       }
     model.shown.isEmpty() ->
       Text(
-        "No wood fits the woods you pinned — unpin one",
+        model.emptyMessage,
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.error,
         modifier = Modifier.testTag("suggest-empty"),

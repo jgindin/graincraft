@@ -458,6 +458,9 @@ piece id to other designs' names, for "Cherry checkerboard also plans on this pi
   loading, locked or empty the switch is hidden and limits nothing.
 - The marks and the owned woods follow the rack, and the marks the shop profile, while the dialog
   is open.
+- When the switch applies and no wood fits, the dialog says "Your woods don't make a board here.
+  Turn off Only woods I have.", ending ", or unpin a wood." when one is pinned. Otherwise the
+  message is the one from before.
 - The dialog has goldens with lumber beside the ones without, which didn't change.
 
 **Files:** Modify `SuggestWoods.kt`, `WoodSuggester.kt`, `SuggestWoodsDialog.kt`, `EditorScreen.kt`.
@@ -471,7 +474,7 @@ The switch "Only woods I have" (tag `suggest-owned`) sits under Include Caution 
 lumber. A suggestion whose plan leaves nothing unplaced shows "You have the lumber".
 
 - [ ] **Step 1: Write the failing tests:** only owned woods come back; a pinned wood not owned stays;
-  too few owned woods gives the existing empty message; turning it on starts again from page one; the
+  too few owned woods says to turn the switch off; turning it on starts again from page one; the
   mark shows only for a full plan.
 - [ ] **Step 2:** Run; they fail. **Step 3:** Implement. **Step 4:** Run the suggestion tests and
   update that dialog's goldens only if the switch shows in them.

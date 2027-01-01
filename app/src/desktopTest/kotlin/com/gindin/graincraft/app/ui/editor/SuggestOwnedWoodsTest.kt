@@ -26,6 +26,7 @@ import com.gindin.graincraft.app.ui.preview.PreviewExamples
 import com.gindin.graincraft.app.ui.preview.PreviewHost
 import com.gindin.graincraft.core.compile.CompileResult
 import com.gindin.graincraft.core.compile.DesignCompiler
+import com.gindin.graincraft.core.design.BoardDesign
 import com.gindin.graincraft.core.design.withWoods
 import com.gindin.graincraft.core.palette.SUGGESTIONS_PER_PAGE
 import com.gindin.graincraft.core.palette.Suggestion
@@ -85,14 +86,15 @@ private fun ComposeUiTest.marked() =
     count("suggest-have-lumber-$it") > 0
   }
 
-/** Opens the dialog for example A over a rack of [pieces]. */
+/** Opens the dialog for [design] over a rack of [pieces]. */
 private fun dialog(
   pieces: List<StockPiece>,
+  design: BoardDesign = PreviewExamples.a,
   profile: MutableStateFlow<ShopProfile> = MutableStateFlow(ShopProfile()),
   check: ComposeUiTest.(LiveEditor) -> Unit,
 ) =
   runDesktopComposeUiTest(WIDE, TALL) {
-    withEditor(PreviewExamples.a, pieces = pieces, profile = profile) { editor ->
+    withEditor(design, pieces = pieces, profile = profile) { editor ->
       open()
       check(editor)
     }
@@ -130,15 +132,6 @@ class SuggestOwnedWoodsTest {
     }
 
   @Test
-  fun tooFewWoodsGivesTheEmptyMessage() =
-    dialog(listOf(PlanLumber.wal14)) {
-      onNodeWithTag("suggest-owned").performClick()
-      awaitTag("suggest-empty")
-      assertEquals("No wood fits the woods you pinned — unpin one", textOf("suggest-empty"))
-      assertEquals(0, cards())
-    }
-
-  @Test
   fun onlyABoardWithAllItsLumberIsMarked() =
     dialog(ENOUGH) {
       awaitPreviews(SUGGESTIONS_PER_PAGE)
@@ -166,6 +159,68 @@ class SuggestOwnedWoodsTest {
       awaitPreviews(SUGGESTIONS_PER_PAGE)
       assertEquals(0, count("suggest-owned"))
       assertEquals(emptyList(), marked())
+    }
+}
+
+/** What the dialog says when no wood fits, which must be something the owner can act on. */
+class SuggestEmptyMessageTest {
+  /** No wood goes with both of the first two woods, so pinning them leaves nothing to suggest. */
+  private val clashing =
+    PreviewExamples.b.copy(
+      pattern =
+        PreviewExamples.b.pattern.withWoods(listOf("bloodwood", "eastern-white-pine", WALNUT)),
+    )
+
+  private fun ComposeUiTest.awaitMessage(expected: String) {
+    awaitUntil { count("suggest-empty") == 1 && textOf("suggest-empty") == expected }
+    assertEquals(0, cards())
+  }
+
+  private fun ComposeUiTest.pinTheClash() {
+    onNodeWithTag("suggest-pin-0").performClick()
+    onNodeWithTag("suggest-pin-1").performClick()
+  }
+
+  @Test
+  fun tooFewWoodsWithNothingPinnedSaysToTurnTheSwitchOff() =
+    dialog(listOf(PlanLumber.wal14)) {
+      onNodeWithTag("suggest-owned").performClick()
+      awaitMessage("Your woods don't make a board here. Turn off Only woods I have.")
+    }
+
+  @Test
+  fun tooFewWoodsWithAPinSaysItCanBeUnpinned() =
+    dialog(listOf(PlanLumber.wal14)) {
+      onNodeWithTag("suggest-owned").performClick()
+      onNodeWithTag("suggest-pin-0").performClick()
+      awaitMessage(
+        "Your woods don't make a board here. Turn off Only woods I have, or unpin a wood.",
+      )
+    }
+
+  @Test
+  fun withTheSwitchOffOnlyThePinsAreNamed() =
+    dialog(ENOUGH, clashing) {
+      pinTheClash()
+      awaitMessage("No wood fits the woods you pinned — unpin one")
+    }
+
+  @Test
+  fun aRackThatEmptiesWithTheSwitchOnLeavesOnlyThePinsNamed() =
+    dialog(ENOUGH, clashing) { editor ->
+      onNodeWithTag("suggest-owned").performClick()
+      pinTheClash()
+      awaitMessage(
+        "Your woods don't make a board here. Turn off Only woods I have, or unpin a wood.",
+      )
+
+      runOnIdle {
+        ENOUGH.forEach { piece ->
+          editor.rack.update { it.remove(piece.id, RemovalReason.USED, "", 1) }
+        }
+      }
+
+      awaitMessage("No wood fits the woods you pinned — unpin one")
     }
 }
 
