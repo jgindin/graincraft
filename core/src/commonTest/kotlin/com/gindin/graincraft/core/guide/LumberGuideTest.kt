@@ -235,10 +235,11 @@ class LumberGuideTest {
     }
   }
 
+  /** Not the piece's name, which is on the hatched end left over. */
   private fun Diagram.stripLabels(): List<String> = elements.mapNotNull {
     when (it) {
-      is DiagramElement.Box -> it.label
-      is DiagramElement.Polygon -> it.label
+      is DiagramElement.Box -> it.label.takeUnless { _ -> it.hatched }
+      is DiagramElement.Polygon -> it.label.takeUnless { _ -> it.hatched }
       else -> null
     }
   }

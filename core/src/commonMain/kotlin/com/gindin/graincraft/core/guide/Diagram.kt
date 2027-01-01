@@ -79,13 +79,17 @@ sealed interface DiagramElement {
 
   data class Text(val x: Double, val y: Double, val text: String) : DiagramElement
 
-  /** A measured distance from one point to another, with its formatted length as `label`. */
+  /**
+   * A measured distance from one point to another, with its formatted length as `label`. A level
+   * one's label goes above its line where there is room, or below it first if `labelBelow`.
+   */
   data class Dimension(
     val x1: Double,
     val y1: Double,
     val x2: Double,
     val y2: Double,
     val label: String,
+    val labelBelow: Boolean = false,
   ) : DiagramElement
 }
 

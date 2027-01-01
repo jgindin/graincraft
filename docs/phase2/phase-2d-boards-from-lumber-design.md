@@ -138,7 +138,9 @@ section, then rip its strips.** *(My call.)* It keeps the rest of the piece whol
 - Strips across a section: `Σ rips + kerf × (strips − 1) ≤ w`.
 - A section is planed to the thickest strip in it. A thinner strip in it is planed again after
   ripping.
-- **Cut from the end without the pencil mark,** so the part left over keeps its label. *(My call.)*
+- **Sections are cut from one end, either one.** The app never says where on a board to pencil its
+  label, and it may be in the middle, so no step depends on it. The part left over keeps the label,
+  and the last step has the owner check that it is still there. *(The owner's correction.)*
 
 ### Which piece a strip takes
 
@@ -315,9 +317,11 @@ Material 3 components and Material Symbols only. The words below are proposals f
  ■ WAL 9    1 strip    bin 2                                    ▸
  ■ WAL 14   3 strips   top rack                                 ▾
    (cutting diagram)
-   1. Crosscut 23" from the end without the label.
+   1. Crosscut 23" from one end.
    2. Joint one edge, and plane to 1-9/16".
-   3. Rip 3 strips 1-1/2" wide.
+   3. Rip 3 strips 1-1/2" wide: E, F and G.
+   4. Check that WAL 14 is still on the piece left over. Pencil it on again
+      if your mark was on a part you cut off.
    Leaves 8/4 × 6-1/4" × 26-7/8", and 1-9/16" × 1-1/8" × 23"
    Cherry checkerboard also plans on this piece.
 
@@ -345,14 +349,22 @@ One per piece used, drawn by the build guide's diagram code: the piece's wide fa
 lettered strips, and the leftovers shaded. Strips are A to Z, then AA, AB and so on, across the
 whole board: letters, because the glue-up tables number the strips by their place in the panel. I
 and O are skipped because they read as 1 and 0, and M because it is the brick pattern's mortar
-panel. The end with the label is marked.
+panel. Sections are numbered from the end they are cut from, at the left, when there are several.
+The end left over, at the right, carries the piece's name and its own length, and the board's width
+is measured beside it, where the board is still that wide. The jointed edge, and anything else too
+small to keep, is outlined but not filled, so that every section is as wide as the board.
+
+The steps go one operation at a time over all the sections, as a shop works: crosscut, joint,
+plane, rip, then plane again and cut to length. Each strip is named where it is ripped, so no step
+names one the reader hasn't met.
 
 Across the board everything is in proportion, and stretched, at most four times, when the narrowest
-strip is too narrow to hold its letters. Along it, a stretch over 6" long between two neighbouring
-ends or cuts is drawn 6" long with a break mark in its middle, so that a long board shows whole
-without scrolling. *(The owner's choice, over a drawing to scale that scrolls.)* The measurements
-give the true sizes. On strips thinner than about 1/4", letters may still be outside, with a line to
-the strip. A piece of many sections may still scroll.
+strip is too narrow to hold its letters. Along it, a board over about 16" long is drawn about 16"
+long, its longest stretches shortened with a break mark in each, so that a long board shows whole
+without scrolling. *(The owner's choice, over a drawing to scale that scrolls.)* A longer stretch is
+always drawn longer, and none under 3". The measurements give the true sizes. On strips thinner than
+about 1/4", letters may still be outside, with a line to the strip. A piece of many sections may
+still scroll.
 
 ### Build guide and shop packet
 

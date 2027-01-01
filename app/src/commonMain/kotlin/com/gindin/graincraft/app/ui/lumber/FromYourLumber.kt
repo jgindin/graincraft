@@ -27,6 +27,7 @@ import com.gindin.graincraft.app.ui.diagram.LocalDiagramDispatcher
 import com.gindin.graincraft.app.ui.editor.nameOf
 import com.gindin.graincraft.app.ui.preview.ColorSwatch
 import com.gindin.graincraft.app.ui.theme.Spacing
+import com.gindin.graincraft.core.guide.CuttingStep
 import com.gindin.graincraft.core.guide.Diagram
 import com.gindin.graincraft.core.guide.cuttingDiagram
 import com.gindin.graincraft.core.guide.cuttingSteps
@@ -94,7 +95,7 @@ private fun PlannedPieceCard(
 }
 
 /** How to cut one piece: its diagram, its steps and what they leave. */
-private class PieceCuts(val diagram: Diagram, val steps: List<String>, val leaves: String?)
+private class PieceCuts(val diagram: Diagram, val steps: List<CuttingStep>, val leaves: String?)
 
 @Composable
 private fun Cuts(planned: PlannedPiece, lumber: BoardLumberState, woods: Woods) {
@@ -129,7 +130,10 @@ private fun Cuts(planned: PlannedPiece, lumber: BoardLumberState, woods: Woods) 
     shown.steps.forEachIndexed { i, step ->
       Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         Text("${i + 1}.", style = MaterialTheme.typography.bodySmall)
-        Text(step, style = MaterialTheme.typography.bodySmall)
+        Column {
+          Text(step.text, style = MaterialTheme.typography.bodySmall)
+          step.parts.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+        }
       }
     }
     shown.leaves?.let { Text(it, style = MaterialTheme.typography.bodySmall) }

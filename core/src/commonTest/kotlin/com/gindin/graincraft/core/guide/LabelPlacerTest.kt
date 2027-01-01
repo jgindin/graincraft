@@ -188,7 +188,7 @@ class LabelPlacerTest {
     assertTrue(diagrams > examples.size, "only $diagrams diagrams")
   }
 
-  /** At the packet's scale and at one where a long board's labels are large beside it. */
+  /** At the packet's scale and at the smallest the app draws at, where labels are largest. */
   @Test
   fun noOverlapInACuttingDiagram() {
     val profile = ShopProfile()
@@ -196,21 +196,31 @@ class LabelPlacerTest {
     val plans =
       listOf(listOf(PlanExamples.wal14), listOf(PlanExamples.wal14, PlanExamples.wal9)).map {
         planLumber(strips, it, profile)
-      }
+      } + PlanExamples.che3 + PlanExamples.wal8
     var diagrams = 0
     for (plan in plans) {
       for (planned in plan.pieces) {
         val diagram =
           cuttingDiagram(planned, plan.strips, Woods(emptyList()), profile, Examples.fmt)
         diagrams++
-        for (ppi in listOf(STAGE_PIXELS_PER_INCH, NARROW_PIXELS_PER_INCH)) {
+        for (ppi in listOf(STAGE_PIXELS_PER_INCH, SCREEN_PIXELS_PER_INCH)) {
           val measure = StageDiagramSvgBuilder.labelMeasure(ppi)
           val what = "${planned.piece.label} at $ppi"
-          assertApart(diagram, place(diagram, measure), what, measure)
+          val placed = place(diagram, measure)
+          assertApart(diagram, placed, what, measure)
+          assertLabelsUnderTheirLines(placed, what)
         }
       }
     }
-    assertEquals(3, diagrams)
+    assertEquals(5, diagrams)
+  }
+
+  /** Two rows of measurements under a board read as two rows only if each label keeps its side. */
+  private fun assertLabelsUnderTheirLines(placed: PlacedDiagram, what: String) {
+    for (label in placed.labels) {
+      val line = label.owner?.let { placed.shapes[it] } as? DiagramElement.Dimension ?: continue
+      if (line.y1 == line.y2) assertTrue(label.y > line.y1, "$what: $label")
+    }
   }
 
   /**
@@ -252,7 +262,8 @@ class LabelPlacerTest {
       )) {
       val placed = place(narrow.diagram(sections), measure)
       assertEquals(emptyList(), placed.labels.filter { it.leader != null }, narrow.what)
-      val numbers = placed.labels.filter { it.fill != null }
+      // Not the piece's name, which is on the end left over.
+      val numbers = placed.labels.filter { it.fill != null && " " !in it.text }
       assertEquals(narrow.strips, numbers.size, narrow.what)
       for (number in numbers) {
         val (x, y, w, h) = extent(placed.shapes[number.owner!!])
@@ -283,8 +294,9 @@ class LabelPlacerTest {
         }
       val leaders =
         placed.labels.filter { l -> l.leader != null && strips.any { it.index == l.owner } }
-      // The middle and last strip of each section have no room beside them.
-      assertEquals(2 * sections, leaders.size, what)
+      // The middle and last strip of each section have no room beside them, and the first has none
+      // under the piece's name.
+      assertTrue(leaders.size >= 2 * sections, "$what: $leaders")
       for (a in leaders) {
         for ((i, strip) in strips) {
           val box = extent(strip)
@@ -697,7 +709,6 @@ class LabelPlacerTest {
 
   private companion object {
     const val TOLERANCE = 1e-9
-    const val NARROW_PIXELS_PER_INCH = 8.0
 
     /** The smallest scale the app draws a diagram at. */
     const val SCREEN_PIXELS_PER_INCH = 15.0

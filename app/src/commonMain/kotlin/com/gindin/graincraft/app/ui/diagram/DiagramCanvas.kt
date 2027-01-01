@@ -329,6 +329,11 @@ private class DiagramPainter(
           LEADER_PX,
         )
       }
+      val ground = l.fill?.takeIf { l.onHatching }
+      if (ground != null) {
+        val size = Size(px(l.width), px(l.height))
+        drawRect(Color(ground.argb), Offset(px(l.x), px(l.y)), size)
+      }
       val layout = measurer.measure(l.text, style.copy(color = labelInk(l.fill)))
       val x =
         when (l.align) {

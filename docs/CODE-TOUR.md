@@ -397,12 +397,14 @@ In [core/.../guide/](../core/src/commonMain/kotlin/com/gindin/graincraft/core/gu
   diagram is panel 2's cross-section with the turned sticks hatched. A face-grain board's end in
   the glue-up, and in the opened book, carries its ring arc (`GuideStrip.heartUp`).
 - `PieceCuts.kt` is how one planned piece of rack lumber is broken down: `cuttingSteps`,
-  `leavesText` and `cuttingDiagram`, the piece's wide face with its sections cut from the end without
-  the label, strips lettered (`stripLetters`, which the
-  steps share) and leftovers hatched. Across the board, `Across` keeps
-  everything in proportion and stretches it when strips are too narrow for their letters; along it,
-  `Along` shortens each stretch over 6" between two ends or cuts and marks it broken. It is here
-  because it reads `core.stock`, which never reads the guide.
+  `leavesText` and `cuttingDiagram`. The steps (`CuttingStep`, a line with lines under it) go one
+  operation at a time over all the sections (`StepWriter`), and name each strip by its letter
+  (`stripLetters`) where it is ripped. The diagram is the piece's wide face: sections from the left,
+  then the end left over, leftovers hatched and waste without a fill. Across the board, `Across`
+  keeps everything in proportion and stretches it when strips are too narrow for their letters;
+  along it, `Along` shortens the longest stretches of a long board, a longer one always drawn
+  longer, and marks them broken. Nothing may assume where on the board its label is pencilled. It is
+  here because it reads `core.stock`, which never reads the guide.
 - `LumberGuide.kt` is `CompiledDesign.withLumber(plan, woods, profile, f)`: the same design, its
   milling stage naming the strips each piece gives ("Cut strips E, F and G from WAL 14, by its steps
   under "From your lumber"."), or what stock to buy. How to cut a piece is only in its own

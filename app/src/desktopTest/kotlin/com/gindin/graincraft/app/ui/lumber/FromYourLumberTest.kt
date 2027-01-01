@@ -19,6 +19,7 @@ import com.gindin.graincraft.app.ui.editor.withEditor
 import com.gindin.graincraft.app.ui.preview.PreviewExamples
 import com.gindin.graincraft.core.stock.RemovalReason
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 
@@ -36,9 +37,9 @@ class FromYourLumberTest {
       onNodeWithTag("diagram-canvas").assertExists()
       for (text in
         listOf(
-          "Crosscut 23\" from the end without the label.",
+          "Crosscut 23\" from one end.",
           "Joint one edge, and plane to 1-9/16\".",
-          "Rip 3 strips 1-1/2\" wide.",
+          "Rip 3 strips 1-1/2\" wide: E, F and G.",
           "3.",
           """Leaves 8/4 × 6-1/4" × 26-7/8", and 1-9/16" × 1-1/8" × 23"""",
         )) {
@@ -48,6 +49,28 @@ class FromYourLumberTest {
 
       row.performClick()
       onNodeWithTag("plan-cuts-wal14").assertDoesNotExist()
+    }
+
+  /** Which strip is which section's, a line for each under the step that rips them. */
+  @Test
+  fun aStepOverSeveralSectionsHasALineForEach() =
+    runDesktopComposeUiTest(400, 1200) {
+      val lumber = OwnersBoards.wal8
+      setContent { LumberTabHost(lumber.compiled, lumber) }
+      onNodeWithTag("plan-piece-wal8").performClick()
+      val tops =
+        listOf(
+            "Rip 3 strips 1-9/16\" wide from each of sections 1, 2 and 3:",
+            "Section 1: X, Y and Z",
+            "Section 2: AA, AB and AC",
+            "Section 3: AD, AE and A",
+            "Rip 1 strip 1-9/16\" wide from section 4: B.",
+          )
+          .map { onNodeWithText(it).fetchSemanticsNode().positionInRoot.y }
+      assertEquals(tops.sorted().distinct(), tops)
+      onNodeWithText("7.").assertExists()
+      onNodeWithText("8.").assertDoesNotExist()
+      onNodeWithTag("diagram-scrollbar").assertDoesNotExist()
     }
 
   @Test
@@ -75,14 +98,14 @@ class FromYourLumberTest {
       onNodeWithTag("plan-piece-wal14").performClick()
       waitForIdle()
       scheduler.runCurrent()
-      onNodeWithText("Rip 3 strips 1-1/2\" wide.").assertExists()
+      onNodeWithText("Rip 3 strips 1-1/2\" wide: E, F and G.").assertExists()
 
       lumber = lumberFor(a, storeWith(listOf(PlanLumber.wal14)))
       onNodeWithTag("plan-piece-wal14").assertTextContains("4 strips", substring = true)
       onNodeWithTag("plan-cuts-wal14").assertDoesNotExist()
 
       scheduler.runCurrent()
-      onNodeWithText("Section 2: Crosscut 23\" from the end without the label.").assertExists()
+      onNodeWithText("Plane strips E and F, from section 1, to 1-9/16\" thick.").assertExists()
     }
 
   @Test
@@ -132,10 +155,10 @@ class FromYourLumberTest {
       withEditor(PreviewExamples.a, pieces = PlanLumber.w) { editor ->
         onNodeWithTag("tab-lumber").performClick()
         onNodeWithTag("plan-piece-wal14").performClick()
-        onNodeWithText("Rip 3 strips 1-1/2\" wide.").assertExists()
+        onNodeWithText("Rip 3 strips 1-1/2\" wide: E, F and G.").assertExists()
 
         editor.rack.update { it.remove("wal9", RemovalReason.USED, "", 42L) }
-        awaitText("Section 2: Crosscut 23\" from the end without the label.")
+        awaitText("Plane strips E and F, from section 1, to 1-9/16\" thick.")
 
         editor.viewModel.edit { it.copy(finished = it.finished.copy(length = inch(0))) }
         awaitText("Fix the errors in the design to see its lumber.")

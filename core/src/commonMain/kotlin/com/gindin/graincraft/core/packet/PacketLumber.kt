@@ -54,7 +54,9 @@ private fun pieceHtml(
   val diagram = cuttingDiagram(planned, strips, woods, profile, formatter)
   append(StageDiagramSvgBuilder.svg(diagram, STAGE_PIXELS_PER_INCH) + "\n<ol>\n")
   for (step in cuttingSteps(planned, strips, profile, formatter)) {
-    append("<li>${escapeHtml(step)}</li>\n")
+    append("<li>${escapeHtml(step.text)}")
+    for (part in step.parts) append("<br>${escapeHtml(part)}")
+    append("</li>\n")
   }
   append("</ol>\n")
   leavesText(leftovers(piece.size, planned.sections, profile), formatter)?.let {

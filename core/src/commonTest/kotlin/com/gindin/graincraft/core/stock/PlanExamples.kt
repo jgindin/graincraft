@@ -5,6 +5,7 @@ import com.gindin.graincraft.core.compile.CompileResult
 import com.gindin.graincraft.core.compile.CompiledDesign
 import com.gindin.graincraft.core.compile.DesignCompiler
 import com.gindin.graincraft.core.design.BoardDesign
+import com.gindin.graincraft.core.fabrication.PartOrientation
 import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.units.Length
 import com.gindin.graincraft.core.units.Nominal
@@ -54,6 +55,50 @@ object PlanExamples {
       "hard-maple",
       rough(Nominal.EIGHT_QUARTER, inch(4), inch(20)),
     )
+
+  /** The owner's cherry board: one section, two strips, and most of the board left over. */
+  val che3 =
+    cutUp(
+      piece(
+        "che3",
+        PieceLabel("CHE", listOf(3)),
+        "american-cherry",
+        rough(Nominal.SIX_QUARTER, inch(11), inch(96, 1, 2)),
+      ),
+      listOf(ripped(inch(0, 1, 2), 10, 11)),
+    )
+
+  /** The owner's walnut board: four sections, one of them planed thinner than the others. */
+  val wal8 =
+    cutUp(
+      piece(
+        "wal8",
+        PieceLabel("WAL", listOf(8)),
+        "black-walnut",
+        rough(Nominal.FOUR_QUARTER, inch(5, 1, 2), inch(95, 1, 2)),
+      ),
+      listOf(
+        ripped(inch(0, 9, 16), 20, 21, 22),
+        ripped(inch(0, 9, 16), 23, 24, 25),
+        ripped(inch(0, 9, 16), 26, 27) + ripped(inch(0, 1, 2), 0),
+        ripped(inch(0, 1, 2), 1),
+      ),
+    )
+
+  private fun ripped(thickness: Length, vararg ids: Int) = ids.map {
+    PlacedStrip(it, thickness, inch(1, 9, 16))
+  }
+
+  /** [piece] cut into 23" sections, each of these strips. It doesn't depend on the matching. */
+  private fun cutUp(piece: StockPiece, sections: List<List<PlacedStrip>>): LumberPlan {
+    val strips =
+      sections.flatten().map {
+        val part = PartOrientation.EDGE_ON
+        StripNeed(it.stripId, piece.woodId, it.thickness, it.rip, inch(23), part, listOf("1"))
+      }
+    val planned = PlannedPiece(piece, sections.map { PlanSection(inch(23), it) })
+    return LumberPlan(strips, listOf(planned), emptyList())
+  }
 
   /** Lumber of the woods given, narrow and thin pieces among it, the same each time. */
   fun randomPieces(woods: List<String>): List<StockPiece> {

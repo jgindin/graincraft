@@ -81,6 +81,10 @@ object StageDiagramSvgBuilder {
       out.append("""<polyline points="$path" fill="none" stroke="$STROKE"""")
       out.append(" stroke-width=\"0.5\"/>")
     }
+    if (l.onHatching) {
+      out.append("""<rect x="${px(l.x)}" y="${px(l.y)}" width="${px(l.width)}"""")
+      out.append(""" height="${px(l.height)}" fill="${colour(l.fill)}" stroke="none"/>""")
+    }
     val ink = inkOn(l.fill)
     val (x, anchor) =
       when (l.align) {

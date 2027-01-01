@@ -341,6 +341,27 @@ class ShopPacketExporterTest {
   private fun String.texts(): List<String> =
     replace(Regex("<[^>]*>"), "").lines().filter { it.isNotBlank() }
 
+  private fun check(label: String) =
+    "Check that $label is still on the piece left over. Pencil it on again if your mark was on " +
+      "a part you cut off."
+
+  @Test
+  fun aStepsLinesAreInItsListItem() {
+    val compiled = compile(Examples.a)
+    val page =
+      ShopPacketExporter.html(
+        compiled,
+        woods,
+        profile,
+        fmt,
+        PacketLumber(PlanExamples.wal8, shoppingFor(emptyList(), profile), held = true),
+      )
+    val step =
+      "<li>Rip 3 strips 1-9/16\" wide from each of sections 1, 2 and 3:<br>Section 1: X, Y and Z" +
+        "<br>Section 2: AA, AB and AC<br>Section 3: AD, AE and A</li>"
+    assertTrue(step.replace("\"", "&quot;") in page, page)
+  }
+
   @Test
   fun exampleWShowsHowToCutEachPieceBeforeTheShoppingList() {
     val page = planned(PlanExamples.wal14, wal9)
@@ -351,14 +372,16 @@ class ShopPacketExporterTest {
       listOf(
           "These pieces are not held for this board.",
           "WAL 9 · bin <2>",
-          "Crosscut 23\" from the end without the label.",
+          "Crosscut 23\" from one end.",
           "Plane to 1-5/8\".",
-          "Rip 1 strip 1-9/16\" wide.",
+          "Rip 1 strip 1-9/16\" wide: A.",
+          check("WAL 9"),
           """Leaves 1-3/4" × 1-3/4" × 7/8", and 1-5/8" × 1/16" × 23"""",
           "WAL 14",
-          "Crosscut 23\" from the end without the label.",
+          "Crosscut 23\" from one end.",
           "Joint one edge, and plane to 1-9/16\".",
-          "Rip 3 strips 1-1/2\" wide.",
+          "Rip 3 strips 1-1/2\" wide: E, F and G.",
+          check("WAL 14"),
           """Leaves 8/4 × 6-1/4" × 26-7/8", and 1-9/16" × 1-1/8" × 23"""",
         )
         .map(::escapeHtml),

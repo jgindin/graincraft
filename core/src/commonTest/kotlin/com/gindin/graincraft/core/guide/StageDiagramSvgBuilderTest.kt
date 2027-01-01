@@ -210,6 +210,24 @@ class StageDiagramSvgBuilderTest {
       assertFailsWith<IllegalStateException>(bad) { XmlChecker(bad).check() }
     }
   }
+
+  /** Hatching through the letters makes them hard to read. */
+  @Test
+  fun aNameOnHatchingStandsOnPlainWood() {
+    fun named(hatched: Boolean) =
+      StageDiagramSvgBuilder.svg(
+        Diagram(
+          6.0,
+          3.0,
+          listOf(
+            DiagramElement.Box(0.0, 0.0, 6.0, 3.0, Rgb.hex("#F2E3C6"), "WAL 8", hatched = hatched),
+          ),
+        ),
+      )
+    val ground = Regex("""<rect [^>]*fill="#F2E3C6" stroke="none"/><text [^>]*>WAL 8</text>""")
+    assertTrue(ground.containsMatchIn(named(hatched = true)), named(hatched = true))
+    assertFalse(ground.containsMatchIn(named(hatched = false)))
+  }
 }
 
 /**
