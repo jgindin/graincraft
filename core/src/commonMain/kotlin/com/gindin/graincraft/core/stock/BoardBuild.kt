@@ -174,9 +174,8 @@ private fun List<PlanSection>.keeping(stripIds: Set<Int>): List<PlanSection> = m
 }
   .filter { it.strips.isNotEmpty() }
 
-/** Every claim there is on a piece is lost. */
-internal fun Rack.loseClaims(pieceId: String, reason: LostReason): Rack =
-  loseClaims(pieceId) { reason }
+/** Whoever holds a piece gives it up for [reason], and it is free. */
+fun Rack.loseClaims(pieceId: String, reason: LostReason): Rack = loseClaims(pieceId) { reason }
 
 /** The claims on a piece are lost for the reason [why] gives, and stay where it gives none. */
 internal fun Rack.loseClaims(pieceId: String, why: (BuildPiece) -> LostReason?): Rack =

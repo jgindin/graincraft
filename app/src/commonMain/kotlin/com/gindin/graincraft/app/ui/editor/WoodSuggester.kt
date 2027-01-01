@@ -13,6 +13,7 @@ import com.gindin.graincraft.core.palette.suggestWoods
 import com.gindin.graincraft.core.palette.touchWeights
 import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.stock.StockPiece
+import com.gindin.graincraft.core.stock.stripsOf
 import com.gindin.graincraft.core.units.UnitFormatter
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
@@ -99,11 +100,11 @@ class WoodSuggester(
     when (val result = DesignCompiler.compile(design, state.woods, shop, units)) {
       is CompileResult.Ok -> {
         val board = PatternThumbnail.Board(result.compiled.layout)
-        val parts = result.compiled.cutList
-        val quick = planner.quickPlan(parts, pieces, shop)
+        val strips = stripsOf(result.compiled.cutList)
+        val quick = planner.quickPlan(strips, pieces, shop)
         emit(SuggestionPreview(board, quick.shopping.nothingToBuy))
         if (!quick.isSettled) {
-          val plan = searching.withLock { planner.plan(parts, pieces, shop) }
+          val plan = searching.withLock { planner.plan(strips, pieces, shop) }
           emit(SuggestionPreview(board, plan.shopping.nothingToBuy))
         }
       }

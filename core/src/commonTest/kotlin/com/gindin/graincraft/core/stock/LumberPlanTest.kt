@@ -319,7 +319,7 @@ class LumberPlanTest {
     assertEquals(stripsOf(parts), plan.strips.mapIndexed { place, strip -> strip.copy(id = place) })
     val walnut = parts.zip(plan.fromPieces(parts)).filter { it.first.speciesId == WALNUT }
     assertEquals(
-      List(2) { listOf("WAL 14") to false },
+      listOf(listOf("WAL 14") to false, listOf("WAL 14 (cut)", "WAL 14") to false),
       walnut.map { it.second.labels to it.second.someToBuy },
     )
   }

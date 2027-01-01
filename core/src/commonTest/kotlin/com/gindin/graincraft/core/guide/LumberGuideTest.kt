@@ -11,9 +11,11 @@ import com.gindin.graincraft.core.stock.LumberPlan
 import com.gindin.graincraft.core.stock.PieceLabel
 import com.gindin.graincraft.core.stock.PlanExamples
 import com.gindin.graincraft.core.stock.PlanExamples.surfaced
+import com.gindin.graincraft.core.stock.PlanSection
 import com.gindin.graincraft.core.stock.StockPiece
 import com.gindin.graincraft.core.stock.StripNeed
 import com.gindin.graincraft.core.stock.compiled
+import com.gindin.graincraft.core.stock.fromPieces
 import com.gindin.graincraft.core.stock.partsOf
 import com.gindin.graincraft.core.stock.planLumber
 import com.gindin.graincraft.core.stock.stripLetters
@@ -86,6 +88,57 @@ class LumberGuideTest {
     assertEquals(a.rows().map { it.take(4) }, rows.map { it.take(4) })
   }
 
+  /** One cut of `WAL 14` is made, and the strip it spoiled is to come from what is left of it. */
+  @Test
+  fun aCutThatIsDoneIsNotAskedForAgain() {
+    val a = compiled(Examples.a)
+    val plan = a.plan(PlanExamples.wal14, PlanExamples.wal9)
+    val fourteen = plan.pieces.single { it.piece.id == "wal14" }
+    val spoiled = fourteen.gives.last()
+    val again = PlanSection(inch(23), listOf(spoiled))
+    val both =
+      plan.copy(
+        pieces =
+          plan.pieces.filter { it !== fourteen } +
+            fourteen.copy(cut = true, strips = plan.strips, notHeld = setOf(spoiled.stripId)) +
+            fourteen.copy(sections = listOf(again)),
+      )
+    val rows = a.withLumber(both, woods, profile, fmt).rows().filter { it[1] == "Black Walnut" }
+    assertEquals(
+      listOf(
+        "1" to """Cut strip A from WAL 9, by its steps under "From your lumber".""",
+        "2" to "Strips E and F are already cut, from WAL 14.",
+        "1" to """Cut strip G from WAL 14, by its steps under "From your lumber".""",
+      ),
+      rows.map { it.first() to it.last() },
+    )
+    val cells = both.fromPieces(a.cutList).map { it.labels }.filter { it.isNotEmpty() }
+    assertEquals(listOf(listOf("WAL 9"), listOf("WAL 14 (cut)", "WAL 14")), cells)
+  }
+
+  @Test
+  fun theOnlyPartWhenItIsCutIsASentenceWithNothingToDo() {
+    val one = milling(strip(0, inch(0, 3, 4), inch(1)), strip(1, inch(0, 3, 4), inch(1)))
+    val plan = one.plan(maple(inch(1)))
+    val cut = plan.copy(pieces = plan.pieces.map { it.copy(cut = true, strips = plan.strips) })
+    assertEquals(
+      StageStep.Text(
+        """2 Hard Maple parts 3/4" × 1" × 18" (panel 1): strips A and B are already cut, """ +
+          "from MAP 1.",
+      ),
+      one.withLumber(cut, woods, profile, fmt).milling(),
+    )
+    val single =
+      one.withLumber(
+        cut.copy(pieces = cut.pieces.map { it.copy(notHeld = setOf(0)) }),
+        woods,
+        profile,
+        fmt,
+      )
+    val how = (single.milling() as StageStep.Table).rows.map { it.last() }
+    assertEquals("Strip B is already cut, from MAP 1.", how.first())
+  }
+
   @Test
   fun exampleVNamesEachStripOnce() {
     val rows = compiled(Examples.a).from(PlanExamples.wal14).rows()
@@ -107,7 +160,8 @@ class LumberGuideTest {
     assertEquals(
       listOf(
         "1" to """Cut strip $added from WAL 14, by its steps under "From your lumber".""",
-        "3" to """Cut strips E, F and G from WAL 14, by its steps under "From your lumber".""",
+        "2" to "Strips F and G are already cut, from WAL 14.",
+        "1" to """Cut strip E from WAL 14, by its steps under "From your lumber".""",
       ),
       rows.filter { it[1] == "Black Walnut" }.map { it.first() to it.last() },
     )

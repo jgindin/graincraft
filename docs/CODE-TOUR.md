@@ -412,8 +412,9 @@ In [core/.../guide/](../core/src/commonMain/kotlin/com/gindin/graincraft/core/gu
   milling stage naming the strips each piece gives ("Cut strips E, F and G from WAL 14, by its steps
   under "From your lumber"."), or what stock to buy. How to cut a piece is only in its own
   `cuttingSteps`, because parts may share a crosscut. A `MillRow` is copies of one part from one
-  source, so a part is split where its copies come from different places. A plan with no pieces
-  gives the same design back.
+  source, so a part is split where its copies come from different places, or where some of them are
+  cut already: those rows only say so ("Strips E and F are already cut, from WAL 14."). A plan with
+  no pieces gives the same design back.
 - `StageDiagramSvgBuilder.kt` turns a `Diagram` into a self-contained SVG string, polygons as
   paths. Numbers are written by hand so the JVM and Wasm give identical text.
 - `DesignCompiler.kt` runs the whole pipeline. It adds the design's embedded custom woods and
@@ -529,18 +530,18 @@ Lumber tab shows (section 18).
 - `Leftovers.kt`: `leftovers(size, sections, profile)`, what a piece leaves once its sections are
   cut: the end, at the piece's own thickness and width, and an edge offcut per section, surfaced at
   the thickness the section was planed to. Anything below the smallest piece size is dropped.
-  `Rack.leftoversOf` adds the labels (`LabelledLeftovers`) for a whole plan, by piece id, or for one
-  planned piece: the piece's own for an end of 1" or more, and the next children's, in the sections'
+  `Rack.leftoversOf` adds the labels (`LabelledLeftovers`) for a whole plan, by planned piece, or for one
+  of them: the piece's own for an end of 1" or more, and the next children's, in the sections'
   order, for the offcuts that `LeftoverRules` keeps. `Rack.nextChildren` gives them, here and when
   `Rack.cut` hands them out. A cut already recorded has none for its offcuts, which are in the rack
-  by then, and as a board's plan can have a piece more than once, ask for each planned piece there.
+  by then. A board's plan can have a piece more than once, so nothing goes by the piece's id.
 - `Shopping.kt`: `shoppingFor(strips, profile)`, what to buy for the strips not placed: the cut
   list's board feet (`lumber`), and for each wood and thickness the smallest board that gives all of
   its strips. A rip wider than `WIDE_LUMBER` names no width, since that part is glued up.
   `boardText` says that board, rounded up to the next 1/4" or 5 mm (`formatAtLeast`).
-- `CutListPlan.kt`: `planCutListQuickly` is `planCutList` without the longer search, and `isSettled`
-  says when the longer one can't place more strips. `planCutList(parts, pieces, profile)` is the
-  plan of a whole cut list with what is left to buy. The Lumber tab, packet, library and wood
+- `CutListPlan.kt`: `planStripsQuickly` is `planStrips` without the longer search, and `isSettled`
+  says when the longer one can't place more strips. `planStrips(strips, pieces, profile)` is the plan
+  of all of a design's strips, or of those a board is missing, with what is left to buy. The Lumber tab, packet, library and wood
   suggestions all use it, so they agree about a board.
 - `BoardBuild.kt`: `BoardBuild`, a board in progress or built, kept in `Rack.builds`: the strips it
   needs, a `BuildPiece` for each claim, live or lost (`LostReason`), and a `BuildCut` for each time
@@ -556,12 +557,13 @@ Lumber tab shows (section 18).
   doesn't want now, `held` the wanted ones from one cut, and `numbered` gives a changed strip list
   the ids of the strips there are.
 - `Builds.kt`: what happens to a board: `start`, `claim`, `changeStrips`, `release`,
-  `releaseMisfits`, `recordCuts`, `stop` and `markBuilt`. Each checks everything first and throws
+  `recordCuts`, `stop` (`stopAll` for a deleted design) and `markBuilt`. Each checks everything first and throws
   `IllegalArgumentException` rather than change part of the rack. Plan again is `changeStrips` and
   then `claim`, in one change, with a plan made on a copy of the rack before it. `changeStrips`
   releases the claims and keeps the cut strips that match in wood and size and could lie as they
-  were cut, by their ids, so a strip's id is not its place in the cut list. `releaseMisfits` looks
-  only at the piece just edited or removed.
+  were cut, by their ids, so a strip's id is not its place in the cut list.
+- `ClaimFit.kt`: whether claimed strips can still be cut. `releaseMisfits` looks only at the piece
+  just edited or removed, and `claimsFit` at all that a board claims, in the shop as it is now.
 
 ## 10. Shop packet
 
@@ -575,7 +577,7 @@ In [core/.../packet/](../core/src/commonMain/kotlin/com/gindin/graincraft/core/p
   `"<name> - shop packet.html"`. All text is escaped.
 - `PacketLumber.kt`: what the rack gives of the board. With a piece planned, the packet adds "From
   your lumber" (each piece's place, diagram, steps and leftovers) before a shopping list of only the
-  rest, left out when that is nothing, and its guide names the pieces. With none it is the same
+  rest, left out when that is nothing, and its guide names the pieces. Cuts that are made are left out. With none it is the same
   packet as without lumber.
 
 ## 10a. Combining two devices' changes

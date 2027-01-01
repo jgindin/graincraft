@@ -1,6 +1,6 @@
 package com.gindin.graincraft.app.ui.lumber
 
-import com.gindin.graincraft.core.stock.planCutListQuickly
+import com.gindin.graincraft.core.stock.planStripsQuickly
 import kotlinx.coroutines.channels.Channel
 
 /**
@@ -18,7 +18,7 @@ internal class HeldSearch(private val unused: String? = null) {
   val planner =
     LumberPlanner(
       quick = { parts, pieces, shop ->
-        planCutListQuickly(parts, pieces, shop).copy(isBest = false)
+        planStripsQuickly(parts, pieces, shop).copy(isBest = false)
       },
       full = { parts, pieces, shop, trying ->
         searches++

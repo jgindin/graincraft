@@ -428,6 +428,49 @@ class BoardBuildTest : BuildTestBase() {
     assertEquals(emptyMap(), two.releaseMisfits("wal7", wider).claims())
   }
 
+  @Test
+  fun aBoardKnowsWhetherItsClaimsCanStillBeCut() {
+    val rack = rackW.started(first, "1")
+    assertTrue(rack.claimsFit(rack.build("1"), profile))
+    // 3 × 1-1/2" and two kerfs leave 1-1/4" of WAL 14's 6", so the saw may take 3/4" each time.
+    assertTrue(rack.claimsFit(rack.build("1"), profile.copy(kerf = inch(0, 3, 4))))
+    assertFalse(rack.claimsFit(rack.build("1"), profile.copy(kerf = inch(0, 7, 8))))
+    val short = PlanExamples.wal9.size.copy(length = inch(22))
+    val edited = rack.edit("wal9", short, "", null, "")
+    assertFalse(edited.claimsFit(edited.build("1"), profile))
+    val lost = edited.release("1", "wal9", LostReason.RELEASED)
+    assertTrue(lost.claimsFit(lost.build("1"), profile))
+    val gone = Removal(15, RemovalReason.USED)
+    val removed = rack.copy(pieces = rack.pieces.map { it.copy(removed = gone) })
+    assertFalse(removed.claimsFit(removed.build("1"), profile))
+  }
+
+  @Test
+  fun aPieceThatIsReleasedCanBeRemoved() {
+    val rack = rackW.started(first, "1").loseClaims("wal9", LostReason.REMOVED)
+    assertEquals(LostReason.REMOVED, rack.build("1").pieces.getValue("wal9").lost)
+    assertEquals(listOf("WAL 9"), rack.unclaimed().map { "${it.label}" })
+    assertEquals(1, rack.remove("wal9", RemovalReason.USED, "", 30).inRack().size)
+  }
+
+  /** As after two devices started it: a design that is deleted holds nothing. */
+  @Test
+  fun everyBoardInProgressOfADesignIsStopped() {
+    val rack = rackW.started(first, "1")
+    val twice = rack.copy(builds = rack.builds + rack.build("1").copy(id = "2"))
+    val built = rack.build("1").copy(id = "3", pieces = emptyMap(), builtAtMillis = 5)
+    val other = rack.build("1").copy(id = "4", designId = "second", pieces = emptyMap())
+    val all = twice.copy(builds = twice.builds + built + other)
+    assertEquals(listOf("3", "4"), all.stopAll("first").builds.map { it.id })
+  }
+
+  @Test
+  fun leftoversThatWereCheckedSaySoNoMore() {
+    val cutTwice = rackW.copy(pieces = rackW.pieces.map { it.copy(checkLeftovers = true) })
+    val checked = cutTwice.leftoversChecked("wal14")
+    assertEquals(listOf(false, true), checked.pieces.map { it.checkLeftovers })
+  }
+
   /** For a board that the quick search leaves short, so that the longer one goes on. */
   @Test
   fun theLongerSearchLeavesClaimedPiecesToTheirBoard() {
@@ -445,8 +488,8 @@ class BoardBuildTest : BuildTestBase() {
     assertEquals(taken, started.claims().keys)
 
     val offered = started.unclaimed()
-    assertFalse(planCutListQuickly(parts, offered, real.shop).isBest)
-    val other = planCutList(parts, offered, real.shop).plan
+    assertFalse(planStripsQuickly(strips, offered, real.shop).isBest)
+    val other = planStrips(strips, offered, real.shop).plan
     assertEquals(emptySet(), other.pieces.map { it.piece.id }.toSet() intersect taken)
     val both = started.start("2", real.design.copy(id = "other"), other, 20)
     assertEquals(other.pieces.size, both.claims().values.count { it.id == "2" })

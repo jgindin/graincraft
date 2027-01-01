@@ -36,8 +36,9 @@ import com.gindin.graincraft.core.stock.PieceSize
 import com.gindin.graincraft.core.stock.PieceThickness
 import com.gindin.graincraft.core.stock.RemovalReason
 import com.gindin.graincraft.core.stock.StockPiece
-import com.gindin.graincraft.core.stock.planCutList
-import com.gindin.graincraft.core.stock.planCutListQuickly
+import com.gindin.graincraft.core.stock.planStrips
+import com.gindin.graincraft.core.stock.planStripsQuickly
+import com.gindin.graincraft.core.stock.stripsOf
 import com.gindin.graincraft.core.units.Nominal
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -392,8 +393,8 @@ class SuggestionLumberTest {
     val a = PreviewExamples.a
     val design = a.copy(pattern = a.pattern.withWoods(woods))
     val result = DesignCompiler.compile(design, PreviewExamples.woods, profile, inchFormatter)
-    val parts = assertIs<CompileResult.Ok>(result).compiled.cutList
-    return planCutList(parts, ENOUGH, profile).shopping.nothingToBuy
+    val parts = stripsOf(assertIs<CompileResult.Ok>(result).compiled.cutList)
+    return planStrips(parts, ENOUGH, profile).shopping.nothingToBuy
   }
 
   /** The board shows at once, and its mark once the longer search has found the lumber. */
@@ -403,7 +404,7 @@ class SuggestionLumberTest {
     val blind =
       LumberPlanner(
         quick = { parts, _, shop ->
-          planCutListQuickly(parts, emptyList(), shop).copy(isBest = false)
+          planStripsQuickly(parts, emptyList(), shop).copy(isBest = false)
         },
         full = { parts, pieces, shop, trying -> search.planner.plan(parts, pieces, shop, trying) },
       )

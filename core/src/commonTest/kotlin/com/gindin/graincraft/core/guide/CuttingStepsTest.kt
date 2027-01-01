@@ -27,7 +27,7 @@ import kotlin.test.assertTrue
 internal class CuttingStepsTest : CutPieces() {
   /** What [piece] leaves, in a rack of only the plan's pieces. */
   private fun LumberPlan.left(piece: StockPiece) =
-    Rack(pieces.map { it.piece }).leftoversOf(this, profile).getValue(piece.id)
+    Rack(pieces.map { it.piece }).leftoversOf(of(piece), profile)
 
   private fun LumberPlan.steps(piece: StockPiece) =
     cuttingSteps(of(piece), strips, left(piece), profile, fmt)
@@ -454,7 +454,7 @@ internal class CuttingStepsTest : CutPieces() {
       )
     for ((pieces, first) in racks) {
       val rack = Rack(pieces)
-      val left = rack.leftoversOf(plan, profile).getValue(piece.id)
+      val left = rack.leftoversOf(plan.of(piece), profile)
       val steps = cuttingSteps(plan.of(piece), plan.strips, left, profile, fmt)
       val named =
         steps

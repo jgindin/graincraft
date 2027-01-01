@@ -49,23 +49,39 @@ import org.jetbrains.compose.resources.painterResource
 @Composable
 internal fun FromYourLumber(lumber: BoardLumberState, woods: Woods, open: OpenPieces) {
   Text("From your lumber", style = MaterialTheme.typography.titleSmall)
-  lumber.plan.pieces.forEach { planned ->
+  lumber.plan.pieces.withKeys().forEach { (id, planned) ->
     // Keyed so that a piece never shows for a moment the cuts of one that has left the plan.
-    key(planned.piece.id) {
-      PlannedPieceCard(planned, lumber, woods, open)
+    key(id) {
+      PlannedPieceCard(id, planned, lumber, woods, open)
     }
+  }
+}
+
+/**
+ * The planned pieces, each with an id of its own. A board can have cut a piece, more than once
+ * even, and hold what is left of it, so only what is still to cut goes by the piece's id.
+ */
+private fun List<PlannedPiece>.withKeys(): List<Pair<String, PlannedPiece>> {
+  val cuts = mutableMapOf<String, Int>()
+  return map { planned ->
+    val id = planned.piece.id
+    if (!planned.cut) return@map id to planned
+    val n = (cuts[id] ?: 0) + 1
+    cuts[id] = n
+    "$id-cut-$n" to planned
   }
 }
 
 @Composable
 private fun PlannedPieceCard(
+  id: String,
   planned: PlannedPiece,
   lumber: BoardLumberState,
   woods: Woods,
   openPieces: OpenPieces,
 ) {
   val piece = planned.piece
-  val open = piece.id in openPieces
+  val open = id in openPieces
   Card(
     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     modifier = Modifier.fillMaxWidth(),
@@ -74,7 +90,7 @@ private fun PlannedPieceCard(
       leadingContent = { ColorSwatch(woods.byId(piece.woodId)?.raw?.base) },
       headlineContent = { Text(piece.label.toString()) },
       supportingContent = {
-        Text(strips(planned.sections.sumOf { it.strips.size }))
+        Text(givesText(planned))
       },
       trailingContent = {
         Icon(
@@ -83,10 +99,9 @@ private fun PlannedPieceCard(
         )
       },
       colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-      modifier =
-        Modifier.clickable { openPieces.toggle(piece.id) }.testTag("plan-piece-${piece.id}"),
+      modifier = Modifier.clickable { openPieces.toggle(id) }.testTag("plan-piece-$id"),
     )
-    if (open) Cuts(planned, lumber, woods)
+    if (open) Cuts(id, planned, lumber, woods)
   }
 }
 
@@ -94,7 +109,7 @@ private fun PlannedPieceCard(
 private class PieceCuts(val diagram: Diagram, val steps: List<CuttingStep>, val leaves: String?)
 
 @Composable
-private fun Cuts(planned: PlannedPiece, lumber: BoardLumberState, woods: Woods) {
+private fun Cuts(id: String, planned: PlannedPiece, lumber: BoardLumberState, woods: Woods) {
   val f = LocalUnitFormatter.current
   val dispatcher = LocalDiagramDispatcher.current
   // Keyed by all that the cuts are made from: a new plan never shows the last one's while its own
@@ -103,7 +118,7 @@ private fun Cuts(planned: PlannedPiece, lumber: BoardLumberState, woods: Woods) 
     key(
       planned,
       lumber.plan.strips,
-      lumber.leftovers[planned.piece.id],
+      lumber.leftovers[planned],
       lumber.profile,
       woods.byId(planned.piece.woodId),
       f,
@@ -119,10 +134,10 @@ private fun Cuts(planned: PlannedPiece, lumber: BoardLumberState, woods: Woods) 
   Column(
     Modifier.fillMaxWidth()
       .padding(start = Spacing.md, end = Spacing.md, bottom = Spacing.md)
-      .testTag("plan-cuts-${planned.piece.id}"),
+      .testTag("plan-cuts-$id"),
     verticalArrangement = Arrangement.spacedBy(Spacing.sm),
   ) {
-    PieceFacts(planned.piece)
+    if (!planned.cut) PieceFacts(planned.piece)
     // A plain surface of its own, as the build guide's diagrams have.
     Surface(
       color = MaterialTheme.colorScheme.surfaceContainerLowest,
@@ -167,9 +182,12 @@ private fun cutsOf(
   f: UnitFormatter,
 ): PieceCuts {
   val strips = lumber.plan.strips
-  val leftovers = lumber.leftovers.getValue(planned.piece.id)
+  val leftovers = lumber.leftovers.getValue(planned)
+  val diagram = cuttingDiagram(planned, strips, woods, lumber.profile, f)
+  // A cut that is made is only shown, as there is nothing left to do.
+  if (planned.cut) return PieceCuts(diagram, emptyList(), null)
   return PieceCuts(
-    cuttingDiagram(planned, strips, woods, lumber.profile, f),
+    diagram,
     cuttingSteps(planned, strips, leftovers, lumber.profile, f),
     leavesText(leftovers, f),
   )
@@ -178,6 +196,12 @@ private fun cutsOf(
 /** That the other [designs] want this piece too; none of them holds it. */
 private fun alsoPlansText(designs: List<String>): String =
   "${joinAnd(designs)} also ${if (designs.size == 1) "plans" else "plan"} on this piece."
+
+/** The strips the board has from a piece; those that were spoiled are not among them. */
+private fun givesText(planned: PlannedPiece): String {
+  val n = planned.gives.size
+  return if (!planned.cut) strips(n) else if (n == 0) "Cut" else "${strips(n)}, cut"
+}
 
 /** `1 strip`, or `4 Black Walnut strips` of a [wood]. */
 private fun strips(n: Int, wood: String? = null): String =

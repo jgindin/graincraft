@@ -53,11 +53,13 @@ data class LabelledLeftovers(
 )
 
 /**
- * What each piece of [plan] leaves, by the piece's id. A board in progress can have a piece more
- * than once, and then it is what the last of them leaves, so ask for each by itself.
+ * What each piece of [plan] leaves. It is not by the piece's id, as a board in progress can have a
+ * piece more than once.
  */
-fun Rack.leftoversOf(plan: LumberPlan, profile: ShopProfile): Map<String, LabelledLeftovers> =
-  plan.pieces.associate { it.piece.id to leftoversOf(it, profile) }
+fun Rack.leftoversOf(
+  plan: LumberPlan,
+  profile: ShopProfile,
+): Map<PlannedPiece, LabelledLeftovers> = plan.pieces.associateWith { leftoversOf(it, profile) }
 
 /**
  * What a planned piece leaves. The edge offcuts worth keeping have the labels this rack gives when

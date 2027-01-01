@@ -131,6 +131,6 @@ private fun inOrder(sections: List<PlanSection>) =
 fun LumberPlan.fromPieces(parts: List<CutPart>): List<PartFromPieces> =
   stripIdsOf(parts, strips).map { ids ->
     val used = pieces.filter { piece -> piece.gives.any { it.stripId in ids } }
-    val labels = used.map { it.piece.label.toString() }.distinct()
+    val labels = used.map { "${it.piece.label}${if (it.cut) " (cut)" else ""}" }.distinct()
     PartFromPieces(labels, null in ids || unplaced.any { it.id in ids })
   }

@@ -11,11 +11,13 @@ import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.stock.LabelledLeftovers
 import com.gindin.graincraft.core.stock.LumberPlan
 import com.gindin.graincraft.core.stock.PieceLabel
+import com.gindin.graincraft.core.stock.PlannedPiece
 import com.gindin.graincraft.core.stock.Rack
 import com.gindin.graincraft.core.stock.Shopping
 import com.gindin.graincraft.core.stock.StockPiece
 import com.gindin.graincraft.core.stock.inRack
 import com.gindin.graincraft.core.stock.leftoversOf
+import com.gindin.graincraft.core.stock.stripsOf
 import com.gindin.graincraft.core.units.UnitFormatter
 import com.gindin.graincraft.core.wood.Woods
 import kotlinx.coroutines.CoroutineDispatcher
@@ -86,8 +88,7 @@ internal fun LumberOfBoard?.beside(compiled: CompiledDesign): LumberOfBoard? =
  *
  * @property guide the same design, its build guide naming the piece each strip comes from; it is
  *   [compiled] itself when no piece gives any.
- * @property leftovers what each planned piece leaves and the labels to pencil on it, by the piece's
- *   id.
+ * @property leftovers what each planned piece leaves and the labels to pencil on it.
  * @property shopping what to buy for the strips no piece gives.
  * @property alsoPlannedBy the names of the other saved designs that plan on a piece, by its id.
  */
@@ -97,7 +98,7 @@ class BoardLumberState(
   val profile: ShopProfile,
   override val pieces: List<StockPiece>,
   val plan: LumberPlan,
-  val leftovers: Map<String, LabelledLeftovers>,
+  val leftovers: Map<PlannedPiece, LabelledLeftovers>,
   val shopping: Shopping,
   val alsoPlannedBy: Map<String, List<String>> = emptyMap(),
 ) : LumberOfBoard {
@@ -228,7 +229,7 @@ private suspend fun LumberPlanner.plan(
   trying: (StockPiece) -> Unit = {},
 ): BoardLumberState {
   val pieces = board.rack.inRack()
-  val (plan, shopping) = plan(board.compiled.cutList, pieces, board.profile, trying)
+  val (plan, shopping) = plan(stripsOf(board.compiled.cutList), pieces, board.profile, trying)
   return BoardLumberState(
     compiled = board.compiled,
     guide = board.compiled.withLumber(plan, board.woods, board.profile, board.formatter),

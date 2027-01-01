@@ -4,6 +4,7 @@ import com.gindin.graincraft.app.testutil.inch
 import com.gindin.graincraft.app.ui.preview.PreviewExamples
 import com.gindin.graincraft.core.fabrication.CutPart
 import com.gindin.graincraft.core.shop.ShopProfile
+import com.gindin.graincraft.core.stock.stripsOf
 import com.gindin.graincraft.core.units.Length
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -37,7 +38,7 @@ class PlanWhileWantedTest {
     var planned = false
     launch {
       coroutineContext.cancel()
-      planWhileWanted(a.cutList, PlanLumber.w, ShopProfile()) {}
+      planWhileWanted(stripsOf(a.cutList), PlanLumber.w, ShopProfile()) {}
       planned = true
     }
     runCurrent()

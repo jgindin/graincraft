@@ -7,7 +7,6 @@ import com.gindin.graincraft.app.ui.lumber.LumberPlanner
 import com.gindin.graincraft.app.ui.lumber.PlanLumber
 import com.gindin.graincraft.app.ui.preview.PreviewExamples
 import com.gindin.graincraft.core.compile.CompiledDesign
-import com.gindin.graincraft.core.fabrication.CutPart
 import com.gindin.graincraft.core.fabrication.StockLumber
 import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.stock.CutListPlan
@@ -15,8 +14,10 @@ import com.gindin.graincraft.core.stock.Rack
 import com.gindin.graincraft.core.stock.RemovalReason
 import com.gindin.graincraft.core.stock.Shopping
 import com.gindin.graincraft.core.stock.StockPiece
+import com.gindin.graincraft.core.stock.StripNeed
 import com.gindin.graincraft.core.stock.ToBuy
-import com.gindin.graincraft.core.stock.planCutListQuickly
+import com.gindin.graincraft.core.stock.planStripsQuickly
+import com.gindin.graincraft.core.stock.stripsOf
 import com.gindin.graincraft.core.units.Nominal
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -83,7 +84,8 @@ class ShortTextTest {
   }
 }
 
-private typealias PlanParts = suspend (List<CutPart>, List<StockPiece>, ShopProfile) -> CutListPlan
+private typealias PlanParts =
+  suspend (List<StripNeed>, List<StockPiece>, ShopProfile) -> CutListPlan
 
 /** Which designs the rack can build, kept to the designs, rack and shop of the moment. */
 class LibraryLumberTest {
@@ -95,9 +97,9 @@ class LibraryLumberTest {
     var profile = ShopProfile()
 
     /** The cut lists planned, in order. */
-    val planned = mutableListOf<List<CutPart>>()
+    val planned = mutableListOf<List<StripNeed>>()
     var whilePlanning: () -> Unit = {}
-    var quick: PlanParts = { parts, pieces, shop -> planCutListQuickly(parts, pieces, shop) }
+    var quick: PlanParts = { parts, pieces, shop -> planStripsQuickly(parts, pieces, shop) }
     var full: PlanParts = { _, _, _ -> error("the quick search settles these") }
     val planner =
       LibraryPlanner(
@@ -231,7 +233,7 @@ class LibraryLumberTest {
     val f = Fixture()
     f.list("a" to a)
     f.list("a" to PreviewExamples.compile(PreviewExamples.a), "b" to b)
-    assertEquals(listOf(a.cutList, b.cutList), f.planned)
+    assertEquals(listOf(stripsOf(a.cutList), stripsOf(b.cutList)), f.planned)
   }
 
   @Test
@@ -245,7 +247,7 @@ class LibraryLumberTest {
     f.list("a" to a, "b" to b)
     scheduler.runCurrent()
 
-    assertEquals(listOf(a.cutList, a.cutList, b.cutList), f.planned)
+    assertEquals(listOf(stripsOf(a.cutList), stripsOf(a.cutList), stripsOf(b.cutList)), f.planned)
     assertEquals(setOf("wal14"), f.lumber("a").pieceIds)
   }
 }
@@ -261,7 +263,7 @@ class LibraryLooksLongerTest {
   private val blind =
     LumberPlanner(
       quick = { parts, _, shop ->
-        planCutListQuickly(parts, emptyList(), shop).copy(isBest = false)
+        planStripsQuickly(parts, emptyList(), shop).copy(isBest = false)
       },
       full = { parts, pieces, shop, trying -> search.planner.plan(parts, pieces, shop, trying) },
     )

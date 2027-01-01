@@ -99,7 +99,9 @@ internal class PieceCutsTest : CutPieces() {
     )
     val left = Rack(listOf(piece)).leftoversOf(planned, profile)
     val steps = cuttingSteps(cut, now, left, profile, fmt)
-    assertEquals(cuttingSteps(planned, strips, left, profile, fmt), steps)
+    // All but to check the label on the end, which is for a cut that is still to make.
+    val toMake = cuttingSteps(planned, strips, left, profile, fmt)
+    assertEquals(toMake.filterNot { it.text.startsWith("Check that") }, steps)
     assertTrue(steps.any { it.text == "Cut strip C to 12\" long." }, "$steps")
   }
 

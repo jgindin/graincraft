@@ -3,14 +3,15 @@ package com.gindin.graincraft.app.ui.library
 import com.gindin.graincraft.app.data.RackLoad
 import com.gindin.graincraft.app.ui.editor.nameOf
 import com.gindin.graincraft.app.ui.lumber.LumberPlanner
-import com.gindin.graincraft.core.fabrication.CutPart
 import com.gindin.graincraft.core.fabrication.formatBoardFeet
 import com.gindin.graincraft.core.guide.joinAnd
 import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.stock.CutListPlan
 import com.gindin.graincraft.core.stock.Shopping
 import com.gindin.graincraft.core.stock.StockPiece
+import com.gindin.graincraft.core.stock.StripNeed
 import com.gindin.graincraft.core.stock.inRack
+import com.gindin.graincraft.core.stock.stripsOf
 import com.gindin.graincraft.core.wood.Woods
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -82,9 +83,9 @@ class LibraryPlanner(
   private val compute: CoroutineDispatcher,
   private val planner: LumberPlanner,
 ) {
-  /** What the plans are made from: the cut lists by design id, and the rest. */
+  /** What the plans are made from: the strips by design id, and the rest. */
   private data class Inputs(
-    val cutLists: Map<String, List<CutPart>>,
+    val strips: Map<String, List<StripNeed>>,
     val pieces: List<StockPiece>,
     val profile: ShopProfile,
   )
@@ -112,7 +113,7 @@ class LibraryPlanner(
     scope.launch {
       rack.collect { load ->
         val pieces = (load as? RackLoad.Ready)?.rack?.inRack().orEmpty()
-        listed = Inputs(listed.cutLists, pieces, listed.profile)
+        listed = Inputs(listed.strips, pieces, listed.profile)
         mutableHasLumber.value = pieces.isNotEmpty()
         update()
       }
@@ -125,8 +126,10 @@ class LibraryPlanner(
 
   /** Plans [items], which were compiled with [compiledWith]. */
   fun list(items: List<LibraryItem>, compiledWith: ShopProfile) {
-    val cutLists = items.mapNotNull { item -> item.compiled?.let { item.id to it.cutList } }
-    listed = Inputs(cutLists.toMap(), listed.pieces, compiledWith)
+    val strips = items.mapNotNull { item ->
+      item.compiled?.let { item.id to stripsOf(it.cutList) }
+    }
+    listed = Inputs(strips.toMap(), listed.pieces, compiledWith)
     update()
   }
 
@@ -143,18 +146,18 @@ class LibraryPlanner(
     current = now
     val kept =
       if (before.pieces == now.pieces && before.profile == now.profile)
-        lumber.value.filterKeys { now.cutLists[it] == before.cutLists[it] }
+        lumber.value.filterKeys { now.strips[it] == before.strips[it] }
       else emptyMap()
     mutableLumber.value = kept
-    val missing = now.cutLists - kept.keys
+    val missing = now.strips - kept.keys
     if (now.pieces.isEmpty() || missing.isEmpty()) return
     planning = scope.launch {
       val quick =
         withContext(compute) {
-          missing.mapValues { (_, parts) ->
+          missing.mapValues { (_, strips) ->
             // A large library takes a while, and a newer rack may have made this one pointless.
             ensureActive()
-            planner.quickPlan(parts, now.pieces, now.profile)
+            planner.quickPlan(strips, now.pieces, now.profile)
           }
         }
       val (settled, open) = quick.entries.partition { it.value.isSettled }

@@ -196,6 +196,12 @@ class RecordCutsTest : BuildTestBase() {
     val left = LabelledLeftovers(Leftovers(end14, listOf(edge14)), cut.piece.label, listOf(null))
     assertEquals(left, rack.leftoversOf(cut, profile))
     assertEquals(emptyList(), rack.namedOnOffcuts(cut, plan))
+    val steps = cuttingSteps(cut, plan.strips, left, profile, Examples.fmt).map { it.text }
+    assertEquals(emptyList(), steps.filter { it.startsWith("Check that") })
+    // By then the end may carry another label, but a cut still to make has it checked.
+    val claim = started.planOf(started.build("1")).pieces.single { it.piece.id == "wal14" }
+    val toMake = cuttingSteps(claim, plan.strips, left, profile, Examples.fmt).map { it.text }
+    assertEquals(1, toMake.count { it.startsWith("Check that WAL 14") })
   }
 
   @Test
