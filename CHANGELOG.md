@@ -2,6 +2,18 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.151 (not yet released)
+
+- **Start a board, and it claims its lumber.** Start board, in a design's Lumber tab, lists the
+  pieces it would use. Untick any you would rather save, and it plans again. Other designs no longer
+  count on the pieces a board has claimed, and say which board has them.
+- **Plan again and Stop** are in the board's In progress menu. Plan again is for a design you have
+  changed, and Stop releases its lumber.
+- **The library and the Lumber page show what is in progress,** and which board holds each piece.
+  Release it on the Lumber page to use it for something else.
+- **Update the app on every device that shares your Google Drive.** The lumber list has a new
+  format, and an older version can't change it until it is updated.
+
 ## 0.150 (not yet released)
 
 - **The app looks longer for the best way to cut your lumber.** When a quick look doesn't settle it,
