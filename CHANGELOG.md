@@ -2,6 +2,15 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.147 (not yet released)
+
+- **The app looks for the best way to cut a board's strips from your lumber.** It compares layouts
+  instead of placing the strips one at a time: first the most strips, then the least wood used up,
+  then the fewest boards cut into, the fewest crosscuts and the least planing. A strip is no longer
+  planed twice when another section already has its thickness. Some designs will use other pieces
+  than before. With very many different strips, or hundreds of boards of one wood, it may not find
+  the very best layout.
+
 ## 0.146 (not yet released)
 
 - **The cutting drawings and steps are easier to follow.** Each part of the drawing is measured and
