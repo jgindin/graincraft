@@ -514,6 +514,10 @@ Lumber tab shows (section 18).
   what it can, and `PartialLayout.kt` is where it has got to. `BUDGET` bounds it in steps, the same
   for every screen. `searchLumber` also says whether every layout was considered, for tests only.
   Screens plan through `planWhileWanted` in the app, which stops when its caller is cancelled.
+- The plans are tested on boards as owners make them: `RealDesigns.kt` in the tests has every pattern
+  at every suggested size, custom sizes, changed patterns and other shops, and `RealRacks.kt` four
+  racks for each. `RecordedPlans.kt` is a table of what each plan scores, which `RealDesignsTest`
+  compares exactly, so a better plan fails it too. It says how to write it again on purpose.
 - `LayoutScore.kt`: `BEST_LAYOUT_FIRST`, the rules for the better of two layouts in one comparator,
   and `LeftoverRules`, how wood used up is measured. Reorder the rules there.
 - `Leftovers.kt`: `leftovers(size, sections, profile)`, what a piece leaves once its sections are
@@ -753,17 +757,18 @@ In [ui/library/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/libra
 - `PatternKind` (`PatternKind.kt`) and `defaultPattern(kind, woods)` live in `core.design`
   (`PatternConversions.kt`, with `convertPattern` and `PatternSpec.woodIds()`;
   `BookmatchConversion.kt` makes stripes' first wood a bookmatch and a narrow accent its seam);
-  `NewDesignDefaults.kt` has `startingPattern(kind)`, which gives `defaultPattern` the woods a new
+  `NewDesign.kt` has `startingPattern(kind)`, which gives `defaultPattern` the woods a new
   design starts with (the editor reuses it). Default tumbling cubes take the distinct woods from
   lightest to darkest by their catalog colour, and a cubes band (one and a half edges) carries
   across as a row size.
 - `LibraryScreen` is the card grid (`LazyVerticalGrid`) with the card menu, rename dialog, the empty
   state and the Undo snackbar; `NewDesignDialog` asks for name, grain (edge, face or end), pattern
-  and size; `sizePresets(mode)` (`SizePreset.kt`) gives face grain its own, thinner sizes, which the
-  default shop can stripe or bookmatch; a grain enables only the patterns whose `modes` include it,
-  and picking one that can't make the chosen pattern moves the choice to stripes. The custom
-  thickness follows core's `thicknessRange(mode)` (`core.fabrication.ThicknessRange.kt`, which
-  validation uses too), so face grain allows 1/2". Unreadable files show as "Can't open" cards.
+  and size; core's `suggestedSizes(mode)` (`NewDesign.kt`), which `sizePresets` offers with a custom
+  one, gives face grain its own, thinner sizes, which the default shop can stripe or bookmatch; a
+  grain enables only the patterns whose `modes` include it, and picking one that can't make the
+  chosen pattern moves the choice to stripes. The custom thickness follows core's
+  `thicknessRange(mode)` (`core.fabrication.ThicknessRange.kt`, which validation uses too), so face
+  grain allows 1/2". Unreadable files show as "Can't open" cards.
 - `LibraryPlanner` (`LibraryLumber.kt`) plans each listed design from the rack on
   `AppGraph.compute`, after the cards show, each as if it were the only one.
   `LibraryViewModel.lumber` has the results by design id, and a card says "You have the lumber" or

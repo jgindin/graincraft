@@ -6,6 +6,7 @@ import com.gindin.graincraft.core.design.Dimensions
 import com.gindin.graincraft.core.design.GrainMode
 import com.gindin.graincraft.core.design.PatternKind
 import com.gindin.graincraft.core.design.PatternSpec
+import com.gindin.graincraft.core.design.startingPattern
 import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.units.Length
 import com.gindin.graincraft.core.wood.Woods
