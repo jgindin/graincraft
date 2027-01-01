@@ -1,11 +1,15 @@
 package com.gindin.graincraft.app
 
+import com.gindin.graincraft.app.data.SharedRack
 import com.gindin.graincraft.app.data.WorkspaceStore
 import com.gindin.graincraft.app.platform.Clock
 import com.gindin.graincraft.app.platform.ExternalBrowser
 import com.gindin.graincraft.app.platform.FileDialogs
 import com.gindin.graincraft.app.sync.Storage
 import com.gindin.graincraft.app.ui.preview.ArgbImageFactory
+import com.gindin.graincraft.app.ui.rack.RackViewModel
+import com.gindin.graincraft.app.ui.shop.ShopViewModel
+import com.gindin.graincraft.app.ui.woods.WoodsViewModel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 
@@ -29,3 +33,7 @@ class AppGraph(
   val storage: Storage,
   val compute: CoroutineDispatcher = Dispatchers.Default,
 )
+
+/** What the Lumber screen, and a piece's details over a design, show of the shared [rack]. */
+internal fun AppGraph.newRack(rack: SharedRack, woods: WoodsViewModel, shop: ShopViewModel) =
+  RackViewModel(rack, woods.woods, shop.profile, compute)

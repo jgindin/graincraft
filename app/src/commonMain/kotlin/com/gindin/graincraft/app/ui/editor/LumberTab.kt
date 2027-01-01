@@ -11,7 +11,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.MutableState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -23,6 +22,7 @@ import com.gindin.graincraft.app.ui.LocalUnitFormatter
 import com.gindin.graincraft.app.ui.components.ScrollingColumn
 import com.gindin.graincraft.app.ui.lumber.BoardLumberState
 import com.gindin.graincraft.app.ui.lumber.FromYourLumber
+import com.gindin.graincraft.app.ui.lumber.OpenPieces
 import com.gindin.graincraft.app.ui.lumber.notPlannedText
 import com.gindin.graincraft.app.ui.preview.ColorSwatch
 import com.gindin.graincraft.app.ui.theme.Spacing
@@ -50,15 +50,15 @@ private const val MILL_WEIGHT = 1.4f
  *
  * @param lumber the board's plan; one for another compile than [compiled], such as while an edit is
  *   being planned, is not used.
- * @param open the ids of the pieces whose cuts are shown. The caller keeps it, because this tab
- *   comes and goes with the other tabs and with a design that can't be built.
+ * @param open the pieces whose cuts are shown. The caller keeps it, because this tab comes and goes
+ *   with the other tabs and with a design that can't be built.
  */
 @Composable
 internal fun LumberTab(
   compiled: CompiledDesign,
   woods: Woods,
   lumber: BoardLumberState?,
-  open: MutableState<Set<String>>,
+  open: OpenPieces,
   modifier: Modifier,
 ) {
   val planned = lumber?.takeIf { it.compiled === compiled && it.pieces.isNotEmpty() }
@@ -70,9 +70,7 @@ internal fun LumberTab(
   ) {
     val fromRack = planned != null && planned.plan.pieces.isNotEmpty()
     if (fromRack) {
-      FromYourLumber(planned, woods, open.value) { id ->
-        open.value = if (id in open.value) open.value - id else open.value + id
-      }
+      FromYourLumber(planned, woods, open)
     }
     Text(
       "Shopping list",

@@ -34,17 +34,20 @@ import androidx.navigation3.ui.NavDisplay
 import com.gindin.graincraft.app.AppGraph
 import com.gindin.graincraft.app.AppInfo
 import com.gindin.graincraft.app.Destination
+import com.gindin.graincraft.app.EmptyTheTrash
 import com.gindin.graincraft.app.FollowSyncEvents
 import com.gindin.graincraft.app.RailScreen
 import com.gindin.graincraft.app.appLocals
 import com.gindin.graincraft.app.icon
 import com.gindin.graincraft.app.isDark
+import com.gindin.graincraft.app.newRack
 import com.gindin.graincraft.app.platform.PacketPrinter
 import com.gindin.graincraft.app.rememberStoreNotices
 import com.gindin.graincraft.app.tagName
 import com.gindin.graincraft.app.ui.components.SystemBarIcons
 import com.gindin.graincraft.app.ui.library.alsoPlannedBy
 import com.gindin.graincraft.app.ui.lumber.BoardLumber
+import com.gindin.graincraft.app.ui.rack.rememberPieceDetails
 import com.gindin.graincraft.app.ui.settings.HostDevice
 import com.gindin.graincraft.app.ui.settings.LocalHostDevice
 import com.gindin.graincraft.app.ui.theme.GrainCraftTheme
@@ -67,9 +70,7 @@ internal fun ViewerShell(graph: AppGraph, printer: PacketPrinter, version: Strin
   val navigation = rememberViewerNavigation()
   val notices = rememberStoreNotices(graph)
   CommitTypingWhenTheAppIsLeft()
-  LaunchedEffect(Unit) {
-    graph.store.notices.attempt("empty the trash") { graph.store.purgeTrash(graph.clock()) }
-  }
+  EmptyTheTrash(graph)
   FollowSyncEvents(
     graph,
     HostDevice.MOBILE,
@@ -225,6 +226,7 @@ private fun BoardRoute(
   BoardScreen(
     board,
     lumberState,
+    onPieceDetails = rememberPieceDetails { graph.newRack(models.rack, models.woods, models.shop) },
     onBack = if (besideTheDesigns) null else navigation::back,
     onPrint = rememberPacketPrint(board, models.rack, printer, snackbars),
     snackbars = snackbars,

@@ -30,7 +30,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,13 +41,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gindin.graincraft.app.ui.components.VerticalScrollIndicator
 import com.gindin.graincraft.app.ui.components.isNarrow
 import com.gindin.graincraft.app.ui.components.screenMargin
 import com.gindin.graincraft.app.ui.components.searchWidth
 import com.gindin.graincraft.app.ui.theme.Spacing
-import com.gindin.graincraft.core.stock.Rack
-import com.gindin.graincraft.core.stock.StockPiece
 import graincraft.app.generated.resources.Res
 import graincraft.app.generated.resources.ic_search
 import org.jetbrains.compose.resources.painterResource
@@ -79,12 +77,7 @@ fun RackScreen(viewModel: RackViewModel, detailsBeside: Boolean = false) {
       is RackUiState.Ready -> RackAndPiece(s, viewModel, detailsBeside) { dialog = it }
     }
   }
-  if (ready != null) {
-    dialog?.let {
-      if (it.fits(ready.rack)) RackDialogs(it, ready, viewModel) { next -> dialog = next }
-      else LaunchedEffect(it) { dialog = null }
-    }
-  }
+  if (ready != null) dialog?.let { RackDialogs(it, ready, viewModel) { next -> dialog = next } }
 }
 
 @Composable
@@ -131,87 +124,6 @@ private fun RackAndPiece(
 
 // What Material gives the pane beside a list.
 private val PANE_WIDTH = 360.dp
-
-/** The dialog the Lumber screen has open. */
-private sealed interface RackDialog {
-  data class Add(val draft: PieceDraft = PieceDraft()) : RackDialog
-
-  data class Edit(val piece: StockPiece) : RackDialog
-
-  data object Check : RackDialog
-
-  data class Cut(val piece: StockPiece) : RackDialog
-
-  data class Remove(val piece: StockPiece) : RackDialog
-
-  data object Review : RackDialog
-}
-
-/** False once a sync has removed the piece the dialog is about, or changed the size being cut. */
-private fun RackDialog.fits(rack: Rack): Boolean {
-  val piece =
-    when (this) {
-      is RackDialog.Edit -> piece
-      is RackDialog.Cut -> piece
-      is RackDialog.Remove -> piece
-      else -> return true
-    }
-  val now = rack.pieces.firstOrNull { it.id == piece.id }
-  return now?.removed == null && (this !is RackDialog.Cut || now?.size == piece.size)
-}
-
-/** A piece's details close for the dialog they open, and stay open to restore or keep anyway. */
-private fun detailActions(
-  row: RackRow,
-  viewModel: RackViewModel,
-  close: () -> Unit,
-  open: (RackDialog) -> Unit,
-): PieceActions {
-  fun closeFor(dialog: RackDialog): () -> Unit = {
-    close()
-    open(dialog)
-  }
-  return PieceActions(
-    onEdit = closeFor(RackDialog.Edit(row.piece)),
-    onCut = closeFor(RackDialog.Cut(row.piece)),
-    onRemove = closeFor(RackDialog.Remove(row.piece)),
-    onRestore = { viewModel.update { it.restore(row.piece.id) } },
-    onKeepAnyway = { kept -> viewModel.update { it.keepAnyway(row.piece.id, kept) } },
-  )
-}
-
-@Composable
-private fun RackDialogs(
-  dialog: RackDialog,
-  state: RackUiState.Ready,
-  viewModel: RackViewModel,
-  onDialog: (RackDialog?) -> Unit,
-) {
-  val changes =
-    remember(viewModel) {
-      RackChanges(viewModel::update, viewModel::now, viewModel::newPieceId)
-    }
-  when (dialog) {
-    is RackDialog.Add ->
-      PieceDialog(state, PieceDialogMode.Add(dialog.draft), changes, onDismiss = { onDialog(null) })
-    is RackDialog.Edit ->
-      PieceDialog(
-        state,
-        PieceDialogMode.Edit(dialog.piece),
-        changes,
-        onDismiss = { onDialog(null) },
-      )
-    RackDialog.Check ->
-      CheckPieceDialog(
-        state,
-        onAddToRack = { onDialog(RackDialog.Add(it)) },
-        onDismiss = { onDialog(null) },
-      )
-    is RackDialog.Cut -> CutDialog(dialog.piece, changes, onDismiss = { onDialog(null) })
-    is RackDialog.Remove -> RemoveDialog(dialog.piece, changes, onDismiss = { onDialog(null) })
-    RackDialog.Review -> ReviewDialog(state.review, changes, onDismiss = { onDialog(null) })
-  }
-}
 
 @OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3
 @Composable

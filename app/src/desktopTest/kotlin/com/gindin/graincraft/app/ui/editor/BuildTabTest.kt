@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import com.gindin.graincraft.app.ui.lumber.OpenPieces
 import com.gindin.graincraft.app.ui.lumber.PlanLumber
 import com.gindin.graincraft.app.ui.lumber.lumberFor
 import com.gindin.graincraft.app.ui.lumber.storeWith
@@ -120,7 +121,7 @@ class BuildTabTest {
               compiled,
               emptyList(),
               lumber,
-              remember { mutableStateOf(emptySet()) },
+              OpenPieces(remember { mutableStateOf(emptySet()) }) {},
               Modifier.fillMaxSize(),
             )
           }

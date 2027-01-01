@@ -111,7 +111,7 @@ fun EditorHost(
       LocalArgbImageFactory provides SkiaArgbImageFactory,
       LocalDiagramDispatcher provides Dispatchers.Unconfined,
     ) {
-      EditorScreen(viewModel, lumber, onBack = {}, onExport = {})
+      EditorScreen(viewModel, lumber, onPieceDetails = {}, onBack = {}, onExport = {})
     }
   }
 }
