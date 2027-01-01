@@ -22,10 +22,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import com.gindin.graincraft.app.ui.theme.Spacing
-import com.gindin.graincraft.core.stock.LostReason
 import com.gindin.graincraft.core.stock.RemovalReason
 import com.gindin.graincraft.core.stock.StockPiece
-import com.gindin.graincraft.core.stock.loseClaims
 
 /**
  * Takes a piece out of the rack with a reason and an optional note. The piece stays in the file, so
@@ -82,11 +80,7 @@ internal fun RemoveDialog(
     confirmButton = {
       Button(
         onClick = {
-          changes.update {
-            it
-              .loseClaims(piece.id, LostReason.REMOVED)
-              .remove(piece.id, reason, note.trim(), changes.now())
-          }
+          changes.remove(piece.id, reason, note)
           onDismiss()
         },
         modifier = Modifier.testTag("remove-confirm"),

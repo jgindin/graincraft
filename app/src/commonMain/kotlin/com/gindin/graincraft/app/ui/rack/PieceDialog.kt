@@ -21,11 +21,14 @@ import com.gindin.graincraft.app.ui.components.ScrollingColumn
 import com.gindin.graincraft.app.ui.components.WholeNumberKeys
 import com.gindin.graincraft.app.ui.editor.SpeciesDropdown
 import com.gindin.graincraft.app.ui.theme.Spacing
+import com.gindin.graincraft.core.stock.LostReason
 import com.gindin.graincraft.core.stock.NewPiece
 import com.gindin.graincraft.core.stock.PieceLabel
 import com.gindin.graincraft.core.stock.Rack
+import com.gindin.graincraft.core.stock.RemovalReason
 import com.gindin.graincraft.core.stock.StockPiece
 import com.gindin.graincraft.core.stock.WoodCodes
+import com.gindin.graincraft.core.stock.loseClaims
 import com.gindin.graincraft.core.stock.releaseMisfits
 
 /** Adding pieces from a draft, or editing one piece; a piece's wood and label never change. */
@@ -40,7 +43,12 @@ internal class RackChanges(
   val update: ((Rack) -> Rack) -> Unit,
   val now: () -> Long,
   val newId: () -> String,
-)
+) {
+  /** Takes a piece out of the rack. A board that holds it gives it up, and says why. */
+  fun remove(pieceId: String, reason: RemovalReason, note: String = "") = update {
+    it.loseClaims(pieceId, LostReason.REMOVED).remove(pieceId, reason, note.trim(), now())
+  }
+}
 
 /** What a piece's details can do with it. */
 internal class PieceActions(

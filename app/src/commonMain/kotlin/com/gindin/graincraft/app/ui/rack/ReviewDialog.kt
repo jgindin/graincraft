@@ -97,9 +97,7 @@ private fun ReviewRow(row: RackRow, changes: RackChanges) {
       }
       Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         OutlinedButton(
-          onClick = {
-            changes.update { it.remove(piece.id, RemovalReason.DISCARDED, "", changes.now()) }
-          },
+          onClick = { changes.remove(piece.id, RemovalReason.DISCARDED) },
           modifier = Modifier.testTag("review-remove-$tag"),
         ) {
           Text("Remove")

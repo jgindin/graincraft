@@ -21,6 +21,7 @@ import com.gindin.graincraft.app.ui.lumber.PlanLumber
 import com.gindin.graincraft.app.ui.lumber.started
 import com.gindin.graincraft.app.ui.lumber.storeOf
 import com.gindin.graincraft.app.ui.preview.PreviewExamples
+import com.gindin.graincraft.app.ui.theme.GrainCraftTheme
 import com.gindin.graincraft.app.viewer.PHONE
 import com.gindin.graincraft.app.viewer.tap
 import com.gindin.graincraft.app.viewer.viewer
@@ -147,6 +148,22 @@ class HeldPieceChangesTest {
     edit("12")
     assertEquals(LostReason.CHANGED, platform.claim("wal14").lost)
   }
+
+  /** A sync can give the piece to a board just before the press. */
+  @Test
+  fun removingAPieceInReviewReleasesItToo() =
+    runDesktopComposeUiTest(1280, 1000) {
+      val rows = rackViewModel(storeOf(Rack(PlanLumber.w))).ready().rows
+      var rack = held
+      setContent {
+        GrainCraftTheme(false) {
+          ReviewDialog(rows, RackChanges({ rack = it(rack) }, { 9 }, { "new" }), onDismiss = {})
+        }
+      }
+      tap("review-remove-WAL_14")
+      assertEquals(setOf("wal9"), rack.claims().keys)
+      assertEquals(LostReason.REMOVED, rack.builds.single().pieces.getValue("wal14").lost)
+    }
 
   /** Another device starts a board with the piece while its cut is being written down here. */
   @Test
