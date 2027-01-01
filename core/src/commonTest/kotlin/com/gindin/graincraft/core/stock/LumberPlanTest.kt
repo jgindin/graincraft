@@ -64,11 +64,11 @@ class LumberPlanTest {
     val plan = plan(walnutOf(Examples.a), PlanExamples.wal14, PlanExamples.wal9)
     assertEquals(listOf("WAL 9", "WAL 14"), plan.labels())
     assertEquals(listOf(inch(23)), plan.pieces[0].sections.map { it.length })
-    assertEquals(listOf(small), plan.pieces[0].sections[0].cuts())
-    assertEquals(inch(1, 9, 16), plan.pieces[0].sections[0].planedTo)
+    assertEquals(listOf(large), plan.pieces[0].sections[0].cuts())
+    assertEquals(inch(1, 5, 8), plan.pieces[0].sections[0].planedTo)
     assertEquals(listOf(inch(23)), plan.pieces[1].sections.map { it.length })
-    assertEquals(listOf(large, small, small), plan.pieces[1].sections[0].cuts())
-    assertEquals(inch(1, 5, 8), plan.pieces[1].sections[0].planedTo)
+    assertEquals(List(3) { small }, plan.pieces[1].sections[0].cuts())
+    assertEquals(inch(1, 9, 16), plan.pieces[1].sections[0].planedTo)
     assertEquals(emptyList(), plan.unplaced)
   }
 
@@ -282,7 +282,7 @@ class LumberPlanTest {
     assertTrue(refused > 0, "no long piece was refused by the check")
   }
 
-  /** A narrow piece gives a small strip first, as a 1/8" edge of it is then left to keep. */
+  /** The second part is from both pieces; of the third, one copy is to buy. */
   @Test
   fun eachPartSaysWhichPiecesGiveItAndWhetherSomeIsToBuy() {
     val walnut = compiled(Examples.a).cutList.filter { it.speciesId == "black-walnut" }
@@ -294,14 +294,14 @@ class LumberPlanTest {
     val bought = emptyList<String>() to true
     val maple = List(parts.size - walnut.size) { bought }
     assertEquals(
-      listOf(listOf("WAL 14") to false, listOf("WAL 9", "WAL 14") to false) + maple,
+      listOf(listOf("WAL 9") to false, listOf("WAL 14") to false) + maple,
       from(PlanExamples.wal14, PlanExamples.wal9),
     )
-    assertEquals(listOf(bought, listOf("WAL 9") to true) + maple, from(PlanExamples.wal9))
+    assertEquals(listOf(listOf("WAL 9") to false, bought) + maple, from(PlanExamples.wal9))
     val narrow = PlanExamples.wal14.copy(size = PlanExamples.wal9.size)
     val also = PlanExamples.wal20.copy(size = PlanExamples.wal9.size)
     assertEquals(
-      listOf(bought, listOf("WAL 9", "WAL 14", "WAL 20") to false) + maple,
+      listOf(listOf("WAL 9") to false, listOf("WAL 14", "WAL 20") to true) + maple,
       from(also, narrow, PlanExamples.wal9),
     )
     assertEquals(List(parts.size) { bought }, from())

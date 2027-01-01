@@ -38,11 +38,10 @@ class FromYourLumberTest {
       for (text in
         listOf(
           "Crosscut 23\" from one end.",
-          "Joint one edge, and plane to 1-5/8\".",
-          "Rip 2 strips 1-1/2\" wide: E and F.",
-          "Plane strips E and F to 1-9/16\" thick.",
+          "Joint one edge, and plane to 1-9/16\".",
+          "Rip 3 strips 1-1/2\" wide: E, F and G.",
           "3.",
-          """Leaves 8/4 × 6-1/4" × 26-7/8", and 1-5/8" × 1-1/16" × 23"""",
+          """Leaves 8/4 × 6-1/4" × 26-7/8", and 1-9/16" × 1-1/8" × 23"""",
         )) {
         onNodeWithText(text).assertExists()
       }
@@ -99,7 +98,7 @@ class FromYourLumberTest {
       onNodeWithTag("plan-piece-wal14").performClick()
       waitForIdle()
       scheduler.runCurrent()
-      onNodeWithText("Rip 2 strips 1-1/2\" wide: E and F.").assertExists()
+      onNodeWithText("Rip 3 strips 1-1/2\" wide: E, F and G.").assertExists()
 
       lumber = lumberFor(a, storeWith(listOf(PlanLumber.wal14)))
       onNodeWithTag("plan-piece-wal14").assertTextContains("4 strips", substring = true)
@@ -156,7 +155,7 @@ class FromYourLumberTest {
       withEditor(PreviewExamples.a, pieces = PlanLumber.w) { editor ->
         onNodeWithTag("tab-lumber").performClick()
         onNodeWithTag("plan-piece-wal14").performClick()
-        onNodeWithText("Rip 2 strips 1-1/2\" wide: E and F.").assertExists()
+        onNodeWithText("Rip 3 strips 1-1/2\" wide: E, F and G.").assertExists()
 
         editor.rack.update { it.remove("wal9", RemovalReason.USED, "", 42L) }
         awaitText("Rip 3 strips 1-1/2\" wide from section 2: E, F and G.")

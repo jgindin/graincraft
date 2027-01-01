@@ -22,7 +22,7 @@ class BoardLumberTabTest {
       onNodeWithTag("lumber-hard-maple-8").performScrollTo().assertIsDisplayed()
       onNodeWithTag("lumber-black-walnut-8").assertDoesNotExist()
       onNodeWithTag("plan-piece-wal14").performScrollTo().performClick()
-      onNodeWithText("Rip 2 strips 1-1/2\" wide: E and F.").performScrollTo().assertIsDisplayed()
+      onNodeWithText("Rip 3 strips 1-1/2\" wide: E, F and G.").performScrollTo().assertIsDisplayed()
     }
 
   @Test
@@ -50,10 +50,10 @@ class BoardLumberTabTest {
     board(PreviewExamples.a, pieces = PlanLumber.w) {
       open("build")
       onNodeWithText(
-          """Cut strips E and F from WAL 14, by its steps under "From your lumber".""",
+          """Cut strips E, F and G from WAL 14, by its steps under "From your lumber".""",
         )
         .assertExists()
-      onNodeWithText("""Cut strip G from WAL 9, by its steps under "From your lumber".""")
+      onNodeWithText("""Cut strip A from WAL 9, by its steps under "From your lumber".""")
         .assertExists()
     }
 }

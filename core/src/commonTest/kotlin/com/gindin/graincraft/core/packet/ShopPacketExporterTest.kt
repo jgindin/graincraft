@@ -373,17 +373,15 @@ class ShopPacketExporterTest {
           "These pieces are not held for this board.",
           "WAL 9 · bin <2>",
           "Crosscut 23\" from one end.",
-          "Plane to 1-9/16\".",
-          "Rip 1 strip 1-1/2\" wide: G.",
-          """Leaves 1-3/4" × 1-3/4" × 7/8", and 1-9/16" × 1/8" × 23"""",
+          "Plane to 1-5/8\".",
+          "Rip 1 strip 1-9/16\" wide: A.",
+          """Leaves 1-3/4" × 1-3/4" × 7/8", and 1-5/8" × 1/16" × 23"""",
           "WAL 14",
           "Crosscut 23\" from one end.",
-          "Joint one edge, and plane to 1-5/8\".",
-          "Rip 1 strip 1-9/16\" wide: A.",
-          "Rip 2 strips 1-1/2\" wide: E and F.",
-          "Plane strips E and F to 1-9/16\" thick.",
+          "Joint one edge, and plane to 1-9/16\".",
+          "Rip 3 strips 1-1/2\" wide: E, F and G.",
           check("WAL 14", "26-7/8\""),
-          """Leaves 8/4 × 6-1/4" × 26-7/8", and 1-5/8" × 1-1/16" × 23"""",
+          """Leaves 8/4 × 6-1/4" × 26-7/8", and 1-9/16" × 1-1/8" × 23"""",
         )
         .map(::escapeHtml),
       text,
@@ -414,7 +412,7 @@ class ShopPacketExporterTest {
   @Test
   fun thePacketsGuideNamesThePiecesAndItsShoppingListLeavesThemOut() {
     val page = planned(PlanExamples.wal14, wal9)
-    val how = """Cut strips E and F from WAL 14, by its steps under "From your lumber"."""
+    val how = """Cut strips E, F and G from WAL 14, by its steps under "From your lumber"."""
     assertTrue("<td>${escapeHtml(how)}</td>" in page)
     val list = page.substringAfter("<h2>Shopping list</h2>").substringBefore("</section>")
     assertFalse("Black Walnut" in list, list)
@@ -433,8 +431,8 @@ class ShopPacketExporterTest {
         .lines()
     val walnut = cutList.filter { "Black Walnut" in it }
     assertEquals(2, walnut.size)
-    assertTrue("<td>WAL 14</td>" in walnut[0], walnut[0])
-    assertTrue("<td>WAL 9, WAL 14</td>" in walnut[1], walnut[1])
+    assertTrue("<td>WAL 9</td>" in walnut[0], walnut[0])
+    assertTrue("<td>WAL 14</td>" in walnut[1], walnut[1])
     val maple = cutList.filter { "Hard Maple" in it }
     assertTrue(maple.isNotEmpty() && maple.all { "<td>8/4 stock, " in it }, "$maple")
   }

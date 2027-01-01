@@ -151,7 +151,7 @@ apart decides. Wood comes before work.
 
 1. **More strips placed.**
 2. **Less wood used up:** what was in the pieces that are cut into, less the leftovers worth keeping
-   by phase 2c's keep-or-toss check.
+   by phase 2c's keep-or-toss check and at least 3/4" wide.
 3. **Fewer pieces cut into.** Then shorter ones, then narrower ones, so long and wide boards stay
    whole when that wastes no more wood.
 4. **Fewer crosscuts**, one for each section.
@@ -169,6 +169,11 @@ short 4/4 board gives it. *(My call:)* each offcut of a piece counts as if it we
 piece's thickest section. By its own thickness, a layout that puts a 1/2" strip beside 9/16" ones
 and planes it again would win, because it leaves another offcut 1/16" thicker.
 
+**Slivers aren't saved wood.** The check asks for no width of a piece thick enough for a face-grain
+board, so it keeps a 1/8" sliver. Nobody planes two strips again to save one, so a leftover narrower
+than 3/4" counts as used up here, whatever the check says. The owner is still to say what width is
+worth keeping, and the number may change. The "Leaves" line lists slivers as before.
+
 **How it is found.** Strips are first placed one at a time: longest first, then largest
 cross-section, each where it wastes least. That quick layout is the one to beat. Then every layout
 is tried, one strip after another, and a start that can't end better than the best so far is given
@@ -183,10 +188,11 @@ and the wood suggestions, so they agree.
 
 A strip the plan places does fit, and the plan is never worse, by the rules above, than placing the
 strips one at a time. When every layout could be tried it is the best there is. With many strips and
-pieces it is only the best that was found. The app can't tell the owner which without explaining the
-search, so **nothing on screen says "best" or "optimal"**. A strip that isn't placed **might** still
-fit in a layout that wasn't tried, so the app says "Not planned from your lumber", never
-"impossible". Unticking a piece is the way to try another layout.
+pieces it is only the best that was found: **from a large rack, of a hundred pieces or more, the
+owner gets a good plan and not always the best.** The app can't tell the owner which without
+explaining the search, so **nothing on screen says "best" or "optimal"**. A strip that isn't placed
+**might** still fit in a layout that wasn't tried, so the app says "Not planned from your lumber",
+never "impossible". Unticking a piece is the way to try another layout.
 
 ### Leftovers
 
@@ -240,19 +246,15 @@ As V, with `WAL 9` too: surfaced, 1-3/4" × 1-3/4" × 24".
 
 - `WAL 9` has room for one strip, and then the other three share one section of `WAL 14`. That keeps
   an end of 50 − 23 − 1/8 = 26-7/8", so less wood is used up than in V, which wastes 3-3/4" of it.
-- Rule 2 also says which strip `WAL 9` gives. Of the offcuts, in square inches of their ends:
-  - the large one: `WAL 9` keeps nothing, its edge being 1-3/4 − 1-9/16 − 1/8 = 1/16". Beside the
-    three small ones `WAL 14` keeps 1-1/8 × 1-9/16 = 1.76.
-  - a small one: `WAL 9` keeps an edge of 1-3/4 − 1-1/2 − 1/8 = 1/8", so 1/8 × 1-9/16 = 0.20. Beside
-    the others `WAL 14` keeps 1-1/16 × 1-5/8 = 1.73. Together that is more, 1.92.
-- So `WAL 9` gives a small strip. The large one and two small ones are 1-9/16 + 2 × 1-1/2 + 2 × 1/8
-  = 4-13/16" across `WAL 14`, planed to 1-5/8", and the two small ones are planed again to 1-9/16".
-- Leftovers of `WAL 14`: the end, still 8/4 rough and 6-1/4" wide, and an edge offcut 1-5/8" ×
-  1-1/16" × 23".
-- `WAL 9` leaves an end 7/8" long and an edge 1-9/16" × 1/8" × 23".
-
-The keep-or-toss check keeps that 1/8" edge because it is thick enough for a face-grain board, and
-the check asks for no width there. Here that costs two strips planed again.
+- Rule 2 also says which strip `WAL 9` gives. Its own edge is a sliver either way and not saved:
+  1/16" beside the large strip, 1/8" beside a small one. So the edge of `WAL 14` decides, in square
+  inches of its end: 1-1/8 × 1-9/16 = 1.76 beside the three small strips, and 1-1/16 × 1-5/8 = 1.73
+  beside the large one and two small ones. `WAL 9` gives the large strip.
+- The other three share one section of `WAL 14`: 3 × 1-1/2 + 2 × 1/8 = 4-3/4" ≤ 6". No strip is
+  planed again.
+- Leftovers of `WAL 14`: the end, 50 − 23 − 1/8 = 26-7/8" long, still 8/4 rough and 6-1/4" wide, and
+  an edge offcut 1-9/16" × 1-1/8" × 23".
+- `WAL 9` leaves an end 7/8" long and an edge 1/16" wide.
 
 ### Example X: a thicker piece than the cut list asks for
 
@@ -273,9 +275,11 @@ edge-grain strips 1-9/16" high and 23" long: eight 9/16" wide and two 1/2" wide,
 - Placed one at a time, the 9/16" strips fill two sections, and A joins the last two of them. B is
   alone in the fourth, planed to 1/2". A is planed again.
 - With A beside B instead, no strip is planed again, and the crosscuts are the same four.
-- Rule 2 doesn't tell them apart. A full section leaves 5-1/4 − 4-11/16 − 3/8 = 3/16". The edges are
-  3 × 3/16 + 3-9/16 = 4-1/8" in the first, and 2 × 3/16 + 2 × 1-7/8 = 4-1/8" in the second, all
-  worth keeping by the check. Rule 5 decides.
+- Rule 2 decides for that. A full section leaves 5-1/4 − 4-11/16 − 3/8 = 3/16", a sliver that isn't
+  saved. So the first layout saves one edge, 5-1/4 − 1-9/16 − 1/8 = 3-9/16" wide, and the second two
+  of 5-1/4 − 3-1/8 − 1/4 = 1-7/8", 3-3/4" together.
+- A and B could also be in sections 3 and 4 with a 9/16" strip each. That saves the same wood, but
+  both are planed again, so rule 5 puts them together.
 - Sections 1 and 2 have three 9/16" strips each, section 3 two, and section 4 A and B.
 - Leftovers: the end, 95-1/2 − 92 − 4 × 1/8 = 3" long. Edges 9/16" × 3/16" × 23" from sections 1 and
   2, 9/16" × 1-7/8" × 23" from section 3 and 1/2" × 1-7/8" × 23" from section 4.
@@ -377,13 +381,11 @@ Material 3 components and Material Symbols only. The words below are proposals f
  ■ WAL 14   3 strips   top rack                                 ▾
    (cutting diagram)
    1. Crosscut 23" from one end.
-   2. Joint one edge, and plane to 1-5/8".
-   3. Rip 1 strip 1-9/16" wide: A.
-   4. Rip 2 strips 1-1/2" wide: E and F.
-   5. Plane strips E and F to 1-9/16" thick.
-   6. Check that WAL 14 is still on the 26-7/8" piece left over. Pencil it on
+   2. Joint one edge, and plane to 1-9/16".
+   3. Rip 3 strips 1-1/2" wide: E, F and G.
+   4. Check that WAL 14 is still on the 26-7/8" piece left over. Pencil it on
       again if your mark was on a part you cut off.
-   Leaves 8/4 × 6-1/4" × 26-7/8", and 1-5/8" × 1-1/16" × 23"
+   Leaves 8/4 × 6-1/4" × 26-7/8", and 1-9/16" × 1-1/8" × 23"
    Cherry checkerboard also plans on this piece.
 
  Shopping list

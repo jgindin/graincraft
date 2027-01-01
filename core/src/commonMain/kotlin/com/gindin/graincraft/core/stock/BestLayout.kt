@@ -10,7 +10,7 @@ internal data class SearchBudget(val all: Int, val pairs: Int, val each: Int)
 
 /**
  * The same for every board and every screen, so that they agree about a design. On a desktop it
- * plans 50 designs from 500 pieces in about 0.3 seconds, and it uses up 0.2% more wood than a
+ * plans 50 designs from 500 pieces in about 0.3 seconds. It uses up under 0.5% more wood than a
  * search a hundred times as long does when the rack has up to 30 pieces.
  */
 internal val BUDGET = SearchBudget(all = 4_000, pairs = 8_000, each = 400)

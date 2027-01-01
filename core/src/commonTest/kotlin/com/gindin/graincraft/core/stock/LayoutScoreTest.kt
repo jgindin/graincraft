@@ -96,13 +96,18 @@ class LayoutScoreTest {
     )
   }
 
-  /** The shop keeps nothing under 12", and no board could use a 1/2" piece under 1/4" wide. */
+  /** The shop keeps nothing under 12", and a sliver isn't wood saved though the check keeps it. */
   @Test
   fun keepsWhatTheCheckKeeps() {
     fun surfaced(t: Length, w: Length, l: Length) = PlanExamples.surfaced(t, w, l)
     assertTrue(rules.keeps(surfaced(inch(0, 1, 2), inch(1), inch(12))))
     assertFalse(rules.keeps(surfaced(inch(0, 1, 2), inch(1), inch(11, 15, 16))))
-    assertFalse(rules.keeps(surfaced(inch(0, 1, 2), inch(0, 3, 16), inch(23))))
+    val sliver = surfaced(inch(1, 9, 16), inch(0, 3, 4) - Length(1), inch(23))
+    assertEquals(Verdict.WORTH_KEEPING, checkPiece(sliver, null, ShopProfile()).verdict)
+    assertFalse(rules.keeps(sliver))
+    // Its width is what counts, not its thickness.
+    assertTrue(rules.keeps(surfaced(inch(1, 9, 16), inch(0, 3, 4), inch(23))))
+    assertTrue(rules.keeps(surfaced(inch(0, 9, 16), inch(1, 7, 8), inch(23))))
     assertTrue(rules.keeps(PlanExamples.rough(Nominal.FOUR_QUARTER, inch(3), inch(20))))
   }
 

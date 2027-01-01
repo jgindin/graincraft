@@ -407,7 +407,7 @@ In [core/.../guide/](../core/src/commonMain/kotlin/com/gindin/graincraft/core/gu
   Nothing may assume where on the board its label is pencilled. It is here because it reads
   `core.stock`, which never reads the guide.
 - `LumberGuide.kt` is `CompiledDesign.withLumber(plan, woods, profile, f)`: the same design, its
-  milling stage naming the strips each piece gives ("Cut strips E and F from WAL 14, by its steps
+  milling stage naming the strips each piece gives ("Cut strips E, F and G from WAL 14, by its steps
   under "From your lumber"."), or what stock to buy. How to cut a piece is only in its own
   `cuttingSteps`, because parts may share a crosscut. A `MillRow` is copies of one part from one
   source, so a part is split where its copies come from different places. A plan with no pieces

@@ -148,7 +148,7 @@ class PrintPacketTest {
 
       val page = printer.jobs.single().second
       assertTrue("<h3>WAL 14 · top rack</h3>" in page)
-      assertTrue("<td>Cut strip A from WAL 14, " in page)
+      assertTrue("<td>Cut strip A from WAL 9, " in page)
     }
   }
 }

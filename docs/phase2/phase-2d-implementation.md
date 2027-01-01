@@ -505,8 +505,10 @@ from a 9/16" section and planed again, though the section planed to 1/2" had roo
 - The order of the rules, how wood is measured and how the layouts are searched are in the design,
   under "Which piece a strip takes". The code is `LayoutScore.kt` (the rules), `LayoutSearch.kt`
   (every layout of some strips on some boards) and `BestLayout.kt` (which ones, and the budget).
-- V's large strip has a section to itself and W's `WAL 9` gives a small strip, so Tasks 1, 3, 5 and
-  10 here quote layouts that have changed. The design's examples are right.
+- A leftover narrower than 3/4" isn't saved wood, whatever the keep-or-toss check says
+  (`NARROWEST_SAVED`). The owner is still to say what width is worth keeping.
+- V's large strip has a section to itself, so tasks here that quote V's layout are out of date. The
+  design's examples are right. W is as it was.
 - Planning can't be stopped partway: one plan takes about 50 ms at most on a desktop, for a made-up
   worst case, and its callers check between plans.
 

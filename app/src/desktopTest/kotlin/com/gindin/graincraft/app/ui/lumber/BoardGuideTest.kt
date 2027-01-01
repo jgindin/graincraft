@@ -36,7 +36,7 @@ class BoardGuideTest {
 
     assertSame(a, state.compiled)
     assertTrue(
-      "Cut strips E and F from WAL 14, " in state.milling(),
+      "Cut strips E, F and G from WAL 14, " in state.milling(),
       state.milling(),
     )
     assertEquals(a.stages.drop(1), state.guide.stages.drop(1))

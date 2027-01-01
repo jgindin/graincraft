@@ -89,23 +89,21 @@ internal class CuttingStepsTest : CutPieces() {
     assertEquals(
       listOf(
         "Crosscut 23\" from one end.",
-        "Joint one edge, and plane to 1-5/8\".",
-        "Rip 1 strip 1-9/16\" wide: A.",
-        "Rip 2 strips 1-1/2\" wide: E and F.",
-        "Plane strips E and F to 1-9/16\" thick.",
+        "Joint one edge, and plane to 1-9/16\".",
+        "Rip 3 strips 1-1/2\" wide: E, F and G.",
         check("WAL 14", "26-7/8\""),
       ),
       w.texts(PlanExamples.wal14),
     )
     assertEquals(
-      """Leaves 8/4 × 6-1/4" × 26-7/8", and 1-5/8" × 1-1/16" × 23"""",
+      """Leaves 8/4 × 6-1/4" × 26-7/8", and 1-9/16" × 1-1/8" × 23"""",
       w.leaves(PlanExamples.wal14),
     )
     assertEquals(
       listOf(
         "Crosscut 23\" from one end.",
-        "Plane to 1-9/16\".",
-        "Rip 1 strip 1-1/2\" wide: G.",
+        "Plane to 1-5/8\".",
+        "Rip 1 strip 1-9/16\" wide: A.",
       ),
       w.texts(PlanExamples.wal9),
     )

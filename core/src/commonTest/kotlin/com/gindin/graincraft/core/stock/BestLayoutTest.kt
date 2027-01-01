@@ -1,5 +1,6 @@
 package com.gindin.graincraft.core.stock
 
+import com.gindin.graincraft.core.Examples
 import com.gindin.graincraft.core.fabrication.PartOrientation
 import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.units.Length
@@ -131,29 +132,55 @@ class BestLayoutTest {
   }
 
   /**
-   * The owner's board. Strips 0 and 1 are 1/2", the others 9/16". Strip 0 beside two others is
-   * planed again; beside strip 1 it isn't, and the offcuts come to the same: 3/16 + 3-9/16 =
-   * 1-7/8 + 1-7/8.
+   * The owner's strips, of which 0 and 1 are 1/2" and the others 9/16", on a board 3/4" wider than
+   * theirs. Strip 0 beside two others is planed again; beside strip 1 it isn't, and the offcuts
+   * come to the same: 15/16 + 4-5/16 = 2-5/8 + 2-5/8.
    */
   @Test
   fun rule5FewerStripsArePlanedAgain() {
-    val wal8 = PlanExamples.wal8.pieces.single()
     val rules = LeftoverRules(profile)
-    val before = rules.score(wal8.piece, wal8.sections)
-    val found = searchLumber(PlanExamples.wal8.strips, listOf(wal8.piece), profile)
-    val sections = found.plan.pieces.single().sections
-    val after = rules.score(wal8.piece, sections)
-    assertEquals(
-      listOf(listOf(20, 21, 22), listOf(23, 24, 25), listOf(26, 27), listOf(0, 1)),
-      sections.map { s -> s.strips.map { it.stripId } },
-    )
-    assertEquals(
-      listOf(inch(0, 9, 16), inch(0, 9, 16), inch(0, 9, 16), inch(0, 1, 2)),
-      sections.map { it.planedTo },
-    )
+    val owners = PlanExamples.wal8.pieces.single()
+    val piece = owners.piece.copy(size = owners.piece.size.copy(width = inch(6, 1, 4)))
+    val before = rules.score(piece, owners.sections)
+    val after =
+      scoreOf(searchLumber(PlanExamples.wal8.strips, listOf(piece), profile).plan, profile)
     assertEquals(before.woodUsed, after.woodUsed)
+    assertEquals(before.crosscuts, after.crosscuts)
     assertEquals(1 to 0, before.planedAgain to after.planedAgain)
-    assertTrue(found.exhaustive)
+    assertEquals(wal8AsItIsCut, best(PlanExamples.wal8.strips, piece))
+  }
+
+  /** On the owner's own board the full sections leave slivers, so the two 1-7/8" offcuts win. */
+  @Test
+  fun theOwnersBoardHasItsHalfInchStripsSideBySide() {
+    val piece = PlanExamples.wal8.pieces.single().piece
+    assertEquals(wal8AsItIsCut, best(PlanExamples.wal8.strips, piece))
+  }
+
+  private val wal8AsItIsCut =
+    mapOf("WAL 8" to listOf(listOf(20, 21, 22), listOf(23, 24, 25), listOf(26, 27), listOf(0, 1)))
+
+  /**
+   * Example W, with WAL 9 wide enough that a small strip, 1-1/2", leaves 3/4" of it. That is worth
+   * planing two strips again for. A hair less isn't, and then it gives the large one, strip 0.
+   */
+  @Test
+  fun anOffcutIsSavedFromThreeQuartersOfAnInchWide() {
+    val strips = stripsFor(Examples.a).filter { it.woodId == WALNUT }
+    fun fromNine(width: Length): LumberPlan {
+      val nine = PlanExamples.wal9.copy(size = PlanExamples.wal9.size.copy(width = width))
+      val pieces = listOf(nine, PlanExamples.wal14)
+      assertTrue(searchLumber(strips, pieces, profile).exhaustive)
+      return planLumber(strips, pieces, profile)
+    }
+    fun LumberPlan.score() = scoreOf(this, profile)
+    val large = strips.maxWith(compareBy { it.width.nanometres * it.height.nanometres }).id
+    val wide = fromNine(inch(2, 3, 8))
+    assertFalse(wide.pieces[0].sections.single().strips.single().stripId == large)
+    assertEquals(2, wide.score().planedAgain)
+    val narrower = fromNine(inch(2, 3, 8) - Length(1))
+    assertEquals(large, narrower.pieces[0].sections.single().strips.single().stripId)
+    assertEquals(0, narrower.score().planedAgain)
   }
 
   /**
@@ -174,8 +201,9 @@ class BestLayoutTest {
   }
 
   /**
-   * The offcuts come to 4-1/2" wide however the four are shared out. Widest first leaves 3/4" and
-   * 3-3/4"; the 4" strip on its own leaves 3-7/8", and the others 5/8".
+   * The offcuts come to 6-1/2" wide however the four are shared out. Widest first leaves 1-3/4" and
+   * 4-3/4"; the 4" strip on its own leaves 4-7/8", and the others 1-5/8". A 3" strip on its own
+   * would leave more, but the 5/8" beside the others is too narrow to save.
    */
   @Test
   fun rule6TheLargestLeftoverIsLarger() {
@@ -183,7 +211,7 @@ class BestLayoutTest {
     val strips = widths.mapIndexed { i, w -> strip(i, inch(w), inch(1), inch(12)) }
     assertEquals(
       mapOf("WAL 1" to listOf(listOf(1, 3, 0), listOf(2))),
-      best(strips, board(1, inch(1), inch(8), inch(30))),
+      best(strips, board(1, inch(1), inch(9), inch(30))),
     )
   }
 

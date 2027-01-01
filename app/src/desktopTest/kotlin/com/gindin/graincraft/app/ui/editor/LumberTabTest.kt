@@ -80,10 +80,7 @@ class LumberTabTest {
   fun theCutListNamesThePiecesAsThePacketDoes() {
     val w = lumberFor(a, storeWith(PlanLumber.w))
     val table = cutListTable(a.cutList, PreviewExamples.woods, fmt, w.plan.fromPieces(a.cutList))
-    assertEquals(
-      listOf("WAL 14", "WAL 9, WAL 14"),
-      table.rows.map { it.cells[3] }.filter { "WAL" in it },
-    )
+    assertEquals(listOf("WAL 9", "WAL 14"), table.rows.map { it.cells[3] }.filter { "WAL" in it })
     val packet =
       ShopPacketExporter.html(
         a,

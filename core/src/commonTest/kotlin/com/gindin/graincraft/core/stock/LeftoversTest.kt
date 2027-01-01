@@ -39,12 +39,12 @@ class LeftoversTest {
     val plan = planLumber(walnutOf(Examples.a), pieces, profile)
     val (nine, fourteen) = plan.pieces.map { leftoversOf(it) }
     assertEquals(surfaced(inch(1, 3, 4), inch(1, 3, 4), inch(0, 7, 8)), nine.end)
-    assertEquals(listOf(surfaced(inch(1, 9, 16), inch(0, 1, 8), inch(23))), nine.edges)
+    assertEquals(listOf(surfaced(inch(1, 5, 8), inch(0, 1, 16), inch(23))), nine.edges)
     assertEquals(
       PlanExamples.rough(Nominal.EIGHT_QUARTER, inch(6, 1, 4), inch(26, 7, 8)),
       fourteen.end,
     )
-    assertEquals(listOf(surfaced(inch(1, 5, 8), inch(1, 1, 16), inch(23))), fourteen.edges)
+    assertEquals(listOf(surfaced(inch(1, 9, 16), inch(1, 1, 8), inch(23))), fourteen.edges)
   }
 
   /** Two sections of 20", each of two strips 2" wide. */
