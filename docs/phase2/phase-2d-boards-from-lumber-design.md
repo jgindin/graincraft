@@ -437,7 +437,10 @@ by that id: the same wood and size, lying a way it may.
   stays in the list unless both used it up.
 - **A board is built on one device and changed on the other:** it is built, and holds nothing. Cuts
   recorded on either are kept.
-- **A board is stopped on one device and changed on the other:** it stays in progress.
+- **A board is stopped on one device and changed on the other:** it is stopped, unless the other
+  recorded a cut for it or marked it as built since the two last agreed. A claim made or lost there,
+  or a new plan, gives way, so that a stopped board doesn't come back and take pieces from a board
+  started since. A rack that was started afresh stops nothing.
 
 The result does not depend on which device combines. With three devices apart, which board holds a
 piece can depend on which two are combined first. What was cut never does.

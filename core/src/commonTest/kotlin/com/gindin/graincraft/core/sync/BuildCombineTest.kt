@@ -17,12 +17,14 @@ import com.gindin.graincraft.core.stock.planAgain
 import com.gindin.graincraft.core.stock.planLumber
 import com.gindin.graincraft.core.stock.recordCuts
 import com.gindin.graincraft.core.stock.release
+import com.gindin.graincraft.core.stock.start
 import com.gindin.graincraft.core.stock.stop
 import com.gindin.graincraft.core.stock.stripsFor
 import com.gindin.graincraft.core.stock.walnutOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /** Example W's lumber on two devices. First, when [started], holds both pieces. */
 abstract class BuildCombineBase : BuildTestBase() {
@@ -91,6 +93,40 @@ class BuildCombineTest : BuildCombineBase() {
     assertEquals(cut.builds, result.builds)
     assertEquals(cut.pieces.map { it.id }.toSet(), result.pieces.map { it.id }.toSet())
   }
+
+  @Test
+  fun aBoardStoppedOnOneAndBuiltOnTheOtherStays() {
+    val cut = started.cut14("1")
+    val built = cut.cut9("1").markBuilt("1", 50)
+    assertEquals(built.builds, combine(cut, cut.stop("1"), built).builds)
+    // Also when all its cuts were known before.
+    val all = cut.cut9("1")
+    val marked = all.markBuilt("1", 50)
+    assertEquals(marked.builds, combine(all, all.stop("1"), marked).builds)
+  }
+
+  /** Else it would take its pieces back from a board started since. */
+  @Test
+  fun anyOtherChangeGivesWayToStop() {
+    val cut = started.cut14("1")
+    val changes =
+      listOf(
+        cut.release("1", "wal9", LostReason.RELEASED),
+        cut.release("1", "wal9", LostReason.RELEASED).claiming("1", "wal9", 30),
+        cut.planAgain("1", stripsFor(first), profile, 30),
+        cut.changeStrips("1", stripsFor(first).change(1) { it.copy(length = inch(20)) }),
+      )
+    for (changed in changes) {
+      assertTrue(changed.builds != cut.builds)
+      assertEquals(emptyList(), combine(cut, cut.stop("1"), changed).builds)
+      assertEquals(emptyList(), combine(cut, cut.stop("1"), changed, aAt = 9).builds)
+    }
+    val next = cut.stop("1").claimedBySecond()
+    assertEquals(mapOf("wal9" to "2"), combine(cut, next, changes[1]).claims().ids())
+  }
+
+  private fun Rack.claimedBySecond() =
+    start("2", second, planLumber(stripsFor(second), listOf(piece("wal9")), profile), 40)
 
   /** With no agreed rack nobody can tell that it was stopped. */
   @Test

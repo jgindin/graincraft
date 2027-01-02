@@ -600,11 +600,12 @@ engine (12a) calls them. They give the same answer whichever device is asking.
   both cut it while apart it is flagged with `checkLeftovers`, and stays in the rack while either
   side has some of it left.
 - `BuildCombine.kt`: `combineBuilds` joins the boards: every cut is kept, a claim goes only when it
-  was cut, and a board only when it was stopped on one side and left alone on the other. `settled`
-  then decides what two boards both want, the same on every device: one board for a design unless
-  several have cuts, one board for a piece, one place for a strip, and why each other claim was
-  lost. `combineRacks` applies it last. With three devices apart, which board holds a piece can
-  depend on who syncs first, but never what was cut: `BuildCombineRandomTest` checks both.
+  was cut, and a board when it was stopped on one side, unless the other has since recorded a cut
+  for it or marked it as built. `settled` then decides what two boards both want, the same on every
+  device: one board for a design unless several have cuts, one board for a piece, one place for a
+  strip, and why each other claim was lost. `combineRacks` applies it last. With three devices
+  apart, which board holds a piece can depend on who syncs first, but never what was cut:
+  `BuildCombineRandomTest` checks both.
 - `DesignCombine.kt`: `combineDesign` settles one design from where it is on each side (`Live`,
   `Trashed`, `Gone`) or keeps both boards. `sameBoard` ignores the save counters, and `copyName` names
   the copy for its device.

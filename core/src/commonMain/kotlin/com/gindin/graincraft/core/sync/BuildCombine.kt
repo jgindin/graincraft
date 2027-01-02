@@ -37,13 +37,20 @@ internal fun combineBuilds(base: Rack?, a: RackSide, b: RackSide): List<BoardBui
 }
 
 /**
- * This board, which the [other] side doesn't have, or null if it was stopped there. A rack never
- * forgets a piece, so one that lacks some of [base]'s was started afresh, and stopped nothing.
+ * This board, which the [other] side doesn't have, or null if it was stopped there. Only a cut or
+ * the built mark made here since [base] brings it back: with anything else it would take its pieces
+ * from a board started since. A rack never forgets a piece, so one that lacks some of [base]'s was
+ * started afresh, and stopped nothing.
  */
 private fun BoardBuild.unlessStopped(before: BoardBuild?, base: Rack?, other: Rack): BoardBuild? {
   val known = other.pieces.map { it.id }.toSet()
   val startedAfresh = base?.pieces.orEmpty().any { it.id !in known }
-  return takeIf { before != this || startedAfresh }
+  return takeIf { before == null || startedAfresh || workedOnSince(before) }
+}
+
+private fun BoardBuild.workedOnSince(before: BoardBuild): Boolean {
+  val known = before.cuts.map { it.id }.toSet()
+  return builtAtMillis != before.builtAtMillis || cuts.any { it.id !in known }
 }
 
 /** Two sides' records of one board, for the fields where the later change counts. */

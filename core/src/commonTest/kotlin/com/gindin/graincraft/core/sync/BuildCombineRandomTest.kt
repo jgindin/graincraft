@@ -47,10 +47,15 @@ class BuildCombineRandomTest : RandomDevicesBase() {
 
   private fun Rack.checkNothingLost(base: Rack, all: List<Rack>, why: String) {
     for ((id, records) in all.flatMap { it.builds }.groupBy { it.id }) {
-      val stopped =
-        base.builds.any { it.id == id } && all.any { r -> r.builds.none { it.id == id } }
+      val before = base.builds.find { it.id == id }
+      val stopped = before != null && all.any { r -> r.builds.none { it.id == id } }
       val kept = builds.find { it.id == id }
       val cuts: Map<String, List<BuildCut>> = records.flatMap { it.cuts }.groupBy { it.id }
+      if (stopped) {
+        val since = cuts.keys - before.cuts.map { it.id }.toSet()
+        val built = records.any { it.builtAtMillis != before.builtAtMillis }
+        assertEquals(since.isNotEmpty() || built, kept != null, "stopped: $why")
+      }
       if (kept == null) assertTrue(stopped || cuts.isEmpty(), "a board with cuts is gone: $why")
       else
         for ((cutId, same) in cuts) {

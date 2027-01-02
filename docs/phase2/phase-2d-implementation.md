@@ -689,8 +689,8 @@ fun Rack.markBuilt(buildId: String, nowMillis: Long): Rack
 - With three devices apart the cuts are the same in any order of combining, but who holds a piece may
   not be: a board can lose it to one that then gives way to a third. `ThreeDevicesTest` has the
   smallest case. Keeping the order out of it would need a record of every board that gave way.
-- A board stopped on one device and changed on another comes back without the cuts that only the
-  first device knew.
+- A board stopped on one device comes back only if another recorded a cut for it or marked it as
+  built since, and then without the cuts that only the first device knew.
 - A held piece's details offer **Stop** when its design is gone.
 
 **Files:** Create `BuildCombine.kt`. Modify `RackCombine.kt`. Test `BuildCombineTest`, `RackCombineTest`,
