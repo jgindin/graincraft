@@ -93,7 +93,8 @@ one write.
   to claim it for the strips it is still short of.
 - **A claim covers the whole piece.** Until it is cut, its leftover is not a piece anyone can measure.
 - **Stopping** a board returns it to a design. Pieces not yet cut are released. Pieces already cut
-  stay cut, because they are.
+  stay cut, because they are. Starting it again plans every strip afresh, so when it has cuts, Stop
+  says that strips already cut won't be counted.
 - **Marking as built** with pieces still claimed asks about each one: record its cuts, or release it.
   Strips from boards that were bought and never added to the list need nothing.
 - A built design can be started again, for a second board. *(My call: one at a time.)*

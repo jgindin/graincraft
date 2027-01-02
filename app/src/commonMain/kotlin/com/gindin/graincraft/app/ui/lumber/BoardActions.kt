@@ -58,14 +58,14 @@ internal fun FromYourLumberHeading(
           Text("Start board")
         }
       } else {
-        InProgressMenu(compiled.design.name, build.id, actions)
+        InProgressMenu(compiled.design.name, build, actions)
       }
     }
   }
 }
 
 @Composable
-private fun InProgressMenu(name: String, buildId: String, actions: BoardLumber) {
+private fun InProgressMenu(name: String, build: BoardBuild, actions: BoardLumber) {
   var open by remember { mutableStateOf(false) }
   var stopping by rememberSaveable { mutableStateOf(false) }
   fun choose(action: () -> Unit) {
@@ -80,7 +80,7 @@ private fun InProgressMenu(name: String, buildId: String, actions: BoardLumber) 
     DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
       DropdownMenuItem(
         text = { Text("Mark as built") },
-        onClick = { choose { actions.finishing.openMarkBuilt(buildId) } },
+        onClick = { choose { actions.finishing.openMarkBuilt(build.id) } },
         modifier = Modifier.testTag("board-mark-built"),
       )
       DropdownMenuItem(
@@ -95,7 +95,7 @@ private fun InProgressMenu(name: String, buildId: String, actions: BoardLumber) 
       )
     }
   }
-  if (stopping) StopBoardDialog(name, actions::stop, onDismiss = { stopping = false })
+  if (stopping) StopBoardDialog(name, build.cuts.isNotEmpty(), actions::stop, { stopping = false })
 }
 
 /** What has happened to a board in progress since it was started, and what can be done about it. */
