@@ -397,8 +397,10 @@ In [core/.../guide/](../core/src/commonMain/kotlin/com/gindin/graincraft/core/gu
   the glue-up, and in the opened book, carries its ring arc (`GuideStrip.heartUp`).
 - `PieceCuts.kt` is how one planned piece of rack lumber is broken down: `cuttingSteps`,
   `leavesText` and `cuttingDiagram`, the piece's wide face with its sections cut from the end without
-  the label, strips numbered and leftovers hatched. It is here because it reads `core.stock`, which
-  never reads the guide.
+  the label, strips numbered and leftovers hatched. Across the board, `Across` keeps
+  everything in proportion and stretches it when strips are too narrow for their numbers; along it,
+  `Along` shortens each stretch over 6" between two ends or cuts and marks it broken. It is here
+  because it reads `core.stock`, which never reads the guide.
 - `StageDiagramSvgBuilder.kt` turns a `Diagram` into a self-contained SVG string, polygons as
   paths. Numbers are written by hand so the JVM and Wasm give identical text.
 - `DesignCompiler.kt` runs the whole pipeline. It adds the design's embedded custom woods and
@@ -449,7 +451,8 @@ In [core/.../palette/](../core/src/commonMain/kotlin/com/gindin/graincraft/core/
 In [core/.../stock/](../core/src/commonMain/kotlin/com/gindin/graincraft/core/stock/). The
 owner's lumber, as the [phase 2c design](phase2/phase-2c-lumber-rack-design.md) describes, and the
 matching of a design's strips to it, from the
-[phase 2d design](phase2/phase-2d-boards-from-lumber-design.md); no screen shows a plan yet.
+[phase 2d design](phase2/phase-2d-boards-from-lumber-design.md), which a board's
+Lumber tab shows (section 18).
 
 - `StockPiece.kt`: `StockPiece` (a never-changing `id`, its pencil `label`, wood, `PieceSize`,
   location, price per board foot in hundredths, parent, removal), `PieceThickness` (`Rough` by grade
@@ -1069,7 +1072,7 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/editor
   `StripListEditor` has the strip rows (tags count from 0), "Add strip", the presets menu over
   `StripePresets`, and the row height for end grain.
 - `ResultsPane.kt` switches between `BuildTab` (a card per stage with steps, tables, callouts and
-  `DiagramCanvas`), `LumberTab` (board feet per species and thickness, the total, and the cut list from core's
+  `DiagramCanvas`), `LumberTab` (what comes from the rack, what to buy, and the cut list from core's
   `cutListTable`, the same rows the packet prints) and `IssuesTab` (compile errors, then issues
   with severity icons in rating colours, then fit notes). The editor opens on Build. The Issues
   tab label carries a badge (`tab-issues-badge`) from `issueCount`: the compile errors, else the
@@ -1077,6 +1080,14 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/editor
   results are read from: the latest one, once the design compiles; while errors stand Build and
   Lumber wait, and a pending compile leaves the previous result shown. Nothing is shown before the
   first compile.
+- The board's plan from the rack is in
+  [ui/lumber/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/lumber/). `BoardLumber` is
+  a view model that `EditorRoute` and the phone's `BoardRoute` each keep beside their own; its
+  `BoardLumberState` has the plan, the leftovers and the shopping list for one compile, made on
+  `compute`, and is null while the rack loads or is locked. `LumberTab` uses it only for the compile
+  it shows, and with no lumber to plan from it lists everything to buy. `FromYourLumber` has a row
+  per planned piece, which opens to its cutting diagram, steps and leftovers; the screens keep
+  which are open.
 - `DiagramCanvas` draws a core `Diagram` (inches) from `LabelPlacer`'s `PlacedDiagram`
   (`placedFor`, `FittedDiagram`): labels are at the theme's small label size however the drawing
   is scaled, and the drawing is fitted to the pane but never below 15 dp an inch (unless it is at

@@ -4,15 +4,21 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.lifecycle.viewModelScope
 import com.gindin.graincraft.app.App
 import com.gindin.graincraft.app.AppController
 import com.gindin.graincraft.app.onKeyEvent
@@ -21,20 +27,28 @@ import com.gindin.graincraft.app.testutil.FakePlatform
 import com.gindin.graincraft.app.testutil.FakeWorkspaceStore
 import com.gindin.graincraft.app.ui.LocalUnitFormatter
 import com.gindin.graincraft.app.ui.diagram.LocalDiagramDispatcher
+import com.gindin.graincraft.app.ui.lumber.BoardLumber
+import com.gindin.graincraft.app.ui.lumber.BoardLumberState
+import com.gindin.graincraft.app.ui.lumber.storeWith
 import com.gindin.graincraft.app.ui.preview.LocalArgbImageFactory
 import com.gindin.graincraft.app.ui.preview.PreviewExamples
+import com.gindin.graincraft.app.ui.rack.sharedRack
 import com.gindin.graincraft.app.ui.theme.GrainCraftTheme
 import com.gindin.graincraft.core.compile.CompileResult
 import com.gindin.graincraft.core.compile.DesignCompiler
 import com.gindin.graincraft.core.design.BoardDesign
 import com.gindin.graincraft.core.shop.ShopProfile
+import com.gindin.graincraft.core.stock.StockPiece
 import com.gindin.graincraft.core.units.UnitFormatter
 import com.gindin.graincraft.core.wood.Woods
+import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 
 private const val WAIT_MILLIS = 10_000L
 
@@ -43,6 +57,7 @@ class LiveEditor(
   design: BoardDesign,
   formatter: UnitFormatter = inchFormatter,
   val store: FakeWorkspaceStore = FakeWorkspaceStore(),
+  profile: StateFlow<ShopProfile> = MutableStateFlow(ShopProfile()),
   compile: (BoardDesign, Woods, ShopProfile, UnitFormatter) -> CompileResult =
     DesignCompiler::compile,
 ) {
@@ -52,14 +67,29 @@ class LiveEditor(
       initial = design,
       store = store,
       woods = MutableStateFlow(Woods(emptyList())),
-      profile = MutableStateFlow(ShopProfile()),
+      profile = profile,
       formatter = MutableStateFlow(formatter),
       clock = { START_MILLIS },
       scope = scope,
       compile = compile,
     )
 
-  fun close() = scope.cancel()
+  val rack = sharedRack(store)
+
+  /** The board's plan from the store's rack, as the app keeps it beside the editor. */
+  val lumber =
+    BoardLumber(
+      rack,
+      viewModel.state.map { (it.compile as? CompileResult.Ok)?.compiled },
+      profile,
+      Dispatchers.Unconfined,
+      scope,
+    )
+
+  fun close() {
+    scope.cancel()
+    rack.viewModelScope.cancel()
+  }
 }
 
 /**
@@ -71,6 +101,7 @@ fun EditorHost(
   viewModel: EditorViewModel,
   formatter: UnitFormatter = inchFormatter,
   dark: Boolean = false,
+  lumber: BoardLumberState? = null,
 ) {
   GrainCraftTheme(dark) {
     CompositionLocalProvider(
@@ -78,31 +109,56 @@ fun EditorHost(
       LocalArgbImageFactory provides SkiaArgbImageFactory,
       LocalDiagramDispatcher provides Dispatchers.Unconfined,
     ) {
-      EditorScreen(viewModel, onBack = {}, onExport = {})
+      EditorScreen(viewModel, lumber, onBack = {}, onExport = {})
     }
   }
 }
 
-/** Shows [design] in an editor, waits for its first compile, runs [block], then stops it. */
+/**
+ * Shows [design] in an editor over a rack of [pieces], waits until the screen has its first
+ * compile, and its plan when there are pieces, runs [block], then stops it. The view model has a
+ * compile before the screen does, so its state alone doesn't tell.
+ */
 @OptIn(ExperimentalTestApi::class)
 fun ComposeUiTest.withEditor(
   design: BoardDesign,
   formatter: UnitFormatter = inchFormatter,
   dark: Boolean = false,
+  pieces: List<StockPiece> = emptyList(),
   compile: (BoardDesign, Woods, ShopProfile, UnitFormatter) -> CompileResult =
     DesignCompiler::compile,
   block: ComposeUiTest.(LiveEditor) -> Unit,
 ) {
-  val editor = LiveEditor(design, formatter, compile = compile)
+  val editor = LiveEditor(design, formatter, storeWith(pieces), compile = compile)
+  val shown = AtomicReference<BoardLumberState?>()
   try {
-    setContent { EditorHost(editor.viewModel, formatter, dark) }
-    waitUntil(timeoutMillis = WAIT_MILLIS) { editor.viewModel.state.value.compile != null }
+    setContent {
+      val lumber by editor.lumber.state.collectAsState()
+      EditorHost(editor.viewModel, formatter, dark, lumber)
+      SideEffect { shown.set(lumber) }
+    }
+    awaitUntil { showsCompile(editor.viewModel.state.value.compile) }
+    val compiled = (editor.viewModel.state.value.compile as? CompileResult.Ok)?.compiled
+    if (pieces.isNotEmpty() && compiled != null) awaitUntil { shown.get()?.compiled === compiled }
     waitForIdle()
     block(editor)
   } finally {
     editor.close()
   }
 }
+
+/** Whether the editor shows [compile]: a board that can be exported, or the count of its errors. */
+@OptIn(ExperimentalTestApi::class)
+private fun ComposeUiTest.showsCompile(compile: CompileResult?): Boolean =
+  when (compile) {
+    is CompileResult.Ok ->
+      onAllNodes(hasTestTag("editor-export") and isEnabled()).fetchSemanticsNodes().isNotEmpty()
+    is CompileResult.Failed ->
+      onAllNodesWithTag("tab-issues-badge", useUnmergedTree = true)
+        .fetchSemanticsNodes()
+        .isNotEmpty()
+    null -> false
+  }
 
 @OptIn(ExperimentalTestApi::class)
 fun ComposeUiTest.awaitTag(tag: String) {

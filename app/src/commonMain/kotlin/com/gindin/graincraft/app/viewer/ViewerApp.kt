@@ -43,10 +43,13 @@ import com.gindin.graincraft.app.platform.PacketPrinter
 import com.gindin.graincraft.app.rememberStoreNotices
 import com.gindin.graincraft.app.tagName
 import com.gindin.graincraft.app.ui.components.SystemBarIcons
+import com.gindin.graincraft.app.ui.lumber.BoardLumber
 import com.gindin.graincraft.app.ui.settings.HostDevice
 import com.gindin.graincraft.app.ui.settings.LocalHostDevice
 import com.gindin.graincraft.app.ui.theme.GrainCraftTheme
 import com.gindin.graincraft.app.ui.theme.Spacing
+import com.gindin.graincraft.core.compile.CompileResult
+import kotlinx.coroutines.flow.map
 import org.jetbrains.compose.resources.painterResource
 
 /** The app that shows boards without editing them, which is what Android runs. */
@@ -197,6 +200,15 @@ private fun BoardRoute(
       compileDispatcher = graph.compute,
     )
   }
+  val lumber = viewModel {
+    BoardLumber(
+      models.rack,
+      board.state.map { ((it as? BoardUiState.Ready)?.compile as? CompileResult.Ok)?.compiled },
+      models.shop.profile,
+      graph.compute,
+    )
+  }
+  val lumberState by lumber.state.collectAsState()
   val state by board.state.collectAsState()
   if (state is BoardUiState.Gone) {
     LaunchedEffect(id) {
@@ -208,6 +220,7 @@ private fun BoardRoute(
   val besideTheDesigns = LocalListDetailSceneScope.current != null
   BoardScreen(
     board,
+    lumberState,
     onBack = if (besideTheDesigns) null else navigation::back,
     onPrint = rememberPacketPrint(board, printer, snackbars),
     snackbars = snackbars,

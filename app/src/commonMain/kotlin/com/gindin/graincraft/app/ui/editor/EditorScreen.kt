@@ -51,6 +51,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.gindin.graincraft.app.AppAction
+import com.gindin.graincraft.app.ui.lumber.BoardLumberState
 import com.gindin.graincraft.app.ui.theme.Spacing
 import com.gindin.graincraft.core.compile.CompileResult
 import com.gindin.graincraft.core.compile.CompiledDesign
@@ -74,12 +75,14 @@ private val NAME_FIELD_WIDTH = 320.dp
  * build guide and lumber on the right. Below 1200 dp of window width the right pane becomes tabs
  * beside the preview.
  *
+ * @param lumber how the board comes from the owner's lumber.
  * @param snackbars where the shop packet export reports that it saved the file.
  * @param paintKeys registers the painting shortcuts while the paint canvas has focus.
  */
 @Composable
 fun EditorScreen(
   viewModel: EditorViewModel,
+  lumber: BoardLumberState?,
   onBack: () -> Unit,
   onExport: () -> Unit,
   snackbars: SnackbarHostState = remember { SnackbarHostState() },
@@ -90,6 +93,9 @@ fun EditorScreen(
   val compiled = rememberLastCompiled(state.compile)
   val errors = (state.compile as? CompileResult.Failed)?.errors.orEmpty()
   val tab = rememberSaveable { mutableStateOf(EditorTab.PREVIEW) }
+  // Kept here, not in the results, which leave the composition while a narrow window shows the
+  // preview and when the window's width changes the layout.
+  val openPieces = rememberSaveable { mutableStateOf(emptySet<String>()) }
   val centre =
     CentreState(rememberSaveable { mutableStateOf(CentreMode.PREVIEW) }, viewModel, paintKeys)
 
@@ -117,7 +123,17 @@ fun EditorScreen(
     containerColor = MaterialTheme.colorScheme.background,
     modifier = Modifier.fillMaxSize().testTag("screen-editor"),
   ) { padding ->
-    EditorPanes(state, viewModel, compiled, errors, centre, tab, Modifier.padding(padding))
+    EditorPanes(
+      state,
+      viewModel,
+      compiled,
+      errors,
+      lumber,
+      openPieces,
+      centre,
+      tab,
+      Modifier.padding(padding),
+    )
   }
 
   state.pendingGrainSwitch?.let { mode ->
@@ -140,10 +156,15 @@ private fun EditorPanes(
   viewModel: EditorViewModel,
   compiled: CompiledDesign?,
   errors: List<CompileError>,
+  lumber: BoardLumberState?,
+  openPieces: MutableState<Set<String>>,
   centre: CentreState,
   tab: MutableState<EditorTab>,
   modifier: Modifier,
 ) {
+  val results: @Composable (EditorTab, Modifier) -> Unit = { shown, place ->
+    ResultContent(shown, state.compile, state.woods, compiled, errors, lumber, openPieces, place)
+  }
   Box(modifier.fillMaxSize()) {
     // The window's width, not the editor's: the rail beside the editor does not count.
     val threePanes = windowWidth() >= THREE_PANES_FROM
@@ -170,7 +191,7 @@ private fun EditorPanes(
             issueSummary(state.compile, compiled, errors),
             onSelect = { tab.value = it },
           )
-          ResultContent(shown, state.compile, state.woods, compiled, errors, Modifier.weight(1f))
+          results(shown, Modifier.weight(1f))
         }
       } else {
         Column(Modifier.weight(1f).fillMaxHeight()) {
@@ -183,14 +204,7 @@ private fun EditorPanes(
           if (tab.value == EditorTab.PREVIEW) {
             Centre(state, compiled, errors, centre, Modifier.weight(1f).fillMaxWidth())
           } else {
-            ResultContent(
-              tab.value,
-              state.compile,
-              state.woods,
-              compiled,
-              errors,
-              Modifier.weight(1f),
-            )
+            results(tab.value, Modifier.weight(1f))
           }
         }
       }

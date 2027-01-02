@@ -6,6 +6,8 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -142,9 +144,13 @@ class SuggestWoodsDialogTest {
       withEditor(PreviewExamples.b) { editor ->
         editor.viewModel.applyWoods(listOf("bloodwood", "eastern-white-pine", "black-walnut"))
         // The previous woods' compile stays until the new one lands, and the button is disabled
-        // until then, so wait for the board in these woods, not for any compile.
-        awaitUntil { editor.viewModel.state.value.suggestionBoard != null }
-        waitForIdle()
+        // until then, so wait until the screen has these woods and their board.
+        awaitUntil {
+          "Bloodwood" in allText() &&
+            onAllNodes(hasTestTag("suggest-woods") and isEnabled())
+              .fetchSemanticsNodes()
+              .isNotEmpty()
+        }
         open()
         onNodeWithTag("suggest-pin-0").performClick()
         onNodeWithTag("suggest-pin-1").performClick()

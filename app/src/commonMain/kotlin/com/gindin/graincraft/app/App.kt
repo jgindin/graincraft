@@ -93,6 +93,7 @@ internal fun AppShell(
               libraryViewModel,
               controller,
               graph,
+              rack,
               editorFactory(graph, woodsViewModel, shopViewModel, formatterFlow),
             )
           else ->
@@ -129,11 +130,12 @@ private fun DesignsDestination(
   library: LibraryViewModel,
   controller: AppController,
   graph: AppGraph,
+  rack: SharedRack,
   newEditor: (BoardDesign) -> EditorViewModel,
 ) {
   val openId = nav.openDesignId
   if (openId != null) {
-    EditorRoute(openId, library::load, controller, graph, onBack = nav::back, newEditor)
+    EditorRoute(openId, library::load, controller, graph, rack, onBack = nav::back, newEditor)
   } else {
     LibraryScreen(
       library,

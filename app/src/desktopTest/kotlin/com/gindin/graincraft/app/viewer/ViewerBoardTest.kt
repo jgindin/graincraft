@@ -8,7 +8,10 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.IntSize
+import com.gindin.graincraft.app.data.RackLoad
 import com.gindin.graincraft.app.platform.PrintResult
+import com.gindin.graincraft.app.ui.lumber.PlanLumber
+import com.gindin.graincraft.core.stock.Rack
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -47,6 +50,39 @@ class ViewerBoardTest {
       }
       onNodeWithText("Choose a design").assertDoesNotExist()
     }
+
+  @Test
+  fun aPlannedPieceStaysOpenWhileTheRackShows() {
+    val platform = platformWithBoards()
+    platform.store.rack = RackLoad.Ready(Rack(PlanLumber.w))
+    viewer(PHONE, platform) {
+      tap("design-card-walnut")
+      tap("tab-lumber")
+      tap("plan-piece-wal14")
+      onNodeWithTag("plan-cuts-wal14").assertExists()
+
+      tap("nav-lumber")
+      onNodeWithTag("plan-cuts-wal14").assertDoesNotExist()
+      tap("nav-designs")
+      onNodeWithTag("plan-cuts-wal14").assertExists()
+    }
+  }
+
+  @Test
+  fun aSecondBoardShowsItsOwnPlan() {
+    val platform = platformWithBoards()
+    platform.store.rack = RackLoad.Ready(Rack(PlanLumber.w + PlanLumber.oak1))
+    viewer(TABLET, platform) {
+      tap("design-card-walnut")
+      tap("tab-lumber")
+      onNodeWithTag("plan-piece-wal14").assertExists()
+
+      tap("design-card-oak")
+      tap("tab-lumber")
+      onNodeWithTag("plan-piece-oak1").assertExists()
+      onNodeWithTag("plan-piece-wal14").assertDoesNotExist()
+    }
+  }
 
   @Test
   fun sideBySideStartsAt840Wide() {

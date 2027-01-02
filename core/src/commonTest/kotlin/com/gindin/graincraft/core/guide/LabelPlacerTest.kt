@@ -4,13 +4,18 @@ import com.gindin.graincraft.core.Examples
 import com.gindin.graincraft.core.compile.CompileResult
 import com.gindin.graincraft.core.compile.DesignCompiler
 import com.gindin.graincraft.core.design.BoardDesign
+import com.gindin.graincraft.core.fabrication.PartOrientation
 import com.gindin.graincraft.core.packet.STAGE_PIXELS_PER_INCH
 import com.gindin.graincraft.core.shop.ShopProfile
+import com.gindin.graincraft.core.stock.PieceLabel
 import com.gindin.graincraft.core.stock.PlanExamples
+import com.gindin.graincraft.core.stock.StripNeed
 import com.gindin.graincraft.core.stock.planLumber
 import com.gindin.graincraft.core.stock.walnutOf
+import com.gindin.graincraft.core.units.Length
 import com.gindin.graincraft.core.wood.Rgb
 import com.gindin.graincraft.core.wood.Woods
+import kotlin.math.abs
 import kotlin.math.sqrt
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -206,6 +211,100 @@ class LabelPlacerTest {
       }
     }
     assertEquals(3, diagrams)
+  }
+
+  /**
+   * Strips cut from a piece [length] inches long, three to a section across all of its width but a
+   * little.
+   */
+  private class Narrow(val rip: Length, val strips: Int, val each: Int, val length: Int) {
+    val what = "$strips strips $rip wide and $each long from $length inches"
+
+    fun diagram(sections: Int): Diagram {
+      val profile = ShopProfile()
+      val thickness = Length.inches(0, 3, 4)
+      val part = PartOrientation.EDGE_ON
+      val needs =
+        List(strips) {
+          StripNeed(it, "hard-maple", thickness, rip, Length.inches(each), part, listOf("1"))
+        }
+      val width = rip * 3 + Length.inches(0, 1, 2)
+      val size = PlanExamples.surfaced(thickness, width, Length.inches(length))
+      val piece = PlanExamples.piece("map", PieceLabel("MAP", listOf(1)), "hard-maple", size)
+      val plan = planLumber(needs, listOf(piece), profile)
+      val planned = plan.pieces.single()
+      assertEquals(sections, planned.sections.size, what)
+      return cuttingDiagram(planned, plan.strips, Woods(emptyList()), profile, Examples.fmt)
+    }
+  }
+
+  @Test
+  fun aNarrowStripsNumberIsInsideIt() {
+    val half = Length.inches(0, 1, 2)
+    val measure = StageDiagramSvgBuilder.labelMeasure(SCREEN_PIXELS_PER_INCH)
+    for ((narrow, sections) in
+      listOf(
+        Narrow(half, strips = 6, each = 23, length = 50) to 2,
+        Narrow(half, strips = 9, each = 23, length = 73) to 3,
+        Narrow(half, strips = 6, each = 4, length = 40) to 2,
+        // Barely tall enough for a number, with the next strip's close under it.
+        Narrow(Length.inches(1), strips = 6, each = 23, length = 50) to 2,
+      )) {
+      val placed = place(narrow.diagram(sections), measure)
+      assertEquals(emptyList(), placed.labels.filter { it.leader != null }, narrow.what)
+      val numbers = placed.labels.filter { it.fill != null }
+      assertEquals(narrow.strips, numbers.size, narrow.what)
+      for (number in numbers) {
+        val (x, y, w, h) = extent(placed.shapes[number.owner!!])
+        val inside =
+          number.x > x &&
+            number.y > y &&
+            number.x + number.width < x + w &&
+            number.y + number.height < y + h
+        assertTrue(inside, "${narrow.what}: $number")
+      }
+    }
+  }
+
+  /**
+   * Strips too thin for their numbers even when stretched, with leaders from the margins. The 80"
+   * piece has a long end left over, which puts its left-hand section in the middle of the drawing.
+   */
+  @Test
+  fun aThinStripsLeaderCrossesNoOtherStrip() {
+    val measure = StageDiagramSvgBuilder.labelMeasure(SCREEN_PIXELS_PER_INCH)
+    for ((length, sections) in listOf(23 to 1, 50 to 1, 50 to 2, 80 to 2)) {
+      val thin = Narrow(Length.inches(0, 1, 8), strips = 3 * sections, each = 23, length)
+      val what = thin.what
+      val placed = place(thin.diagram(sections), measure)
+      val strips =
+        placed.shapes.withIndex().filter { (_, e) ->
+          e is DiagramElement.Polygon && !e.hatched
+        }
+      val leaders =
+        placed.labels.filter { l -> l.leader != null && strips.any { it.index == l.owner } }
+      // The middle and last strip of each section have no room beside them.
+      assertEquals(2 * sections, leaders.size, what)
+      for (a in leaders) {
+        for ((i, strip) in strips) {
+          val box = extent(strip)
+          if (i == a.owner) continue
+          val crossed = a.leader!!.zipWithNext().any { (p, q) -> crosses(p, q, box) }
+          assertFalse(crossed, "$what: the leader of '${a.text}' crosses $strip")
+        }
+      }
+      val runs = leaders.map { it.leader!!.takeLast(2) }
+      for ((i, a) in runs.withIndex()) {
+        for (b in runs.drop(i + 1)) assertFalse(overlap(a, b), "$what: $a is over $b")
+      }
+    }
+  }
+
+  /** Whether two level runs lie on one line and share some of it. */
+  private fun overlap(a: List<Pair<Double, Double>>, b: List<Pair<Double, Double>>): Boolean {
+    val (ax1, ax2) = a.map { it.first }.sorted()
+    val (bx1, bx2) = b.map { it.first }.sorted()
+    return abs(a.first().second - b.first().second) < TOLERANCE && ax1 < bx2 && bx1 < ax2
   }
 
   @Test
@@ -599,5 +698,8 @@ class LabelPlacerTest {
   private companion object {
     const val TOLERANCE = 1e-9
     const val NARROW_PIXELS_PER_INCH = 8.0
+
+    /** The smallest scale the app draws a diagram at. */
+    const val SCREEN_PIXELS_PER_INCH = 15.0
   }
 }
