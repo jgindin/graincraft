@@ -451,9 +451,12 @@ strip that is now shorter than its section still comes out of it, so the board k
   cut turns up that the device where **Checked** was pressed hadn't heard of.
 - **An old copy of the list is joined, with nothing agreed:** if only one side knows of a cut, its
   word counts for the piece, so one that was used up or cut shorter stays so, whichever copy was
-  saved later. Two different cuts count as made apart, because nothing tells an old copy from a
-  second cut. If one side used the piece up without recording a cut, or cut it in an app from before
-  cuts had a time, it stays in the list and its leftovers need checking.
+  saved later. An old copy that has a cut itself is often told apart by what the cuts left: if the
+  other side has all its leftovers and recorded cuts, those of its last cut among them, it knew of
+  both cuts and its word counts too. Otherwise, as when a cut left nothing but the piece, two
+  different cuts count as made apart. If one side used the piece up without recording a cut, or cut
+  it in an app from before cuts had a time, it stays in the list and its leftovers need checking.
+  This last rule is not for a piece that was only added since the two last agreed.
 - **A board is built on one device and changed on the other:** it is built, and holds nothing. Cuts
   recorded on either are kept.
 - **A board is stopped on one device and changed on the other:** it is stopped, unless the other

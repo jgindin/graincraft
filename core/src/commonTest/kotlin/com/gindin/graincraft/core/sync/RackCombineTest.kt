@@ -333,6 +333,57 @@ class TwoCutsTest : RackCombineBase() {
   }
 }
 
+/** What the two sides tell of a cut that one of them may have known of. */
+class KnownCutsTest : RackCombineBase() {
+  private val sent = agreed.cutOff("old", "a", 20, was = 12)
+  private val onlySize = RecordedCuts(size(4))
+
+  private fun flagged(base: Rack?, a: Rack, b: Rack): Boolean =
+    listOf(1L, 9L)
+      .map { combine(base, a, b, aAt = it).rack.piece("old").checkLeftovers }
+      .distinct()
+      .single()
+
+  /** Sent, but the answer was lost, so this device still takes the rack before it as agreed. */
+  @Test
+  fun aPieceAddedSinceWhatIsAgreedIsNotFlaggedWhenItIsUsedUp() {
+    val added = agreed.plus("new", 5)
+    val gone = added.remove("new", RemovalReason.USED, "", 50)
+    val piece = combine(agreed, gone, added, aAt = 9).rack.piece("new")
+    assertEquals(50L to false, piece.removed?.atMillis to piece.checkLeftovers)
+    // A cut still has the last word, whichever side was saved later.
+    val cut = added.cut("new", RecordedCuts(null), { "x" }, 50)
+    for (newer in listOf(1L, 9L)) {
+      val used = combine(agreed, cut, added, aAt = newer).rack.piece("new")
+      assertEquals(50L to false, used.removed?.atMillis to used.checkLeftovers)
+    }
+  }
+
+  /** As after a lost answer, or when an old copy is joined. */
+  @Test
+  fun aSideThatKnewOfBothCutsIsNotFlagged() {
+    val again = sent.cutOff("old", "c", 40, was = 8)
+    val usedUp = sent.cut("old", RecordedCuts(null), { "x" }, 40)
+    for (base in listOf(agreed, null)) {
+      assertEquals(false, flagged(base, again, sent))
+      assertEquals(size(8), combine(base, again, sent).rack.piece("old").size)
+      assertEquals(false, flagged(base, usedUp, sent))
+      assertEquals(40L, combine(base, usedUp, sent).rack.piece("old").removed?.atMillis)
+    }
+  }
+
+  /** Nothing but its time tells of a cut that left only the piece itself. */
+  @Test
+  fun aCutThatLeftNoOtherPieceIsNotTakenAsKnown() {
+    for (base in listOf(agreed, null)) {
+      val quiet = agreed.cut("old", onlySize, { "x" }, 20)
+      assertEquals(true, flagged(base, quiet, agreed.cutOff("old", "c", 40)))
+      val quietAgain = sent.cut("old", onlySize, { "x" }, 30)
+      assertEquals(true, flagged(base, quietAgain, sent.cutOff("old", "c", 40, was = 8)))
+    }
+  }
+}
+
 /** A copy of the rack from before a cut, joined when nothing is agreed. */
 class OldCopyTest : RackCombineBase() {
   private val usedUp = agreed.cut("old", RecordedCuts(null), { "x" }, 20)

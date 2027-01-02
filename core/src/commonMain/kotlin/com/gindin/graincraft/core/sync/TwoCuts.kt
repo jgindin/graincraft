@@ -13,9 +13,13 @@ private val SIZE_FIELDS = setOf("thickness", "width", "length")
  * One piece as two sides have it, where a cut says more than its fields do one by one. Each cut of
  * a piece is later than its last, so the [later] one tells what is left of it, whichever side was
  * changed last.
+ *
+ * @param before the piece as the two last agreed on it, null also when it was added since.
+ * @param noneAgreed that the two have agreed on no rack at all, so either may be an old copy.
  */
 internal class TwoCuts
 private constructor(
+  private val noneAgreed: Boolean,
   private val before: StockPiece?,
   private val earlier: PieceSide,
   private val later: PieceSide,
@@ -27,15 +31,22 @@ private constructor(
   /** Neither side knew of the other's cut, so what they left may be listed twice. */
   private val apart = (onlyEarlier.isNotEmpty() && onlyLater.isNotEmpty()) || bothCutSince()
 
-  /** One side is a copy from before the piece was first cut, so the other knows all there is. */
-  private val oldCopy = before == null && !sameTime && earlier.cutAt == null
+  /** One side is a copy from before the last cut, so the other knows all there is. */
+  private val oldCopy = before == null && !sameTime && (earlier.cutAt == null || knewOfBoth())
 
-  private val toCheck = apart || (before == null && (usedUpUnexplained() || cutUnexplained()))
+  private val toCheck = apart || (noneAgreed && (usedUpUnexplained() || cutUnexplained()))
 
   private fun bothCutSince(): Boolean {
     val known = setOf(before?.cutAtMillis, later.cutAt)
-    return later.cutAt != before?.cutAtMillis && earlier.cutAt !in known
+    return later.cutAt != before?.cutAtMillis && earlier.cutAt !in known && !knewOfBoth()
   }
+
+  /**
+   * Whether the later cut was made where the earlier side's last one was known: what that left is
+   * there, with all the rest that side has. That is so of an old copy, and of a side that heard no
+   * answer to what it sent. A cut that left nothing to know it by may not have been known.
+   */
+  private fun knewOfBoth(): Boolean = onlyEarlier.isEmpty() && earlier.leftLast
 
   /**
    * One side used the piece up without a cut to say when, by hand or in an older app. The other may
@@ -102,7 +113,7 @@ private constructor(
     /** The pieces that both sides have, by id. */
     fun of(base: Rack?, mine: Rack, theirs: Rack): Map<String, TwoCuts> {
       val before = base?.pieces.orEmpty().associateBy { it.id }
-      val known = base?.leftByCuts().orEmpty()
+      val known = base?.leftByCuts().orEmpty().mapValues { it.value.keys }
       fun sides(rack: Rack): Map<String, PieceSide> {
         val left = rack.leftByCuts()
         return rack.pieces.associate {
@@ -115,21 +126,30 @@ private constructor(
         .mapValues { (id, side) ->
           val (earlier, later) =
             listOf(side, there.getValue(id)).sortedBy { it.cutAt ?: Long.MIN_VALUE }
-          TwoCuts(before[id], earlier, later)
+          TwoCuts(base == null, before[id], earlier, later)
         }
     }
   }
 }
 
-/** One side's [piece], and the ids of what its cuts [left] that the agreed rack doesn't have. */
-private class PieceSide(val piece: StockPiece, val left: Set<String>) {
+/**
+ * One side's [piece], and what its cuts left that the agreed rack doesn't have: the id of each, and
+ * the time it is from.
+ */
+private class PieceSide(val piece: StockPiece, since: Map<String, Long>) {
+  val left = since.keys
   val cutAt = piece.cutAtMillis
+
+  /** The last cut left something. */
+  val leftLast = since.values.any { it == cutAt }
   val usedUp = piece.removed?.reason == RemovalReason.USED
 }
 
-/** By piece, the ids of its leftovers and of the cuts that boards recorded in it. */
-private fun Rack.leftByCuts(): Map<String, Set<String>> {
-  val leftovers = pieces.mapNotNull { piece -> piece.parentId?.let { it to piece.id } }
-  val cuts = builds.flatMap { build -> build.cuts.map { it.pieceId to it.id } }
-  return (leftovers + cuts).groupBy({ it.first }, { it.second }).mapValues { it.value.toSet() }
+/** By piece, its leftovers and the cuts that boards recorded in it: their ids, and their times. */
+private fun Rack.leftByCuts(): Map<String, Map<String, Long>> {
+  val leftovers = pieces.mapNotNull { piece ->
+    piece.parentId?.let { it to (piece.id to piece.addedAtMillis) }
+  }
+  val cuts = builds.flatMap { build -> build.cuts.map { it.pieceId to (it.id to it.cutAtMillis) } }
+  return (leftovers + cuts).groupBy({ it.first }, { it.second }).mapValues { it.value.toMap() }
 }

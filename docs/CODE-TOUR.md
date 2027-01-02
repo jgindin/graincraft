@@ -605,7 +605,8 @@ engine (12a) calls them. They give the same answer whichever device is asking.
 - `TwoCuts.kt`: what cuts say of a piece that both sides have. The later cut tells its size. If both
   cut it while apart, which shows in the times and in what the cuts left, it is flagged with
   `checkLeftovers` and stays in the rack while either side has some of it left. A flag is kept until
-  a side that has seen every cut clears it. With nothing agreed, a side with the only cut is right.
+  a side that has seen every cut clears it. A side that has all that the other's cuts left knew of
+  them (`knewOfBoth`), so nothing is flagged. With nothing agreed, a side with the only cut is right.
 - `BuildCombine.kt`: `combineBuilds` joins the boards: every cut is kept, a claim goes only when it
   was cut, and a board when it was stopped on one side, unless the other has since recorded a cut
   for it or marked it as built. `settled` then decides what two boards both want, the same on every
