@@ -60,6 +60,7 @@ internal class PieceActions(
   val onLeftoversChecked: () -> Unit,
   val onOpenBoard: (String) -> Unit,
   val onRelease: () -> Unit,
+  val onStopBoard: (String) -> Unit,
 )
 
 /**

@@ -104,9 +104,9 @@ data class RackRow(
 
 /**
  * The board in progress that holds a piece. [designId] is its design, or null when that is gone and
- * there is nothing to open.
+ * there is nothing to open. [buildId] is the board itself, which can then be stopped.
  */
-data class PieceUse(val designId: String?, val name: String)
+data class PieceUse(val designId: String?, val name: String, val buildId: String)
 
 /** What narrows the Lumber screen's list. */
 data class RackFilters(val query: String, val showRemoved: Boolean)
@@ -179,7 +179,7 @@ class RackViewModel(
 private fun usesOf(rack: Rack, names: Map<String, String>): Map<String, PieceUse> =
   rack.claims().mapValues { (_, build) ->
     val name = names[build.designId]
-    PieceUse(build.designId.takeIf { name != null }, name ?: build.designName)
+    PieceUse(build.designId.takeIf { name != null }, name ?: build.designName, build.id)
   }
 
 private fun ready(
