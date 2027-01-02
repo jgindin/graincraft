@@ -39,7 +39,7 @@ private const val SAVE_DELAY_MILLIS = 1000L
 /**
  * The open design: edits with undo and redo, a compile 150 ms after the last change (and whenever
  * the woods, shop profile or units change), and an autosave 1 s after the last change. Nothing is
- * lost on close as long as the caller awaits [flush]. A paint stroke compiles once, after it ends,
+ * lost on close as long as the caller awaits [finish]. A paint stroke compiles once, after it ends,
  * however long it takes.
  *
  * When a sync changes the design's file, an editor with nothing unsaved shows the new version. One
@@ -50,10 +50,12 @@ private const val SAVE_DELAY_MILLIS = 1000L
  *   virtual time drives them.
  * @param compileDispatcher where compiling runs, off the main thread.
  * @param compile the compiler; tests count its calls.
+ * @param keptUndo where the undo steps are kept when the editor closes, and found if it opens
+ *   again.
  */
 class EditorViewModel(
   initial: BoardDesign,
-  private val store: WorkspaceStore,
+  internal val store: WorkspaceStore,
   internal val woods: StateFlow<Woods>,
   private val profile: StateFlow<ShopProfile>,
   internal val formatter: StateFlow<UnitFormatter>,
@@ -63,12 +65,18 @@ class EditorViewModel(
   internal val compileDispatcher: CoroutineDispatcher = Dispatchers.Default,
   private val compile: (BoardDesign, Woods, ShopProfile, UnitFormatter) -> CompileResult =
     DesignCompiler::compile,
+  private val keptUndo: KeptUndo = KeptUndo(),
 ) : ViewModel() {
   private val scope: CoroutineScope = scope ?: viewModelScope
 
   /** The platform clock's time in milliseconds, for edits that draw on it. */
   internal val nowMillis: Long
     get() = clock()
+
+  /** The id the design was opened by; a sync can give the open board another. */
+  internal val openedId: String = initial.id
+
+  private val history = keptUndo.take(initial, woods.value.customs)
 
   internal val mutable =
     MutableStateFlow(
@@ -77,8 +85,8 @@ class EditorViewModel(
         compile = null,
         saveStatus = SaveStatus.SAVED,
         finish = Finish.RAW,
-        canUndo = false,
-        canRedo = false,
+        canUndo = history.canUndo,
+        canRedo = history.canRedo,
         pendingGrainSwitch = null,
         woods = woods.value.withExtra(initial.embeddedCustomWoods),
       ),
@@ -117,8 +125,6 @@ class EditorViewModel(
   // How many strokes have begun; the stroke in progress coalesces under its number.
   internal var strokeCount = 0
 
-  private val history = EditHistory()
-
   // Bumped on every change to the design's content, so a save's new revision does not recompile.
   internal val contentVersion = MutableStateFlow(0)
 
@@ -127,7 +133,15 @@ class EditorViewModel(
 
   private val file = EditorFile(initial, store, deviceName)
   private val saving = Mutex()
-  private var dirty = false
+
+  /** A change is not on disk yet. */
+  internal var dirty = false
+    private set
+
+  /** Why the last write failed; null once one works. */
+  internal var saveFailure: Exception? = null
+    private set
+
   private var saveDelay: Job? = null
 
   init {
@@ -191,7 +205,11 @@ class EditorViewModel(
     mutable.update { it.copy(finish = f) }
   }
 
-  /** Writes any pending change now; the editor calls this before it closes. */
+  override fun onCleared() {
+    keptUndo.keep(mutable.value.design, woods.value.customs, history)
+  }
+
+  /** Writes any pending change now. */
   suspend fun flush() {
     saveDelay?.cancel()
     saveDelay = null
@@ -286,12 +304,14 @@ class EditorViewModel(
       } catch (e: CancellationException) {
         dirty = true
         throw e
-      } catch (ignored: Exception) {
+      } catch (e: Exception) {
+        saveFailure = e
         // The status is the whole message: the change stays pending and is written next time.
         dirty = true
         mutable.update { it.copy(saveStatus = SaveStatus.ERROR) }
         return
       }
+    saveFailure = null
     if (saved.id != current.id) moveTo(saved, from = current.name)
     mutable.update {
       // An edit made during the write may use a wood the saved list dropped, so keep both then.

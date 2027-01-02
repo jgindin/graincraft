@@ -714,8 +714,14 @@ In [app/.../app/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/) and
   provides `LocalUnitFormatter` (in `ui/LocalUnitFormatter.kt`) and shows `AppScaffold`: the
   `NavigationRail` with the five `Destination`s (`Destination.kt`, with their icons and test-tag
   names) and the current screen beside it. Each screen brings its own top bar.
-  `ShellNavigation` holds the destination, the open design and the shortcut requests, and makes
-  every way out of the editor await its `flush()` first.
+  `ShellNavigation` holds the last 20 places visited (a `Place` is a destination, or a design in its
+  editor) and the shortcut requests, and makes every way out of the editor await its `finish()`
+  first, which keeps it open while a change can't be written. Choosing Designs from another page
+  returns to the design left open there; choosing it in a design goes to the list. `AsLeft` keeps
+  each place's `rememberSaveable` state (the results tab, the open pieces, the scrolling) while the
+  app runs. `back()` and `forward()` skip a design that is gone, and give way to anything asked for
+  while they read the disk. They and the shortcuts for a new design and the wood search do nothing
+  while a dialog or menu is open, which `Overlays` learns from the window's navigation events.
 - `SettingsViewModel` loads `AppSettings` once and saves every change in order. `SettingsScreen`
   shows units, precision (disabled for metric), theme, the Storage card (section 12d), and About. `AppInfo.VERSION` is generated from `version.properties` by the `generateAppInfo` Gradle
   task.
@@ -1149,10 +1155,14 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/editor
   use the theme's ink. `DiagramLegend` draws the diagram's legend as swatches and wrapping text
   under the drawing; the packet writes the same legend as HTML.
 - Opening a design: `EditorRoute` reads it through `LibraryViewModel.load` (behind the library's
-  lock, so a just-created design is found), and creates its `EditorViewModel` in a
-  `ViewModelStore` of its own, cleared when the editor goes. Back and the rail await `flush()`
-  before leaving, and a second click meanwhile is ignored. `AppController.flushOpenEditor()` lets
-  the window do the same before it closes.
+  lock, so a just-created design is found), and creates its `EditorViewModel` in a `ViewModelStore`
+  of its own, cleared when the editor goes, so a design returned to is read again. `KeptUndo` gives
+  it its undo steps back unless the board or the custom woods have changed. Every way out awaits
+  `finish()` ([EditorClosing.kt](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/editor/EditorClosing.kt)),
+  and a second click meanwhile is ignored. It writes edits made during the write too, and keeps the
+  editor open when the disk fails. A file the store refuses to overwrite (`IllegalStateException`)
+  lets it close, with a notice. The window awaits `AppController.flushOpenEditor()` and then closes
+  whatever happened.
 - Export packet: see section 19.
 - Tests: `EditorScreenTest` drives a live editor (`EditorScreenHost.kt`): lumber following the
   width, an unsuitable wood raising an issue, the stage list, undo, the grain-switch dialog, metric
@@ -1187,14 +1197,20 @@ and [desktopMain/.../Shortcuts.kt](../app/src/desktopMain/kotlin/com/gindin/grai
   `IOException`) shows "Couldn't save: <reason>" instead, here and in the library's Export file,
   and nothing else is disturbed.
 - Shortcuts: `shortcutAction(key, ctrl, shift, alt, meta)` is the pure key → `AppAction` map
-  (Ctrl+N, Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y, Ctrl+P, Ctrl+F, and, without Ctrl, B, F and I for the
+  (Ctrl+N, Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y, Ctrl+P, Ctrl+F, Alt+Left and Alt+Right, which no text
+  field uses on Linux or Windows, and, without Ctrl, B, F and I for the
   brush, fill and pick tools and 1 to 8 for the palette entry, which only the focused paint canvas
   takes), and `AppController.onKeyEvent` is what
   `Window(onPreviewKeyEvent = ...)` calls, so a shortcut works wherever the focus is. Screens
   register what each action does with `RegisterActions` while they are shown: the shell registers
-  new design and find wood (through `ShellNavigation`), `EditorRoute` registers undo, redo
-  and export (each clears focus first, as clicking the button does). An action nobody registered returns false, so
-  the key goes on to the focused field.
+  new design, find wood, back and forward (through `ShellNavigation`), `EditorRoute` registers undo,
+  redo and export (each clears focus first, as clicking the button does). An action nobody
+  registered returns false, so the key goes on to the focused field.
+- The mouse's back and forward buttons:
+  [MouseNavigation.kt](../app/src/desktopMain/kotlin/com/gindin/graincraft/app/MouseNavigation.kt)
+  listens around the whole app and reads AWT's event, whose numbers are 6 and 7 on Linux and 4 and
+  5 on Windows. On Linux Compose gives such a press the type `Unknown`, and 4 and 5 are a wheel
+  moving sideways, so `PointerButton.Back` is not used.
 - Closing: `AppController.prepareToClose(placement)` commits the field being typed in, awaits
   the open editor's `flush()` and `ShopViewModel.flush()` (`RegisterTyping` hands both over), then
   the custom woods' and the lumber rack's (`WoodsViewModel` and `SharedRack` are each given to
@@ -1216,10 +1232,12 @@ and [desktopMain/.../Shortcuts.kt](../app/src/desktopMain/kotlin/com/gindin/grai
   its processor, and runs [msi-add-open-app.ps1](../scripts/msi-add-open-app.ps1), which edits the
   MSI's tables to add a ticked "Open GrainCraft Studio" checkbox to the Finish page (a local
   `:app:packageMsi` has no checkbox).
-- Tests: `ExportPacketTest` (default name and contents, cancel, Open in browser, disabled while
-  the design fails), `ShortcutsTest` (the key map, and each shortcut pressed in the app through
-  `openInApp`'s key routing) and `AppControllerTest` (close writes the design and placement, keeps
-  other settings, and gives up on a stuck disk).
+- Tests: `ExportPacketTest` (default name and contents, cancel, Open in browser, disabled while the
+  design fails), `ShortcutsTest` (the key map, and each shortcut pressed in the app through
+  `openInApp`'s key routing), `BackAndForwardTest` and `MouseNavigationTest` (clicks sent as
+  Compose's window sends them, by `clickAwtButton`), `ReturnToDesignTest` and
+  `DesignChangedAwayTest` (what is found on return) and `AppControllerTest` (close writes the design
+  and placement, keeps other settings, and gives up on a stuck disk).
 
 ## 20. The Android app's screens
 

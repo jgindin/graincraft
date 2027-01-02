@@ -52,6 +52,8 @@ enum class AppAction {
   REDO,
   EXPORT_PACKET,
   FIND_WOOD,
+  BACK,
+  FORWARD,
   BRUSH,
   FILL,
   PICK,
@@ -243,7 +245,8 @@ private fun boardLumber(
 
 /**
  * The editor for design [id], once it is read. Its view model lives in a store of its own, cleared
- * when the editor leaves the screen, so reopening a design starts from the file.
+ * when the editor leaves the screen, so reopening a design starts from the file: a sync, or a
+ * change in Woods or Shop, can have changed it meanwhile.
  */
 @Composable
 internal fun EditorRoute(
@@ -252,7 +255,7 @@ internal fun EditorRoute(
   controller: AppController,
   graph: AppGraph,
   rack: SharedRack,
-  onBack: () -> Unit,
+  nav: ShellNavigation,
   newEditor: (BoardDesign) -> EditorViewModel,
   newRack: () -> RackViewModel,
 ) {
@@ -260,7 +263,7 @@ internal fun EditorRoute(
   val design = loaded?.design
   if (loaded != null && design == null) {
     // The file went away (or cannot be read) between the library listing and the click.
-    LaunchedEffect(id) { onBack() }
+    LaunchedEffect(id) { nav.openDesignGone() }
   }
   if (design == null) return
   val owner = remember(id) { EditorStoreOwner() }
@@ -273,7 +276,7 @@ internal fun EditorRoute(
       onDispose { if (controller.openEditor === editor) controller.openEditor = null }
     }
     val deleted = editor.state.collectAsState().value.deleted
-    LaunchedEffect(deleted) { if (deleted) onBack() }
+    LaunchedEffect(deleted) { if (deleted) nav.openDesignGone() }
     val focus = LocalFocusManager.current
     val snackbars = remember { SnackbarHostState() }
     val export = rememberPacketExport(editor, rack, graph.dialogs, graph.browser, snackbars)
@@ -302,7 +305,8 @@ internal fun EditorRoute(
       editor,
       lumber,
       onPieceDetails = rememberPieceDetails(newRack),
-      onBack = onBack,
+      // Choosing Designs in a design goes to the list.
+      onBack = { nav.select(Destination.DESIGNS) },
       onExport = export,
       snackbars = snackbars,
       paintKeys = { RegisterActions(controller, it) },

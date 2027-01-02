@@ -21,6 +21,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
@@ -94,7 +95,8 @@ data class RackRow(
   val missingParent: Boolean,
 )
 
-private data class Filters(val query: String, val showRemoved: Boolean)
+/** What narrows the Lumber screen's list. */
+data class RackFilters(val query: String, val showRemoved: Boolean)
 
 /**
  * What the Lumber screen shows of the [SharedRack], checked against the shop profile whenever it or
@@ -108,7 +110,8 @@ class RackViewModel(
   private val profile: StateFlow<ShopProfile>,
   compute: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
-  private val filters = MutableStateFlow(Filters("", false))
+  private val filterState = MutableStateFlow(RackFilters("", false))
+  val filters: StateFlow<RackFilters> = filterState.asStateFlow()
   private val keptFile = MutableStateFlow<String?>(null)
 
   val state: StateFlow<RackUiState> =
@@ -125,11 +128,11 @@ class RackViewModel(
 
   /** Narrows the list to pieces whose label, wood, location or note contains [q]. */
   fun search(q: String) {
-    filters.value = filters.value.copy(query = q)
+    filterState.value = filterState.value.copy(query = q)
   }
 
   fun showRemoved(on: Boolean) {
-    filters.value = filters.value.copy(showRemoved = on)
+    filterState.value = filterState.value.copy(showRemoved = on)
   }
 
   /** The clock and id source the dialogs give new pieces. */
@@ -152,7 +155,7 @@ private fun ready(
   rack: Rack,
   woods: Woods,
   profile: ShopProfile,
-  filters: Filters,
+  filters: RackFilters,
   keptFile: String?,
 ): RackUiState.Ready {
   val duplicates = rack.duplicateLabels()
@@ -206,7 +209,7 @@ private fun ready(
   )
 }
 
-private fun matches(row: RackRow, filters: Filters): Boolean {
+private fun matches(row: RackRow, filters: RackFilters): Boolean {
   val piece = row.piece
   val needle = filters.query.trim()
   return (filters.showRemoved || piece.removed == null) &&

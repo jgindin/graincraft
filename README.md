@@ -81,8 +81,9 @@ Phases 1, 2a, 2b, 2c (the lumber rack), 6 (a choice of storage) and 9 (see
 - Inches at 1/16" or 1/32", or millimetres; light and dark themes.
 
 Keyboard shortcuts: Ctrl+N new design, Ctrl+Z undo, Ctrl+Shift+Z or Ctrl+Y redo, Ctrl+P export the
-shop packet, Ctrl+F search woods. While the paint canvas has focus: B brush, F fill, I pick, and 1
-to 8 choose the wood in the palette; pan with the right or middle mouse button.
+shop packet, Ctrl+F search woods, Alt+Left back to where you were and Alt+Right forward again, as
+the mouse's back and forward buttons do. While the paint canvas has focus: B brush, F fill, I pick,
+and 1 to 8 choose the wood in the palette; pan with the right or middle mouse button.
 
 Your designs and settings live in `~/.local/share/graincraft-studio/` (or
 `$XDG_DATA_HOME/graincraft-studio/`) on Linux and in `%APPDATA%\GrainCraft Studio` on Windows.

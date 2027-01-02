@@ -49,6 +49,8 @@ class ShortcutsTest {
     assertEquals(AppAction.REDO, shortcutAction(Key.Y, ctrl = true))
     assertEquals(AppAction.EXPORT_PACKET, shortcutAction(Key.P, ctrl = true))
     assertEquals(AppAction.FIND_WOOD, shortcutAction(Key.F, ctrl = true))
+    assertEquals(AppAction.BACK, shortcutAction(Key.DirectionLeft, ctrl = false, alt = true))
+    assertEquals(AppAction.FORWARD, shortcutAction(Key.DirectionRight, ctrl = false, alt = true))
   }
 
   @Test
@@ -74,6 +76,11 @@ class ShortcutsTest {
     assertNull(shortcutAction(Key.Y, ctrl = true, shift = true))
     assertNull(shortcutAction(Key.P, ctrl = true, alt = true))
     assertNull(shortcutAction(Key.F, ctrl = true, meta = true))
+    // The arrows move through text, by words with Ctrl.
+    assertNull(shortcutAction(Key.DirectionLeft, ctrl = false))
+    assertNull(shortcutAction(Key.DirectionLeft, ctrl = true))
+    assertNull(shortcutAction(Key.DirectionLeft, ctrl = true, alt = true))
+    assertNull(shortcutAction(Key.DirectionLeft, ctrl = false, shift = true, alt = true))
   }
 
   @Test

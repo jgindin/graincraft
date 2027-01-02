@@ -2,6 +2,17 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.148 (not yet released)
+
+- **Designs takes you back to the design you left,** on the same tab with the same pieces open, and
+  undo still works. Choose Designs again, or the back arrow in the design, for the list. It is
+  remembered until you close the app.
+- **The mouse's back and forward buttons go through the places you visited,** and so do Alt+Left and
+  Alt+Right. They do nothing while a dialog or a menu is open.
+- **A change that can't be saved is no longer lost when you go to another page.** The design stays
+  open until the save works. If it never can, for example because a newer version of the app wrote
+  the file, you can still leave, and the app says what wasn't saved.
+
 ## 0.147 (not yet released)
 
 - **The app looks for the best way to cut a board's strips from your lumber.** It compares layouts

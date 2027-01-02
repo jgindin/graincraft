@@ -21,6 +21,7 @@ import androidx.compose.ui.test.performClick
 import androidx.lifecycle.viewModelScope
 import com.gindin.graincraft.app.App
 import com.gindin.graincraft.app.AppController
+import com.gindin.graincraft.app.MouseNavigation
 import com.gindin.graincraft.app.onKeyEvent
 import com.gindin.graincraft.app.platform.SkiaArgbImageFactory
 import com.gindin.graincraft.app.testutil.FakePlatform
@@ -213,10 +214,10 @@ fun ComposeUiTest.openInApp(
   awaitTag("dim-width")
 }
 
-/** The app with key presses routed to [controller]'s shortcuts, as the window routes them. */
+/** The app with keys and mouse buttons routed to [controller], as the window routes them. */
 @Composable
 fun ShortcutHost(platform: FakePlatform, controller: AppController) {
   Box(Modifier.fillMaxSize().onPreviewKeyEvent { controller.onKeyEvent(it) }) {
-    App(platform.graph, controller)
+    MouseNavigation(controller) { App(platform.graph, controller) }
   }
 }

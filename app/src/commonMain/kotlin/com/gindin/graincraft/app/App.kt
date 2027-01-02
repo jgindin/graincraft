@@ -18,6 +18,7 @@ import com.gindin.graincraft.app.ui.LocalUnitFormatter
 import com.gindin.graincraft.app.ui.components.isExpanded
 import com.gindin.graincraft.app.ui.diagram.LocalDiagramDispatcher
 import com.gindin.graincraft.app.ui.editor.EditorViewModel
+import com.gindin.graincraft.app.ui.editor.KeptUndo
 import com.gindin.graincraft.app.ui.library.LibraryScreen
 import com.gindin.graincraft.app.ui.library.LibraryViewModel
 import com.gindin.graincraft.app.ui.preview.LocalArgbImageFactory
@@ -71,41 +72,40 @@ internal fun AppShell(
   // Thumbnails are compiled from these, so they are rebuilt when any of them changes.
   LaunchedEffect(formatter, woods, profile) { library.inputsChanged() }
   EmptyTheTrash(graph)
-  val nav = rememberShellNavigation(controller, onLeftEditor = library::refresh)
+  val nav = rememberShellNavigation(controller, graph, library::refresh)
   val woodSearch = rememberWoodSearchFocus(nav)
+  val newEditor = rememberEditorFactory(graph, woodsViewModel, shopViewModel, formatterFlow)
   val notices = rememberStoreNotices(graph)
   val woodName = { id: String -> woodsViewModel.woods.value.byId(id)?.name }
   FollowSyncEvents(graph, HostDevice.COMPUTER, { formatterNow }, woodName, controller::tells)
 
   GrainCraftTheme(dark) {
     CompositionLocalProvider(*appLocals(formatter, graph)) {
-      AppScaffold(
-        current = nav.destination,
-        onSelect = nav::select,
-        notices = notices,
-      ) {
-        when (nav.destination) {
-          Destination.DESIGNS ->
-            DesignsDestination(
-              nav,
-              library,
-              controller,
-              graph,
-              rack,
-              editorFactory(graph, woodsViewModel, shopViewModel, formatterFlow),
-              newRack = { graph.newRack(rack, woodsViewModel, shopViewModel) },
-            )
-          else ->
-            RailScreen(
-              nav.destination,
-              settingsViewModel,
-              woodsViewModel,
-              shopViewModel,
-              rack,
-              graph,
-              version,
-              woodSearch,
-            )
+      AppScaffold(nav.destination, nav::select, notices) {
+        AsLeft(nav.place) {
+          when (nav.destination) {
+            Destination.DESIGNS ->
+              DesignsDestination(
+                nav,
+                library,
+                controller,
+                graph,
+                rack,
+                newEditor,
+                newRack = { graph.newRack(rack, woodsViewModel, shopViewModel) },
+              )
+            else ->
+              RailScreen(
+                nav.destination,
+                settingsViewModel,
+                woodsViewModel,
+                shopViewModel,
+                rack,
+                graph,
+                version,
+                woodSearch,
+              )
+          }
         }
       }
     }
@@ -136,11 +136,11 @@ private fun DesignsDestination(
 ) {
   val openId = nav.openDesignId
   if (openId != null) {
-    EditorRoute(openId, library, controller, graph, rack, onBack = nav::back, newEditor, newRack)
+    EditorRoute(openId, library, controller, graph, rack, nav, newEditor, newRack)
   } else {
     LibraryScreen(
       library,
-      onOpen = { nav.openDesignId = it },
+      onOpen = nav::openDesign,
       creating = nav.creatingDesign,
       onCreatingChange = { nav.creatingDesign = it },
     )
@@ -148,22 +148,27 @@ private fun DesignsDestination(
 }
 
 /** Opens a design in an editor that follows the app's woods, shop profile and units. */
-private fun editorFactory(
+@Composable
+private fun rememberEditorFactory(
   graph: AppGraph,
   woods: WoodsViewModel,
   shop: ShopViewModel,
   formatter: StateFlow<UnitFormatter>,
-): (BoardDesign) -> EditorViewModel = { design ->
-  EditorViewModel(
-    design,
-    graph.store,
-    woods.woods,
-    shop.profile,
-    formatter,
-    graph.clock,
-    graph.storage.state.value.deviceName,
-    compileDispatcher = graph.compute,
-  )
+): (BoardDesign) -> EditorViewModel {
+  val keptUndo = remember { KeptUndo() }
+  return { design ->
+    EditorViewModel(
+      design,
+      graph.store,
+      woods.woods,
+      shop.profile,
+      formatter,
+      graph.clock,
+      graph.storage.state.value.deviceName,
+      compileDispatcher = graph.compute,
+      keptUndo = keptUndo,
+    )
+  }
 }
 
 /** Deletes the designs that have been in the trash long enough, once as the app starts. */
