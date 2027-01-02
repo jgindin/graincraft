@@ -3,6 +3,7 @@ package com.gindin.graincraft.app.ui.library
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gindin.graincraft.app.AppGraph
+import com.gindin.graincraft.app.data.RackLoad
 import com.gindin.graincraft.app.data.StoredDesign
 import com.gindin.graincraft.app.data.WorkspaceStore
 import com.gindin.graincraft.app.data.isValidDesignId
@@ -59,9 +60,12 @@ private const val INPUTS_DELAY_MILLIS = 300L
 /**
  * The designs on disk, and the actions the library offers on them. Designs are compiled on
  * [compileDispatcher], off the main thread; a failed action becomes a message, never a crash.
+ *
+ * @param rack the app's lumber rack, from which [planner] plans the listed designs.
  */
 class LibraryViewModel(
   private val graph: AppGraph,
+  rack: StateFlow<RackLoad?>,
   private val woods: () -> Woods,
   private val profile: () -> ShopProfile,
   private val formatter: () -> UnitFormatter = { INCH_FORMATTER },
@@ -70,8 +74,14 @@ class LibraryViewModel(
   private val mutable = MutableStateFlow(LibraryState())
   val state: StateFlow<LibraryState> = mutable.asStateFlow()
 
+  /** Which designs the rack can build, and the choice to show only those. */
+  val planner = LibraryPlanner(rack, profile, viewModelScope, graph.compute)
+
+  /** What the rack gives each design, by its id; see [LibraryPlanner.lumber]. */
+  val lumber: StateFlow<Map<String, DesignLumber>> = planner.lumber
+
   private val work =
-    LibraryWork(graph.store, mutable, compileDispatcher) {
+    LibraryWork(graph.store, mutable, compileDispatcher, planner) {
       CompileInputs(woods(), profile(), formatter())
     }
   private val changesAtStart = graph.store.outsideChanges.value
@@ -99,6 +109,7 @@ class LibraryViewModel(
    * already is.
    */
   fun inputsChanged() {
+    planner.inputsChanged()
     pendingInputs?.cancel()
     pendingInputs = viewModelScope.launch {
       delay(INPUTS_DELAY_MILLIS)

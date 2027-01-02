@@ -43,6 +43,7 @@ import com.gindin.graincraft.app.platform.PacketPrinter
 import com.gindin.graincraft.app.rememberStoreNotices
 import com.gindin.graincraft.app.tagName
 import com.gindin.graincraft.app.ui.components.SystemBarIcons
+import com.gindin.graincraft.app.ui.library.alsoPlannedBy
 import com.gindin.graincraft.app.ui.lumber.BoardLumber
 import com.gindin.graincraft.app.ui.settings.HostDevice
 import com.gindin.graincraft.app.ui.settings.LocalHostDevice
@@ -208,6 +209,7 @@ private fun BoardRoute(
       models.woods.woods,
       models.units.formatter,
       graph.compute,
+      alsoPlannedBy = models.library.alsoPlannedBy(id),
     )
   }
   val lumberState by lumber.state.collectAsState()

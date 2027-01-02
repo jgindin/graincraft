@@ -6,6 +6,7 @@ import com.gindin.graincraft.app.platform.FileDialogs
 import com.gindin.graincraft.app.platform.SaveResult
 import com.gindin.graincraft.app.platform.SkiaArgbImageFactory
 import com.gindin.graincraft.app.sync.Storage
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -68,6 +69,7 @@ class FakePlatform(
   val store: FakeWorkspaceStore = FakeWorkspaceStore(),
   var nowMillis: Long = 1_700_000_000_000L,
   registered: Boolean = true,
+  compute: CoroutineDispatcher = Dispatchers.Unconfined,
 ) {
   val dialogs = FakeFileDialogs()
   val browser = FakeExternalBrowser()
@@ -92,6 +94,6 @@ class FakePlatform(
       newId = { "id-${++nextId}" },
       images = SkiaArgbImageFactory,
       storage = storage,
-      compute = Dispatchers.Unconfined,
+      compute = compute,
     )
 }

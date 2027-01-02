@@ -23,7 +23,17 @@ internal class PlannedBoard(
   val profile = MutableStateFlow(ShopProfile())
   val woods = MutableStateFlow(PreviewExamples.woods)
   val formatter = MutableStateFlow(inchFormatter)
-  val lumber = BoardLumber(rack, compiled, profile, woods, formatter, compute)
+  val others = MutableStateFlow(emptyMap<String, List<String>>())
+  val lumber =
+    BoardLumber(
+      rack,
+      compiled,
+      profile,
+      woods,
+      formatter,
+      compute,
+      alsoPlannedBy = others,
+    )
 
   fun ready(): BoardLumberState = assertNotNull(lumber.state.value)
 }

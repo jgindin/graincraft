@@ -105,6 +105,7 @@ fun LibraryScreen(
 
   LibraryContent(
     state = state,
+    lumber = desktopLumber(viewModel),
     snackbars = snackbars,
     onImport = { scope.launch { viewModel.importFile() } },
     onOpen = onOpen,
@@ -148,11 +149,15 @@ internal class LibraryEdits(
   val onDelete: (String) -> Unit,
 )
 
-/** @param edits null where designs are only looked at, which leaves out every control for them. */
+/**
+ * @param lumber what the rack gives each design, and the filter by it.
+ * @param edits null where designs are only looked at, which leaves out every control for them.
+ */
 @OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3
 @Composable
 internal fun LibraryContent(
   state: LibraryState,
+  lumber: LibraryLumber,
   snackbars: SnackbarHostState,
   onImport: () -> Unit,
   onOpen: (String) -> Unit,
@@ -168,26 +173,51 @@ internal fun LibraryContent(
       if (state.loaded && state.items.isEmpty() && state.unreadable.isEmpty()) {
         EmptyLibrary(edits?.onNew)
       } else {
-        val gridState = rememberLazyGridState()
-        LazyVerticalGrid(
-          state = gridState,
-          columns = GridCells.Adaptive(CARD_MIN_WIDTH),
-          contentPadding = PaddingValues(Spacing.xl),
-          horizontalArrangement = Arrangement.spacedBy(Spacing.lg),
-          verticalArrangement = Arrangement.spacedBy(Spacing.lg),
-          modifier = Modifier.fillMaxSize().testTag("library-grid"),
-        ) {
-          items(state.items, key = { it.id }) { item ->
-            DesignCard(item, state.woods, onOpen, edits)
+        // With no readable design there is nothing to filter, and no chip to turn the filter off.
+        val filter = lumber.filter?.takeIf { state.items.isNotEmpty() }
+        Column(Modifier.fillMaxSize()) {
+          if (filter != null) CanBuildChip(filter)
+          if (filter?.on == true) {
+            val canBuild = state.items.filter { lumber.byDesign[it.id]?.canBuild == true }
+            if (canBuild.isEmpty() && lumber.isPlanned(state.items)) NothingToBuild()
+            else DesignGrid(canBuild, emptyList(), state.woods, lumber, onOpen, edits)
+          } else {
+            DesignGrid(state.items, state.unreadable, state.woods, lumber, onOpen, edits)
           }
-          items(state.unreadable, key = { it.fileName }) { UnreadableCard(it) }
         }
-        VerticalScrollIndicator(
-          gridState,
-          Modifier.matchParentSize().wrapContentWidth(Alignment.End).testTag("library-scrollbar"),
-        )
       }
     }
+  }
+}
+
+@Composable
+private fun DesignGrid(
+  designs: List<LibraryItem>,
+  unreadable: List<StoredDesign.Unreadable>,
+  woods: Woods,
+  lumber: LibraryLumber,
+  onOpen: (String) -> Unit,
+  edits: LibraryEdits?,
+) {
+  val gridState = rememberLazyGridState()
+  Box(Modifier.fillMaxSize()) {
+    LazyVerticalGrid(
+      state = gridState,
+      columns = GridCells.Adaptive(CARD_MIN_WIDTH),
+      contentPadding = PaddingValues(Spacing.xl),
+      horizontalArrangement = Arrangement.spacedBy(Spacing.lg),
+      verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+      modifier = Modifier.fillMaxSize().testTag("library-grid"),
+    ) {
+      items(designs, key = { it.id }) { item ->
+        DesignCard(item, lumber.byDesign[item.id], woods, onOpen, edits)
+      }
+      items(unreadable, key = { it.fileName }) { UnreadableCard(it) }
+    }
+    VerticalScrollIndicator(
+      gridState,
+      Modifier.matchParentSize().wrapContentWidth(Alignment.End).testTag("library-scrollbar"),
+    )
   }
 }
 
@@ -224,6 +254,7 @@ private fun EmptyLibrary(onNew: (() -> Unit)?) {
 @Composable
 private fun DesignCard(
   item: LibraryItem,
+  lumber: DesignLumber?,
   woods: Woods,
   onOpen: (String) -> Unit,
   edits: LibraryEdits?,
@@ -258,6 +289,8 @@ private fun DesignCard(
           maxLines = 2,
           overflow = TextOverflow.Ellipsis,
         )
+        if (item.compiled != null && lumber != null)
+          LumberLine(item.id, item.compiled, lumber, woods)
         Text(
           "Edited ${formatDate(item.updatedAtMillis)}",
           style = MaterialTheme.typography.bodySmall,

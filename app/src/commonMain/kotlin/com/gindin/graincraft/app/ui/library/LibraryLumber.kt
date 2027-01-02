@@ -1,0 +1,181 @@
+package com.gindin.graincraft.app.ui.library
+
+import com.gindin.graincraft.app.data.RackLoad
+import com.gindin.graincraft.app.ui.editor.nameOf
+import com.gindin.graincraft.core.fabrication.CutPart
+import com.gindin.graincraft.core.fabrication.formatBoardFeet
+import com.gindin.graincraft.core.guide.joinAnd
+import com.gindin.graincraft.core.shop.ShopProfile
+import com.gindin.graincraft.core.stock.Shopping
+import com.gindin.graincraft.core.stock.StockPiece
+import com.gindin.graincraft.core.stock.inRack
+import com.gindin.graincraft.core.stock.planLumber
+import com.gindin.graincraft.core.stock.shoppingFor
+import com.gindin.graincraft.core.stock.stripsOf
+import com.gindin.graincraft.core.wood.Woods
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+private const val MOST_WOODS_NAMED = 2
+
+/**
+ * What the rack gives one design, as if it were the only one.
+ *
+ * @property pieceIds the pieces its plan cuts.
+ * @property shopping what to buy for the strips no piece gives.
+ */
+data class DesignLumber(val pieceIds: Set<String>, val shopping: Shopping) {
+  val canBuild: Boolean
+    get() = shopping.lines.isEmpty()
+}
+
+/** Plans one design from its cut list, by the same rules as its Lumber tab. */
+internal fun designLumber(
+  parts: List<CutPart>,
+  pieces: List<StockPiece>,
+  profile: ShopProfile,
+): DesignLumber {
+  val plan = planLumber(stripsOf(parts), pieces, profile)
+  return DesignLumber(
+    plan.pieces.map { it.piece.id }.toSet(),
+    shoppingFor(plan.unplaced, profile),
+  )
+}
+
+/**
+ * What a design that can't be built yet is short of, in the board feet its Lumber tab gives. An
+ * amount that would round to nothing is "some", because something is still missing.
+ */
+fun shortText(shopping: Shopping, woods: Woods): String {
+  val byWood =
+    shopping.lines
+      .groupBy { it.lumber.speciesId }
+      .mapValues { (_, lines) -> lines.sumOf { it.lumber.boardFeet } }
+  if (byWood.size > MOST_WOODS_NAMED) {
+    val amount = boardFeetOrNull(shopping.total)?.let { "$it in" } ?: "some of"
+    return "Short $amount ${byWood.size} woods"
+  }
+  return "Short " +
+    joinAnd(byWood.map { (id, bf) -> "${boardFeetOrNull(bf) ?: "some"} ${woods.nameOf(id)}" })
+}
+
+private fun boardFeetOrNull(bf: Double): String? =
+  formatBoardFeet(bf).takeIf { it != formatBoardFeet(0.0) }
+
+/**
+ * Plans every listed design from the rack, off the main thread, and keeps the plans to the designs,
+ * the rack and the shop profile of the moment: one made from anything earlier goes at once, before
+ * its replacement is worked out. It reuses the compiled designs, so a change to the rack compiles
+ * nothing. Call it on the main thread.
+ *
+ * @param profile the shop profile now. Designs compiled with another wait to be compiled again.
+ * @param compute where planning runs.
+ * @param plan plans one design; tests record its calls.
+ */
+class LibraryPlanner(
+  rack: StateFlow<RackLoad?>,
+  private val profile: () -> ShopProfile,
+  private val scope: CoroutineScope,
+  private val compute: CoroutineDispatcher,
+  private val plan: (List<CutPart>, List<StockPiece>, ShopProfile) -> DesignLumber = ::designLumber,
+) {
+  /** What the plans are made from: the cut lists by design id, and the rest. */
+  private class Inputs(
+    val cutLists: Map<String, List<CutPart>>,
+    val pieces: List<StockPiece>,
+    val profile: ShopProfile,
+  )
+
+  private val mutableLumber = MutableStateFlow(emptyMap<String, DesignLumber>())
+  private val mutableHasLumber = MutableStateFlow(false)
+  private val mutableCanBuildOnly = MutableStateFlow(false)
+  private var listed = Inputs(emptyMap(), emptyList(), profile())
+  private var current = listed
+  private var planning: Job? = null
+
+  /**
+   * By design id. A design that can't be compiled has none, nor has one still being planned, nor
+   * any while the rack is locked or has no pieces.
+   */
+  val lumber: StateFlow<Map<String, DesignLumber>> = mutableLumber.asStateFlow()
+
+  /** Whether the rack has any pieces to plan from. */
+  val hasLumber: StateFlow<Boolean> = mutableHasLumber.asStateFlow()
+
+  /** Whether the owner asked for only the designs that can be built; kept while the app runs. */
+  val canBuildOnly: StateFlow<Boolean> = mutableCanBuildOnly.asStateFlow()
+
+  init {
+    scope.launch {
+      rack.collect { load ->
+        val pieces = (load as? RackLoad.Ready)?.rack?.inRack().orEmpty()
+        listed = Inputs(listed.cutLists, pieces, listed.profile)
+        mutableHasLumber.value = pieces.isNotEmpty()
+        update()
+      }
+    }
+  }
+
+  fun showCanBuildOnly(on: Boolean) {
+    mutableCanBuildOnly.value = on
+  }
+
+  /** Plans [items], which were compiled with [compiledWith]. */
+  fun list(items: List<LibraryItem>, compiledWith: ShopProfile) {
+    val cutLists = items.mapNotNull { item -> item.compiled?.let { item.id to it.cutList } }
+    listed = Inputs(cutLists.toMap(), listed.pieces, compiledWith)
+    update()
+  }
+
+  /** The shop profile may have changed. */
+  fun inputsChanged() = update()
+
+  private fun update() {
+    planning?.cancel()
+    val before = current
+    val now =
+      if (listed.profile == profile()) listed else Inputs(emptyMap(), listed.pieces, listed.profile)
+    current = now
+    val kept =
+      if (before.pieces == now.pieces && before.profile == now.profile)
+        lumber.value.filterKeys { now.cutLists[it] == before.cutLists[it] }
+      else emptyMap()
+    mutableLumber.value = kept
+    val missing = now.cutLists - kept.keys
+    if (now.pieces.isEmpty() || missing.isEmpty()) return
+    planning = scope.launch {
+      val planned =
+        withContext(compute) {
+          missing.mapValues { (_, parts) ->
+            // A large library takes a while, and a newer rack may have made this one pointless.
+            ensureActive()
+            plan(parts, now.pieces, now.profile)
+          }
+        }
+      mutableLumber.value = kept + planned
+    }
+  }
+}
+
+/**
+ * For the open design [id]: the names of the other saved designs whose plans cut each piece, by the
+ * piece's id, in the library's order.
+ */
+internal fun LibraryViewModel.alsoPlannedBy(id: String): Flow<Map<String, List<String>>> =
+  combine(state, lumber) { library, lumber ->
+      library.items
+        .filter { it.id != id }
+        .flatMap { item -> lumber[item.id]?.pieceIds.orEmpty().map { it to item.name } }
+        .groupBy({ (piece, _) -> piece }, { (_, name) -> name })
+    }
+    .distinctUntilChanged()

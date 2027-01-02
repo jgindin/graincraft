@@ -16,6 +16,8 @@ import com.gindin.graincraft.app.App
 import com.gindin.graincraft.app.data.StoredDesign
 import com.gindin.graincraft.app.platform.SaveResult
 import com.gindin.graincraft.app.testutil.FakePlatform
+import com.gindin.graincraft.app.ui.rack.sharedRack
+import com.gindin.graincraft.app.ui.theme.GrainCraftTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -58,6 +60,7 @@ class LibraryScreenTest {
             androidx.lifecycle.viewmodel.compose.viewModel {
               LibraryViewModel(
                 platform.graph,
+                sharedRack(platform.store).load,
                 { com.gindin.graincraft.core.wood.Woods(emptyList()) },
                 { com.gindin.graincraft.core.shop.ShopProfile() },
               )

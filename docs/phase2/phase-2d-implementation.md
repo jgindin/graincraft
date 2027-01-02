@@ -404,6 +404,21 @@ diagram, steps and leaves line. When not `held` it says "These pieces are not he
 
 ## Task 7: What can I build now (library)
 
+**Status:** Built, with these differences:
+
+- `LibraryPlanner`, in `LibraryLumber.kt`, does the planning and keeps the filter's choice, and
+  `LibraryViewModel.lumber` is its result. The view model takes the rack's `load`. A result is for
+  one cut list, rack and shop profile, and goes at once when any of them changes, before its
+  replacement is worked out.
+- An amount that would round to 0.0 BF reads "some": "Short some Hard Maple", or "Short some of 3
+  woods".
+- `alsoPlannedBy` is a flow the library gives (`LibraryViewModel.alsoPlannedBy(id)`) and both board
+  routes pass to `BoardLumber`, which adds it to the finished plan. `EditorRoute` takes the library
+  in place of its `load`. Two designs or more read "First and Second also plan on this piece."
+- The Android designs screen has the cards' texts and no filter, which neither the design nor this
+  plan gives it.
+- The chip, the empty state and the cards' line are in `ui/library/CanBuild.kt`.
+
 **Files:** Create `ui/library/LibraryLumber.kt`. Modify `LibraryViewModel.kt`, `LibraryWork.kt`,
 `LibraryScreen.kt`, `BoardLumber.kt`. Test `LibraryLumberTest`, `LibraryScreenTest`, `DesignsScreenTest`.
 
@@ -412,7 +427,9 @@ diagram, steps and leaves line. When not `held` it says "These pieces are not he
 ```kotlin
 data class DesignLumber(val pieceIds: Set<String>, val shopping: Shopping) { val canBuild: Boolean }
 fun shortText(shopping: Shopping, woods: Woods): String
-// LibraryViewModel: val lumber: StateFlow<Map<String, DesignLumber>>, by design id
+// LibraryViewModel(graph, rack: StateFlow<RackLoad?>, woods, profile, ...):
+//   val lumber: StateFlow<Map<String, DesignLumber>>, by design id
+fun LibraryViewModel.alsoPlannedBy(id: String): Flow<Map<String, List<String>>>
 ```
 
 It is worked out on `graph.compute` after `items` are shown, and again when the items, the rack or

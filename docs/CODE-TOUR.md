@@ -735,6 +735,14 @@ In [ui/library/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/libra
   and picking one that can't make the chosen pattern moves the choice to stripes. The custom
   thickness follows core's `thicknessRange(mode)` (`core.fabrication.ThicknessRange.kt`, which
   validation uses too), so face grain allows 1/2". Unreadable files show as "Can't open" cards.
+- `LibraryPlanner` (`LibraryLumber.kt`) plans each listed design from the rack on
+  `AppGraph.compute`, after the cards show, each as if it were the only one.
+  `LibraryViewModel.lumber` has the results by design id, and a card says "You have the lumber" or
+  what is short (`shortText`). The planner runs again when the designs, the rack or the shop profile
+  change, from the compiled designs it has, and drops what was planned for anything earlier at once;
+  a design listed again with the same cut list keeps its result. The desktop's "Can build now" chip
+  (`CanBuild.kt`) shows while the rack has lumber, and the planner keeps its choice.
+  `alsoPlannedBy(id)` tells an open board which other designs plan on each piece.
 - `ui/preview/FlatBoardDrawing.kt` draws a compiled layout from above in each species' raw colour;
   `DesignThumbnail` uses it; the editor uses `BoardPreview` beside it.
 - `App` keeps the open design's id and shows the editor for it (see section 18), and purges the
@@ -1099,7 +1107,9 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/editor
   pieces named in its build guide. `BuildTab` and `LumberTab` use it only for the compile they show;
   until then the guide is the design's own. With no lumber to plan from, `LumberTab` lists
   everything to buy. `FromYourLumber` has a row per planned piece, which opens to its cutting
-  diagram, steps and leftovers; the screens keep which are open.
+  diagram, steps and leftovers, and the other designs that plan on it; the screens keep which are
+  open. Those designs (`alsoPlannedBy`) come from the library and join the plan once it is made, so
+  a change to another design plans nothing here again.
 - `DiagramCanvas` draws a core `Diagram` (inches) from `LabelPlacer`'s `PlacedDiagram`
   (`placedFor`, `FittedDiagram`): labels are at the theme's small label size however the drawing
   is scaled, and the drawing is fitted to the pane but never below 15 dp an inch (unless it is at
@@ -1212,7 +1222,7 @@ that the desktop tests and goldens cover it.
   set their own width use `wideDialog`, which keeps their buttons above an on-screen keyboard, and
   `commitsOnDone` makes that keyboard's Done key commit a number as Enter does.
 - `DesignsScreen` is the library's `LibraryContent` without its `LibraryEdits`, which leaves out New
-  and the cards' menus.
+  and the cards' menus. Its cards say what the lumber is short of, without the "Can build now" chip.
 - `GrainCraftApplication` keeps the one `AppGraph`, which `androidAppGraph` builds: the files are in
   `workspace/` in the app's private folder, `AndroidFileDialogs` picks a file through FileKit, and
   `androidStorageHost` signs in to Google Drive through `GooglePlayGrants`. `MainActivity` shows
