@@ -49,28 +49,41 @@ class LibraryBuildsTest {
   @Test
   fun aBoardInProgressHoldsItsLumberFromTheOthers() =
     library(platform(started)) {
-      assertLine("first", "In progress")
+      assertBuild("first", "In progress")
       // All there is in the rack is held, and the other board still says what it lacks.
       assertLine("walnut", "Short 2.8 BF Black Walnut")
       onNodeWithTag("library-can-build").assertExists()
     }
 
+  /** It can be built again, so it says what another would be short of, as any design does. */
   @Test
-  fun aBuiltBoardSaysWhenAndHoldsNothing() =
+  fun aBuiltBoardSaysWhenAndWhatAnotherWouldTake() =
     library(platform(built)) {
-      assertLine("first", "Built 2023-11-14")
+      assertBuild("first", "Built 2023-11-14")
+      assertLine("first", "Short 2.7 BF Hard Maple")
       assertLine("walnut", "You have the lumber")
     }
 
+  private val walnut = Rack(PlanLumber.w).started(walnutBoard(), "1")
+
   @Test
-  fun aStartedOrBuiltDesignIsNotOneToBuildNow() {
-    val walnut = Rack(PlanLumber.w).started(walnutBoard(), "1")
-    val done = walnut.copy(builds = walnut.builds.map { it.copy(builtAtMillis = 5) })
-    for (rack in listOf(walnut, done)) library(platform(rack)) {
+  fun aStartedDesignIsNotOneToBuildNow() =
+    library(platform(walnut)) {
+      onNodeWithTag("design-lumber-walnut", useUnmergedTree = true).assertDoesNotExist()
       tap("library-can-build")
       onNodeWithTag("design-card-walnut").assertDoesNotExist()
       // Nothing is waited for before this is said.
       onNodeWithText("No design can be built from your lumber yet.").assertExists()
+    }
+
+  @Test
+  fun aBuiltDesignIsOneToBuildNowWhenItsLumberIsThereAgain() {
+    val done = walnut.copy(builds = walnut.builds.map { it.copy(builtAtMillis = 5) })
+    library(platform(done)) {
+      tap("library-can-build")
+      assertBuild("walnut", "Built 1970-01-01")
+      assertLine("walnut", "You have the lumber")
+      onNodeWithTag("design-card-first").assertDoesNotExist()
     }
   }
 
@@ -126,8 +139,9 @@ class LibraryBuildsTest {
   fun thePhonesCardsSayItToo() =
     viewer(PHONE, platform(started)) {
       awaitTag("design-card-first")
-      awaitLumber("first")
-      assertLine("first", "In progress")
+      awaitTag("design-card-walnut")
+      awaitLumber("walnut")
+      assertBuild("first", "In progress")
       onNodeWithTag("library-can-build").assertDoesNotExist()
     }
 }
@@ -135,14 +149,21 @@ class LibraryBuildsTest {
 @OptIn(ExperimentalTestApi::class)
 private fun library(platform: FakePlatform, check: ComposeUiTest.() -> Unit) = runComposeUiTest {
   setContent { App(platform.graph) }
-  awaitLumber("first")
-  awaitLumber("walnut")
+  val designs = (platform.store.rack as RackLoad.Ready).rack.builds
+  listOf("first", "walnut")
+    .filter { id -> designs.none { it.designId == id && it.inProgress } }
+    .forEach { awaitLumber(it) }
   check()
 }
 
 @OptIn(ExperimentalTestApi::class)
 private fun ComposeUiTest.assertLine(id: String, text: String) {
   onNodeWithTag("design-lumber-$id", useUnmergedTree = true).assertTextEquals(text)
+}
+
+@OptIn(ExperimentalTestApi::class)
+private fun ComposeUiTest.assertBuild(id: String, text: String) {
+  onNodeWithTag("design-build-$id", useUnmergedTree = true).assertTextEquals(text)
 }
 
 @OptIn(ExperimentalTestApi::class)

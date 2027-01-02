@@ -10,7 +10,10 @@ import com.gindin.graincraft.app.testutil.FakePlatform
 import com.gindin.graincraft.app.testutil.FakeWorkspaceStore
 import com.gindin.graincraft.app.testutil.mockupRack
 import com.gindin.graincraft.app.testutil.screenshotOptions
+import com.gindin.graincraft.app.ui.lumber.PlanLumber
+import com.gindin.graincraft.app.ui.lumber.started
 import com.gindin.graincraft.app.ui.theme.ThemeChoice
+import com.gindin.graincraft.core.stock.Rack
 import io.github.takahirom.roborazzi.captureRoboImage
 import kotlin.test.Test
 
@@ -39,6 +42,9 @@ class ViewerScreenshotTest {
 
   @Test fun phoneDesignsEmpty() = shot("phone_designs_empty", PHONE, { FakePlatform() })
 
+  /** A board once built says so above whether there is lumber for another. */
+  @Test fun phoneDesignsBuilt() = shot("phone_designs_built", PHONE, ::platformWithBuilt)
+
   @Test
   fun phoneBoard() =
     shot("phone_board", PHONE) { onNodeWithTag("design-card-walnut").performClick() }
@@ -55,6 +61,13 @@ class ViewerScreenshotTest {
       tap("nav-lumber")
       tap("rack-wood-black-walnut")
       tap("rack-row-WAL_4.1")
+    }
+
+  private fun platformWithBuilt() =
+    platformWithBoards().apply {
+      val started = Rack(PlanLumber.w).started(store.designs.getValue("walnut"), "1")
+      val built = started.builds.map { it.copy(builtAtMillis = 1_700_000_000_000) }
+      store.rack = RackLoad.Ready(started.copy(builds = built))
     }
 
   private fun platformWithRack() =

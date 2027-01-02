@@ -287,7 +287,7 @@ private fun DesignCard(
         val build = lumber.builds[item.id]
         val planned = lumber.byDesign[item.id]
         if (build != null) BuildLine(item.id, build)
-        else if (item.compiled != null && planned != null)
+        if (item.compiled != null && planned != null)
           LumberLine(item.id, item.compiled, planned, woods)
         Text(
           "Edited ${formatDate(item.updatedAtMillis)}",

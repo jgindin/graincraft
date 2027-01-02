@@ -32,7 +32,7 @@ internal class LibraryLumber(
 ) {
   /** False while the plan of any of [items] is still being worked out. */
   fun isPlanned(items: List<LibraryItem>): Boolean = items.all {
-    it.compiled == null || it.id in byDesign || it.id in builds
+    it.compiled == null || it.id in byDesign || builds[it.id]?.inProgress == true
   }
 }
 
@@ -86,21 +86,27 @@ internal fun LumberLine(
 ) {
   // The woods its Lumber tab knows, so that both call a wood by one name.
   val known = woods.withExtra(compiled.design.embeddedCustomWoods)
-  CardLine(id, if (lumber.canBuild) "You have the lumber" else shortText(lumber.shopping, known))
+  CardLine(
+    "design-lumber-$id",
+    if (lumber.canBuild) "You have the lumber" else shortText(lumber.shopping, known),
+  )
 }
 
 /** A card's line on the board that was made from its design, or is being made. */
 @Composable
 internal fun BuildLine(id: String, build: BoardBuild) {
-  CardLine(id, build.builtAtMillis?.let { "Built ${formatDate(it)}" } ?: "In progress")
+  CardLine(
+    "design-build-$id",
+    build.builtAtMillis?.let { "Built ${formatDate(it)}" } ?: "In progress",
+  )
 }
 
 @Composable
-private fun CardLine(id: String, text: String) {
+private fun CardLine(tag: String, text: String) {
   Text(
     text,
     style = MaterialTheme.typography.bodyMedium,
     color = MaterialTheme.colorScheme.onSurfaceVariant,
-    modifier = Modifier.testTag("design-lumber-$id"),
+    modifier = Modifier.testTag(tag),
   )
 }

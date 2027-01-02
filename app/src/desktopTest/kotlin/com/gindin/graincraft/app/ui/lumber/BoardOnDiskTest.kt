@@ -93,8 +93,7 @@ class BoardOnDiskTest {
         awaitUntil { rackIn(root).builds.single().builtAtMillis != null }
       }
       app(root) {
-        onNodeWithTag("design-lumber-a", useUnmergedTree = true)
-          .assertTextEquals("Built 2023-11-14")
+        onNodeWithTag("design-build-a", useUnmergedTree = true).assertTextEquals("Built 2023-11-14")
         assertEquals(2, rackIn(root).builds.single().cuts.size)
         tap("rail-lumber")
         openWood("black-walnut")

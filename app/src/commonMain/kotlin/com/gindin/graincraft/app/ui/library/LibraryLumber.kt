@@ -106,8 +106,9 @@ class LibraryPlanner(
 
   /**
    * By design id. A design that can't be compiled has none, nor has one still being planned, nor
-   * any while the rack is locked or has no pieces. A design with a board started or built has none
-   * either: what it takes is settled, and no longer in the way of the others.
+   * any while the rack is locked or has no pieces. A design with a board in progress has none
+   * either: what it takes is settled, and no longer in the way of the others. One that is built can
+   * be built again, so it is planned as any other.
    */
   val lumber: StateFlow<Map<String, DesignLumber>> = mutableLumber.asStateFlow()
 
@@ -153,7 +154,8 @@ class LibraryPlanner(
   private fun update() {
     val before = current
     val now =
-      if (listed.profile == profile()) listed.copy(strips = listed.strips - builds.value.keys)
+      if (listed.profile == profile())
+        listed.copy(strips = listed.strips.filterKeys { builds.value[it]?.inProgress != true })
       else Inputs(emptyMap(), listed.pieces, listed.profile)
     // The designs are often listed again as they were, which is no reason to begin anew.
     if (now == before && planning?.isActive == true) return

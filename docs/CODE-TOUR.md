@@ -829,8 +829,9 @@ In [ui/library/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/libra
   was planned for anything earlier at once; a design listed again with the same cut list keeps its
   result. The desktop's "Can build now" chip (`CanBuild.kt`) shows while the rack has lumber, and
   the planner keeps its choice. `alsoPlannedBy(id)` tells an open board which other designs plan on
-  each piece. A design whose board is started or built (`LibraryPlanner.builds`) isn't planned: its
-  card says "In progress" or "Built" with the date, and it is not under Can build now.
+  each piece. A design whose board is in progress (`LibraryPlanner.builds`) isn't planned: its card
+  says "In progress", and it is not under Can build now. A built one is planned as any other, because
+  it can be built again, and its card says "Built" with the date above whether there is lumber.
 - Deleting a design whose board is in progress asks first (`LibraryDialogs.kt`), and releases the
   lumber once the design is in the trash. Undo brings back only the design.
 - `ui/preview/FlatBoardDrawing.kt` draws a compiled layout from above in each species' raw colour;

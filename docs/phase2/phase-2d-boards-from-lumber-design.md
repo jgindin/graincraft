@@ -577,11 +577,13 @@ packet says its pieces are not held for it.
 
 ### Designs library
 
-- A card shows **In progress**, or **Built** with the date.
+- A card shows **In progress**, or **Built** with the date. A built design can be built again, so its
+  card also says whether there is lumber for it, as below. *(The owner's choice.)*
 - Deleting a design in progress asks first, and releases its lumber. Undo brings back only the
   design.
-- Otherwise it shows "You have the lumber", or what is short: "Short 2.7 BF Hard Maple".
-- A filter, **Can build now**, shows designs whose whole plan comes from unclaimed pieces.
+- Unless it is in progress, it shows "You have the lumber", or what is short: "Short 2.7 BF Hard Maple".
+- A filter, **Can build now**, shows designs whose whole plan comes from unclaimed pieces, built
+  ones too.
 - Plans are worked out off the main thread after the thumbnails, so cards appear as fast as today, and
   again when a design, the lumber or the shop changes.
 

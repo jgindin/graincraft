@@ -4,10 +4,12 @@ import com.gindin.graincraft.app.data.RackLoad
 import com.gindin.graincraft.app.testutil.FakePlatform
 import com.gindin.graincraft.app.testutil.inch
 import com.gindin.graincraft.app.ui.lumber.PlanLumber
+import com.gindin.graincraft.app.ui.lumber.started
 import com.gindin.graincraft.app.ui.lumber.storeWith
 import com.gindin.graincraft.app.ui.preview.PreviewExamples
 import com.gindin.graincraft.app.ui.rack.sharedRack
 import com.gindin.graincraft.core.shop.ShopProfile
+import com.gindin.graincraft.core.stock.Rack
 import com.gindin.graincraft.core.stock.RemovalReason
 import com.gindin.graincraft.core.wood.Woods
 import kotlin.test.AfterTest
@@ -150,6 +152,20 @@ class LibraryPlansTest {
 
     vm.delete("zebra")
     assertEquals(listOf("Ant"), vm.alsoPlannedBy("open").first()["wal14"])
+  }
+
+  /** Another can be made of it, and then it wants the piece as any design does. */
+  @Test
+  fun aBuiltDesignIsNamedOnAPieceAndAStartedOneIsNot() = runTest {
+    val platform = platform(listOf("First", "Second"))
+    val started = Rack(PlanLumber.w).started(platform.store.designs.getValue("second"), "1")
+    val others = mutableListOf<List<String>?>()
+    for (builtAt in listOf(null, 9L)) {
+      val builds = started.builds.map { it.copy(builtAtMillis = builtAt) }
+      platform.store.rack = RackLoad.Ready(started.copy(builds = builds))
+      others += libraryViewModel(platform).alsoPlannedBy("first").first()["wal14"]
+    }
+    assertEquals(listOf(null, listOf("Second")), others)
   }
 
   @Test
