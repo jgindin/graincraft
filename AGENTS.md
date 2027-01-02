@@ -23,9 +23,11 @@ step-by-step build guide based on the user's shop tools.
   face-grain warnings and ring direction in the build guide), and from phase 9 the Windows MSIs and
   a GitHub release with the packages on every version bump, and phase 2c's lumber rack: its domain
   in `core.stock` and a Lumber screen to add, edit, check, cut, remove and review pieces, each with
-  its keep-or-toss verdict, and from phase 6 a choice of storage: everything but the theme, window
-  and sign-in can sync through Google Drive. See `README.md` for what it does and
-  [docs/CODE-TOUR.md](docs/CODE-TOUR.md) for where each part lives.
+  its keep-or-toss verdict, and phases 2d and 2e but for combining two devices' boards in progress:
+  a board is planned from the rack, started, its cuts recorded, and marked as built, and from
+  phase 6 a choice of storage: everything but the theme, window and sign-in can sync through Google
+  Drive. See `README.md` for what it does and [docs/CODE-TOUR.md](docs/CODE-TOUR.md) for where each
+  part lives.
 
 ## Modules (phase 1)
 
@@ -56,8 +58,9 @@ Packages under `com.gindin.graincraft`:
   `Shortcuts.kt` in `desktopMain`), `app.data` (`WorkspaceStore`, `AppSettings`;
   `FileWorkspaceStore` in `jvmSharedMain`), `app.sync` (the sync engine and the provider interface;
   signing in is in `app.sync.auth`, Google Drive in `app.sync.drive`, and `Storage` connects them),
-  `app.platform` (dialogs, browser, clock), and `app.ui.*`: `theme`, `components`, `library`, `editor`, `preview`, `diagram`, `woods`, `shop`,
-  `settings`.
+  `app.platform` (dialogs, browser, clock), and `app.ui.*`: `theme`, `components`, `library`, `editor`,
+  `preview`, `diagram`, `woods`, `shop`, `settings`, `rack` (the Lumber screen), `lumber` (a board's
+  plan from the rack, from starting it until it is built).
 
 - **Files on disk are never lost to a bug or a newer version.** A design is identified by its file
   name (`designs/<id>.graincraft.json`); a file whose id does not match is listed as unreadable,

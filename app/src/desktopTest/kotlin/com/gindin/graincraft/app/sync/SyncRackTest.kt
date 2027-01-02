@@ -11,6 +11,7 @@ import com.gindin.graincraft.core.stock.NewPiece
 import com.gindin.graincraft.core.stock.PieceLabel
 import com.gindin.graincraft.core.stock.RACK_SCHEMA_VERSION
 import com.gindin.graincraft.core.stock.Rack
+import com.gindin.graincraft.core.stock.RecordedCuts
 import com.gindin.graincraft.core.stock.RemovalReason
 import com.gindin.graincraft.core.stock.duplicateLabels
 import com.gindin.graincraft.core.stock.inRack
@@ -217,7 +218,7 @@ class SyncRackRandomTest {
         0 -> waiting?.let { rack.relabelDone(it.id) } ?: rack
         1 -> rack.remove(piece!!.id, RemovalReason.USED, "", now)
         2 -> rack.edit(piece!!.id, SIZE, "bin $id", null, "")
-        3 -> rack.cut(piece!!.id, SIZE, listOf(SIZE), { id }, now)
+        3 -> rack.cut(piece!!.id, RecordedCuts(SIZE, listOf(SIZE)), { id }, now)
         else -> rack.with(id, now)
       }
     mark(rack, device.rack)

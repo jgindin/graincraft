@@ -109,7 +109,7 @@ private fun FromRackAndToBuy(
 ) {
   if (planned != null) {
     ProgressNotes(planned, actions)
-    FromYourLumber(planned, woods, open)
+    FromYourLumber(planned, woods, open, actions)
     InUseNotes(planned)
   }
   if (planned?.stale == true) return

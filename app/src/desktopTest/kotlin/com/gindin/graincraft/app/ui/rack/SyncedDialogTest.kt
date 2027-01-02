@@ -14,8 +14,13 @@ import com.gindin.graincraft.app.testutil.FakePlatform
 import com.gindin.graincraft.app.testutil.FakeWorkspaceStore
 import com.gindin.graincraft.app.testutil.mockupRack
 import com.gindin.graincraft.app.testutil.openWood
+import com.gindin.graincraft.app.ui.lumber.PlanLumber
+import com.gindin.graincraft.app.ui.lumber.started
+import com.gindin.graincraft.app.ui.preview.PreviewExamples
+import com.gindin.graincraft.core.stock.LostReason
 import com.gindin.graincraft.core.stock.Rack
 import com.gindin.graincraft.core.stock.RemovalReason
+import com.gindin.graincraft.core.stock.loseClaims
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -52,6 +57,19 @@ class SyncedDialogTest {
         Triple("wall", 900L, "figured"),
         Triple(piece.location, piece.pricePerBoardFoot, piece.note),
       )
+    }
+
+  @Test
+  fun recordingClosesWhenAnotherBoardTakesThePiece() =
+    open(Rack(PlanLumber.w).started(PreviewExamples.a, "1")) { platform ->
+      openWood("black-walnut")
+      onNodeWithTag("rack-row-WAL_14").performClick()
+      onNodeWithTag("piece-cut").performClick()
+      waitForIdle()
+      onNodeWithTag("cut-strip-4").assertExists()
+      platform.changeRack { it.loseClaims("wal14", LostReason.CLAIMED_ELSEWHERE) }
+      waitUntil { onAllNodesWithTag("cut-save").fetchSemanticsNodes().isEmpty() }
+      assertEquals(emptyList(), platform.store.savedRacks)
     }
 
   @Test

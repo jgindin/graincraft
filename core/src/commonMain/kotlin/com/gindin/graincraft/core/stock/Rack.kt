@@ -1,5 +1,6 @@
 package com.gindin.graincraft.core.stock
 
+import com.gindin.graincraft.core.units.Length
 import kotlinx.serialization.Serializable
 
 private const val MOST_AT_ONCE = 50
@@ -91,23 +92,20 @@ data class Rack(
     }
 
   /**
-   * Records a cut. The piece that keeps the pencil mark takes [marked] as its new size, or is
-   * removed as used when [marked] is null; each leftover becomes a child piece. A cut never adds
-   * wood, so nothing may be bigger than the piece it came from. A piece a board holds is cut with
+   * Records a cut. The piece that keeps the pencil mark takes the marked size as its new one, or is
+   * removed as used when there is none; each leftover becomes a child piece. A cut never adds wood,
+   * so nothing may be bigger than the piece it came from. A piece a board holds is cut with
    * [recordCuts], so that the board knows.
    */
-  fun cut(
-    id: String,
-    marked: PieceSize?,
-    leftovers: List<PieceSize>,
-    newId: () -> String,
-    nowMillis: Long,
-  ): Rack {
+  fun cut(id: String, cuts: RecordedCuts, newId: () -> String, nowMillis: Long): Rack {
+    val (marked, leftovers) = cuts
     val parent = requireNotNull(pieces.find { it.id == id }) { "no piece $id" }
     require(parent.removed == null) { "${parent.label} is no longer in the rack" }
     require(id !in claims()) { "${parent.label} is held by a board" }
     (listOfNotNull(marked) + leftovers).forEach {
-      require(it.fitsIn(parent.size)) { "a leftover can't be bigger than ${parent.label}" }
+      require(it.fitsIn(parent.size, cuts.stock ?: parent.size.thicknessLength())) {
+        "a leftover can't be bigger than ${parent.label}"
+      }
     }
     val labels = nextChildren(parent.label, leftovers.size)
     val children =
@@ -196,10 +194,11 @@ fun Rack.totals(): RackTotals {
 
 /**
  * True when a piece of this size could come from [parent]: no dimension is bigger, since a cut
- * never adds wood. A rough grade counts as its nominal thickness.
+ * never adds wood. A rough grade counts as its nominal thickness, unless [stock] says how thick the
+ * parent is.
  */
-fun PieceSize.fitsIn(parent: PieceSize): Boolean =
-  thicknessLength() <= parent.thicknessLength() && width <= parent.width && length <= parent.length
+fun PieceSize.fitsIn(parent: PieceSize, stock: Length = parent.thicknessLength()): Boolean =
+  thicknessLength() <= stock && width <= parent.width && length <= parent.length
 
 private fun total(woodId: String?, pieces: List<StockPiece>): WoodTotal {
   val values = pieces.mapNotNull { p ->

@@ -7,6 +7,7 @@ import com.gindin.graincraft.core.stock.LostReason
 import com.gindin.graincraft.core.stock.Rack
 import com.gindin.graincraft.core.stock.StockPiece
 import com.gindin.graincraft.core.stock.claims
+import com.gindin.graincraft.core.stock.inRack
 import com.gindin.graincraft.core.stock.leftoversChecked
 import com.gindin.graincraft.core.stock.loseClaims
 
@@ -18,6 +19,7 @@ internal sealed interface RackDialog {
 
   data object Check : RackDialog
 
+  /** For a piece no board holds. One that a board does is for [RackViewModel.recorder]. */
   data class Cut(val piece: StockPiece) : RackDialog
 
   data class Remove(val piece: StockPiece) : RackDialog
@@ -27,19 +29,19 @@ internal sealed interface RackDialog {
 
 /**
  * False once a sync has removed the piece the dialog is about, or changed the size being cut or
- * given the piece to a board.
+ * which board holds the piece.
  */
 private fun RackDialog.fits(rack: Rack): Boolean {
-  val piece =
-    when (this) {
-      is RackDialog.Edit -> piece
-      is RackDialog.Cut -> piece
-      is RackDialog.Remove -> piece
-      else -> return true
-    }
-  val now = rack.pieces.firstOrNull { it.id == piece.id }
-  val canCut = now?.size == piece.size && piece.id !in rack.claims()
-  return now?.removed == null && (this !is RackDialog.Cut || canCut)
+  fun has(piece: StockPiece) = rack.inRack().any { it.id == piece.id }
+  return when (this) {
+    is RackDialog.Edit -> has(piece)
+    is RackDialog.Remove -> has(piece)
+    is RackDialog.Cut ->
+      piece.id !in rack.claims() && rack.inRack().any { it.id == piece.id && it.size == piece.size }
+    is RackDialog.Add,
+    RackDialog.Check,
+    RackDialog.Review -> true
+  }
 }
 
 /** A piece's details close for the dialog they open, and stay open to restore or keep anyway. */
@@ -56,7 +58,10 @@ internal fun detailActions(
   }
   return PieceActions(
     onEdit = closeFor(RackDialog.Edit(row.piece)),
-    onCut = closeFor(RackDialog.Cut(row.piece)),
+    onCut = {
+      close()
+      if (!viewModel.recorder.open(row.piece.id)) open(RackDialog.Cut(row.piece))
+    },
     onRemove = closeFor(RackDialog.Remove(row.piece)),
     onRestore = { viewModel.update { it.restore(row.piece.id) } },
     onKeepAnyway = { kept -> viewModel.update { it.keepAnyway(row.piece.id, kept) } },
@@ -98,7 +103,8 @@ internal fun RackDialogs(
         onAddToRack = { onDialog(RackDialog.Add(it)) },
         onDismiss = { onDialog(null) },
       )
-    is RackDialog.Cut -> CutDialog(dialog.piece, changes, onDismiss = { onDialog(null) })
+    is RackDialog.Cut ->
+      CutDialog(dialog.piece, state.profile, changes, onDismiss = { onDialog(null) })
     is RackDialog.Remove ->
       RemoveDialog(
         dialog.piece,

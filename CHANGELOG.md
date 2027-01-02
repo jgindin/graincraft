@@ -2,6 +2,17 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.152 (not yet released)
+
+- **Record the cuts of a piece, and its leftovers are back in your lumber list.** Record cuts, on
+  each piece a board has claimed, starts filled in from the plan: what is left, the offcuts worth
+  keeping with their labels, and the strips. Correct any size, and untick a strip you spoiled to have
+  it planned again. Cut on the Lumber page opens the same for a claimed piece.
+- **Mark a board as built.** It is in the board's In progress menu. Pieces not yet cut are recorded
+  or released first. You can start the same design again to make another.
+- **A leftover can be as thick as your shop surfaces the board,** where that is more than its nominal
+  thickness.
+
 ## 0.151 (not yet released)
 
 - **Start a board, and it claims its lumber.** Start board, in a design's Lumber tab, lists the

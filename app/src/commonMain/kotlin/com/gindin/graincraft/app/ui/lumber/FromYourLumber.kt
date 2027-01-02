@@ -14,6 +14,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -47,14 +48,34 @@ import org.jetbrains.compose.resources.painterResource
 
 /**
  * Each piece the plan cuts; the [open] ones show how to cut them. Nobody is to cut from a plan for
- * an earlier version of the board, so its pieces are only named.
+ * an earlier version of the board, so its pieces are only named. But one may have been cut before
+ * the board changed, so what came out of it can be recorded all the same.
+ *
+ * @param actions null where the board is only to look at, or the rack can't change.
  */
 @Composable
-internal fun FromYourLumber(lumber: BoardLumberState, woods: Woods, open: OpenPieces) {
+internal fun FromYourLumber(
+  lumber: BoardLumberState,
+  woods: Woods,
+  open: OpenPieces,
+  actions: BoardLumber?,
+) {
+  val build = lumber.build
   lumber.plan.pieces.withKeys().forEach { (id, planned) ->
     // Keyed so that a piece never shows for a moment the cuts of one that has left the plan.
     key(id) {
-      PlannedPieceCard(id, planned, lumber, woods, open)
+      PlannedPieceCard(id, planned, lumber, woods, open) {
+        if (build != null && actions != null && !planned.cut) {
+          TextButton(
+            onClick = { actions.finishing.recorder.open(planned.piece.id, build.id) },
+            modifier =
+              Modifier.padding(start = Spacing.sm, bottom = Spacing.sm)
+                .testTag("plan-record-${planned.piece.id}"),
+          ) {
+            Text("Record cuts")
+          }
+        }
+      }
     }
   }
 }
@@ -81,6 +102,7 @@ private fun PlannedPieceCard(
   lumber: BoardLumberState,
   woods: Woods,
   openPieces: OpenPieces,
+  action: @Composable () -> Unit,
 ) {
   val piece = planned.piece
   val stale = lumber.stale
@@ -108,6 +130,7 @@ private fun PlannedPieceCard(
         Modifier.clickable(enabled = !stale) { openPieces.toggle(id) }.testTag("plan-piece-$id"),
     )
     if (open) Cuts(id, planned, lumber, woods)
+    action()
   }
 }
 

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gindin.graincraft.app.data.RackLoad
 import com.gindin.graincraft.app.data.SharedRack
+import com.gindin.graincraft.app.ui.lumber.CutRecorder
 import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.stock.PieceCheck
 import com.gindin.graincraft.core.stock.Rack
@@ -165,6 +166,9 @@ class RackViewModel(
   fun update(change: (Rack) -> Rack) {
     rack.update(change)
   }
+
+  /** Cutting a piece that a board holds. */
+  internal val recorder = CutRecorder(rack, profile)
 
   /** Sets the unreadable rack file aside under a new name and starts an empty rack. */
   fun startNewRack() {

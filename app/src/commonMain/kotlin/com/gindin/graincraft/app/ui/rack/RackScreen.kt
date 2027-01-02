@@ -47,6 +47,7 @@ import com.gindin.graincraft.app.ui.components.VerticalScrollIndicator
 import com.gindin.graincraft.app.ui.components.isNarrow
 import com.gindin.graincraft.app.ui.components.screenMargin
 import com.gindin.graincraft.app.ui.components.searchWidth
+import com.gindin.graincraft.app.ui.lumber.RecordCuts
 import com.gindin.graincraft.app.ui.theme.Spacing
 import com.gindin.graincraft.core.stock.leftoversChecked
 import graincraft.app.generated.resources.Res
@@ -85,6 +86,7 @@ fun RackScreen(
     }
   }
   if (ready != null) dialog?.let { RackDialogs(it, ready, viewModel) { next -> dialog = next } }
+  RecordCuts(viewModel.recorder)
 }
 
 @Composable

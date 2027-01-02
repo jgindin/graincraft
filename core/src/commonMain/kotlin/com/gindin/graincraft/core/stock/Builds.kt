@@ -88,7 +88,7 @@ fun Rack.recordCuts(
     replaced(spent)
       // A board on another device may have claimed it too, for strips it no longer has.
       .loseClaims(pieceId, LostReason.CLAIMED_ELSEWHERE)
-      .cut(pieceId, cuts.marked, cuts.leftovers, newId, nowMillis)
+      .cut(pieceId, cuts, newId, nowMillis)
   val cut =
     BuildCut(
       newId(),

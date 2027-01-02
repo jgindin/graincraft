@@ -1,5 +1,6 @@
 package com.gindin.graincraft.core.stock
 
+import com.gindin.graincraft.core.units.Length
 import kotlinx.serialization.Serializable
 
 /** Why a board no longer holds a piece it had claimed. */
@@ -82,11 +83,16 @@ internal val List<PlanSection>.placed: List<PlacedStrip>
 /**
  * What came out of a piece: [marked] is the size of the part that keeps the pencil mark, null when
  * the piece is used up, and [spoiled] the strips that have to be cut again from something else.
+ *
+ * @property stock how thick the piece counted, as [stockThickness] says, where that isn't what its
+ *   own size says. A rack doesn't know the shop, which can surface rough lumber thicker than its
+ *   name.
  */
 data class RecordedCuts(
   val marked: PieceSize?,
   val leftovers: List<PieceSize> = emptyList(),
   val spoiled: Set<Int> = emptySet(),
+  val stock: Length? = null,
 )
 
 /** The order that settles which of two boards goes first, on every device alike. */

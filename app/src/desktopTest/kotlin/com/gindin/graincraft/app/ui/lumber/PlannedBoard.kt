@@ -20,8 +20,9 @@ internal class PlannedBoard(
   compute: CoroutineDispatcher = Dispatchers.Unconfined,
   planner: LumberPlanner = LumberPlanner(),
   scope: CoroutineScope? = null,
+  newId: () -> String = { "new" },
 ) {
-  val rack = sharedRack(store)
+  val rack = sharedRack(store, newId)
   val compiled = MutableSharedFlow<CompiledDesign?>(replay = 1).also { it.tryEmit(design) }
   val profile = MutableStateFlow(ShopProfile())
   val woods = MutableStateFlow(PreviewExamples.woods)

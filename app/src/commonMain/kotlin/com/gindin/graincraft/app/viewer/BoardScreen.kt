@@ -42,10 +42,10 @@ import com.gindin.graincraft.app.ui.editor.FinishPicker
 import com.gindin.graincraft.app.ui.editor.ResultContent
 import com.gindin.graincraft.app.ui.editor.ResultTabs
 import com.gindin.graincraft.app.ui.editor.issueSummary
+import com.gindin.graincraft.app.ui.lumber.BoardDialogs
 import com.gindin.graincraft.app.ui.lumber.BoardLumber
 import com.gindin.graincraft.app.ui.lumber.LumberOfBoard
 import com.gindin.graincraft.app.ui.lumber.OpenPieces
-import com.gindin.graincraft.app.ui.lumber.StartBoardDialog
 import com.gindin.graincraft.app.ui.preview.BoardPreview
 import com.gindin.graincraft.app.ui.theme.Spacing
 import com.gindin.graincraft.core.compile.CompileResult
@@ -101,7 +101,7 @@ fun BoardScreen(
       }
     }
   }
-  if (ready != null && actions != null) StartBoardDialog(actions, ready.woods)
+  if (ready != null && actions != null) BoardDialogs(actions, ready.woods)
 }
 
 @OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3

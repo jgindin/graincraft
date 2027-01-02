@@ -34,7 +34,6 @@ class BoardActionsTest {
       onNodeWithText("From your lumber").assertExists()
       onNodeWithTag("plan-piece-wal14").assertTextEquals("WAL 14", "3 strips")
       onNodeWithTag("lumber-hard-maple-8").assertExists()
-      // Nothing else can be done yet.
       tap("board-menu")
       onNodeWithTag("board-plan-again").assertTextEquals("Plan again")
       onNodeWithTag("board-stop").assertTextEquals("Stop")
