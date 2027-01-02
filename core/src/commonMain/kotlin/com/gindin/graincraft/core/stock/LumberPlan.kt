@@ -1,5 +1,7 @@
 package com.gindin.graincraft.core.stock
 
+import com.gindin.graincraft.core.fabrication.CutPart
+import com.gindin.graincraft.core.fabrication.PartFromPieces
 import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.units.Length
 import com.gindin.graincraft.core.units.sum
@@ -125,3 +127,12 @@ private fun leastWaste(strip: StripNeed, kerf: Length): Comparator<Candidate> =
     { it.board.piece.id },
     { it.sectionIndex },
   )
+
+/** What the plan's pieces give of each of [parts], the cut list it was made for. */
+fun LumberPlan.fromPieces(parts: List<CutPart>): List<PartFromPieces> =
+  stripIdsOf(parts).map { ids ->
+    val used = pieces.filter { piece ->
+      piece.sections.any { section -> section.strips.any { it.stripId in ids } }
+    }
+    PartFromPieces(used.map { it.piece.label.toString() }, unplaced.any { it.id in ids })
+  }

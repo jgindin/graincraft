@@ -21,6 +21,7 @@ import com.gindin.graincraft.app.testutil.stockPiece
 import com.gindin.graincraft.app.testutil.surfaced
 import com.gindin.graincraft.app.ui.diagram.LocalDiagramDispatcher
 import com.gindin.graincraft.app.ui.editor.LumberTab
+import com.gindin.graincraft.app.ui.editor.inchFormatter
 import com.gindin.graincraft.app.ui.preview.PreviewExamples
 import com.gindin.graincraft.app.ui.preview.PreviewHost
 import com.gindin.graincraft.app.ui.rack.sharedRack
@@ -95,6 +96,8 @@ internal fun lumberFor(
       sharedRack(store),
       MutableStateFlow(compiled),
       MutableStateFlow(profile),
+      MutableStateFlow(PreviewExamples.woods),
+      MutableStateFlow(inchFormatter),
       Dispatchers.Unconfined,
       scope,
     )

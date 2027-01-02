@@ -21,10 +21,12 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 
@@ -156,5 +158,36 @@ class SharedRackTest {
     assertFalse(rack.update { it.remove("che-1", RemovalReason.DISCARDED, "", 43L) })
 
     assertEquals(1, store.savedRacks.size)
+  }
+
+  @Test
+  fun loadedWaitsForTheFirstRead() = runTest {
+    val reading = CompletableDeferred<Unit>()
+    val inner = mockupStore()
+    val store =
+      object : RackStore by inner {
+        override suspend fun loadRack(): RackLoad {
+          reading.await()
+          return inner.loadRack()
+        }
+      }
+    val rack = sharedRack(store)
+    val loaded = async { rack.loaded() }
+    runCurrent()
+    assertFalse(loaded.isCompleted)
+
+    reading.complete(Unit)
+
+    assertEquals(inner.rack, loaded.await())
+  }
+
+  /** Whatever waits for the rack goes on without it. */
+  @Test
+  fun loadedIsNullWhenTheRackCouldNotBeRead() = runTest {
+    val store =
+      object : RackStore by mockupStore() {
+        override suspend fun loadRack(): RackLoad = throw IOException("The disk is gone")
+      }
+    assertNull(sharedRack(store).loaded())
   }
 }

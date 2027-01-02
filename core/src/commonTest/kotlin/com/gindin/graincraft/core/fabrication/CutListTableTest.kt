@@ -66,6 +66,42 @@ class CutListTableTest {
     assertEquals("No stock is thick enough: laminate or buy thicker stock", row.cells[3])
   }
 
+  private fun millFrom(stock: Nominal?, vararg fromPieces: PartFromPieces): String =
+    cutListTable(listOf(part(stock)), woods, Examples.fmt, fromPieces.toList())
+      .rows
+      .single()
+      .cells[3]
+
+  @Test
+  fun aPartWhollyFromPiecesNamesThem() {
+    val labels = listOf("WAL 14", "WAL 20")
+    assertEquals("WAL 9", millFrom(null, PartFromPieces(listOf("WAL 9"), someToBuy = false)))
+    assertEquals(
+      "WAL 14, WAL 20",
+      millFrom(Nominal.EIGHT_QUARTER, PartFromPieces(labels, someToBuy = false)),
+    )
+  }
+
+  @Test
+  fun aPartPartlyFromPiecesNamesThemAndThenTheStockForTheRest() {
+    val some = PartFromPieces(listOf("WAL 9", "WAL 14"), someToBuy = true)
+    assertEquals(
+      """WAL 9, WAL 14, and the rest from 8/4 stock, 1-9/16" thick, rip 1-1/2"""",
+      millFrom(Nominal.EIGHT_QUARTER, some),
+    )
+    assertEquals(
+      "WAL 9, WAL 14. For the rest, no stock is thick enough: laminate or buy thicker stock",
+      millFrom(null, some),
+    )
+  }
+
+  @Test
+  fun aPartWithNothingFromPiecesSaysWhatItSaysWithoutAPlan() {
+    for (stock in listOf(null, Nominal.EIGHT_QUARTER)) {
+      assertEquals(millFrom(stock), millFrom(stock, PartFromPieces(emptyList(), someToBuy = true)))
+    }
+  }
+
   @Test
   fun aBevelledBlankIsSizedToTheSixtyFourth() {
     val blank =

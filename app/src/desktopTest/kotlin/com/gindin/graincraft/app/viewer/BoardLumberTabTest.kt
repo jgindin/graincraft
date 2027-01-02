@@ -44,4 +44,16 @@ class BoardLumberTabTest {
       onNodeWithTag("diagram-canvas").assertExists()
       onNodeWithTag("diagram-scrollbar").assertDoesNotExist()
     }
+
+  @Test
+  fun theBuildTabNamesThePieces() =
+    board(PreviewExamples.a, pieces = PlanLumber.w) {
+      open("build")
+      onNodeWithText(
+          """Cut strips E, F and G from WAL 14, by its steps under "From your lumber".""",
+        )
+        .assertExists()
+      onNodeWithText("""Cut strip A from WAL 9, by its steps under "From your lumber".""")
+        .assertExists()
+    }
 }

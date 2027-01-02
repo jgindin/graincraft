@@ -216,6 +216,25 @@ internal fun keptRack(graph: AppGraph, controller: AppController): SharedRack = 
   }
 }
 
+/** The plan of [editor]'s board, kept with its view model. */
+@Composable
+private fun boardLumber(
+  id: String,
+  editor: EditorViewModel,
+  rack: SharedRack,
+  graph: AppGraph,
+): BoardLumber =
+  viewModel(key = "lumber-$id") {
+    BoardLumber(
+      rack,
+      editor.state.map { (it.compile as? CompileResult.Ok)?.compiled },
+      editor.shopProfile,
+      editor.woods,
+      editor.formatter,
+      graph.compute,
+    )
+  }
+
 /**
  * The editor for design [id], once it is read. Its view model lives in a store of its own, cleared
  * when the editor leaves the screen, so reopening a design starts from the file.
@@ -241,16 +260,7 @@ internal fun EditorRoute(
   DisposableEffect(owner) { onDispose { owner.viewModelStore.clear() } }
   CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
     val editor = viewModel(key = "editor-$id") { newEditor(design) }
-    val lumber =
-      viewModel(key = "lumber-$id") {
-        BoardLumber(
-          rack,
-          editor.state.map { (it.compile as? CompileResult.Ok)?.compiled },
-          editor.shopProfile,
-          graph.compute,
-        )
-      }
-    val lumberState by lumber.state.collectAsState()
+    val lumber by boardLumber(id, editor, rack, graph).state.collectAsState()
     DisposableEffect(editor) {
       controller.openEditor = editor
       onDispose { if (controller.openEditor === editor) controller.openEditor = null }
@@ -259,7 +269,7 @@ internal fun EditorRoute(
     LaunchedEffect(deleted) { if (deleted) onBack() }
     val focus = LocalFocusManager.current
     val snackbars = remember { SnackbarHostState() }
-    val export = rememberPacketExport(editor, graph.dialogs, graph.browser, snackbars)
+    val export = rememberPacketExport(editor, rack, graph.dialogs, graph.browser, snackbars)
     RegisterActions(
       controller,
       mapOf(
@@ -283,7 +293,7 @@ internal fun EditorRoute(
     )
     EditorScreen(
       editor,
-      lumberState,
+      lumber,
       onBack = onBack,
       onExport = export,
       snackbars = snackbars,

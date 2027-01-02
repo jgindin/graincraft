@@ -9,32 +9,44 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import com.gindin.graincraft.app.data.RackLoad
+import com.gindin.graincraft.app.data.SharedRack
 import com.gindin.graincraft.app.platform.ExternalBrowser
 import com.gindin.graincraft.app.platform.FileDialogs
 import com.gindin.graincraft.app.platform.SaveResult
+import com.gindin.graincraft.app.ui.lumber.packetLumber
 import com.gindin.graincraft.core.compile.CompileResult
 import com.gindin.graincraft.core.compile.CompiledDesign
 import com.gindin.graincraft.core.packet.ShopPacketExporter
 import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.units.UnitFormatter
 import com.gindin.graincraft.core.wood.Woods
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private const val PACKET_EXTENSION = "html"
 
 /**
- * Builds the shop packet for [compiled] and lets the user save it, starting from `<design name> -
- * shop packet.html`.
+ * Builds the shop packet for [compiled] on [compute] and lets the user save it, starting from
+ * `<design name> - shop packet.html`. What [rack] gives of the board is planned with the rest, so
+ * the packet never has another design's plan.
  */
 suspend fun exportPacket(
   compiled: CompiledDesign,
+  rack: RackLoad?,
   woods: Woods,
   profile: ShopProfile,
   formatter: UnitFormatter,
   dialogs: FileDialogs,
+  compute: CoroutineDispatcher,
 ): SaveResult {
-  val html = ShopPacketExporter.html(compiled, woods, profile, formatter)
+  val html =
+    withContext(compute) {
+      val lumber = packetLumber(compiled, rack, profile, woods, formatter)
+      ShopPacketExporter.html(compiled, woods, profile, formatter, lumber)
+    }
   // The save dialog adds the extension itself.
   val name =
     ShopPacketExporter.defaultFileName(compiled.design.name).removeSuffix(".$PACKET_EXTENSION")
@@ -49,6 +61,7 @@ suspend fun exportPacket(
 @Composable
 internal fun rememberPacketExport(
   viewModel: EditorViewModel,
+  rack: SharedRack,
   dialogs: FileDialogs,
   browser: ExternalBrowser,
   snackbars: SnackbarHostState,
@@ -56,14 +69,14 @@ internal fun rememberPacketExport(
   val scope = rememberCoroutineScope()
   // A second press while the save dialog is up would open another one.
   var exporting by remember { mutableStateOf(false) }
-  return remember(viewModel, dialogs, browser, snackbars) {
+  return remember(viewModel, rack, dialogs, browser, snackbars) {
     {
       if (!exporting) {
         exporting = true
         scope.launch {
           val saved =
             try {
-              viewModel.exportPacket(dialogs)
+              viewModel.exportPacket(rack, dialogs)
             } finally {
               exporting = false
             }
@@ -88,12 +101,21 @@ internal fun rememberPacketExport(
 
 /**
  * Saves the shop packet of the design as it is now, waiting for it to compile if it has just
- * changed, built with the woods, profile and units the editor follows. A design that cannot be
- * built saves nothing, as if cancelled.
+ * changed, built with the woods, profile and units the editor follows and the lumber in [rack], for
+ * which it waits too. A design that cannot be built saves nothing, as if cancelled.
  */
-suspend fun EditorViewModel.exportPacket(dialogs: FileDialogs): SaveResult {
+suspend fun EditorViewModel.exportPacket(rack: SharedRack, dialogs: FileDialogs): SaveResult {
+  rack.loaded()
   compiledVersion.first { it == contentVersion.value }
   val current = state.value
   val compiled = (current.compile as? CompileResult.Ok)?.compiled ?: return SaveResult.Cancelled
-  return exportPacket(compiled, current.woods, shopProfile.value, formatter.value, dialogs)
+  return exportPacket(
+    compiled,
+    rack.load.value,
+    current.woods,
+    shopProfile.value,
+    formatter.value,
+    dialogs,
+    compileDispatcher,
+  )
 }

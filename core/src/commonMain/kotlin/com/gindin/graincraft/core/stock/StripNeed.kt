@@ -44,6 +44,29 @@ fun stripsOf(parts: List<CutPart>): List<StripNeed> =
       )
     }
 
+/** For each of [parts], the ids that [stripsOf] gives its copies. */
+internal fun stripIdsOf(parts: List<CutPart>): List<IntRange> {
+  var next = 0
+  return parts.map { part ->
+    val first = next
+    next += part.count
+    first until next
+  }
+}
+
+/** No M, which is the brick pattern's mortar panel, and no I or O, which read as 1 and 0. */
+private const val LETTERS = "ABCDEFGHJKLNPQRSTUVWXYZ"
+
+/**
+ * What the cutting diagrams and steps and the milling rows call a strip, from its id: [LETTERS],
+ * then `AA`, `AB` and so on with the same ones. Letters, because the glue-up tables number the
+ * strips by their place in the panel.
+ */
+fun stripLetters(id: Int): String {
+  val last = LETTERS[id % LETTERS.length].toString()
+  return if (id < LETTERS.length) last else stripLetters(id / LETTERS.length - 1) + last
+}
+
 /** The strips as cut list rows, those alike but for the id counted in one row. */
 fun partsOf(strips: List<StripNeed>, profile: ShopProfile): List<CutPart> =
   strips

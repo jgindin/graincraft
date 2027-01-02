@@ -203,10 +203,12 @@ in `fabrication/CutList.kt`, for the lumber width auditor to use too): the part 
 **Status:** Built in `core.guide`, not `core.stock`: the guide may read the rack's types, never the
 other way round. `cuttingDiagram` also takes the strips, for their lengths, and both it and
 `cuttingSteps` take the shop profile, whose kerf and rough edge allowance place the strips and
-leftovers. A strip's number, in the diagram and the steps, is its id plus one, so a wood's numbers
-need not run on. The owner later chose to shorten long pieces: between two neighbouring ends or cuts,
-a stretch over 6" is drawn 6" long with a break mark. Across the board everything is in proportion,
-stretched by one factor, at most 4, when the narrowest strip is too narrow to hold its number.
+leftovers. A strip's letter, in the diagram and the steps, comes from its id through `stripLetters`
+in `StripNeed.kt` (A to Z without I, M and O, then AA, AB), so a wood's letters need not run on.
+They are letters because the glue-up tables number the strips by their place in the panel. The owner
+later chose to shorten long pieces: between two neighbouring ends or cuts, a stretch over 6" is
+drawn 6" long with a break mark. Across the board everything is in proportion, stretched by one
+factor, at most 4, when the narrowest strip is too narrow to hold its letters.
 
 **Files:** Create `core/.../guide/PieceCuts.kt`; move `PieceSize.text(f)` from the app's `RackText.kt` to
 `StockPiece.kt`, public. Test `PieceCutsTest`, `LabelPlacerTest` (the new diagrams keep labels apart).
@@ -233,22 +235,22 @@ Steps, per section in order, sections started by "Section 2: " when there are se
 | surfaced and thicker than `planedTo` | `Plane to 1-9/16".` |
 | always | `Rip 3 strips 1-1/2" wide.` or `Rip 1 strip 1-9/16" wide and 2 strips 1-1/2" wide.` |
 | strips thinner than `planedTo`, and every strip of that rip is as thin | `Plane the 1-1/2" strips to 1-9/16" thick.` |
-| strips thinner than `planedTo`, among thicker or thinner ones of that rip | `Plane strips 2 and 3 to 3/4" thick.` |
+| strips thinner than `planedTo`, among thicker or thinner ones of that rip | `Plane strips B and C to 3/4" thick.` |
 | strips shorter than the section, all its strips of one rip and thickness | `Cut 2 strips to 18" long.` |
-| strips shorter than the section, its strips differing | `Cut strips 2 and 3 to 18" long.` |
+| strips shorter than the section, its strips differing | `Cut strips B and C to 18" long.` |
 
 Cross-sections use `formatFine`, lengths `format`. `leavesText` is
 `Leaves 8/4 × 6-1/4" × 26-7/8", and 1-9/16" × 1-1/8" × 23"`.
 
 The diagram is the piece's wide face, in proportion across the board, stretched when strips are
 narrow, and with long stretches along it shortened by a break mark, its length across the page: the
-label's end at the left with the label as `Text`, sections from the right, strips as filled numbered
+label's end at the left with the label as `Text`, sections from the right, strips as filled lettered
 `Box`es, leftovers `hatched`, dashed `Line`s at crosscuts, and a `Dimension` for the length, the
 width and each section.
 
 - [ ] **Step 1: Write the failing tests.** The exact steps for V (two sections), W's `WAL 14`
   (the design's three lines) and X; a surfaced piece already to thickness; a shared section with a
-  shorter strip. For the diagram of V: 4 numbered boxes, 3 hatched ones, none overlapping or outside
+  shorter strip. For the diagram of V: 4 lettered boxes, 3 hatched ones, none overlapping or outside
   50 × 6-1/4.
 - [ ] **Step 2:** Run; they fail. **Step 3:** Implement. **Step 4:** `./gradlew :core:allTests`.
 - [ ] **Step 5: Commit** (`piece-cuts`).
@@ -303,8 +305,8 @@ It takes over `RackViewModel`'s `StoredValue`, `save`, `update` and `startNewRac
   precision can't round it down to a board that is too small.
 - `WAL 14` shows whole at both sizes, because its long stretches are drawn shortened with a break
   mark, as the owner decided (Task 3). A piece with many sections may still scroll sideways.
-- Narrow strips are drawn taller, with the whole board in proportion, so that their numbers fit inside
-  them. Strips thinner than about 1/4" may still have their numbers outside.
+- Narrow strips are drawn taller, with the whole board in proportion, so that their letters fit inside
+  them. Strips thinner than about 1/4" may still have their letters outside.
 - Which pieces are open is kept by the screens, so it outlasts a visit to the preview, and an open
   piece shows nothing while its new cuts are worked out, never the last plan's.
 
@@ -350,6 +352,24 @@ shopping list. Otherwise:
 
 ## Task 6: The build guide and shop packet
 
+**Status:** Built, with these differences:
+
+- `BoardLumberState.compiled` stays the design the plan was made for, which the screens compare by
+  identity. A second property, `guide`, is that design with its pieces named, and the Build tab shows
+  it. `BoardLumber` also takes the woods and the formatter, which the guide's text needs.
+- The packet is planned for exactly the design it prints, off the main thread, with the rack and the
+  shop of that moment, and waits for a rack still loading (`SharedRack.loaded`). It shares
+  `BoardLumber`'s planning. `ShopPacketExporter.html` names the pieces in the guide itself, so its
+  parts can't disagree.
+- A row for strips from a piece names the strips and points to the piece's own steps, the one place
+  that says how to cut it. Rows that said it themselves asked for a crosscut that two parts share
+  twice.
+- The cut list's "Mill from" names the pieces, then the stock for the rest, through `cutListTable`'s
+  `fromPieces`, in the tab and the packet alike. The packet's shopping list has the tab's smallest
+  board under each wood (`ToBuy.boardText`). Without a planned piece both are as they were.
+- The owned pieces come first within each part, and the parts stay in cut-list order.
+- One part from one source is a sentence, as before; any more rows are the table.
+
 **Files:** Create `guide/LumberGuide.kt`. Modify `BoardStages.kt`, `ShopPacketExporter.kt`,
 `BoardLumber.kt`, `ExportPacket.kt`, `BoardViewModel.kt`. Test `LumberGuideTest`,
 `ShopPacketExporterTest`, `ExportPacketTest`, `PrintPacketTest`.
@@ -363,20 +383,21 @@ fun CompiledDesign.withLumber(plan: LumberPlan, woods: Woods, profile: ShopProfi
 data class PacketLumber(val plan: LumberPlan, val shopping: Shopping, val held: Boolean)
 ```
 
-`mill` works on rows of a part, a count and a source, a piece or lumber to buy. Rows split by source,
-thickness, rip and the section's planing, in cut-list order, owned pieces first. "How" reads
-`Plane WAL 14 to 1-9/16", then rip to 1-1/2".`, with ` Then plane to 1-9/16".` when the section was
-planed thicker; rows to buy keep today's text. With no pieces the same `CompiledDesign` comes back.
-`BoardLumberState.compiled` becomes this design, so the Build tab needs no change; compare designs by
-`compiled.design`.
+`mill` works on rows of a part, a count and a source, a piece or lumber to buy. Rows split by part and
+source, in cut-list order, owned pieces first. "How" reads `Cut strips B, C and D from WAL 14, by its
+steps under "From your lumber".`, the heading in both the Lumber tab and the packet, with the letters of
+the piece's diagram; rows to buy keep today's text. With no pieces the same `CompiledDesign` comes back.
+`BoardLumberState` gets `guide`, this design, beside `compiled`; the Build tab shows it when
+`compiled` is the very design on screen, and that design's own guide otherwise.
 
 The packet adds "From your lumber" before the shopping list: each piece's label, where it is,
 diagram, steps and leaves line. When not `held` it says "These pieces are not held for this board."
 
 - [ ] **Step 1: Write the failing tests:** W's rows (1 walnut from `WAL 9`, 3 from `WAL 14`, maple
-  from 8/4 stock); X says `Plane MAP 3 to 3/4"` and never "4/4 stock"; an empty plan returns
-  `assertSame`; the counts per part add up for every example; the packet has the section and escapes
-  a location with `<`; without `lumber` the packet is byte for byte today's.
+  from 8/4 stock); X names `MAP 3` and never "4/4 stock"; an empty plan returns `assertSame`; the
+  counts per part add up for every example, and the rows name the strips of the pieces' diagrams;
+  the packet has the section and escapes a location with `<`; without `lumber` the packet is byte
+  for byte today's.
 - [ ] **Step 2:** Run; they fail. **Step 3:** Implement. **Step 4:** Run the guide, packet, export
   and print tests. Open one exported packet in a browser and look at its print preview.
 - [ ] **Step 5: Commit** (`guide-from-lumber`).
@@ -563,7 +584,7 @@ leftover with a `kept` tick and each strip with a `good` tick. `BoardLumber` gai
 
 - The dialog is `CutDialog`'s form filled in: the end is the marked piece, or Used up without one;
   each edge is a leftover, ticked when `checkPiece` says `WORTH_KEEPING`. Under them, "Strips you got
-  from it", all ticked, with "Untick a spoiled strip to plan it again." Only ticked leftovers are
+  from it", each by its letter from the cutting diagram (`stripLetters`), all ticked, with "Untick a spoiled strip to plan it again." Only ticked leftovers are
   saved. With `planned = null` the plain Cut dialog is as today.
 - **Record cuts** is on each claimed piece in the tab, and is what Cut opens on the Lumber screen for
   a claimed piece.

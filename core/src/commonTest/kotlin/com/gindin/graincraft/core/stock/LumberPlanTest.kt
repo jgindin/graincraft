@@ -4,7 +4,6 @@ import com.gindin.graincraft.core.Examples
 import com.gindin.graincraft.core.fabrication.PartOrientation
 import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.units.Length
-import com.gindin.graincraft.core.units.Nominal
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -12,7 +11,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 private const val WALNUT = "black-walnut"
-private const val PIECES = 80
 private const val SEED = 2024
 
 class LumberPlanTest {
@@ -264,7 +262,8 @@ class LumberPlanTest {
   fun everyPatternPlansSoundly() {
     for (design in PlanExamples.buildable) {
       val strips = stripsFor(design)
-      val plan = planLumber(strips, randomPieces(strips.map { it.woodId }.distinct()), profile)
+      val plan =
+        planLumber(strips, PlanExamples.randomPieces(strips.map { it.woodId }.distinct()), profile)
       val byId = strips.associateBy { it.id }
       plan.pieces.forEach { assertSound(it, byId) }
       val inPieces = plan.pieces.flatMap { p -> p.sections.flatMap { it.strips } }
@@ -307,7 +306,7 @@ class LumberPlanTest {
     for (design in PlanExamples.buildable) {
       val strips = stripsFor(design)
       val useless =
-        randomPieces(strips.map { it.woodId }.distinct()).filter { piece ->
+        PlanExamples.randomPieces(strips.map { it.woodId }.distinct()).filter { piece ->
           checkPiece(piece.size, null, profile).fits.none { it is KindFit.Fits }
         }
       refused += useless.count { it.size.length >= profile.minPanelLength }
@@ -322,20 +321,28 @@ class LumberPlanTest {
     assertTrue(refused > 0, "no long piece was refused by the check")
   }
 
-  /** Lumber of the woods given, narrow and thin pieces among it. */
-  private fun randomPieces(woods: List<String>): List<StockPiece> {
-    val random = Random(SEED)
-    val sixteenth = inch(0, 1, 16)
-    fun sizeUpTo(sixteenths: Int) = sixteenth * random.nextInt(1, sixteenths + 1)
-    return List(PIECES) { n ->
-      val narrow = random.nextInt(3) == 0
-      val width = sizeUpTo(if (narrow) 16 else 128)
-      val length = inch(random.nextInt(8, 61))
-      val size =
-        if (random.nextInt(4) == 0)
-          PlanExamples.rough(Nominal.entries.random(random), width, length)
-        else PlanExamples.surfaced(sizeUpTo(if (narrow) 16 else 32), width, length)
-      PlanExamples.piece("r$n", PieceLabel("WAL", listOf(n + 1)), woods.random(random), size)
-    }
+  /** The second part is from both pieces; of the third, one copy is to buy. */
+  @Test
+  fun eachPartSaysWhichPiecesGiveItAndWhetherSomeIsToBuy() {
+    val walnut = compiled(Examples.a).cutList.filter { it.speciesId == "black-walnut" }
+    val parts = walnut + compiled(Examples.a).cutList.filter { it.speciesId == "hard-maple" }
+    fun from(vararg pieces: StockPiece) =
+      planLumber(stripsOf(parts), pieces.toList(), ShopProfile()).fromPieces(parts).map {
+        it.labels to it.someToBuy
+      }
+    val bought = emptyList<String>() to true
+    val maple = List(parts.size - walnut.size) { bought }
+    assertEquals(
+      listOf(listOf("WAL 9") to false, listOf("WAL 14") to false) + maple,
+      from(PlanExamples.wal14, PlanExamples.wal9),
+    )
+    assertEquals(listOf(listOf("WAL 9") to false, bought) + maple, from(PlanExamples.wal9))
+    val narrow = PlanExamples.wal14.copy(size = PlanExamples.wal9.size)
+    val also = PlanExamples.wal20.copy(size = PlanExamples.wal9.size)
+    assertEquals(
+      listOf(listOf("WAL 9") to false, listOf("WAL 14", "WAL 20") to true) + maple,
+      from(also, narrow, PlanExamples.wal9),
+    )
+    assertEquals(List(parts.size) { bought }, from())
   }
 }

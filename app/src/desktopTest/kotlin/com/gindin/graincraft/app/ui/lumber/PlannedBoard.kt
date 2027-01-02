@@ -1,0 +1,29 @@
+package com.gindin.graincraft.app.ui.lumber
+
+import com.gindin.graincraft.app.testutil.FakeWorkspaceStore
+import com.gindin.graincraft.app.ui.editor.inchFormatter
+import com.gindin.graincraft.app.ui.preview.PreviewExamples
+import com.gindin.graincraft.app.ui.rack.sharedRack
+import com.gindin.graincraft.core.compile.CompiledDesign
+import com.gindin.graincraft.core.shop.ShopProfile
+import kotlin.test.assertNotNull
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+
+/** A board's plan from [store]'s rack, with every input a test can change. */
+internal class PlannedBoard(
+  design: CompiledDesign,
+  store: FakeWorkspaceStore = storeWith(PlanLumber.w),
+  compute: CoroutineDispatcher = Dispatchers.Unconfined,
+) {
+  val rack = sharedRack(store)
+  val compiled = MutableSharedFlow<CompiledDesign?>(replay = 1).also { it.tryEmit(design) }
+  val profile = MutableStateFlow(ShopProfile())
+  val woods = MutableStateFlow(PreviewExamples.woods)
+  val formatter = MutableStateFlow(inchFormatter)
+  val lumber = BoardLumber(rack, compiled, profile, woods, formatter, compute)
+
+  fun ready(): BoardLumberState = assertNotNull(lumber.state.value)
+}

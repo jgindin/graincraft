@@ -11,7 +11,12 @@ import com.gindin.graincraft.core.guide.LegendEntry
 import com.gindin.graincraft.core.guide.Stage
 import com.gindin.graincraft.core.guide.StageDiagramSvgBuilder
 import com.gindin.graincraft.core.guide.StageStep
+import com.gindin.graincraft.core.guide.withLumber
 import com.gindin.graincraft.core.shop.ShopProfile
+import com.gindin.graincraft.core.stock.LumberPlan
+import com.gindin.graincraft.core.stock.Shopping
+import com.gindin.graincraft.core.stock.boardText
+import com.gindin.graincraft.core.stock.fromPieces
 import com.gindin.graincraft.core.units.Length
 import com.gindin.graincraft.core.units.UnitFormatter
 import com.gindin.graincraft.core.wood.Woods
@@ -58,19 +63,33 @@ internal fun escapeHtml(s: String): String =
     .replace("\"", "&quot;")
     .replace("'", "&#39;")
 
+/** A part of the page under its own heading. */
+internal fun section(title: String, body: StringBuilder.() -> Unit): String = buildString {
+  append("<section>\n<h2>$title</h2>\n")
+  body()
+  append("</section>\n")
+}
+
 /**
  * Builds the shop packet: one self-contained HTML page with inline CSS and SVG, which the user
  * opens in a browser to print or save as PDF. Every measurement goes through the formatter, so the
  * inch mark appears only where the user's units call for it.
  */
 object ShopPacketExporter {
+  /**
+   * The packet of [compiled]. With a piece planned in [lumber] it shows how to cut each piece, its
+   * guide names them and its shopping list has only the rest; otherwise it is as without lumber.
+   */
   fun html(
     compiled: CompiledDesign,
     woods: Woods,
     profile: ShopProfile,
     formatter: UnitFormatter,
+    lumber: PacketLumber? = null,
   ): String {
+    val planned = lumber?.takeIf { it.plan.pieces.isNotEmpty() }
     val ctx = PacketContext(compiled, woods, profile, formatter)
+    val guide = planned?.let { compiled.withLumber(it.plan, woods, profile, formatter) } ?: compiled
     val name = escapeHtml(compiled.design.name)
     return buildString {
       appendLine("<!DOCTYPE html>")
@@ -85,9 +104,10 @@ object ShopPacketExporter {
       appendLine("<body>")
       append(ctx.cover())
       append(ctx.issues())
-      append(ctx.shoppingList())
-      append(ctx.cutList())
-      for (stage in compiled.stages) append(stageHtml(stage))
+      if (planned != null) append(fromYourLumber(planned, woods, profile, formatter))
+      append(ctx.shoppingList(planned?.shopping))
+      append(ctx.cutList(planned?.plan))
+      for (stage in guide.stages) append(stageHtml(stage))
       append(ctx.settings())
       append("</body>\n</html>\n")
     }
@@ -149,21 +169,35 @@ private class PacketContext(
       for (issue in compiled.issues) append(issueHtml(issue))
     }
 
-  fun shoppingList(): String =
+  /** [rest] is what to buy when the owner's lumber gives some of the board. */
+  fun shoppingList(rest: Shopping?): String =
     section("Shopping list") {
+      // The smallest board is known only for what a plan leaves to buy.
+      val lines =
+        rest?.lines?.map { it.lumber to it.boardText(formatter) }
+          ?: compiled.lumber.byStock.map { it to null }
+      if (lines.isEmpty()) {
+        append("<p>Nothing to buy.</p>\n")
+        return@section
+      }
       append("<table>\n<tr><th>Species</th><th>Stock</th><th>Board feet</th></tr>\n")
-      for (s in compiled.lumber.byStock) {
-        append("<tr><td>${swatch(s.speciesId)}${speciesName(s.speciesId)}</td>")
+      for ((s, board) in lines) {
+        append("<tr><td>${swatch(s.speciesId)}${speciesName(s.speciesId)}")
+        if (board != null) append("<br>${escapeHtml(board)}")
+        append("</td>")
         append("<td>${s.stockLabel}</td><td>${formatBoardFeet(s.boardFeet)}</td></tr>\n")
       }
-      append("<tr><th>Total</th><th></th><th>${formatBoardFeet(compiled.lumber.total)}</th></tr>\n")
+      val total = formatBoardFeet(rest?.total ?: compiled.lumber.total)
+      append("<tr><th>Total</th><th></th><th>$total</th></tr>\n")
       append("</table>\n")
       append("<p>Includes ${percent(profile.millingWaste)} extra for milling waste.</p>\n")
     }
 
-  fun cutList(): String =
+  /** [plan] is what the owner's lumber gives, when it gives any. */
+  fun cutList(plan: LumberPlan?): String =
     section("Cut list") {
-      val table = cutListTable(compiled.cutList, woods, formatter)
+      val parts = compiled.cutList
+      val table = cutListTable(parts, woods, formatter, plan?.fromPieces(parts).orEmpty())
       append("<table>\n<tr>")
       for (header in table.headers) append("<th>${escapeHtml(header)}</th>")
       append("</tr>\n")
@@ -181,12 +215,6 @@ private class PacketContext(
       for ((k, v) in settingsRows(profile, formatter)) append("<tr><th>$k</th><td>$v</td></tr>\n")
       append("</table>\n")
     }
-
-  private fun section(title: String, body: StringBuilder.() -> Unit): String = buildString {
-    append("<section>\n<h2>$title</h2>\n")
-    body()
-    append("</section>\n")
-  }
 }
 
 internal fun percent(fraction: Double): String = "${(fraction * PERCENT).roundToInt()}%"

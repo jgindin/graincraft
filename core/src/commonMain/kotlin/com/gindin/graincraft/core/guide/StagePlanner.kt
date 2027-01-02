@@ -29,20 +29,31 @@ fun planStages(
   formatter: UnitFormatter,
 ): List<Stage> {
   val reader = RecipeStages(run)
-  val g =
-    GuideContext(
-      design,
-      run.recipe.view != View.END_GRAIN_FACE,
-      run.recipe.steps.any { it is Step.RipAssembly },
-      reader.species,
-      woods,
-      profile,
-      formatter,
-    )
+  val g = guideContext(design, run, reader.species, woods, profile, formatter)
+  val rows = parts.map { MillRow(it, it.count, from = null) }
   val stages =
-    listOf(mill(g, parts), prepare(g)) + reader.stages(g) + listOfNotNull(edgeDetails(g), finish(g))
+    listOf(mill(g, rows), prepare(g)) + reader.stages(g) + listOfNotNull(edgeDetails(g), finish(g))
   return stages.mapIndexed { i, s -> s.copy(number = i + 1) }
 }
+
+/** What the stages of [run] read; [species] is every species in it. */
+internal fun guideContext(
+  design: BoardDesign,
+  run: RecipeRun,
+  species: List<String>,
+  woods: Woods,
+  profile: ShopProfile,
+  formatter: UnitFormatter,
+): GuideContext =
+  GuideContext(
+    design,
+    run.recipe.view != View.END_GRAIN_FACE,
+    run.recipe.steps.any { it is Step.RipAssembly },
+    species,
+    woods,
+    profile,
+    formatter,
+  )
 
 /** What every stage reads, with the wording helpers they share. */
 internal class GuideContext(

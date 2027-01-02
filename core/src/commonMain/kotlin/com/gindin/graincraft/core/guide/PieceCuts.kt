@@ -4,11 +4,11 @@ import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.stock.Leftovers
 import com.gindin.graincraft.core.stock.PieceSize
 import com.gindin.graincraft.core.stock.PieceThickness
-import com.gindin.graincraft.core.stock.PlacedStrip
 import com.gindin.graincraft.core.stock.PlanSection
 import com.gindin.graincraft.core.stock.PlannedPiece
 import com.gindin.graincraft.core.stock.StripNeed
 import com.gindin.graincraft.core.stock.leftovers
+import com.gindin.graincraft.core.stock.stripLetters
 import com.gindin.graincraft.core.stock.text
 import com.gindin.graincraft.core.stock.usable
 import com.gindin.graincraft.core.units.Length
@@ -20,7 +20,7 @@ import kotlin.math.floor
 /**
  * How to break down a planned piece, a section at a time: crosscut it, plane it, rip its strips,
  * then plane and cut to length the strips smaller than the section. [strips] holds at least those
- * the piece gives. A strip is named by its number in the diagram where its width alone would also
+ * the piece gives. A strip is named by its letter in the diagram where its width alone would also
  * name others.
  */
 fun cuttingSteps(
@@ -78,7 +78,7 @@ private fun planingSteps(section: PlanSection, f: UnitFormatter): List<String> =
         if (section.strips.count { it.rip == rip } == alike.size) {
           "the ${f.formatFine(rip)} ${if (alike.size == 1) "strip" else "strips"}"
         } else {
-          byNumber(alike)
+          byLetter(alike.map { it.stripId })
         }
       "Plane $which to ${f.formatFine(thickness)} thick."
     }
@@ -95,22 +95,18 @@ private fun lengthSteps(
     .groupBy { strips.getValue(it.stripId).length }
     .filterKeys { it < section.length }
     .map { (length, short) ->
-      val which = if (alikeAcross) stripCount(short.size) else byNumber(short)
+      val which = if (alikeAcross) stripCount(short.size) else byLetter(short.map { it.stripId })
       "Cut $which to ${f.format(length)} long."
     }
 }
 
 private fun stripCount(n: Int): String = if (n == 1) "1 strip" else "$n strips"
 
-/** `strip 2`, or `strips 2 and 3`. */
-private fun byNumber(strips: List<PlacedStrip>): String {
-  val word = if (strips.size == 1) "strip" else "strips"
-  return "$word ${joinAnd(strips.map { "${it.number}" })}"
+/** `strip B`, or `strips B and C`. */
+internal fun byLetter(stripIds: List<Int>): String {
+  val word = if (stripIds.size == 1) "strip" else "strips"
+  return "$word ${joinAnd(stripIds.map(::stripLetters))}"
 }
-
-/** What the diagram and the steps call a strip: ids count from 0, and people from 1. */
-private val PlacedStrip.number: Int
-  get() = stripId + 1
 
 /** The sizes of what is left, the end first; null when nothing is. */
 fun leavesText(leftovers: Leftovers, f: UnitFormatter): String? {
@@ -123,9 +119,9 @@ private const val LENGTH_DROP = 4 * DIMENSION_GAP
 
 /**
  * The piece's wide face, its length across with the labelled end at the left. Sections are cut from
- * the right, so the end left over keeps the label. A strip's box carries its id in [strips] plus
- * one, since people count from 1; the leftovers are hatched, and what is lost to the saw, the
- * jointed edge and the ends of short strips is left blank.
+ * the right, so the end left over keeps the label. A strip's box carries the letter of its id in
+ * [strips]; the leftovers are hatched, and what is lost to the saw, the jointed edge and the ends
+ * of short strips is left blank.
  *
  * Across the board everything is in proportion, and stretched when a strip is too narrow for its
  * number ([Across]). Along it, only the order of the ends and cuts matters at the saw, so a long
@@ -206,7 +202,7 @@ private fun endsAndCuts(
       strips + span.start + span.end
     }
 
-/** The longest a stretch is drawn, and what a longer one is shortened to: room for a number. */
+/** The longest a stretch is drawn, and what a longer one is shortened to: room for a letter. */
 private val LONGEST_STRETCH = Length.inches(6)
 
 /**
@@ -242,25 +238,25 @@ private class Along(places: List<Length>) {
 }
 
 /**
- * The height a strip needs to hold its number. The canvas draws a label 15 dp tall, in the theme's
+ * The height a strip needs to hold its letters. The canvas draws a label 15 dp tall, in the theme's
  * `labelSmall`, and a wide drawing at 15 dp an inch or, to spare a sliver of scrolling, a little
  * under: so an inch, and a tenth to spare.
  */
-private const val NUMBER_HEIGHT = 1.1
+private const val LETTER_HEIGHT = 1.1
 
-/** From one strip's number to the next: `LabelPlacer` keeps a fifth of a label between the two. */
-private const val NUMBER_PITCH = 1.2 * NUMBER_HEIGHT
+/** From one strip's letters to the next: `LabelPlacer` keeps a fifth of a label between the two. */
+private const val LETTER_PITCH = 1.2 * LETTER_HEIGHT
 
 /** The most a board is stretched, so that one of very thin strips isn't drawn absurdly tall. */
 private const val MOST_STRETCH = 4.0
 
 /**
  * Where a place across the board is drawn, from its top edge. One factor stretches it all, strips,
- * kerfs and offcuts alike, until the [narrowest] strips hold their numbers, a [kerf] apart.
+ * kerfs and offcuts alike, until the [narrowest] strips hold their letters, a [kerf] apart.
  */
 private class Across(narrowest: Length, kerf: Length) {
   private val stretch =
-    maxOf(NUMBER_HEIGHT / narrowest.inches, NUMBER_PITCH / (narrowest + kerf).inches)
+    maxOf(LETTER_HEIGHT / narrowest.inches, LETTER_PITCH / (narrowest + kerf).inches)
       .coerceIn(1.0, MOST_STRETCH)
 
   fun at(place: Length): Double = MARGIN + LABEL_HEIGHT + place.inches * stretch
@@ -320,9 +316,9 @@ private class Face(
   private val kerf: Length,
 ) {
   /**
-   * The strips of the section at [span], then its [edge] offcut beyond the last rip. The number of
+   * The strips of the section at [span], then its [edge] offcut beyond the last rip. The letter of
    * a strip that a break splits is on its left side when [fromLeft], else on its right one. A
-   * number with no room is written outside the board, and its leader comes in from the margin
+   * letter with no room is written outside the board, and its leader comes in from the margin
    * nearer to that side. So with two sections it comes from the strip's own end of the board and
    * crosses no other strip. It may cross one when the strip's section is between two others, or
    * when the strip is too short to be split and lies past the middle of the drawing.
@@ -339,8 +335,10 @@ private class Face(
         val length = lengths.getValue(strip.stripId)
         val sides = box(span.end - length, y, length, strip.rip, hatched = false)
         y += strip.rip + kerf
-        val numbered = if (fromLeft) 0 else sides.lastIndex
-        sides.mapIndexed { i, side -> if (i == numbered) side.numbered(strip.number) else side }
+        val lettered = if (fromLeft) 0 else sides.lastIndex
+        sides.mapIndexed { i, side ->
+          if (i == lettered) side.labelled(stripLetters(strip.stripId)) else side
+        }
       }
     return strips + edge?.let { leftover(span.start, y, it) }.orEmpty()
   }
@@ -348,10 +346,10 @@ private class Face(
   fun leftover(x: Length, y: Length, size: PieceSize): List<DiagramElement> =
     box(x, y, size.length, size.width, hatched = true)
 
-  private fun DiagramElement.numbered(number: Int): DiagramElement =
+  private fun DiagramElement.labelled(text: String): DiagramElement =
     when (this) {
-      is DiagramElement.Box -> copy(label = "$number")
-      is DiagramElement.Polygon -> copy(label = "$number")
+      is DiagramElement.Box -> copy(label = text)
+      is DiagramElement.Polygon -> copy(label = text)
       else -> this
     }
 

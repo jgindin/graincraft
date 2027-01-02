@@ -15,17 +15,24 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import com.gindin.graincraft.app.data.RackLoad
+import com.gindin.graincraft.app.data.RackStore
 import com.gindin.graincraft.app.platform.PacketPrinter
 import com.gindin.graincraft.app.platform.PrintResult
+import com.gindin.graincraft.app.ui.editor.awaitUntil
 import com.gindin.graincraft.app.ui.editor.inchFormatter
+import com.gindin.graincraft.app.ui.lumber.PlanLumber
+import com.gindin.graincraft.app.ui.lumber.storeWith
 import com.gindin.graincraft.app.ui.preview.PreviewExamples
 import com.gindin.graincraft.app.ui.preview.PreviewExamples.inch
+import com.gindin.graincraft.app.ui.rack.sharedRack
 import com.gindin.graincraft.core.design.BoardDesign
 import com.gindin.graincraft.core.design.Dimensions
 import com.gindin.graincraft.core.packet.ShopPacketExporter
 import com.gindin.graincraft.core.shop.ShopProfile
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -45,28 +52,35 @@ internal class FakePrinter : PacketPrinter {
 class PrintPacketTest {
   private val printer = FakePrinter()
 
-  private fun printing(design: BoardDesign, check: ComposeUiTest.() -> Unit) =
-    runDesktopComposeUiTest {
-      val viewModel =
-        BoardViewModel(
-          load = { design },
-          outsideChanges = MutableStateFlow(0),
-          woods = MutableStateFlow(PreviewExamples.woods),
-          profile = MutableStateFlow(ShopProfile()),
-          formatter = MutableStateFlow(inchFormatter),
-          compileDispatcher = Dispatchers.Unconfined,
-        )
-      setContent {
-        val snackbars = remember { SnackbarHostState() }
-        Scaffold(snackbarHost = { SnackbarHost(snackbars) }) {
-          Button(rememberPacketPrint(viewModel, printer, snackbars), Modifier.testTag("print")) {
-            Text("Print")
-          }
+  private fun printing(
+    design: BoardDesign,
+    store: RackStore = storeWith(emptyList()),
+    check: ComposeUiTest.() -> Unit,
+  ) = runDesktopComposeUiTest {
+    val viewModel =
+      BoardViewModel(
+        load = { design },
+        outsideChanges = MutableStateFlow(0),
+        woods = MutableStateFlow(PreviewExamples.woods),
+        profile = MutableStateFlow(ShopProfile()),
+        formatter = MutableStateFlow(inchFormatter),
+        compileDispatcher = Dispatchers.Unconfined,
+      )
+    val rack = sharedRack(store)
+    setContent {
+      val snackbars = remember { SnackbarHostState() }
+      Scaffold(snackbarHost = { SnackbarHost(snackbars) }) {
+        Button(
+          rememberPacketPrint(viewModel, rack, printer, snackbars),
+          Modifier.testTag("print"),
+        ) {
+          Text("Print")
         }
       }
-      waitForIdle()
-      check()
     }
+    waitForIdle()
+    check()
+  }
 
   private fun ComposeUiTest.press() {
     onNodeWithTag("print").performClick()
@@ -113,4 +127,28 @@ class PrintPacketTest {
       press()
       assertEquals(emptyList(), printer.jobs)
     }
+
+  @Test
+  fun aRackStillLoadingIsWaitedForAndItsPiecesPrinted() {
+    val reading = CompletableDeferred<Unit>()
+    val inner = storeWith(PlanLumber.w)
+    val store =
+      object : RackStore by inner {
+        override suspend fun loadRack(): RackLoad {
+          reading.await()
+          return inner.loadRack()
+        }
+      }
+    printing(PreviewExamples.a, store) {
+      press()
+      assertEquals(emptyList(), printer.jobs)
+
+      reading.complete(Unit)
+      awaitUntil { printer.jobs.isNotEmpty() }
+
+      val page = printer.jobs.single().second
+      assertTrue("<h3>WAL 14 · top rack</h3>" in page)
+      assertTrue("<td>Cut strip A from WAL 9, " in page)
+    }
+  }
 }

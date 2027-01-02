@@ -2,6 +2,8 @@ package com.gindin.graincraft.app.viewer
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.gindin.graincraft.app.data.SharedRack
+import com.gindin.graincraft.app.ui.lumber.packetLumber
 import com.gindin.graincraft.core.compile.CompileResult
 import com.gindin.graincraft.core.compile.DesignCompiler
 import com.gindin.graincraft.core.design.BoardDesign
@@ -78,12 +80,19 @@ class BoardViewModel(
     }
   }
 
-  /** The board's shop packet, or null while the design does not compile. */
-  internal suspend fun packet(): ShopPacket? {
+  /**
+   * The board's shop packet with what [rack] gives of it, for which it waits while it loads. Null
+   * while the design does not compile.
+   */
+  internal suspend fun packet(rack: SharedRack): ShopPacket? {
+    val lumber = rack.loaded()
     val ready = state.value as? BoardUiState.Ready
     val compiled = (ready?.compile as? CompileResult.Ok)?.compiled ?: return null
+    val shop = profile.value
+    val f = formatter.value
     return withContext(compileDispatcher) {
-      val html = ShopPacketExporter.html(compiled, ready.woods, profile.value, formatter.value)
+      val planned = packetLumber(compiled, lumber, shop, ready.woods, f)
+      val html = ShopPacketExporter.html(compiled, ready.woods, shop, f, planned)
       ShopPacket(ready.design.name, html)
     }
   }
