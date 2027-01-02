@@ -397,7 +397,7 @@ class ShopPacketExporterTest {
           "Crosscut 23\" from one end.",
           "Plane to 1-5/8\".",
           "Rip 1 strip 1-9/16\" wide: A.",
-          """Leaves 1-3/4" × 1-3/4" × 7/8", and 1-5/8" × 1/16" × 23"""",
+          """Leaves 1-3/4" × 1-3/4" × 7/8" (scrap), and 1-5/8" × 1/16" × 23" (scrap)""",
           """WAL 14 · 8/4 × 6-1/4" × 50" rough""",
           "Crosscut 23\" from one end.",
           "Joint one edge, and plane to 1-9/16\".",

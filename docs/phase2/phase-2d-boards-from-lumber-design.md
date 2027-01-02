@@ -174,7 +174,7 @@ it leaves another offcut 1/16" thicker.
 **Slivers aren't saved wood.** A piece narrower than 3/4" isn't worth keeping, so a leftover that
 narrow counts as used up: nobody planes two strips again to save a 1/8" sliver. *(The owner's
 choice.)* The keep-or-toss check says the same of a piece in the rack, by the same number, but the
-plan still cuts a strip from one. The "Leaves" line lists slivers too, without a label.
+plan still cuts a strip from one. The "Leaves" line lists slivers too, last, as scrap.
 
 **How it is found.** Strips are first placed one at a time: longest first, then largest
 cross-section, each where it wastes least. That quick layout is the one to beat. Then the strips of
@@ -549,7 +549,8 @@ the sections when not all of them do. The labels are the ones the rack would han
 sections' order, so offcuts recorded in the order of the steps get them. Nothing is handed out until
 a cut is recorded. An offcut counts as worth keeping as it does for the best layout, by the
 keep-or-toss check; the others get no label and no step. "Leaves" lists every
-leftover, with its label if it has one. A second cut of a piece gets the numbers after the first's.
+leftover: first those with a label, in the order of their labels, so that typing them in as listed
+gives the labels pencilled on them, then the scrap. A second cut of a piece gets the numbers after the first's.
 Once a cut is recorded its steps name no labels for its offcuts, which are in the lumber list with
 the sizes they turned out to have.
 

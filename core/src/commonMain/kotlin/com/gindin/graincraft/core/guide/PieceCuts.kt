@@ -209,13 +209,19 @@ internal fun byLetter(stripIds: List<Int>): String {
   return "$word ${letters(stripIds)}"
 }
 
-/** The sizes of what is left, each with its label if it has one, the end first; or null. */
+/**
+ * The sizes of what is left, or null when that is nothing. Those with a label come first, in the
+ * order that the labels are handed out in, so that typing them in as listed gives the labels that
+ * are pencilled on them. What has none isn't worth keeping.
+ */
 fun leavesText(leftovers: LabelledLeftovers, f: UnitFormatter): String? {
   val (left, end, edges) = leftovers
-  val sizes =
-    (listOf(left.end) + left.edges).zip(listOf(end) + edges).mapNotNull { (size, label) ->
-      size?.let { it.text(f) + label?.let { " ($label)" }.orEmpty() }
-    }
+  val (kept, scrap) =
+    (listOf(left.end) + left.edges)
+      .zip(listOf(end) + edges)
+      .mapNotNull { (size, label) -> size?.let { it.text(f) to label } }
+      .partition { (_, label) -> label != null }
+  val sizes = (kept + scrap).map { (size, label) -> "$size (${label ?: "scrap"})" }
   return if (sizes.isEmpty()) null else "Leaves ${joinAnd(sizes, ", and ")}"
 }
 
