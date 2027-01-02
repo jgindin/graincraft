@@ -60,7 +60,7 @@ class LibraryScreenTest {
             androidx.lifecycle.viewmodel.compose.viewModel {
               LibraryViewModel(
                 platform.graph,
-                sharedRack(platform.store).load,
+                sharedRack(platform.store),
                 { com.gindin.graincraft.core.wood.Woods(emptyList()) },
                 { com.gindin.graincraft.core.shop.ShopProfile() },
               )

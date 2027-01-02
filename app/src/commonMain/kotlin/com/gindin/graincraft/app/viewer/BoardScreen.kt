@@ -42,8 +42,10 @@ import com.gindin.graincraft.app.ui.editor.FinishPicker
 import com.gindin.graincraft.app.ui.editor.ResultContent
 import com.gindin.graincraft.app.ui.editor.ResultTabs
 import com.gindin.graincraft.app.ui.editor.issueSummary
+import com.gindin.graincraft.app.ui.lumber.BoardLumber
 import com.gindin.graincraft.app.ui.lumber.LumberOfBoard
 import com.gindin.graincraft.app.ui.lumber.OpenPieces
+import com.gindin.graincraft.app.ui.lumber.StartBoardDialog
 import com.gindin.graincraft.app.ui.preview.BoardPreview
 import com.gindin.graincraft.app.ui.theme.Spacing
 import com.gindin.graincraft.core.compile.CompileResult
@@ -61,6 +63,7 @@ import org.jetbrains.compose.resources.painterResource
  * @param lumber how the board comes from the owner's lumber.
  * @param snackbars where a message such as a failed print shows.
  * @param packetWaiting whether a print is waiting for the board to be planned.
+ * @param actions starts the board and what follows, or null to only look at its lumber.
  * @param onBack leaves the board, or null when the list of designs shows beside it.
  */
 @Composable
@@ -71,6 +74,7 @@ fun BoardScreen(
   onPrint: () -> Unit,
   packetWaiting: Boolean = false,
   snackbars: SnackbarHostState = remember { SnackbarHostState() },
+  actions: BoardLumber? = null,
 ) {
   val state by viewModel.state.collectAsState()
   val ready = state as? BoardUiState.Ready
@@ -93,10 +97,11 @@ fun BoardScreen(
         BoardUiState.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
         BoardUiState.Gone -> Unit
         is BoardUiState.Ready ->
-          ready?.let { BoardTabs(it, lumber, besideTheList = onBack == null) }
+          ready?.let { BoardTabs(it, lumber, actions, besideTheList = onBack == null) }
       }
     }
   }
+  if (ready != null && actions != null) StartBoardDialog(actions, ready.woods)
 }
 
 @OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3
@@ -150,6 +155,7 @@ private fun BoardTopBar(
 private fun BoardTabs(
   board: BoardUiState.Ready,
   lumber: LumberOfBoard?,
+  actions: BoardLumber?,
   besideTheList: Boolean,
 ) {
   var tab by rememberSaveable { mutableStateOf(EditorTab.PREVIEW) }
@@ -187,6 +193,7 @@ private fun BoardTabs(
         errors,
         lumber,
         openPieces,
+        actions,
         Modifier.weight(1f),
       )
     }

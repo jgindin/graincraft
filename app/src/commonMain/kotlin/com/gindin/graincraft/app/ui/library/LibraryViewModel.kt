@@ -3,7 +3,7 @@ package com.gindin.graincraft.app.ui.library
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gindin.graincraft.app.AppGraph
-import com.gindin.graincraft.app.data.RackLoad
+import com.gindin.graincraft.app.data.SharedRack
 import com.gindin.graincraft.app.data.StoredDesign
 import com.gindin.graincraft.app.data.WorkspaceStore
 import com.gindin.graincraft.app.data.isValidDesignId
@@ -19,6 +19,7 @@ import com.gindin.graincraft.core.design.GrainMode
 import com.gindin.graincraft.core.design.PatternKind
 import com.gindin.graincraft.core.design.startingPattern
 import com.gindin.graincraft.core.shop.ShopProfile
+import com.gindin.graincraft.core.stock.stopAll
 import com.gindin.graincraft.core.units.FractionPrecision
 import com.gindin.graincraft.core.units.LengthUnit
 import com.gindin.graincraft.core.units.UnitFormatter
@@ -26,10 +27,13 @@ import com.gindin.graincraft.core.wood.Woods
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /** One card in the library; [compiled] is null when the design does not compile. */
@@ -62,11 +66,12 @@ private const val INPUTS_DELAY_MILLIS = 300L
  * The designs on disk, and the actions the library offers on them. Designs are compiled on
  * [compileDispatcher], off the main thread; a failed action becomes a message, never a crash.
  *
- * @param rack the app's lumber rack, from which [planner] plans the listed designs.
+ * @param rack the app's lumber rack, from which [planner] plans the listed designs. A design that
+ *   is deleted gives back what it holds of it.
  */
 class LibraryViewModel(
   private val graph: AppGraph,
-  rack: StateFlow<RackLoad?>,
+  private val rack: SharedRack,
   private val woods: () -> Woods,
   private val profile: () -> ShopProfile,
   private val formatter: () -> UnitFormatter = { INCH_FORMATTER },
@@ -76,7 +81,12 @@ class LibraryViewModel(
   val state: StateFlow<LibraryState> = mutable.asStateFlow()
 
   /** Which designs the rack can build, and the choice to show only those. */
-  val planner = LibraryPlanner(rack, profile, viewModelScope, graph.compute, graph.lumberPlanner)
+  val planner =
+    LibraryPlanner(rack.load, profile, viewModelScope, graph.compute, graph.lumberPlanner)
+
+  /** What each saved design is called, by its id. */
+  val names: Flow<Map<String, String>> =
+    state.map { library -> library.items.associate { it.id to it.name } }.distinctUntilChanged()
 
   /** What the rack gives each design, by its id; see [LibraryPlanner.lumber]. */
   val lumber: StateFlow<Map<String, DesignLumber>> = planner.lumber
@@ -172,11 +182,17 @@ class LibraryViewModel(
     }
   }
 
+  /**
+   * Puts the design in the trash, and releases the lumber of its board in progress once it is
+   * there. Undo brings back only the design, as another board can have taken the lumber by then.
+   */
   fun delete(id: String) {
     viewModelScope.launch {
       work.run("delete the design") {
         val design = graph.store.loadDesign(id) ?: return@run
         graph.store.trashDesign(id)
+        // A rack that changes nothing would still be written, and synced.
+        if (planner.builds.value[id]?.inProgress == true) rack.update { it.stopAll(id) }
         lastDeletedId = id
         mutable.value = mutable.value.copy(pendingUndo = design.name)
       }

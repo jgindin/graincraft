@@ -2,9 +2,10 @@ package com.gindin.graincraft.app.ui.lumber
 
 import com.gindin.graincraft.app.ui.preview.PreviewExamples
 import com.gindin.graincraft.app.ui.preview.PreviewExamples.inch
-import com.gindin.graincraft.core.fabrication.CutPart
 import com.gindin.graincraft.core.shop.ShopProfile
-import com.gindin.graincraft.core.stock.planCutListQuickly
+import com.gindin.graincraft.core.stock.StripNeed
+import com.gindin.graincraft.core.stock.planStripsQuickly
+import com.gindin.graincraft.core.stock.stripsOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -18,19 +19,19 @@ import kotlinx.coroutines.test.runTest
 /** One plan of a board for the whole app, searched for once. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class LumberPlannerTest {
-  private val parts = PreviewExamples.compile(PreviewExamples.a).cutList
-  private val others = PreviewExamples.compile(PreviewExamples.b).cutList
+  private val parts = stripsOf(PreviewExamples.compile(PreviewExamples.a).cutList)
+  private val others = stripsOf(PreviewExamples.compile(PreviewExamples.b).cutList)
   private val shop = ShopProfile()
   private val w = PlanLumber.w
 
   private class Counted(best: Boolean) {
-    val quick = mutableListOf<List<CutPart>>()
-    val full = mutableListOf<List<CutPart>>()
+    val quick = mutableListOf<List<StripNeed>>()
+    val full = mutableListOf<List<StripNeed>>()
     val planner =
       LumberPlanner(
         quick = { parts, pieces, shop ->
           quick += parts
-          planCutListQuickly(parts, pieces, shop).copy(isBest = best)
+          planStripsQuickly(parts, pieces, shop).copy(isBest = best)
         },
         full = { parts, pieces, shop, trying ->
           full += parts
@@ -45,7 +46,7 @@ class LumberPlannerTest {
     val first = made.planner.plan(parts, w, shop)
 
     // Equal inputs, as another compile of the same design has.
-    val again = PreviewExamples.compile(PreviewExamples.a).cutList
+    val again = stripsOf(PreviewExamples.compile(PreviewExamples.a).cutList)
     assertSame(first, made.planner.plan(again, w.toList(), shop.copy()))
     assertSame(first, made.planner.quickPlan(parts, w, shop))
     assertEquals(1, made.full.size)

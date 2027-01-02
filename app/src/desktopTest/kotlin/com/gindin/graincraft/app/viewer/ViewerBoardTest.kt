@@ -12,6 +12,7 @@ import com.gindin.graincraft.app.data.RackLoad
 import com.gindin.graincraft.app.platform.PrintResult
 import com.gindin.graincraft.app.ui.lumber.PlanLumber
 import com.gindin.graincraft.core.stock.Rack
+import com.gindin.graincraft.core.stock.claims
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -65,6 +66,32 @@ class ViewerBoardTest {
       onNodeWithTag("plan-cuts-wal14").assertDoesNotExist()
       tap("nav-designs")
       onNodeWithTag("plan-cuts-wal14").assertExists()
+    }
+  }
+
+  /** The phone only looks at designs, but it may change the lumber. */
+  @Test
+  fun aBoardIsStartedAndStoppedOnThePhoneWithoutSavingTheDesign() {
+    val platform = platformWithBoards()
+    platform.store.rack = RackLoad.Ready(Rack(PlanLumber.w))
+    viewer(PHONE, platform) {
+      tap("design-card-walnut")
+      tap("tab-lumber")
+      tap("board-start")
+      onNodeWithTag("form-screen").assertExists()
+      tap("start-piece-wal9")
+      tap("start-confirm")
+      onNodeWithTag("board-menu").assertExists()
+      val saved = platform.store.savedRacks.last()
+      assertEquals(listOf("walnut"), saved.builds.map { it.designId })
+      assertEquals(setOf("wal14"), saved.claims().keys)
+
+      tap("board-menu")
+      tap("board-stop")
+      tap("board-stop-confirm")
+      onNodeWithTag("board-start").assertExists()
+      assertEquals(emptyList(), platform.store.savedRacks.last().builds)
+      assertEquals(emptyList(), platform.store.savedDesigns)
     }
   }
 

@@ -15,34 +15,45 @@ import com.gindin.graincraft.core.wood.Woods
 /**
  * What the owner's lumber gives of a board, and what is left to buy.
  *
- * @property leftovers what each planned piece leaves, by the piece's id.
+ * @property leftovers what each planned piece leaves.
+ * @property shopping what is left to buy, or null when the board has changed since it was started
+ *   and is to be planned again first. The board holds lumber for the strips it needed then, so
+ *   nobody should buy any, and [plan] has only the cuts that are made.
  * @property held whether the pieces are claimed for the board, so that no other may use them.
  */
 data class PacketLumber(
   val plan: LumberPlan,
-  val leftovers: Map<String, LabelledLeftovers>,
-  val shopping: Shopping,
+  val leftovers: Map<PlannedPiece, LabelledLeftovers>,
+  val shopping: Shopping?,
   val held: Boolean,
 )
 
-/** How to cut each planned piece, as the Lumber tab shows it. */
+/** The Lumber tab says this too. */
+const val EARLIER_VERSION = "This lumber plan is for an earlier version of the board."
+
+/**
+ * How to cut each planned piece, as the Lumber tab shows it. Pieces that are cut already are left
+ * out, as the page is to work from, and with nothing else there is no such section.
+ */
 internal fun fromYourLumber(
   lumber: PacketLumber,
   woods: Woods,
   profile: ShopProfile,
   formatter: UnitFormatter,
-): String =
-  section("From your lumber") {
+): String {
+  val toCut = lumber.plan.pieces.filter { !it.cut }
+  if (toCut.isEmpty() && lumber.shopping != null) return ""
+  return section("From your lumber") {
+    if (lumber.shopping == null) append("<p>$EARLIER_VERSION</p>\n")
     if (!lumber.held) {
       // Kept with the first piece. The style is here so that the packet of a board with no lumber
       // has no rule it doesn't use.
       append("<p style=\"break-after: avoid; page-break-after: avoid\">")
       append("These pieces are not held for this board.</p>\n")
     }
-    for (planned in lumber.plan.pieces) {
-      append(pieceHtml(planned, lumber, woods, profile, formatter))
-    }
+    for (planned in toCut) append(pieceHtml(planned, lumber, woods, profile, formatter))
   }
+}
 
 /** One piece, printed on one page where it fits, as a stage is. */
 private fun pieceHtml(
@@ -54,7 +65,7 @@ private fun pieceHtml(
 ): String = buildString {
   val piece = planned.piece
   val strips = lumber.plan.strips
-  val leftovers = lumber.leftovers.getValue(piece.id)
+  val leftovers = lumber.leftovers.getValue(planned)
   val title = listOf(piece.label.toString(), piece.location).filter { it.isNotBlank() }
   appendLine("""<div class="stage">""")
   append("<h3>${escapeHtml(title.joinToString(" · "))}</h3>\n")

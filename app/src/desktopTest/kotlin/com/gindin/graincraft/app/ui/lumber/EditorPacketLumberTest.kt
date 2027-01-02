@@ -138,7 +138,7 @@ class EditorPacketLumberTest {
     val inputs = EditorInputs()
     val vm = editor(PreviewExamples.a, inputs, lumberPlanner = search.planner)
     val rack = sharedRack(storeWith(PlanLumber.w))
-    val parts = PreviewExamples.compile(PreviewExamples.a).cutList
+    val parts = stripsOf(PreviewExamples.compile(PreviewExamples.a).cutList)
     val pieces = Rack(PlanLumber.w).inRack()
     val tab = async { search.planner.plan(parts, pieces, ShopProfile()) }
     runCurrent()

@@ -20,7 +20,8 @@ import com.gindin.graincraft.core.guide.LabelAlign
 import com.gindin.graincraft.core.guide.PlacedLabel
 import com.gindin.graincraft.core.guide.cuttingDiagram
 import com.gindin.graincraft.core.stock.LumberPlan
-import com.gindin.graincraft.core.stock.planCutList
+import com.gindin.graincraft.core.stock.planStrips
+import com.gindin.graincraft.core.stock.stripsOf
 import com.gindin.graincraft.core.units.FractionPrecision
 import com.gindin.graincraft.core.units.Length
 import com.gindin.graincraft.core.units.LengthUnit
@@ -121,10 +122,10 @@ class CuttingDiagramTextsTest {
 
   @Test
   fun theOwnersBoardsAndTheExamples() {
-    val a = PreviewExamples.compile(PreviewExamples.a).cutList
+    val a = stripsOf(PreviewExamples.compile(PreviewExamples.a).cutList)
     val examples =
       listOf(listOf(PlanLumber.wal14), PlanLumber.w, listOf(PlanLumber.map2)).map {
-        planCutList(a, it, OwnersBoards.wal8.profile).plan
+        planStrips(a, it, OwnersBoards.wal8.profile).plan
       }
     val plans =
       examples + listOf(OwnersBoards.che3, OwnersBoards.wal8, OwnersBoards.map3).map { it.plan }

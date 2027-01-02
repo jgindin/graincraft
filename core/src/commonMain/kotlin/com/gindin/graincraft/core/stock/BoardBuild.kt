@@ -160,6 +160,17 @@ fun Rack.planOf(build: BoardBuild): LumberPlan {
   return LumberPlan(build.strips, planned, build.missing().sortedBy { it.id })
 }
 
+/**
+ * The cuts [build] has that still serve if its board needs [strips] instead, and those as the
+ * plan's own, numbered as [changeStrips] would. No claim is in it, as those are for the board as it
+ * was.
+ */
+fun Rack.cutsServing(build: BoardBuild, strips: List<StripNeed>): LumberPlan {
+  val changed = changeStrips(build.id, strips)
+  val plan = changed.planOf(changed.builds.first { it.id == build.id })
+  return plan.copy(pieces = plan.pieces.filter { it.gives.isNotEmpty() })
+}
+
 /** A cut of [piece] as it was made, with the [BuildCut.strips] it was made for. */
 private fun BoardBuild.shown(cut: BuildCut, piece: StockPiece): PlannedPiece {
   // A damaged file may lack a strip, and without its length it can't be drawn.
@@ -174,9 +185,8 @@ private fun List<PlanSection>.keeping(stripIds: Set<Int>): List<PlanSection> = m
 }
   .filter { it.strips.isNotEmpty() }
 
-/** Every claim there is on a piece is lost. */
-internal fun Rack.loseClaims(pieceId: String, reason: LostReason): Rack =
-  loseClaims(pieceId) { reason }
+/** Whoever holds a piece gives it up for [reason], and it is free. */
+fun Rack.loseClaims(pieceId: String, reason: LostReason): Rack = loseClaims(pieceId) { reason }
 
 /** The claims on a piece are lost for the reason [why] gives, and stay where it gives none. */
 internal fun Rack.loseClaims(pieceId: String, why: (BuildPiece) -> LostReason?): Rack =

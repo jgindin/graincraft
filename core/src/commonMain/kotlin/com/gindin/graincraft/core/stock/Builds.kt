@@ -1,7 +1,6 @@
 package com.gindin.graincraft.core.stock
 
 import com.gindin.graincraft.core.design.BoardDesign
-import com.gindin.graincraft.core.shop.ShopProfile
 
 /** Starts a board of [design], claiming the pieces of [plan], which was made for all its strips. */
 fun Rack.start(id: String, design: BoardDesign, plan: LumberPlan, nowMillis: Long): Rack {
@@ -68,22 +67,6 @@ fun Rack.release(buildId: String, pieceId: String, reason: LostReason): Rack {
 }
 
 /**
- * Releases the claim on a piece that was just edited or removed, when it is gone or its strips
- * can't be cut from it any more. Other claims are not looked at: one that a change in the shop has
- * made too tight stays until the board is planned again.
- */
-fun Rack.releaseMisfits(pieceId: String, profile: ShopProfile): Rack {
-  val piece = inRack().find { it.id == pieceId }
-  return loseClaims(pieceId) { held ->
-    when {
-      piece == null -> LostReason.REMOVED
-      piece.size.usable(profile).holds(held.sections, profile.kerf) -> null
-      else -> LostReason.CHANGED
-    }
-  }
-}
-
-/**
  * Records the cuts of a piece the board holds, by [Rack.cut]'s rules. The claim becomes a
  * [BuildCut] that names the spoiled strips, and what is left is lumber for any board, this one too.
  */
@@ -122,6 +105,10 @@ fun Rack.recordCuts(
 
 /** Makes a board in progress a design again: its record goes, and pieces already cut stay cut. */
 fun Rack.stop(buildId: String): Rack = copy(builds = builds - inProgress(buildId))
+
+/** Stops every board in progress of a design that is deleted. Two devices can each start one. */
+fun Rack.stopAll(designId: String): Rack =
+  builds.filter { it.designId == designId && it.inProgress }.fold(this) { r, b -> r.stop(b.id) }
 
 fun Rack.markBuilt(buildId: String, nowMillis: Long): Rack {
   val build = inProgress(buildId)

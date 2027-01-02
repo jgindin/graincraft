@@ -67,7 +67,7 @@ class LibraryPlansTest {
     val vm =
       LibraryViewModel(
         platform.graph,
-        sharedRack(platform.store).load,
+        sharedRack(platform.store),
         { Woods(emptyList()) },
         { ShopProfile() },
         compileDispatcher = Dispatchers.Unconfined,
@@ -89,7 +89,7 @@ class LibraryPlansTest {
     val vm =
       LibraryViewModel(
         platform.graph,
-        sharedRack(platform.store).load,
+        sharedRack(platform.store),
         { Woods(emptyList()) },
         { ShopProfile() },
         compileDispatcher = Dispatchers.Unconfined,
@@ -115,7 +115,7 @@ class LibraryPlansTest {
     val vm =
       LibraryViewModel(
         platform.graph,
-        sharedRack(platform.store).load,
+        sharedRack(platform.store),
         { Woods(emptyList()) },
         { profile },
       )

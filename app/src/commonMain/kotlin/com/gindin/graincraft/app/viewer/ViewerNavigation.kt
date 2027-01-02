@@ -43,8 +43,10 @@ internal class ViewerNavigation(
     destination = to
   }
 
+  /** Opens a board from the designs, or from a piece of lumber it holds. */
   fun openBoard(id: String) {
     boardId = id
+    destination = Destination.DESIGNS
   }
 
   fun closeBoard(id: String) {

@@ -4,12 +4,14 @@ import com.gindin.graincraft.app.testutil.inch
 import com.gindin.graincraft.app.ui.preview.PreviewExamples
 import com.gindin.graincraft.core.fabrication.CutPart
 import com.gindin.graincraft.core.shop.ShopProfile
+import com.gindin.graincraft.core.stock.stripsOf
 import com.gindin.graincraft.core.units.Length
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -37,7 +39,7 @@ class PlanWhileWantedTest {
     var planned = false
     launch {
       coroutineContext.cancel()
-      planWhileWanted(a.cutList, PlanLumber.w, ShopProfile()) {}
+      planWhileWanted(stripsOf(a.cutList), PlanLumber.w, ShopProfile()) {}
       planned = true
     }
     runCurrent()
@@ -75,5 +77,16 @@ class PlanWhileWantedTest {
     scheduler.runCurrent()
 
     assertEquals(listOf(inch(0, 1, 4)), seen)
+  }
+
+  @Test
+  fun planningWaitsForItsDispatcher() {
+    val scheduler = TestCoroutineScheduler()
+    val board = PlannedBoard(a, compute = StandardTestDispatcher(scheduler))
+    assertNull(board.lumber.state.value)
+
+    scheduler.runCurrent()
+
+    assertEquals(2, board.ready().plan.pieces.size)
   }
 }

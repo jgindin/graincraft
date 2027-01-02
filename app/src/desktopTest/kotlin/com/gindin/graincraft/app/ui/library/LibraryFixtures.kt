@@ -41,7 +41,7 @@ fun sampleDesign(
 internal fun libraryViewModel(
   platform: FakePlatform,
   rack: SharedRack = sharedRack(platform.store),
-) = LibraryViewModel(platform.graph, rack.load, { Woods(emptyList()) }, { ShopProfile() })
+) = LibraryViewModel(platform.graph, rack, { Woods(emptyList()) }, { ShopProfile() })
 
 /** A narrow end-grain board of nothing but walnut, which `PlanLumber.w` has enough of. */
 internal fun walnutBoard(): BoardDesign =

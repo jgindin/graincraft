@@ -36,6 +36,7 @@ import com.gindin.graincraft.app.AppInfo
 import com.gindin.graincraft.app.Destination
 import com.gindin.graincraft.app.EmptyTheTrash
 import com.gindin.graincraft.app.FollowSyncEvents
+import com.gindin.graincraft.app.RackDesigns
 import com.gindin.graincraft.app.RailScreen
 import com.gindin.graincraft.app.appLocals
 import com.gindin.graincraft.app.icon
@@ -173,6 +174,7 @@ private fun ViewerScreens(
             graph,
             version,
             woodSearch,
+            RackDesigns(models.library.names, navigation::openBoard),
             onDesktop = false,
           )
         }
@@ -210,6 +212,7 @@ private fun BoardRoute(
       models.units.formatter,
       graph.compute,
       alsoPlannedBy = models.library.alsoPlannedBy(id),
+      names = models.library.names,
       planner = graph.lumberPlanner,
     )
   }
@@ -231,6 +234,7 @@ private fun BoardRoute(
     onPrint = print.start,
     packetWaiting = print.isWaiting,
     snackbars = snackbars,
+    actions = lumber,
   )
 }
 

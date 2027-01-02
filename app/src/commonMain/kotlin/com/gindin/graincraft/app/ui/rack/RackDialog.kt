@@ -3,8 +3,12 @@ package com.gindin.graincraft.app.ui.rack
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import com.gindin.graincraft.core.stock.LostReason
 import com.gindin.graincraft.core.stock.Rack
 import com.gindin.graincraft.core.stock.StockPiece
+import com.gindin.graincraft.core.stock.claims
+import com.gindin.graincraft.core.stock.leftoversChecked
+import com.gindin.graincraft.core.stock.loseClaims
 
 /** The dialog the Lumber screen has open. */
 internal sealed interface RackDialog {
@@ -21,7 +25,10 @@ internal sealed interface RackDialog {
   data object Review : RackDialog
 }
 
-/** False once a sync has removed the piece the dialog is about, or changed the size being cut. */
+/**
+ * False once a sync has removed the piece the dialog is about, or changed the size being cut or
+ * given the piece to a board.
+ */
 private fun RackDialog.fits(rack: Rack): Boolean {
   val piece =
     when (this) {
@@ -31,7 +38,8 @@ private fun RackDialog.fits(rack: Rack): Boolean {
       else -> return true
     }
   val now = rack.pieces.firstOrNull { it.id == piece.id }
-  return now?.removed == null && (this !is RackDialog.Cut || now?.size == piece.size)
+  val canCut = now?.size == piece.size && piece.id !in rack.claims()
+  return now?.removed == null && (this !is RackDialog.Cut || canCut)
 }
 
 /** A piece's details close for the dialog they open, and stay open to restore or keep anyway. */
@@ -39,6 +47,7 @@ internal fun detailActions(
   row: RackRow,
   viewModel: RackViewModel,
   close: () -> Unit,
+  onOpenBoard: (String) -> Unit,
   open: (RackDialog) -> Unit,
 ): PieceActions {
   fun closeFor(dialog: RackDialog): () -> Unit = {
@@ -51,6 +60,9 @@ internal fun detailActions(
     onRemove = closeFor(RackDialog.Remove(row.piece)),
     onRestore = { viewModel.update { it.restore(row.piece.id) } },
     onKeepAnyway = { kept -> viewModel.update { it.keepAnyway(row.piece.id, kept) } },
+    onLeftoversChecked = { viewModel.update { it.leftoversChecked(row.piece.id) } },
+    onOpenBoard = onOpenBoard,
+    onRelease = { viewModel.update { it.loseClaims(row.piece.id, LostReason.RELEASED) } },
   )
 }
 
@@ -87,7 +99,13 @@ internal fun RackDialogs(
         onDismiss = { onDialog(null) },
       )
     is RackDialog.Cut -> CutDialog(dialog.piece, changes, onDismiss = { onDialog(null) })
-    is RackDialog.Remove -> RemoveDialog(dialog.piece, changes, onDismiss = { onDialog(null) })
+    is RackDialog.Remove ->
+      RemoveDialog(
+        dialog.piece,
+        state.uses[dialog.piece.id],
+        changes,
+        onDismiss = { onDialog(null) },
+      )
     RackDialog.Review -> ReviewDialog(state.review, changes, onDismiss = { onDialog(null) })
   }
 }

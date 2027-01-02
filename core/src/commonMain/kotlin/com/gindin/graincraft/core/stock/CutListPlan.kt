@@ -1,10 +1,9 @@
 package com.gindin.graincraft.core.stock
 
-import com.gindin.graincraft.core.fabrication.CutPart
 import com.gindin.graincraft.core.shop.ShopProfile
 
 /**
- * What some pieces give of a design, and what is left to buy.
+ * What some pieces give of a board, and what is left to buy.
  *
  * @property isBest whether no layout is better. Nothing shown says so.
  */
@@ -15,40 +14,41 @@ data class CutListPlan(val plan: LumberPlan, val shopping: Shopping, val isBest:
 }
 
 /**
- * Plans a design's cut list, [parts], from [pieces], as if it were the only board to make. Every
- * screen that says what lumber a design has uses this, so that they agree. It can take seconds.
+ * Plans a board's [strips] from [pieces]. They are all of a design's, by [stripsOf], or those that
+ * a board in progress is still missing. Every screen that says what lumber a board has uses this,
+ * so that they agree. It can take seconds.
  *
  * @param trying told of each piece when the search gets to it, and again when it comes back to it:
  *   far more often than anyone can read.
  * @param checkStopped as for [planLumber].
  */
-fun planCutList(
-  parts: List<CutPart>,
+fun planStrips(
+  strips: List<StripNeed>,
   pieces: List<StockPiece>,
   profile: ShopProfile,
   trying: (StockPiece) -> Unit = {},
   checkStopped: () -> Unit = {},
-): CutListPlan = plan(parts, pieces, profile, LONG, PlanWatch(trying, checkStopped))
+): CutListPlan = plan(strips, pieces, profile, LONG, PlanWatch(trying, checkStopped))
 
 /**
- * [planCutList] without the longer search, in under a second. Where it [CutListPlan.isBest] the two
+ * [planStrips] without the longer search, in under a second. Where it [CutListPlan.isBest] the two
  * give the same plan. Otherwise the longer one may use less wood and place more strips, never
  * fewer.
  */
-fun planCutListQuickly(
-  parts: List<CutPart>,
+fun planStripsQuickly(
+  strips: List<StripNeed>,
   pieces: List<StockPiece>,
   profile: ShopProfile,
   checkStopped: () -> Unit = {},
-): CutListPlan = plan(parts, pieces, profile, QUICK, PlanWatch({}, checkStopped))
+): CutListPlan = plan(strips, pieces, profile, QUICK, PlanWatch({}, checkStopped))
 
 private fun plan(
-  parts: List<CutPart>,
+  strips: List<StripNeed>,
   pieces: List<StockPiece>,
   profile: ShopProfile,
   budget: SearchBudget,
   watch: PlanWatch,
 ): CutListPlan {
-  val found = searchLumber(stripsOf(parts), pieces, profile, budget, watch)
+  val found = searchLumber(strips, pieces, profile, budget, watch)
   return CutListPlan(found.plan, shoppingFor(found.plan.unplaced, profile), found.exhaustive)
 }

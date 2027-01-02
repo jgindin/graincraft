@@ -177,7 +177,9 @@ private class StepWriter(
 
   /** The app can't know where on the board its label is, so it may have gone with a section. */
   private fun labelCheck(): CuttingStep? {
-    val end = leftovers.sizes.end?.takeIf { leftovers.end != null } ?: return null
+    // Once the cut is made the end may be used up, or carry another label by now.
+    val ends = leftovers.end != null && !planned.cut
+    val end = leftovers.sizes.end?.takeIf { ends } ?: return null
     // By its length, because a wide board can leave a large offcut beside the strips too.
     return CuttingStep(
       "Check that ${leftovers.end} is still on the ${f.format(end.length)} piece left over. Pencil " +

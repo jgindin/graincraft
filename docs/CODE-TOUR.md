@@ -412,8 +412,9 @@ In [core/.../guide/](../core/src/commonMain/kotlin/com/gindin/graincraft/core/gu
   milling stage naming the strips each piece gives ("Cut strips E, F and G from WAL 14, by its steps
   under "From your lumber"."), or what stock to buy. How to cut a piece is only in its own
   `cuttingSteps`, because parts may share a crosscut. A `MillRow` is copies of one part from one
-  source, so a part is split where its copies come from different places. A plan with no pieces
-  gives the same design back.
+  source, so a part is split where its copies come from different places, or where some of them are
+  cut already: those rows only say so ("Strips E and F are already cut, from WAL 14."). A plan with
+  no pieces gives the same design back.
 - `StageDiagramSvgBuilder.kt` turns a `Diagram` into a self-contained SVG string, polygons as
   paths. Numbers are written by hand so the JVM and Wasm give identical text.
 - `DesignCompiler.kt` runs the whole pipeline. It adds the design's embedded custom woods and
@@ -529,19 +530,20 @@ Lumber tab shows (section 18).
 - `Leftovers.kt`: `leftovers(size, sections, profile)`, what a piece leaves once its sections are
   cut: the end, at the piece's own thickness and width, and an edge offcut per section, surfaced at
   the thickness the section was planed to. Anything below the smallest piece size is dropped.
-  `Rack.leftoversOf` adds the labels (`LabelledLeftovers`) for a whole plan, by piece id, or for one
-  planned piece: the piece's own for an end of 1" or more, and the next children's, in the sections'
-  order, for the offcuts that `LeftoverRules` keeps. `Rack.nextChildren` gives them, here and when
-  `Rack.cut` hands them out. A cut already recorded has none for its offcuts, which are in the rack
-  by then, and as a board's plan can have a piece more than once, ask for each planned piece there.
+  `Rack.leftoversOf` adds the labels (`LabelledLeftovers`) for a whole plan, by planned piece, or
+  for one of them: the piece's own for an end of 1" or more, and the next children's, in the
+  sections' order, for the offcuts that `LeftoverRules` keeps. `Rack.nextChildren` gives them, here
+  and when `Rack.cut` hands them out. A cut already recorded has none for its offcuts, which are in
+  the rack by then. A board's plan can have a piece more than once, so nothing goes by the piece's
+  id.
 - `Shopping.kt`: `shoppingFor(strips, profile)`, what to buy for the strips not placed: the cut
   list's board feet (`lumber`), and for each wood and thickness the smallest board that gives all of
   its strips. A rip wider than `WIDE_LUMBER` names no width, since that part is glued up.
   `boardText` says that board, rounded up to the next 1/4" or 5 mm (`formatAtLeast`).
-- `CutListPlan.kt`: `planCutListQuickly` is `planCutList` without the longer search, and `isSettled`
-  says when the longer one can't place more strips. `planCutList(parts, pieces, profile)` is the
-  plan of a whole cut list with what is left to buy. The Lumber tab, packet, library and wood
-  suggestions all use it, so they agree about a board.
+- `CutListPlan.kt`: `planStripsQuickly` is `planStrips` without the longer search, and `isSettled`
+  says when the longer one can't place more strips. `planStrips(strips, pieces, profile)` is the
+  plan of all of a design's strips, or of those a board is missing, with what is left to buy. The
+  Lumber tab, packet, library and wood suggestions all use it, so they agree about a board.
 - `BoardBuild.kt`: `BoardBuild`, a board in progress or built, kept in `Rack.builds`: the strips it
   needs, a `BuildPiece` for each claim, live or lost (`LostReason`), and a `BuildCut` for each time
   a piece was cut for it. A cut keeps all that was sawn (`sections`), the strips as they were needed
@@ -555,13 +557,14 @@ Lumber tab shows (section 18).
 - `CutStrips.kt`: which strips a board has on the bench. `cutStrips` is every good one, also one it
   doesn't want now, `held` the wanted ones from one cut, and `numbered` gives a changed strip list
   the ids of the strips there are.
-- `Builds.kt`: what happens to a board: `start`, `claim`, `changeStrips`, `release`,
-  `releaseMisfits`, `recordCuts`, `stop` and `markBuilt`. Each checks everything first and throws
+- `Builds.kt`: what happens to a board: `start`, `claim`, `changeStrips`, `release`, `recordCuts`,
+  `stop` (`stopAll` for a deleted design) and `markBuilt`. Each checks everything first and throws
   `IllegalArgumentException` rather than change part of the rack. Plan again is `changeStrips` and
   then `claim`, in one change, with a plan made on a copy of the rack before it. `changeStrips`
   releases the claims and keeps the cut strips that match in wood and size and could lie as they
-  were cut, by their ids, so a strip's id is not its place in the cut list. `releaseMisfits` looks
-  only at the piece just edited or removed.
+  were cut, by their ids, so a strip's id is not its place in the cut list.
+- `ClaimFit.kt`: whether claimed strips can still be cut. `releaseMisfits` looks only at the piece
+  just edited or removed, and `claimsFit` at all that a board claims, in the shop as it is now.
 
 ## 10. Shop packet
 
@@ -575,8 +578,8 @@ In [core/.../packet/](../core/src/commonMain/kotlin/com/gindin/graincraft/core/p
   `"<name> - shop packet.html"`. All text is escaped.
 - `PacketLumber.kt`: what the rack gives of the board. With a piece planned, the packet adds "From
   your lumber" (each piece's place, diagram, steps and leftovers) before a shopping list of only the
-  rest, left out when that is nothing, and its guide names the pieces. With none it is the same
-  packet as without lumber.
+  rest, left out when that is nothing, and its guide names the pieces. Cuts that are made are left
+  out. With none it is the same packet as without lumber.
 
 ## 10a. Combining two devices' changes
 
@@ -798,7 +801,7 @@ In [ui/library/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/libra
   chosen pattern moves the choice to stripes. The custom thickness follows core's
   `thicknessRange(mode)` (`core.fabrication.ThicknessRange.kt`, which validation uses too), so face
   grain allows 1/2". Unreadable files show as "Can't open" cards.
-- `LibraryPlanner` (`LibraryLumber.kt`) plans each listed design from the rack on
+- `LibraryPlanner` (`LibraryLumber.kt`) plans each listed design from the pieces no board holds, on
   `AppGraph.compute`, after the cards show, each as if it were the only one.
   `LibraryViewModel.lumber` has the results by design id, and a card says "You have the lumber" or
   what is short (`shortText`). The planner runs again when the designs, the rack or the shop profile
@@ -808,7 +811,10 @@ In [ui/library/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/libra
   was planned for anything earlier at once; a design listed again with the same cut list keeps its
   result. The desktop's "Can build now" chip (`CanBuild.kt`) shows while the rack has lumber, and
   the planner keeps its choice. `alsoPlannedBy(id)` tells an open board which other designs plan on
-  each piece.
+  each piece. A design whose board is started or built (`LibraryPlanner.builds`) isn't planned: its
+  card says "In progress" or "Built" with the date, and it is not under Can build now.
+- Deleting a design whose board is in progress asks first (`LibraryDialogs.kt`), and releases the
+  lumber once the design is in the trash. Undo brings back only the design.
 - `ui/preview/FlatBoardDrawing.kt` draws a compiled layout from above in each species' raw colour;
   `DesignThumbnail` uses it; the editor uses `BoardPreview` beside it.
 - `App` keeps the open design's id and shows the editor for it (see section 18), and purges the
@@ -885,6 +891,12 @@ between Designs and Shop (`Destination.LUMBER`, the Material Symbols `ic_shelves
   what the board still says and has **Done**, and its wood's row counts such pieces. A dialog whose
   piece a sync removes, or resizes while it is being cut, closes, and saving an edit changes only
   the fields the owner touched.
+- A piece that a board in progress holds has `RackRow.usedBy`, with the design's name now, from
+  `LibraryViewModel.names`, or else the one it was started under. Its row says "In use for …", and
+  its details have **Open board**, unless the design is gone, and **Release**. It can't be cut, and
+  Review leaves it out. Removing it releases it, and an edit that no longer fits its strips does
+  too (`releaseMisfits`). A piece with `checkLeftovers`, cut on two devices, says so until
+  **Checked** is pressed.
 - `RackScreen` lists one `WoodRow` per wood (swatch, name, pieces, board feet and value, a warning
   mark when Review lists any of its pieces), which opens in place to show its pieces as
   `PieceRow`s (label, size and location, a warning mark with the verdict as its tooltip, board
@@ -1193,6 +1205,22 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/editor
   which are open (`OpenPieces`). An open one starts with the piece's size and place. Those designs
   (`alsoPlannedBy`) come from the library and join the plan once it is made, so a change to another
   design plans nothing here again.
+- A board not in progress is planned from the pieces no board holds (`Board.kt`), and `inUse` names
+  those that others hold and it would have used. Start board opens `StartBoardDialog`, whose state
+  is `StartBoard` in the view model: the pieces that could give a strip, those left out, and the
+  plan without them, made again at every change. `BoardLumber.start` claims exactly the finished
+  plan that is shown, or returns false and changes nothing.
+- A board in progress shows what it holds at once (`Board.held`), then what else the rack could give
+  of its missing strips (`offer`, taken by `claimOffer`). Until that is known the state is
+  `looking`, and the tab shows neither a shopping list nor that nothing could be planned. `lost` are
+  the claims that ended without the owner releasing them (`LostClaim.kt`). It is `stale` when the
+  design needs other strips than the board was started for, or a claim no longer fits the shop's
+  settings. While it is stale or planned again, the guide, packet and cut list have only its cuts
+  that still serve (`sources`, from core's `cutsServing`), and the packet says so in place of a
+  shopping list. `planAgain` (`PlanAgain.kt`) plans on a copy of the rack and changes the real one
+  in one update at the end. `BoardActions.kt` has Start board, the In progress menu and these
+  notices. `EditorScreen` and `BoardScreen` show the actions only when given the `BoardLumber`. All
+  of this changes only the rack, so the phone has the same.
 - `DiagramCanvas` draws a core `Diagram` (inches) from `LabelPlacer`'s `PlacedDiagram`
   (`placedFor`, `FittedDiagram`): labels are at the theme's small label size however the drawing
   is scaled, and the drawing is fitted to the pane but never below 15 dp an inch (unless it is at
@@ -1319,7 +1347,8 @@ that the desktop tests and goldens cover it.
   set their own width use `wideDialog`, which keeps their buttons above an on-screen keyboard, and
   `commitsOnDone` makes that keyboard's Done key commit a number as Enter does.
 - `DesignsScreen` is the library's `LibraryContent` without its `LibraryEdits`, which leaves out New
-  and the cards' menus. Its cards say what the lumber is short of, without the "Can build now" chip.
+  and the cards' menus. Its cards say what the lumber is short of, or that the board is
+  started or built, without the "Can build now" chip.
 - `GrainCraftApplication` keeps the one `AppGraph`, which `androidAppGraph` builds: the files are in
   `workspace/` in the app's private folder, `AndroidFileDialogs` picks a file through FileKit, and
   `androidStorageHost` signs in to Google Drive through `GooglePlayGrants`. `MainActivity` shows

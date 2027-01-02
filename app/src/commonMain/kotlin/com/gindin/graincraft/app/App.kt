@@ -35,6 +35,7 @@ import com.gindin.graincraft.app.ui.woods.WoodsScreen
 import com.gindin.graincraft.app.ui.woods.WoodsViewModel
 import com.gindin.graincraft.core.design.BoardDesign
 import com.gindin.graincraft.core.units.UnitFormatter
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -102,6 +103,7 @@ internal fun AppShell(
                 graph,
                 version,
                 woodSearch,
+                RackDesigns(library.names, nav::openDesign),
               )
           }
         }
@@ -118,7 +120,7 @@ private fun libraryViewModel(
   shop: ShopViewModel,
   formatter: () -> UnitFormatter,
 ): LibraryViewModel = viewModel {
-  LibraryViewModel(graph, rack.load, { woods.woods.value }, { shop.profile.value }, formatter)
+  LibraryViewModel(graph, rack, { woods.woods.value }, { shop.profile.value }, formatter)
 }
 
 /** The open design's editor, or the library when none is open. */
@@ -220,6 +222,9 @@ internal fun appLocals(formatter: UnitFormatter, graph: AppGraph) =
     LocalDiagramDispatcher provides graph.compute,
   )
 
+/** The saved designs, for the lumber they hold: their [names] by id, and how to [open] one. */
+internal class RackDesigns(val names: Flow<Map<String, String>>, val open: (String) -> Unit)
+
 /** The screen of a [destination] other than Designs, in the desktop app and the viewer alike. */
 @Composable
 internal fun RailScreen(
@@ -231,6 +236,7 @@ internal fun RailScreen(
   graph: AppGraph,
   version: String,
   woodSearch: FocusRequester,
+  designs: RackDesigns,
   onDesktop: Boolean = true,
 ) {
   when (destination) {
@@ -252,7 +258,8 @@ internal fun RailScreen(
     Destination.SHOP -> ShopScreen(shopViewModel)
     Destination.LUMBER ->
       RackScreen(
-        viewModel { graph.newRack(rack, woodsViewModel, shopViewModel) },
+        viewModel { graph.newRack(rack, woodsViewModel, shopViewModel, designs.names) },
+        onOpenBoard = designs.open,
         detailsBeside = !onDesktop && isExpanded(),
       )
     else -> PlaceholderScreen(destination)

@@ -10,14 +10,14 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -45,8 +45,8 @@ class BoardLumberTest {
       listOf("wal9" to 1, "wal14" to 3),
       state.plan.pieces.map { p -> p.piece.id to p.sections.sumOf { it.strips.size } },
     )
-    assertEquals(inch(26, 7, 8), state.leftovers.getValue("wal14").sizes.end?.length)
-    assertEquals(inch(0, 7, 8), state.leftovers.getValue("wal9").sizes.end?.length)
+    assertEquals(inch(26, 7, 8), state.left("wal14").sizes.end?.length)
+    assertEquals(inch(0, 7, 8), state.left("wal9").sizes.end?.length)
     assertEquals(listOf("hard-maple"), state.shopping.lines.map { it.lumber.speciesId })
   }
 
@@ -58,7 +58,7 @@ class BoardLumberTest {
 
     val state = board.ready()
     assertEquals(listOf("wal14"), state.plan.pieces.map { it.piece.id })
-    assertEquals(setOf("wal14"), state.leftovers.keys)
+    assertEquals(setOf("wal14"), state.leftovers.keys.map { it.piece.id }.toSet())
     assertEquals(listOf("wal14"), state.pieces.map { it.id })
   }
 
@@ -70,7 +70,7 @@ class BoardLumberTest {
 
     val state = board.ready()
     assertEquals(inch(0, 1, 4), state.profile.kerf)
-    assertEquals(inch(26, 3, 4), state.leftovers.getValue("wal14").sizes.end?.length)
+    assertEquals(inch(26, 3, 4), state.left("wal14").sizes.end?.length)
   }
 
   @Test
@@ -115,14 +115,21 @@ class BoardLumberTest {
     }
   }
 
+  /** Three strips and two kerfs fit `WAL 14` as it is, and not with a saw of this width. */
   @Test
-  fun planningWaitsForItsDispatcher() {
-    val scheduler = TestCoroutineScheduler()
-    val board = board(compute = StandardTestDispatcher(scheduler))
-    assertNull(board.lumber.state.value)
+  fun aWiderKerfMakesTheClaimStale() {
+    val board = board()
+    board.startWithout()
+    assertFalse(board.ready().stale)
 
-    scheduler.runCurrent()
+    board.profile.value = ShopProfile(kerf = inch(0, 7, 8))
 
-    assertEquals(2, board.ready().plan.pieces.size)
+    val state = board.ready()
+    assertTrue(state.stale)
+    assertSame(a, state.guide)
+    assertEquals(setOf("wal9", "wal14"), board.claimed())
   }
 }
+
+private fun BoardLumberState.left(id: String) =
+  leftovers.getValue(plan.pieces.single { it.piece.id == id })

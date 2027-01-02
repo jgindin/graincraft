@@ -56,7 +56,7 @@ internal fun rememberViewerModels(graph: AppGraph): ViewerModels {
   val library = viewModel {
     LibraryViewModel(
       graph,
-      rack.load,
+      rack,
       { woods.woods.value },
       { shop.profile.value },
       { units.formatter.value },

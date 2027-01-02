@@ -3,14 +3,18 @@ package com.gindin.graincraft.app.ui.library
 import com.gindin.graincraft.app.data.RackLoad
 import com.gindin.graincraft.app.ui.editor.nameOf
 import com.gindin.graincraft.app.ui.lumber.LumberPlanner
-import com.gindin.graincraft.core.fabrication.CutPart
 import com.gindin.graincraft.core.fabrication.formatBoardFeet
 import com.gindin.graincraft.core.guide.joinAnd
 import com.gindin.graincraft.core.shop.ShopProfile
+import com.gindin.graincraft.core.stock.BoardBuild
 import com.gindin.graincraft.core.stock.CutListPlan
 import com.gindin.graincraft.core.stock.Shopping
 import com.gindin.graincraft.core.stock.StockPiece
+import com.gindin.graincraft.core.stock.StripNeed
+import com.gindin.graincraft.core.stock.buildOf
 import com.gindin.graincraft.core.stock.inRack
+import com.gindin.graincraft.core.stock.stripsOf
+import com.gindin.graincraft.core.stock.unclaimed
 import com.gindin.graincraft.core.wood.Woods
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -28,7 +32,7 @@ import kotlinx.coroutines.withContext
 private const val MOST_WOODS_NAMED = 2
 
 /**
- * What the rack gives one design, as if it were the only one.
+ * What the pieces that no board holds give one design, as if it were the only one.
  *
  * @property pieceIds the pieces its plan cuts.
  * @property shopping what to buy for the strips no piece gives.
@@ -82,27 +86,35 @@ class LibraryPlanner(
   private val compute: CoroutineDispatcher,
   private val planner: LumberPlanner,
 ) {
-  /** What the plans are made from: the cut lists by design id, and the rest. */
+  /**
+   * What the plans are made from: the strips by design id, the pieces that no board holds, or null
+   * with no lumber at all, and the rest.
+   */
   private data class Inputs(
-    val cutLists: Map<String, List<CutPart>>,
-    val pieces: List<StockPiece>,
+    val strips: Map<String, List<StripNeed>>,
+    val pieces: List<StockPiece>?,
     val profile: ShopProfile,
   )
 
   private val mutableLumber = MutableStateFlow(emptyMap<String, DesignLumber>())
+  private val mutableBuilds = MutableStateFlow(emptyMap<String, BoardBuild>())
   private val mutableHasLumber = MutableStateFlow(false)
   private val mutableCanBuildOnly = MutableStateFlow(false)
-  private var listed = Inputs(emptyMap(), emptyList(), profile())
+  private var listed = Inputs(emptyMap(), null, profile())
   private var current = listed
   private var planning: Job? = null
 
   /**
    * By design id. A design that can't be compiled has none, nor has one still being planned, nor
-   * any while the rack is locked or has no pieces.
+   * any while the rack is locked or has no pieces. A design with a board started or built has none
+   * either: what it takes is settled, and no longer in the way of the others.
    */
   val lumber: StateFlow<Map<String, DesignLumber>> = mutableLumber.asStateFlow()
 
-  /** Whether the rack has any pieces to plan from. */
+  /** The board in progress, or else built last, of each design that has one, by its id. */
+  val builds: StateFlow<Map<String, BoardBuild>> = mutableBuilds.asStateFlow()
+
+  /** Whether the rack has any pieces, for a board that is started too. */
   val hasLumber: StateFlow<Boolean> = mutableHasLumber.asStateFlow()
 
   /** Whether the owner asked for only the designs that can be built; kept while the app runs. */
@@ -111,9 +123,12 @@ class LibraryPlanner(
   init {
     scope.launch {
       rack.collect { load ->
-        val pieces = (load as? RackLoad.Ready)?.rack?.inRack().orEmpty()
-        listed = Inputs(listed.cutLists, pieces, listed.profile)
-        mutableHasLumber.value = pieces.isNotEmpty()
+        val known = (load as? RackLoad.Ready)?.rack
+        val pieces = known?.takeIf { it.inRack().isNotEmpty() }?.unclaimed()
+        val started = known?.builds.orEmpty().map { it.designId }.toSet()
+        mutableBuilds.value = started.associateWith { checkNotNull(known?.buildOf(it)) }
+        listed = Inputs(listed.strips, pieces, listed.profile)
+        mutableHasLumber.value = pieces != null
         update()
       }
     }
@@ -125,8 +140,10 @@ class LibraryPlanner(
 
   /** Plans [items], which were compiled with [compiledWith]. */
   fun list(items: List<LibraryItem>, compiledWith: ShopProfile) {
-    val cutLists = items.mapNotNull { item -> item.compiled?.let { item.id to it.cutList } }
-    listed = Inputs(cutLists.toMap(), listed.pieces, compiledWith)
+    val strips = items.mapNotNull { item ->
+      item.compiled?.let { item.id to stripsOf(it.cutList) }
+    }
+    listed = Inputs(strips.toMap(), listed.pieces, compiledWith)
     update()
   }
 
@@ -136,25 +153,27 @@ class LibraryPlanner(
   private fun update() {
     val before = current
     val now =
-      if (listed.profile == profile()) listed else Inputs(emptyMap(), listed.pieces, listed.profile)
+      if (listed.profile == profile()) listed.copy(strips = listed.strips - builds.value.keys)
+      else Inputs(emptyMap(), listed.pieces, listed.profile)
     // The designs are often listed again as they were, which is no reason to begin anew.
     if (now == before && planning?.isActive == true) return
     planning?.cancel()
     current = now
     val kept =
       if (before.pieces == now.pieces && before.profile == now.profile)
-        lumber.value.filterKeys { now.cutLists[it] == before.cutLists[it] }
+        lumber.value.filterKeys { now.strips[it] == before.strips[it] }
       else emptyMap()
     mutableLumber.value = kept
-    val missing = now.cutLists - kept.keys
-    if (now.pieces.isEmpty() || missing.isEmpty()) return
+    val missing = now.strips - kept.keys
+    val pieces = now.pieces
+    if (pieces == null || missing.isEmpty()) return
     planning = scope.launch {
       val quick =
         withContext(compute) {
-          missing.mapValues { (_, parts) ->
+          missing.mapValues { (_, strips) ->
             // A large library takes a while, and a newer rack may have made this one pointless.
             ensureActive()
-            planner.quickPlan(parts, now.pieces, now.profile)
+            planner.quickPlan(strips, pieces, now.profile)
           }
         }
       val (settled, open) = quick.entries.partition { it.value.isSettled }
@@ -162,7 +181,7 @@ class LibraryPlanner(
       for ((id) in open) {
         val plan =
           withContext(compute) {
-            planner.plan(missing.getValue(id), now.pieces, now.profile)
+            planner.plan(missing.getValue(id), pieces, now.profile)
           }
         mutableLumber.value += id to plan.designLumber()
       }

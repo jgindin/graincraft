@@ -449,6 +449,43 @@ class ShopPacketExporterTest {
     assertTrue(maple.isNotEmpty() && maple.all { "<td>8/4 stock, " in it }, "$maple")
   }
 
+  private fun LumberPlan.cut(vararg ids: String) =
+    copy(
+      pieces = pieces.map { if (it.piece.id in ids) it.copy(cut = true, strips = strips) else it },
+    )
+
+  /** A piece can be there twice, and each has its own steps and leftovers. */
+  @Test
+  fun aCutThatIsDoneIsNotPrintedAmongThoseToMake() {
+    val compiled = compile(Examples.a)
+    val rack = listOf(PlanExamples.wal14, wal9)
+    val plan = planLumber(stripsOf(compiled.cutList), rack, profile)
+    val (nine, fourteen) = plan.pieces
+    val end = fourteen.copy(piece = nine.piece.copy(size = fourteen.piece.size))
+    fun page(plan: LumberPlan) =
+      ShopPacketExporter.html(
+        compiled,
+        woods,
+        profile,
+        fmt,
+        lumberOf(plan, rack, held = true),
+      )
+    val made = nine.copy(cut = true, strips = plan.strips)
+    val twice = page(plan.copy(pieces = listOf(made, end)))
+    val section = twice.substringAfter("<h2>From your lumber</h2>").substringBefore("</section>")
+    assertEquals(1, section.split("<h3>WAL 9").size - 1)
+    assertTrue(escapeHtml("Rip 3 strips") in section)
+    assertFalse(escapeHtml("Rip 1 strip ") in section)
+    assertTrue(escapeHtml("Pencil WAL 9.1 on") in section, section)
+
+    val done = page(plan.cut("wal9", "wal14"))
+    assertFalse("From your lumber" in done)
+    assertTrue("are already cut, from WAL 14." in done)
+    // What is cut is still not to buy.
+    val list = done.substringAfter("<h2>Shopping list</h2>").substringBefore("</section>")
+    assertFalse("Black Walnut" in list)
+  }
+
   @Test
   fun heldPiecesHaveNoNote() {
     val page = planned(wal9, held = true)

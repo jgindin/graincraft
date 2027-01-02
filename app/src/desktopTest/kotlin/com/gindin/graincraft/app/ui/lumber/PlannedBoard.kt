@@ -1,6 +1,6 @@
 package com.gindin.graincraft.app.ui.lumber
 
-import com.gindin.graincraft.app.testutil.FakeWorkspaceStore
+import com.gindin.graincraft.app.data.RackStore
 import com.gindin.graincraft.app.ui.editor.inchFormatter
 import com.gindin.graincraft.app.ui.preview.PreviewExamples
 import com.gindin.graincraft.app.ui.rack.sharedRack
@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 /** A board's plan from [store]'s rack, with every input a test can change. */
 internal class PlannedBoard(
   design: CompiledDesign,
-  store: FakeWorkspaceStore = storeWith(PlanLumber.w),
+  store: RackStore = storeWith(PlanLumber.w),
   compute: CoroutineDispatcher = Dispatchers.Unconfined,
   planner: LumberPlanner = LumberPlanner(),
   scope: CoroutineScope? = null,
@@ -27,6 +27,7 @@ internal class PlannedBoard(
   val woods = MutableStateFlow(PreviewExamples.woods)
   val formatter = MutableStateFlow(inchFormatter)
   val others = MutableStateFlow(emptyMap<String, List<String>>())
+  val names = MutableStateFlow(emptyMap<String, String>())
   val lumber =
     BoardLumber(
       rack,
@@ -37,6 +38,7 @@ internal class PlannedBoard(
       compute,
       scope = scope,
       alsoPlannedBy = others,
+      names = names,
       planner = planner,
     )
 

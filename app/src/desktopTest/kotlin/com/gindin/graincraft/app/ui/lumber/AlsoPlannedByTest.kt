@@ -55,7 +55,7 @@ class AlsoPlannedByTest {
     runDesktopComposeUiTest(1600, 1200) {
       val planned = lumberFor(a, storeWith(PlanLumber.w))
       var others by mutableStateOf(listOf("Cherry checkerboard"))
-      setContent { LumberTabHost(a, planned.withAlsoPlannedBy(mapOf("wal14" to others))) }
+      setContent { LumberTabHost(a, planned.with(alsoPlannedBy = mapOf("wal14" to others))) }
       val one = "Cherry checkerboard also plans on this piece."
       onNodeWithText(one).assertDoesNotExist()
       onNodeWithTag("plan-piece-wal14").performClick()

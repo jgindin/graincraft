@@ -159,6 +159,10 @@ data class Rack(
   }
 }
 
+/** The owner has compared the list with what is left of a piece that two devices cut. */
+fun Rack.leftoversChecked(id: String): Rack =
+  copy(pieces = pieces.map { if (it.id == id) it.copy(checkLeftovers = false) else it })
+
 /** Every label a piece has or still has pencilled on it; none may be handed out again. */
 fun Rack.handedOut(): List<PieceLabel> = pieces.flatMap { listOfNotNull(it.label, it.relabelFrom) }
 

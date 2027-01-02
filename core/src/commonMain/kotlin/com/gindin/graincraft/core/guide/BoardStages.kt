@@ -66,11 +66,15 @@ private fun panelsOf(part: CutPart): String =
 /**
  * Points to the piece's own steps, the one place that says how to cut it: strips of several parts
  * may share a crosscut, which every part's row would otherwise ask for again. The heading is that
- * of the Lumber tab and of the shop packet.
+ * of the Lumber tab and of the shop packet. Strips that are cut have nothing left to do to them,
+ * and the row only says where they are from.
  */
-private fun pieceHow(from: PieceStrips): String =
-  "cut ${byLetter(from.stripIds)} from ${from.piece.label}, by its steps under " +
-    "\"From your lumber\"."
+private fun pieceHow(from: PieceStrips): String {
+  val strips = byLetter(from.stripIds)
+  val are = if (from.stripIds.size == 1) "is" else "are"
+  return if (from.cut) "$strips $are already cut, from ${from.piece.label}."
+  else "cut $strips from ${from.piece.label}, by its steps under \"From your lumber\"."
+}
 
 private fun millHow(g: GuideContext, row: MillRow): String {
   val part = row.part
@@ -90,9 +94,10 @@ private fun millHow(g: GuideContext, row: MillRow): String {
 private fun millSentence(g: GuideContext, row: MillRow): String {
   val part = row.part
   fun f(length: Length) = millLength(g, part, length)
-  val head =
-    "Mill ${plural(row.count, "${g.name(part.speciesId)} part")} ${millSize(g, part)} " +
+  val what =
+    "${plural(row.count, "${g.name(part.speciesId)} part")} ${millSize(g, part)} " +
       "(${panelsOf(part)})"
+  val head = if (row.from?.cut == true) what else "Mill $what"
   val stock = part.stock
   val how =
     if (row.from != null) {

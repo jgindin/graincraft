@@ -29,7 +29,6 @@ import com.gindin.graincraft.app.ui.library.formatDate
 import com.gindin.graincraft.app.ui.theme.Spacing
 import com.gindin.graincraft.core.stock.PieceThickness
 import com.gindin.graincraft.core.stock.Rack
-import com.gindin.graincraft.core.stock.StockPiece
 import com.gindin.graincraft.core.stock.Verdict
 import com.gindin.graincraft.core.stock.headline
 import com.gindin.graincraft.core.stock.lines
@@ -53,7 +52,7 @@ internal fun PieceDetails(
       dismissLabel = "Close",
       dismissTag = "piece-close",
       onDismiss = onDismiss,
-      buttons = { PieceButtons(row.piece, actions) },
+      buttons = { PieceButtons(row, actions) },
     ) {
       ScrollingColumn("piece-details-scrollbar") { PieceFacts(row, rack, actions) }
     }
@@ -69,7 +68,7 @@ internal fun PieceDetails(
       },
       dismissButton = {
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-          PieceButtons(row.piece, actions)
+          PieceButtons(row, actions)
         }
       },
     )
@@ -108,7 +107,7 @@ internal fun PiecePane(
           PieceFacts(row, rack, actions)
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-          PieceButtons(row.piece, actions)
+          PieceButtons(row, actions)
         }
       }
     }
@@ -141,23 +140,71 @@ private fun PieceFacts(row: RackRow, rack: Rack, actions: PieceActions) {
         Text("Keep anyway", modifier = Modifier.padding(start = Spacing.sm))
       }
     }
+    if (piece.checkLeftovers) CheckLeftovers(actions.onLeftoversChecked)
+    // Last, as it says why one of the buttons below is off.
+    row.usedBy?.let { InUse(it, actions) }
   }
 }
 
 @Composable
-private fun PieceButtons(piece: StockPiece, actions: PieceActions) {
-  if (piece.removed == null) {
-    PieceButton("Remove", "piece-remove", actions.onRemove)
-    PieceButton("Cut", "piece-cut", actions.onCut)
-    PieceButton("Edit", "piece-edit", actions.onEdit)
+private fun CheckLeftovers(onChecked: () -> Unit) {
+  Row(verticalAlignment = Alignment.CenterVertically) {
+    Text(
+      CHECK_LEFTOVERS,
+      style = MaterialTheme.typography.bodyMedium,
+      modifier = Modifier.weight(1f),
+    )
+    TextButton(onClick = onChecked, modifier = Modifier.testTag("piece-leftovers-checked")) {
+      Text("Checked")
+    }
+  }
+}
+
+/** The board that holds the piece, and the way to it or to have the piece back. */
+@Composable
+private fun InUse(use: PieceUse, actions: PieceActions) {
+  Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+    Text(
+      inUseText(use),
+      style = MaterialTheme.typography.titleSmall,
+      modifier = Modifier.testTag("piece-in-use"),
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+      use.designId?.let { id ->
+        PieceButton("Open board", "piece-open-board") { actions.onOpenBoard(id) }
+      }
+      PieceButton("Release", "piece-release", onClick = actions.onRelease)
+    }
+    Text(
+      "It can't be cut here while a board holds it. Release frees it.",
+      style = MaterialTheme.typography.bodySmall,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+      modifier = Modifier.testTag("piece-cut-held"),
+    )
+  }
+}
+
+@Composable
+private fun PieceButtons(row: RackRow, actions: PieceActions) {
+  if (row.piece.removed == null) {
+    PieceButton("Remove", "piece-remove", onClick = actions.onRemove)
+    PieceButton("Cut", "piece-cut", enabled = row.usedBy == null, onClick = actions.onCut)
+    PieceButton("Edit", "piece-edit", onClick = actions.onEdit)
   } else {
-    PieceButton("Restore", "piece-restore", actions.onRestore)
+    PieceButton("Restore", "piece-restore", onClick = actions.onRestore)
   }
 }
 
 @Composable
-private fun PieceButton(label: String, tag: String, onClick: () -> Unit) {
-  OutlinedButton(onClick = onClick, modifier = Modifier.testTag(tag)) { Text(label) }
+private fun PieceButton(
+  label: String,
+  tag: String,
+  enabled: Boolean = true,
+  onClick: () -> Unit,
+) {
+  OutlinedButton(onClick = onClick, enabled = enabled, modifier = Modifier.testTag(tag)) {
+    Text(label)
+  }
 }
 
 @Composable

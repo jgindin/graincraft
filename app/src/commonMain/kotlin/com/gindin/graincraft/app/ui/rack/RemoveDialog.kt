@@ -28,9 +28,16 @@ import com.gindin.graincraft.core.stock.StockPiece
 /**
  * Takes a piece out of the rack with a reason and an optional note. The piece stays in the file, so
  * its label is never handed out again.
+ *
+ * @param usedBy the board in progress that holds the piece, and then needs its strips from others.
  */
 @Composable
-internal fun RemoveDialog(piece: StockPiece, changes: RackChanges, onDismiss: () -> Unit) {
+internal fun RemoveDialog(
+  piece: StockPiece,
+  usedBy: PieceUse?,
+  changes: RackChanges,
+  onDismiss: () -> Unit,
+) {
   var reason by remember { mutableStateOf(RemovalReason.USED) }
   var note by remember { mutableStateOf("") }
   AlertDialog(
@@ -43,6 +50,12 @@ internal fun RemoveDialog(piece: StockPiece, changes: RackChanges, onDismiss: ()
             "mark on the board can't point to another piece.",
           modifier = Modifier.testTag("remove-text"),
         )
+        if (usedBy != null) {
+          Text(
+            "It is in use for ${usedBy.name}, which will need its strips from other lumber.",
+            modifier = Modifier.testTag("remove-in-use"),
+          )
+        }
         Column(modifier = Modifier.selectableGroup()) {
           RemovalReason.entries.forEach { r ->
             Row(
@@ -67,7 +80,7 @@ internal fun RemoveDialog(piece: StockPiece, changes: RackChanges, onDismiss: ()
     confirmButton = {
       Button(
         onClick = {
-          changes.update { it.remove(piece.id, reason, note.trim(), changes.now()) }
+          changes.remove(piece.id, reason, note)
           onDismiss()
         },
         modifier = Modifier.testTag("remove-confirm"),

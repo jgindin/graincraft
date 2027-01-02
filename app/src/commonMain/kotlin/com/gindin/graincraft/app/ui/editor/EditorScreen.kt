@@ -52,8 +52,10 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.gindin.graincraft.app.AppAction
+import com.gindin.graincraft.app.ui.lumber.BoardLumber
 import com.gindin.graincraft.app.ui.lumber.LumberOfBoard
 import com.gindin.graincraft.app.ui.lumber.OpenPieces
+import com.gindin.graincraft.app.ui.lumber.StartBoardDialog
 import com.gindin.graincraft.app.ui.theme.Spacing
 import com.gindin.graincraft.core.compile.CompileResult
 import com.gindin.graincraft.core.compile.CompiledDesign
@@ -81,6 +83,7 @@ private val NAME_FIELD_WIDTH = 320.dp
  * @param packetWaiting whether an export is waiting for the board to be planned.
  * @param snackbars where the shop packet export reports that it saved the file.
  * @param paintKeys registers the painting shortcuts while the paint canvas has focus.
+ * @param board starts the board and what follows, or null to only look at its lumber.
  */
 @Composable
 fun EditorScreen(
@@ -91,6 +94,7 @@ fun EditorScreen(
   packetWaiting: Boolean = false,
   snackbars: SnackbarHostState = remember { SnackbarHostState() },
   paintKeys: @Composable (Map<AppAction, () -> Unit>) -> Unit = {},
+  board: BoardLumber? = null,
 ) {
   val state by viewModel.state.collectAsState()
   val focus = LocalFocusManager.current
@@ -136,12 +140,14 @@ fun EditorScreen(
       errors,
       lumber,
       openPieces,
+      board,
       centre,
       tab,
       Modifier.padding(padding),
     )
   }
 
+  board?.let { StartBoardDialog(it, state.woods) }
   state.pendingGrainSwitch?.let { mode ->
     GrainSwitchDialog(
       mode,
@@ -164,12 +170,23 @@ private fun EditorPanes(
   errors: List<CompileError>,
   lumber: LumberOfBoard?,
   openPieces: OpenPieces,
+  board: BoardLumber?,
   centre: CentreState,
   tab: MutableState<EditorTab>,
   modifier: Modifier,
 ) {
   val results: @Composable (EditorTab, Modifier) -> Unit = { shown, place ->
-    ResultContent(shown, state.compile, state.woods, compiled, errors, lumber, openPieces, place)
+    ResultContent(
+      shown,
+      state.compile,
+      state.woods,
+      compiled,
+      errors,
+      lumber,
+      openPieces,
+      board,
+      place,
+    )
   }
   Box(modifier.fillMaxSize()) {
     // The window's width, not the editor's: the rail beside the editor does not count.

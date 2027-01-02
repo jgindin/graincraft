@@ -238,6 +238,7 @@ private fun boardLumber(
       editor.formatter,
       graph.compute,
       alsoPlannedBy = library.alsoPlannedBy(id),
+      names = library.names,
       planner = graph.lumberPlanner,
     )
   }
@@ -268,7 +269,8 @@ internal fun EditorRoute(
   DisposableEffect(owner) { onDispose { owner.viewModelStore.clear() } }
   CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
     val editor = viewModel(key = "editor-$id") { newEditor(design) }
-    val lumber by boardLumber(id, editor, rack, library, graph).state.collectAsState()
+    val board = boardLumber(id, editor, rack, library, graph)
+    val lumber by board.state.collectAsState()
     DisposableEffect(editor) {
       controller.openEditor = editor
       onDispose { if (controller.openEditor === editor) controller.openEditor = null }
@@ -308,6 +310,7 @@ internal fun EditorRoute(
       packetWaiting = export.isWaiting,
       snackbars = snackbars,
       paintKeys = { RegisterActions(controller, it) },
+      board = board,
     )
   }
 }

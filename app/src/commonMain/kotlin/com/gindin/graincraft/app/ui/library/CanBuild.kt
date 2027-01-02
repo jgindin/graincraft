@@ -15,32 +15,42 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import com.gindin.graincraft.app.ui.theme.Spacing
 import com.gindin.graincraft.core.compile.CompiledDesign
+import com.gindin.graincraft.core.stock.BoardBuild
 import com.gindin.graincraft.core.wood.Woods
 
 /** The choice to show only the designs that can be built. */
 internal class CanBuildFilter(val on: Boolean, val onChange: (Boolean) -> Unit)
 
 /**
- * What the library shows of the owner's lumber: [byDesign] by design id, and the [filter], null
- * where there is none to offer.
+ * What the library shows of the owner's lumber: [byDesign] by design id, the [filter], null where
+ * there is none to offer, and the boards started or built, by design id too.
  */
-internal class LibraryLumber(val byDesign: Map<String, DesignLumber>, val filter: CanBuildFilter?) {
+internal class LibraryLumber(
+  val byDesign: Map<String, DesignLumber>,
+  val filter: CanBuildFilter?,
+  val builds: Map<String, BoardBuild> = emptyMap(),
+) {
   /** False while the plan of any of [items] is still being worked out. */
   fun isPlanned(items: List<LibraryItem>): Boolean = items.all {
-    it.compiled == null || it.id in byDesign
+    it.compiled == null || it.id in byDesign || it.id in builds
   }
 }
 
-/** The plans of the library's designs, and the filter while there is lumber to filter by. */
+/**
+ * The plans and boards of the library's designs, and with [filtered] the filter while there is
+ * lumber to filter by.
+ */
 @Composable
-internal fun desktopLumber(viewModel: LibraryViewModel): LibraryLumber {
+internal fun libraryLumber(viewModel: LibraryViewModel, filtered: Boolean): LibraryLumber {
   val planner = viewModel.planner
   val byDesign by viewModel.lumber.collectAsState()
   val hasLumber by planner.hasLumber.collectAsState()
+  val builds by planner.builds.collectAsState()
   val canBuildOnly by planner.canBuildOnly.collectAsState()
   return LibraryLumber(
     byDesign,
-    if (hasLumber) CanBuildFilter(canBuildOnly, planner::showCanBuildOnly) else null,
+    if (filtered && hasLumber) CanBuildFilter(canBuildOnly, planner::showCanBuildOnly) else null,
+    builds,
   )
 }
 
@@ -76,8 +86,19 @@ internal fun LumberLine(
 ) {
   // The woods its Lumber tab knows, so that both call a wood by one name.
   val known = woods.withExtra(compiled.design.embeddedCustomWoods)
+  CardLine(id, if (lumber.canBuild) "You have the lumber" else shortText(lumber.shopping, known))
+}
+
+/** A card's line on the board that was made from its design, or is being made. */
+@Composable
+internal fun BuildLine(id: String, build: BoardBuild) {
+  CardLine(id, build.builtAtMillis?.let { "Built ${formatDate(it)}" } ?: "In progress")
+}
+
+@Composable
+private fun CardLine(id: String, text: String) {
   Text(
-    if (lumber.canBuild) "You have the lumber" else shortText(lumber.shopping, known),
+    text,
     style = MaterialTheme.typography.bodyMedium,
     color = MaterialTheme.colorScheme.onSurfaceVariant,
     modifier = Modifier.testTag("design-lumber-$id"),

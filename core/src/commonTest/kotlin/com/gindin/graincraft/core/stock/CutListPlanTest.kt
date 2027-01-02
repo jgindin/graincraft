@@ -17,7 +17,7 @@ class CutListPlanTest {
   fun whatNoPieceGivesIsToBuy() {
     val profile = ShopProfile(roughEdgeAllowance = Length.inches(4))
 
-    val planned = planCutList(parts, listOf(PlanExamples.wal14), profile)
+    val planned = planStrips(stripsOf(parts), listOf(PlanExamples.wal14), profile)
 
     assertEquals(planLumber(stripsOf(parts), listOf(PlanExamples.wal14), profile), planned.plan)
     assertTrue(planned.plan.pieces.isNotEmpty())
@@ -34,7 +34,7 @@ class CutListPlanTest {
         PlanExamples.piece("p$i", PieceLabel("ANY", listOf(i + 1)), wood, size)
       }
 
-    assertTrue(planCutList(parts, plenty, ShopProfile()).shopping.nothingToBuy)
+    assertTrue(planStrips(stripsOf(parts), plenty, ShopProfile()).shopping.nothingToBuy)
   }
 
   /** The quick plan is short of a strip that the longer search finds a place for. */
@@ -44,8 +44,8 @@ class CutListPlanTest {
     val parts = assertIs<CompileResult.Ok>(real.compile()).compiled.cutList
     val pieces = RealRacks.of(stripsOf(parts), real.shop).getValue("enough")
 
-    val quick = planCutListQuickly(parts, pieces, real.shop)
-    val longer = planCutList(parts, pieces, real.shop)
+    val quick = planStripsQuickly(stripsOf(parts), pieces, real.shop)
+    val longer = planStrips(stripsOf(parts), pieces, real.shop)
 
     assertFalse(quick.shopping.nothingToBuy)
     assertFalse(quick.isSettled)
@@ -59,10 +59,10 @@ class CutListPlanTest {
     val parts = assertIs<CompileResult.Ok>(real.compile()).compiled.cutList
     val pieces = RealRacks.of(stripsOf(parts), real.shop).getValue("short")
 
-    val quick = planCutListQuickly(parts, pieces, real.shop)
+    val quick = planStripsQuickly(stripsOf(parts), pieces, real.shop)
 
     assertFalse(quick.shopping.nothingToBuy)
     assertTrue(quick.isBest && quick.isSettled)
-    assertEquals(planCutList(parts, pieces, real.shop), quick)
+    assertEquals(planStrips(stripsOf(parts), pieces, real.shop), quick)
   }
 }
