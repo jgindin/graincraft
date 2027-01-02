@@ -54,7 +54,7 @@ class LibraryScreenTest {
     val opened = mutableListOf<String>()
     var creating by mutableStateOf(false)
     setContent {
-      com.gindin.graincraft.app.ui.theme.GrainCraftTheme(false) {
+      GrainCraftTheme(false) {
         LibraryScreen(
           viewModel =
             androidx.lifecycle.viewmodel.compose.viewModel {

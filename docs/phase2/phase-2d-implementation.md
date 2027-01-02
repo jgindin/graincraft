@@ -492,7 +492,7 @@ lumber. A suggestion whose plan leaves nothing unplaced shows "You have the lumb
   piece's name, its length and the board's width beside it. A long board is shortened until the
   drawing, that width included, shows whole on a 360 dp phone. A longer stretch is always drawn
   longer, with at most one break in each section and in the end.
-- An opened piece has **Details**, the Lumber screen's own dialog over the design, in both apps.
+- An opened piece starts with its size and where it is, in both apps.
 - The smallest board to buy is rounded up to the next 1/4", or 5 mm; only its text is.
 - The packet leaves the shopping list out when the plan leaves nothing to buy.
 - Clicking the words of a labelled switch turns it, in every screen that has one (`LabelledSwitch`).

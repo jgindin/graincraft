@@ -551,11 +551,11 @@ on the two 1-5/8" × 23" offcuts." Neighbouring sections with offcuts alike shar
 the sections when not all of them do. The labels are the ones the rack would hand out next, in the
 sections' order, so offcuts recorded in the order of the steps get them. Nothing is handed out until
 a cut is recorded. An offcut counts as worth keeping as it does for the best layout, by the
-keep-or-toss check; the others get no label and no step. "Leaves" lists every
-leftover: first those with a label, in the order of their labels, so that typing them in as listed
-gives the labels pencilled on them, then the scrap. A second cut of a piece gets the numbers after the first's.
-Once a cut is recorded its steps name no labels for its offcuts, which are in the lumber list with
-the sizes they turned out to have.
+keep-or-toss check; the others get no label and no step. "Leaves" lists every leftover: first those
+with a label, in the order of their labels, so that typing them in as listed gives the labels
+pencilled on them, then the scrap. A second cut of a piece gets the numbers after the first's. Once
+a cut is recorded its steps name no labels for its offcuts, which are in the lumber list with the
+sizes they turned out to have.
 
 Across the board everything is in proportion, and stretched, at most four times, when the narrowest
 strip is too narrow to hold its letters. Along it, a long board's longest stretches are shortened

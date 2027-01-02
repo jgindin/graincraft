@@ -238,7 +238,7 @@ private const val LENGTH_DROP = 4 * DIMENSION_GAP
  * section is as wide as the board.
  *
  * Across the board everything is in proportion, and stretched when a strip is too narrow for its
- * number ([Across]). Along it, only the order of the ends and cuts matters at the saw, so long
+ * letter ([Across]). Along it, only the order of the ends and cuts matters at the saw, so long
  * stretches are shortened and marked as broken ([Along]), and the whole of a long piece shows at
  * once. The measurements give the true sizes. A strip shorter than its section may be drawn
  * shortened without a break of its own, which goes where only the longest strips reach; its step
