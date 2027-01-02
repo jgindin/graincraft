@@ -87,11 +87,17 @@ class RackScreenshotTest {
 /** The Lumber screen while a board in progress holds walnut. */
 class RackInUseScreenshotTest {
   /** A board holds both walnut pieces. Its design is saved, so it can be opened. */
-  private fun inUse(name: String, details: Boolean) {
+  private fun inUse(name: String, details: Boolean, saved: Boolean = true) {
     val board = PreviewExamples.a.copy(id = "end", name = "Walnut end grain")
     val rack = Rack(PlanLumber.w).started(board, "1")
     for (theme in listOf(ThemeChoice.LIGHT, ThemeChoice.DARK)) {
-      rackShot(theme, "${name}_${theme.name.lowercase()}", details, rack, listOf(board)) {
+      rackShot(
+        theme,
+        "${name}_${theme.name.lowercase()}",
+        details,
+        rack,
+        listOf(board).filter { saved },
+      ) {
         openWood("black-walnut")
         if (details) onNodeWithTag("rack-row-WAL_14").performClick()
       }
@@ -101,4 +107,6 @@ class RackInUseScreenshotTest {
   @Test fun inUse() = inUse("rack_in_use", details = false)
 
   @Test fun inUseDetails() = inUse("rack_in_use_piece", details = true)
+
+  @Test fun inUseForNoDesign() = inUse("rack_in_use_gone", details = true, saved = false)
 }

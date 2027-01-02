@@ -17,6 +17,10 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -26,6 +30,7 @@ import com.gindin.graincraft.app.ui.components.ScreenDialog
 import com.gindin.graincraft.app.ui.components.ScrollingColumn
 import com.gindin.graincraft.app.ui.components.isNarrow
 import com.gindin.graincraft.app.ui.library.formatDate
+import com.gindin.graincraft.app.ui.lumber.StopBoardDialog
 import com.gindin.graincraft.app.ui.theme.Spacing
 import com.gindin.graincraft.core.stock.PieceThickness
 import com.gindin.graincraft.core.stock.Rack
@@ -159,9 +164,14 @@ private fun CheckLeftovers(onChecked: () -> Unit) {
   }
 }
 
-/** The board that holds the piece, and the way to it or to have the piece back. */
+/**
+ * The board that holds the piece, and the way to it or to have the piece back. A board whose design
+ * is gone can't be opened, so it is stopped from here. Nothing stops it by itself, because the
+ * design may be in the trash, or on its way from another device.
+ */
 @Composable
 private fun InUse(use: PieceUse, actions: PieceActions) {
+  var stopping by rememberSaveable(use.buildId) { mutableStateOf(false) }
   Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
     Text(
       inUseText(use),
@@ -169,11 +179,19 @@ private fun InUse(use: PieceUse, actions: PieceActions) {
       modifier = Modifier.testTag("piece-in-use"),
     )
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-      use.designId?.let { id ->
-        PieceButton("Open board", "piece-open-board") { actions.onOpenBoard(id) }
-      }
+      val designId = use.designId
+      if (designId == null) PieceButton("Stop", "piece-stop-board") { stopping = true }
+      else PieceButton("Open board", "piece-open-board") { actions.onOpenBoard(designId) }
       PieceButton("Release", "piece-release", onClick = actions.onRelease)
     }
+  }
+  // Not once the design is back, as the board can be opened then.
+  if (stopping && use.designId == null) {
+    StopBoardDialog(
+      use.name,
+      onStop = { actions.onStopBoard(use.buildId) },
+      onDismiss = { stopping = false },
+    )
   }
 }
 

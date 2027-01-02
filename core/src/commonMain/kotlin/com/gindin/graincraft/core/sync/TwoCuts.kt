@@ -1,0 +1,135 @@
+package com.gindin.graincraft.core.sync
+
+import com.gindin.graincraft.core.design.WorkspaceJson
+import com.gindin.graincraft.core.stock.PieceSize
+import com.gindin.graincraft.core.stock.Rack
+import com.gindin.graincraft.core.stock.RemovalReason
+import com.gindin.graincraft.core.stock.StockPiece
+import kotlinx.serialization.json.jsonObject
+
+private val SIZE_FIELDS = setOf("thickness", "width", "length")
+
+/**
+ * One piece as two sides have it, where a cut says more than its fields do one by one. Each cut of
+ * a piece is later than its last, so the [later] one tells what is left of it, whichever side was
+ * changed last.
+ */
+internal class TwoCuts
+private constructor(
+  private val before: StockPiece?,
+  private val earlier: PieceSide,
+  private val later: PieceSide,
+) {
+  private val sameTime = earlier.cutAt == later.cutAt
+  private val onlyEarlier = earlier.left - later.left
+  private val onlyLater = later.left - earlier.left
+
+  /** Neither side knew of the other's cut, so what they left may be listed twice. */
+  private val apart = (onlyEarlier.isNotEmpty() && onlyLater.isNotEmpty()) || bothCutSince()
+
+  /** One side is a copy from before the piece was first cut, so the other knows all there is. */
+  private val oldCopy = before == null && !sameTime && earlier.cutAt == null
+
+  private val toCheck = apart || (before == null && (usedUpUnexplained() || cutUnexplained()))
+
+  private fun bothCutSince(): Boolean {
+    val known = setOf(before?.cutAtMillis, later.cutAt)
+    return later.cutAt != before?.cutAtMillis && earlier.cutAt !in known
+  }
+
+  /**
+   * One side used the piece up without a cut to say when, by hand or in an older app. The other may
+   * be a copy from before, or may have put the piece back.
+   */
+  private fun usedUpUnexplained(): Boolean =
+    (earlier.usedUp && later.piece.removed == null) ||
+      (sameTime && later.usedUp && earlier.piece.removed == null)
+
+  /** An older app's cut has no time, but what it left tells of it. */
+  private fun cutUnexplained(): Boolean =
+    later.cutAt == null && (onlyEarlier + onlyLater).isNotEmpty()
+
+  /** [merged] is the piece combined field by field. */
+  fun combine(merged: StockPiece): StockPiece =
+    merged.copy(
+      size =
+        PieceSize(
+          size(merged) { it.thickness },
+          size(merged) { it.width },
+          size(merged) { it.length },
+        ),
+      removed =
+        when {
+          // While one side still has some of it, it stays in the rack for the owner to check.
+          toCheck && listOf(earlier, later).any { it.piece.removed == null } -> null
+          !sameTime && (toCheck || oldCopy) -> later.piece.removed
+          else -> merged.removed
+        },
+      cutAtMillis = later.cutAt,
+      checkLeftovers = toCheck || isStillWarned(merged),
+    )
+
+  /**
+   * Whether a warning there was still stands. A side may not have heard of it when it cut the piece
+   * again, and one that took it away may not have seen all that the other side's cuts left.
+   */
+  private fun isStillWarned(merged: StockPiece): Boolean {
+    val warned = if (sameTime) merged.checkLeftovers else later.piece.checkLeftovers
+    val since = before?.checkLeftovers != true
+    return warned ||
+      (earlier.piece.checkLeftovers && (since || onlyEarlier.isNotEmpty())) ||
+      (later.piece.checkLeftovers && (since || onlyLater.isNotEmpty()))
+  }
+
+  private fun <T> size(merged: StockPiece, field: (PieceSize) -> T): T {
+    val agreed = before?.let { field(it.size) }
+    val bothChanged = listOf(earlier, later).none { field(it.piece.size) == agreed }
+    return field(if (bothChanged && !sameTime) later.piece.size else merged.size)
+  }
+
+  /** The [choice] as [combine] makes it, or null where the warning to check the piece tells it. */
+  fun correct(choice: FieldChoice): FieldChoice? {
+    val field = choice.path.last()
+    val ofTheCut = field in SIZE_FIELDS || (field == "removed" && (toCheck || oldCopy))
+    if (toCheck && ofTheCut) return null
+    val cut =
+      WorkspaceJson.json.encodeToJsonElement(StockPiece.serializer(), later.piece).jsonObject
+    return if (!ofTheCut || sameTime || choice.kept == cut[field]) choice
+    else choice.copy(kept = choice.dropped, dropped = choice.kept)
+  }
+
+  companion object {
+    /** The pieces that both sides have, by id. */
+    fun of(base: Rack?, mine: Rack, theirs: Rack): Map<String, TwoCuts> {
+      val before = base?.pieces.orEmpty().associateBy { it.id }
+      val known = base?.leftByCuts().orEmpty()
+      fun sides(rack: Rack): Map<String, PieceSide> {
+        val left = rack.leftByCuts()
+        return rack.pieces.associate {
+          it.id to PieceSide(it, left[it.id].orEmpty() - known[it.id].orEmpty())
+        }
+      }
+      val there = sides(theirs)
+      return sides(mine)
+        .filterKeys { it in there }
+        .mapValues { (id, side) ->
+          val (earlier, later) =
+            listOf(side, there.getValue(id)).sortedBy { it.cutAt ?: Long.MIN_VALUE }
+          TwoCuts(before[id], earlier, later)
+        }
+    }
+  }
+}
+
+/** One side's [piece], and the ids of what its cuts [left] that the agreed rack doesn't have. */
+private class PieceSide(val piece: StockPiece, val left: Set<String>) {
+  val cutAt = piece.cutAtMillis
+  val usedUp = piece.removed?.reason == RemovalReason.USED
+}
+
+/** By piece, the ids of its leftovers and of the cuts that boards recorded in it. */
+private fun Rack.leftByCuts(): Map<String, Set<String>> {
+  val leftovers = pieces.mapNotNull { piece -> piece.parentId?.let { it to piece.id } }
+  val cuts = builds.flatMap { build -> build.cuts.map { it.pieceId to it.id } }
+  return (leftovers + cuts).groupBy({ it.first }, { it.second }).mapValues { it.value.toSet() }
+}

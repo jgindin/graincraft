@@ -10,7 +10,7 @@ import com.gindin.graincraft.core.stock.missing
 /**
  * A piece that a board in progress held and doesn't any more, though nobody released it here.
  *
- * @property wentTo the board that has it now, when it is known and that is the [reason].
+ * @property wentTo the board that has it now, when it is known.
  */
 class LostClaim(
   val pieceId: String,
@@ -38,24 +38,30 @@ internal fun Board.lostClaims(build: BoardBuild): List<LostClaim> {
         LostReason.CHANGED -> true
       }
     if (reason == null || !told || !wanted) null
-    else LostClaim(piece.id, piece.label, reason, takerOf(piece.id, claim, build))
+    else {
+      val taker = takerOf(piece.id, claim, build)
+      // Who has it says more than that it was cut, which is all that two devices' records tell.
+      val went = taker?.startedBefore(build) == true
+      val why = if (went) LostReason.CLAIMED_ELSEWHERE else reason
+      LostClaim(piece.id, piece.label, why, taker?.let(::nameOf))
+    }
   }
 }
 
 /**
- * The name of the board that holds a piece now, or else the one that has cut it since [claim].
- * Every cut of a piece has a later time than the one before, whatever the clock says, so the cut
- * that was there when the piece was claimed tells which came after. Null when two boards cut it
- * since then, as nothing tells which of them took it.
+ * The board that holds a piece now, or else the one that has cut it since [claim]. Every cut of a
+ * piece has a later time than the one before, whatever the clock says, so the cut that was there
+ * when the piece was claimed tells which came after. Null when two boards cut it since then, as
+ * nothing tells which of them took it.
  */
-private fun Board.takerOf(pieceId: String, claim: BuildPiece, loser: BoardBuild): String? {
+private fun Board.takerOf(pieceId: String, claim: BuildPiece, loser: BoardBuild): BoardBuild? {
   val before = claim.pieceCutAtMillis
   val cutFor =
     rack.builds.filter { build ->
       build.id != loser.id &&
         build.cuts.any { it.pieceId == pieceId && (before == null || it.cutAtMillis > before) }
     }
-  return (rack.claims()[pieceId] ?: cutFor.singleOrNull())?.let(::nameOf)
+  return rack.claims()[pieceId] ?: cutFor.singleOrNull()
 }
 
 internal fun lostText(claim: LostClaim): String =

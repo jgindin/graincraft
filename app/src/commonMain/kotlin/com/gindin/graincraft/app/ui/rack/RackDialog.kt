@@ -10,6 +10,7 @@ import com.gindin.graincraft.core.stock.claims
 import com.gindin.graincraft.core.stock.inRack
 import com.gindin.graincraft.core.stock.leftoversChecked
 import com.gindin.graincraft.core.stock.loseClaims
+import com.gindin.graincraft.core.stock.stop
 
 /** The dialog the Lumber screen has open. */
 internal sealed interface RackDialog {
@@ -68,6 +69,7 @@ internal fun detailActions(
     onLeftoversChecked = { viewModel.update { it.leftoversChecked(row.piece.id) } },
     onOpenBoard = onOpenBoard,
     onRelease = { viewModel.update { it.loseClaims(row.piece.id, LostReason.RELEASED) } },
+    onStopBoard = { id -> viewModel.update { it.stop(id) } },
   )
 }
 

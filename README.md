@@ -77,9 +77,9 @@ Phases 1, 2a, 2b, 2c (the lumber rack), 6 (a choice of storage) and 9 (see
   rest. **Start board** sets its pieces aside, and other designs plan around them. After sawing,
   **Record cuts** puts what is left of a piece back in the list, under the labels the steps told you
   to pencil on it, and a strip that was spoiled is planned again. **Mark as built** ends the board,
-  and its card says when it was built. The phone does all of this too. One thing is missing: when
-  two devices change the lumber list before either has synced, the boards in progress are not yet
-  combined.
+  and its card says when it was built. The phone does all of this too. What two
+  devices do to a board before either has synced is combined: every cut is kept, and a piece that
+  both gave to a board goes to the one started first, which the other board says.
 - **Shop:** your saws, bandsaw, planer, sander and allowances, which the build math follows.
 - **Woods:** 27 built-in species rated for edge- and end-grain boards (face grain uses the
   edge-grain rating), plus your own custom woods.

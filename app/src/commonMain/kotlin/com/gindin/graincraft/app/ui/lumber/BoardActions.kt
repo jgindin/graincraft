@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
@@ -96,32 +95,7 @@ private fun InProgressMenu(name: String, buildId: String, actions: BoardLumber) 
       )
     }
   }
-  if (stopping) {
-    AlertDialog(
-      onDismissRequest = { stopping = false },
-      title = { Text("Stop $name?") },
-      text = { Text("Its lumber is released. Pieces already cut stay cut.") },
-      confirmButton = {
-        TextButton(
-          onClick = {
-            stopping = false
-            actions.stop()
-          },
-          modifier = Modifier.testTag("board-stop-confirm"),
-        ) {
-          Text("Stop")
-        }
-      },
-      dismissButton = {
-        TextButton(
-          onClick = { stopping = false },
-          modifier = Modifier.testTag("board-stop-cancel"),
-        ) {
-          Text("Cancel")
-        }
-      },
-    )
-  }
+  if (stopping) StopBoardDialog(name, actions::stop, onDismiss = { stopping = false })
 }
 
 /** What has happened to a board in progress since it was started, and what can be done about it. */

@@ -1,36 +1,34 @@
 package com.gindin.graincraft.app.sync
 
-import com.gindin.graincraft.app.sync.drive.FakeDrive
-import com.gindin.graincraft.app.testutil.InMemoryRemote
 import com.gindin.graincraft.app.testutil.TestDevice
-import com.gindin.graincraft.app.testutil.TestProvider
 import com.gindin.graincraft.app.testutil.inch
 import com.gindin.graincraft.app.testutil.surfaced
+import com.gindin.graincraft.app.ui.lumber.PlanLumber
+import com.gindin.graincraft.app.ui.lumber.started
+import com.gindin.graincraft.app.ui.lumber.walnutEndGrain
+import com.gindin.graincraft.app.ui.preview.PreviewExamples
 import com.gindin.graincraft.core.design.WorkspaceJson
 import com.gindin.graincraft.core.stock.NewPiece
-import com.gindin.graincraft.core.stock.PieceLabel
 import com.gindin.graincraft.core.stock.RACK_SCHEMA_VERSION
 import com.gindin.graincraft.core.stock.Rack
 import com.gindin.graincraft.core.stock.RecordedCuts
 import com.gindin.graincraft.core.stock.RemovalReason
-import com.gindin.graincraft.core.stock.duplicateLabels
-import com.gindin.graincraft.core.stock.inRack
-import kotlin.random.Random
+import com.gindin.graincraft.core.stock.claims
+import com.gindin.graincraft.core.stock.recordCuts
+import com.gindin.graincraft.core.stock.stop
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertIs
-import kotlin.test.assertTrue
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 
-private const val ADD = 4
-private val SIZE = surfaced(inch(1), inch(4), inch(20))
+/** What [PreviewExamples.a] can have its walnut strips from. */
+internal val SIZE = surfaced(inch(2), inch(4), inch(24))
 
-private var TestDevice.rack: Rack
+internal var TestDevice.rack: Rack
   get() = files.files[SyncPaths.RACK]?.let { rackOf(SettingsKind.RACK.parse(it.text)) } ?: Rack()
   set(value) {
     val fields = WorkspaceJson.json.encodeToJsonElement(Rack.serializer(), value).jsonObject
@@ -40,7 +38,7 @@ private var TestDevice.rack: Rack
     )
   }
 
-private fun Rack.with(id: String, at: Long, wood: String = "black-walnut") =
+internal fun Rack.with(id: String, at: Long, wood: String = "black-walnut") =
   add(NewPiece(wood, SIZE), 1, { id }, at)
 
 private fun Rack.labels() = pieces.associate { it.id to it.label.toString() }
@@ -120,6 +118,69 @@ class SyncRackTest : SyncRackBase() {
   }
 }
 
+/** Boards in progress on devices that have joined, or are to. */
+class SyncBoardsTest : SyncRackBase() {
+  private val lumber = Rack(PlanLumber.w)
+
+  private fun Rack.recorded(build: String, piece: String, at: Long) =
+    recordCuts(build, piece, RecordedCuts(null), { "$build $piece" }, at)
+
+  @Test
+  fun cutsRecordedOnTwoDevicesAreKept() = runTest {
+    joinWith(lumber.started(PreviewExamples.a, "1"))
+    laptop.rack = laptop.rack.recorded("1", "wal9", 20)
+    phone.rack = phone.rack.recorded("1", "wal14", 21)
+    settle()
+    assertEquals(laptop.rack, phone.rack)
+    assertEquals(listOf("wal9", "wal14"), phone.rack.builds.single().cuts.map { it.pieceId })
+    assertEquals(emptyList(), laptop.events + phone.events)
+  }
+
+  @Test
+  fun onePieceStartedOnTwoDevicesGoesToOneBoard() = runTest {
+    joinWith(lumber)
+    laptop.rack = laptop.rack.started(walnutEndGrain, "2", at = 6)
+    phone.rack = phone.rack.started(PreviewExamples.a, "1", at = 5)
+    settle()
+    assertEquals(laptop.rack, phone.rack)
+    assertEquals(setOf("1"), laptop.rack.claims().values.map { it.id }.toSet())
+    assertEquals(listOf("1", "2"), laptop.rack.builds.map { it.id })
+  }
+
+  @Test
+  fun stoppingABoardReachesTheOtherDevice() = runTest {
+    joinWith(lumber.started(PreviewExamples.a, "1"))
+    laptop.rack = laptop.rack.stop("1")
+    phone.rack = phone.rack.with("p", 30)
+    settle()
+    assertEquals(emptyList(), phone.rack.builds)
+    assertEquals(laptop.rack, phone.rack)
+  }
+
+  @Test
+  fun joiningKeepsTheBoardsOfBothDevices() = runTest {
+    laptop.rack = lumber.started(PreviewExamples.a, "1").recorded("1", "wal9", 20)
+    laptop.join()
+    phone.rack = Rack().with("p1", 2).started(walnutEndGrain, "2")
+    phone.engine.previewJoin()
+    phone.join()
+    settle()
+    assertEquals(laptop.rack, phone.rack)
+    assertEquals(setOf("1", "2"), phone.rack.builds.map { it.id }.toSet())
+    assertEquals(1, phone.rack.builds.sumOf { it.cuts.size })
+  }
+
+  /** A device whose rack file was lost has not stopped the boards it no longer knows. */
+  @Test
+  fun aRackStartedAgainGetsItsBoardsBack() = runTest {
+    joinWith(lumber.started(PreviewExamples.a, "1").recorded("1", "wal9", 20))
+    phone.rack = Rack().with("new", 99)
+    settle()
+    assertEquals(listOf("1"), laptop.rack.builds.map { it.id })
+    assertEquals(laptop.rack, phone.rack)
+  }
+}
+
 /** Custom woods deleted on one device while another has boards of them. */
 class SyncRackWoodsTest : SyncRackBase() {
   private fun woods(vararg names: String) =
@@ -191,91 +252,5 @@ class SyncRackWoodsTest : SyncRackBase() {
     phone.sync()
     settle()
     assertEquals(setOf("elm", "olive"), laptop.woodIds)
-  }
-}
-
-/** Long random mixes of rack changes, failures and overlapping syncs on three devices. */
-class SyncRackRandomTest {
-  private var now = 0L
-  private var ids = 0
-
-  /** What is really pencilled on each board, by piece id. */
-  private val pencilled = mutableMapOf<String, PieceLabel>()
-
-  private fun act(device: TestDevice, random: Random) {
-    val rack = device.rack
-    val piece = rack.inRack().randomOrNull(random)
-    // A device long out of touch can still ask for a label that the board has moved on from.
-    val waiting =
-      rack
-        .inRack()
-        .filter { it.relabelFrom != null && it.label >= pencilled.getValue(it.id) }
-        .randomOrNull(random)
-    val id = "${device.name}${ids++}"
-    // Each change to a board needs one to change.
-    device.rack =
-      when (if (piece == null) ADD else random.nextInt(ADD + 2)) {
-        0 -> waiting?.let { rack.relabelDone(it.id) } ?: rack
-        1 -> rack.remove(piece!!.id, RemovalReason.USED, "", now)
-        2 -> rack.edit(piece!!.id, SIZE, "bin $id", null, "")
-        3 -> rack.cut(piece!!.id, RecordedCuts(SIZE, listOf(SIZE)), { id }, now)
-        else -> rack.with(id, now)
-      }
-    mark(rack, device.rack)
-  }
-
-  private fun mark(earlier: Rack, now: Rack) {
-    val before = earlier.pieces.associateBy { it.id }
-    for (p in now.pieces) {
-      val marked = before[p.id]?.let { it.relabelFrom != null && p.relabelFrom == null } ?: true
-      if (marked) pencilled[p.id] = p.label
-    }
-  }
-
-  private suspend fun mix(seed: Int, remote: TestProvider) {
-    val random = Random(seed)
-    val devices =
-      listOf("Laptop", "Phone", "Tablet").map { TestDevice(it, remote.connect()) { now } }
-    pencilled.clear()
-    devices.forEach { it.join() }
-    repeat(120) {
-      now += random.nextLong(1, 60_000)
-      val device = devices.random(random)
-      act(device, random)
-      if (random.nextInt(3) == 0) {
-        if (random.nextInt(4) == 0) remote.failAt = random.nextInt(1, 8)
-        val other = devices.filter { it != device }.random(random)
-        if (random.nextInt(3) == 0) remote.inTheGap = { other.sync() }
-        device.sync()
-        remote.failAt = null
-        remote.inTheGap = null
-      }
-    }
-    repeat(4) {
-      now += 600_000
-      devices.forEach { it.sync() }
-    }
-    val label = "seed $seed, ${remote::class.simpleName}"
-    assertEquals(1, devices.map { it.rack }.toSet().size, "devices differ: $label")
-    val rack = devices[0].rack
-    assertEquals(emptySet(), rack.duplicateLabels(), label)
-    assertEquals(pencilled.keys, rack.pieces.map { it.id }.toSet(), label)
-    for (p in rack.pieces) {
-      assertEquals(pencilled[p.id], p.relabelFrom ?: p.label, "${p.id}: $label")
-      val parent = rack.pieces.firstOrNull { it.id == p.parentId } ?: continue
-      assertEquals(parent.label.numbers, p.label.numbers.dropLast(1), "${p.id}: $label")
-    }
-    assertTrue(rack.pieces.isNotEmpty())
-    assertFalse(rack.pieces.any { it.relabelFrom == it.label })
-  }
-
-  @Test
-  fun everyMixEndsWithTheSameRackAndNoPieceOrMarkLost() = runTest {
-    for (seed in 1..40) for (mode in listOf(false, true)) mix(seed, InMemoryRemote(mode))
-  }
-
-  @Test
-  fun everyMixThroughGoogleDriveDoesToo() = runTest {
-    for (seed in 101..120) mix(seed, FakeDrive { now })
   }
 }

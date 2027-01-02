@@ -552,11 +552,12 @@ Lumber tab shows (section 18).
   its piece's `cutAtMillis` when it was claimed, and they differ once the piece has been cut since.
   A board can claim the end of a piece it has cut. Read with `buildOf` (a design's board), `claims`
   (which board holds a piece; the one started first, if two claim it), `unclaimed`, `missing`
-  (strips in no live claim and no cut) and `planOf` (the plan a board is held to, where a piece is
-  there once for each cut and once for a claim).
+  (strips held by no cut and in no live claim) and `planOf` (the plan a board is held to, where a
+  piece is there once for each cut and once for a claim).
 - `CutStrips.kt`: which strips a board has on the bench. `cutStrips` is every good one, also one it
-  doesn't want now, `held` the wanted ones from one cut, and `numbered` gives a changed strip list
-  the ids of the strips there are.
+  doesn't want now, `heldStrips` and `held` (of one cut) the wanted ones, and `numbered` gives a
+  changed strip list the ids of the strips there are. A cut strip is held only if it serves for the
+  board's strip by that id (`StripNeed.canLieAs`), since two devices can give one id to two strips.
 - `Builds.kt`: what happens to a board: `start`, `claim`, `changeStrips`, `release`, `recordCuts`,
   `stop` (`stopAll` for a deleted design) and `markBuilt`. Each checks everything first and throws
   `IllegalArgumentException` rather than change part of the rack. Plan again is `changeStrips` and
@@ -595,6 +596,18 @@ engine (12a) calls them. They give the same answer whichever device is asking.
   its own, parents before children: the piece added first keeps a label, the other gets one that
   neither side has handed out and remembers its pencil mark in `relabelFrom`. Codes of custom woods
   are settled the same way. A piece's labels and marks only go up, so an old copy never wins.
+- `TwoCuts.kt`: what cuts say of a piece that both sides have. The later cut tells its size. If both
+  cut it while apart, which shows in the times and in what the cuts left, it is flagged with
+  `checkLeftovers` and stays in the rack while either side has some of it left. A flag is kept until
+  a side that has seen every cut clears it. With nothing agreed, a side with the only cut is right.
+- `BuildCombine.kt`: `combineBuilds` joins the boards: every cut is kept, a claim goes only when it
+  was cut, and a board when it was stopped on one side, unless the other has since recorded a cut
+  for it or marked it as built. `settled` then decides what two boards both want, the same on every
+  device: one board for a design unless several have cuts, one board for a piece, one place for a
+  strip, and why each other claim was lost. `combineRacks` applies it last. With three devices
+  apart, which board holds a piece can depend on who syncs first, but never what was cut:
+  `BuildCombineRandomTest` checks both. `TurnsRandomTest` has devices sync in turns and go on, and
+  checks that no piece cut apart loses its flag.
 - `DesignCombine.kt`: `combineDesign` settles one design from where it is on each side (`Live`,
   `Trashed`, `Gone`) or keeps both boards. `sameBoard` ignores the save counters, and `copyName` names
   the copy for its device.
@@ -898,14 +911,15 @@ between Designs and Shop (`Destination.LUMBER`, the Material Symbols `ic_shelves
   too (`releaseMisfits`). A piece with `checkLeftovers`, cut on two devices, says so until
   **Checked** is pressed.
 - `RackScreen` lists one `WoodRow` per wood (swatch, name, pieces, board feet and value, a warning
-  mark when Review lists any of its pieces), which opens in place to show its pieces as
-  `PieceRow`s (label, size and location, a warning mark with the verdict as its tooltip, board
-  feet and value); several can be open, and a search opens every wood it leaves. The grand total
-  is under the list. `LocationField` offers the rack's earlier locations as the location is typed,
-  and the size fields start blank (`LengthField`'s `blankWhenZero`). The top
-  bar has Review, Check a piece and Add. `PieceDetails` is the selected piece's dialog: its fields,
-  parent and leftovers, and the check's headline and lines. `RackText.kt` formats sizes, prices
-  and verdict labels.
+  mark when Review lists any of its pieces), which opens in place to show its pieces as `PieceRow`s
+  (label, size and location, a warning mark with the verdict as its tooltip, board feet and value);
+  several can be open, and a search opens every wood it leaves. The grand total is under the list.
+  `LocationField` offers the rack's earlier locations as the location is typed, and the size fields
+  start blank (`LengthField`'s `blankWhenZero`). The top bar has Review, Check a piece and Add.
+  `PieceDetails` is the selected piece's dialog: its fields, parent and leftovers, the check's
+  headline and lines, and the board that holds it, to open or, when its design is gone, to stop
+  (`StopBoardDialog`, which the Lumber tab uses too). `RackText.kt` formats sizes, prices and
+  verdict labels.
 - `PieceDialog` adds pieces (several alike at once, the button naming the labels it hands out;
   **Add another** keeps the fields) or edits one, never its wood or label. A custom wood's first
   piece asks for its code, proposed by `WoodCodes.propose`; `PieceEntry` checks the code, count,

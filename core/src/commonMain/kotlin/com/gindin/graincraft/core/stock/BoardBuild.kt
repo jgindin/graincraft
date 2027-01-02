@@ -75,6 +75,9 @@ data class BoardBuild(
 ) {
   val inProgress: Boolean
     get() = builtAtMillis == null
+
+  /** Whether this board goes before the [other] when both want one piece. */
+  fun startedBefore(other: BoardBuild): Boolean = FIRST_STARTED.compare(this, other) < 0
 }
 
 internal val List<PlanSection>.placed: List<PlacedStrip>
@@ -96,7 +99,7 @@ data class RecordedCuts(
 )
 
 /** The order that settles which of two boards goes first, on every device alike. */
-private val FIRST_STARTED = compareBy<BoardBuild>({ it.startedAtMillis }, { it.id })
+internal val FIRST_STARTED = compareBy<BoardBuild>({ it.startedAtMillis }, { it.id })
 
 /** The design's board in progress, or else the one built last. */
 fun Rack.buildOf(designId: String): BoardBuild? {
@@ -123,10 +126,10 @@ fun Rack.unclaimed(): List<StockPiece> {
   return inRack().filter { it.id !in claims }
 }
 
-/** The strips in no live claim and no cut. */
+/** The strips in no live claim and held by no cut. */
 fun BoardBuild.missing(): List<StripNeed> {
   val claimed = pieces.values.filter { it.isClaim }.flatMap { it.sections.placed }
-  val held = claimed.map { it.stripId }.toSet() + cutStrips().keys
+  val held = claimed.map { it.stripId }.toSet() + heldStrips().keys
   return strips.filter { it.id !in held }
 }
 

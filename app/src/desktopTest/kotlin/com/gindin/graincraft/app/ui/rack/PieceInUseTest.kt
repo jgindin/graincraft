@@ -195,6 +195,52 @@ class HeldPieceReviewTest {
   }
 }
 
+/** Stopping a board from a piece it holds, when its design is gone. */
+@OptIn(ExperimentalTestApi::class)
+class StopFromPieceTest {
+  /** Nothing else can: there is no design to open, whose tab has Stop. */
+  @Test
+  fun aBoardWhoseDesignIsGoneIsStoppedFromItsPiece() =
+    lumber(platform(saved = false)) { platform -> stopsAfterAsking(platform) }
+
+  @Test
+  fun aBoardWhoseDesignIsGoneIsStoppedOnThePhoneToo() {
+    val platform = platform(saved = false)
+    viewer(PHONE, platform) {
+      tap("nav-lumber")
+      openWood("black-walnut")
+      stopsAfterAsking(platform)
+    }
+  }
+
+  private fun ComposeUiTest.stopsAfterAsking(platform: FakePlatform) {
+    tap("rack-row-WAL_14")
+    onNodeWithTag("piece-stop-board").assertTextEquals("Stop")
+    tap("piece-stop-board")
+    onNodeWithText("Stop Walnut end grain?").assertExists()
+    onNodeWithText("Its lumber is released. Pieces already cut stay cut.").assertExists()
+    tap("board-stop-cancel")
+    assertEquals(setOf("wal9", "wal14"), platform.rack().claims().keys)
+
+    tap("piece-stop-board")
+    tap("board-stop-confirm")
+    assertEquals(emptyList(), platform.rack().builds)
+    onNodeWithTag("piece-in-use").assertDoesNotExist()
+    onNodeWithTag("board-stop-confirm").assertDoesNotExist()
+  }
+
+  /** A design only in the trash, or not synced yet, comes back to its board. */
+  @Test
+  fun aBoardWhoseDesignComesBackCanBeOpenedAgain() =
+    lumber(platform(saved = false)) { platform ->
+      tap("rack-row-WAL_14")
+      platform.store.changeOutside { designs["end"] = design }
+      awaitTag("piece-open-board")
+      onNodeWithTag("piece-stop-board").assertDoesNotExist()
+      assertEquals(held, platform.rack())
+    }
+}
+
 /** Changing pieces that a board holds, or that two devices cut. */
 @OptIn(ExperimentalTestApi::class)
 class HeldPieceChangesTest {

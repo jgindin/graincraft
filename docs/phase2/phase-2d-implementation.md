@@ -602,7 +602,7 @@ checking, and asked for tests with real designs that stay.
 - `Rack.leftoversOf` also takes one `PlannedPiece`, since a board's plan can have a piece more than
   once. Its labels are what `recordCuts` hands out, also for a second cut, and a recorded cut has
   none for its offcuts.
-- `combineRacks` still leaves builds out; Task 10 combines them.
+- `combineRacks` left builds out until Task 10.
 
 **Files:** Create `BoardBuild.kt`, `CutStrips.kt`, `Builds.kt`. Modify `Rack.kt`, `StockPiece.kt`,
 `RackJson.kt`. Test `BoardBuildTest`, `RackJsonTest`, `FileWorkspaceStoreRackTest`.
@@ -670,6 +670,30 @@ fun Rack.markBuilt(buildId: String, nowMillis: Long): Rack
 
 ## Task 10: Combining boards in progress (core)
 
+**Status:** Done, after Tasks 11 and 12. With these differences:
+
+- `combineBuilds` works on the boards themselves, not their JSON. Of one claim on both sides the lost
+  one counts, and of two claims on one piece the later. Only the strip list and the name go by which
+  side is newer. Built on either side is built, and then the board holds nothing.
+- A rack that lacks a piece it once had was started afresh, as after an unreadable file, so the
+  boards it lacks weren't stopped.
+- A claim on a strip of another wood, or one that may not lie as planned, is lost as `CHANGED` too. A
+  cut strip counts only if it serves for the board's strip by its id (`canLieAs`, used for both). A
+  strip that is now shorter than its section still fits, so it ends no claim.
+- A claim with none of its strips left to give is lost as `RELEASED`. A lost claim's reason is brought
+  up to date, but not one that the owner released.
+- `TwoCuts.kt` has what becomes of a piece cut on both sides. Its size is what the later cut left,
+  and it stays in the rack unless both used it up. Its warning stays until a device that knows of
+  every cut clears it. With nothing agreed, the side that knows of the only cut is right.
+- A board that took a piece and was started first is named also when the record only says that the
+  piece has changed.
+- With three devices apart the cuts are the same in any order of combining, but who holds a piece may
+  not be: a board can lose it to one that then gives way to a third. `ThreeDevicesTest` has the
+  smallest case. Keeping the order out of it would need a record of every board that gave way.
+- A board stopped on one device comes back only if another recorded a cut for it or marked it as
+  built since, and then without the cuts that only the first device knew.
+- A held piece's details offer **Stop** when its design is gone.
+
 **Files:** Create `BuildCombine.kt`. Modify `RackCombine.kt`. Test `BuildCombineTest`, `RackCombineTest`,
 `SyncRackTest`.
 
@@ -708,9 +732,7 @@ A piece both sides cut since `base`, at different times, gets `checkLeftovers = 
 
 ## Task 11: Start, Plan again and Stop
 
-**Status:** Built, before Task 10: the owner asked for the order 11, 12, 10. Until Task 10,
-`combineRacks` drops boards in progress when both devices changed the lumber, so this is not merged
-without it. With these differences:
+**Status:** Done, before Task 10: the owner asked for the order 11, 12, 10. With these differences:
 
 - The work is in files of its own beside `BoardActions.kt` and `StartBoardDialog.kt`: `Board.kt`
   (what a plan is made from, and the states), `StartBoard.kt` (the dialog's state), `PlanAgain.kt`,
@@ -791,7 +813,7 @@ holding each) and `offer: LumberPlan?` (unclaimed pieces for `build.missing()`).
 
 ## Task 12: Record cuts and Mark as built
 
-**Status:** Built, before Task 10, without which it is not released as done. With these differences:
+**Status:** Done, before Task 10. With these differences:
 
 - `CutForm`'s `planned` is `LabelledLeftovers`, and a leftover is ticked when the cutting steps give
   it a label. `checkPiece` alone also keeps slivers that the steps don't label. The ticked ones show
