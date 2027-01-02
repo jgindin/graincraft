@@ -8,6 +8,10 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
 class ShellNavigationTest {
@@ -166,5 +170,70 @@ class ShellNavigationTest {
     navigation.select(Destination.WOODS)
     navigation.select(Destination.DESIGNS)
     assertEquals(Place(Destination.DESIGNS, "b"), navigation.place)
+  }
+}
+
+/** What is asked for while the open design is being left. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class LeavingEditorTest {
+  private var covered = false
+  private val controller = AppController()
+
+  private val list = Place(Destination.DESIGNS)
+  private val shop = Place(Destination.SHOP)
+  private val designA = Place(Destination.DESIGNS, "a")
+
+  /** Design `a` open in its editor, after the woods. Coroutines start only when they are run. */
+  private fun TestScope.inEditor(): ShellNavigation {
+    val navigation =
+      ShellNavigation(
+        CoroutineScope(StandardTestDispatcher(testScheduler)),
+        controller,
+        canOpen = { true },
+        isCovered = { covered },
+        onLeftEditor = {},
+      )
+    navigation.select(Destination.WOODS)
+    navigation.openDesign("a")
+    controller.openEditor = editor(PreviewExamples.a.copy(id = "a"))
+    return navigation
+  }
+
+  /** It would count from the place that is being left. */
+  @Test
+  fun aBackBeforeTheLeaveHasBegunGoesNowhere() = runTest {
+    val navigation = inEditor()
+    navigation.select(Destination.SHOP)
+    navigation.back()
+    runCurrent()
+    assertEquals(shop, navigation.place)
+    navigation.back()
+    runCurrent()
+    assertEquals(designA, navigation.place)
+  }
+
+  /** The list takes its place also when the way out is given up, as for a dialog. */
+  @Test
+  fun aDesignGoneWhileItIsWrittenDoesNotStayOpen() = runTest {
+    val navigation = inEditor()
+    controller.commitTyping = {
+      if (!covered) navigation.openDesignGone()
+      covered = true
+    }
+    navigation.back()
+    runCurrent()
+    assertEquals(list, navigation.place)
+  }
+
+  @Test
+  fun aDesignGoneWhileItIsLeftIsNotReturnedTo() = runTest {
+    val navigation = inEditor()
+    controller.commitTyping = navigation::openDesignGone
+    navigation.select(Destination.SHOP)
+    runCurrent()
+    assertEquals(shop, navigation.place)
+    controller.openEditor = null
+    navigation.select(Destination.DESIGNS)
+    assertEquals(list, navigation.place)
   }
 }

@@ -784,8 +784,10 @@ In [app/.../app/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/) and
   returns to the design left open there; choosing it in a design goes to the list. `AsLeft` keeps
   each place's `rememberSaveable` state (the results tab, the open pieces, the scrolling) while the
   app runs. `back()` and `forward()` skip a design that is gone, and give way to anything asked for
-  while they read the disk. They and the shortcuts for a new design and the wood search do nothing
-  while a dialog or menu is open, which `Overlays` learns from the window's navigation events.
+  while they read the disk. Nothing else is followed while the open design is being written; that the
+  design has gone is kept, and acted on afterwards. They and the shortcuts for a new design and the
+  wood search do nothing while a dialog or menu is open, which `Overlays` learns from the window's
+  navigation events.
 - `SettingsViewModel` loads `AppSettings` once and saves every change in order. `SettingsScreen`
   shows units, precision (disabled for metric), theme, the Storage card (section 12d), and About. `AppInfo.VERSION` is generated from `version.properties` by the `generateAppInfo` Gradle
   task.
