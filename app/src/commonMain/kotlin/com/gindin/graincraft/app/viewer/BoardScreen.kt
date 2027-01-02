@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -30,6 +31,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import com.gindin.graincraft.app.ui.editor.CompileErrorCard
 import com.gindin.graincraft.app.ui.editor.DimensionsChip
@@ -39,7 +42,7 @@ import com.gindin.graincraft.app.ui.editor.FinishPicker
 import com.gindin.graincraft.app.ui.editor.ResultContent
 import com.gindin.graincraft.app.ui.editor.ResultTabs
 import com.gindin.graincraft.app.ui.editor.issueSummary
-import com.gindin.graincraft.app.ui.lumber.BoardLumberState
+import com.gindin.graincraft.app.ui.lumber.LumberOfBoard
 import com.gindin.graincraft.app.ui.lumber.OpenPieces
 import com.gindin.graincraft.app.ui.preview.BoardPreview
 import com.gindin.graincraft.app.ui.theme.Spacing
@@ -57,14 +60,16 @@ import org.jetbrains.compose.resources.painterResource
  *
  * @param lumber how the board comes from the owner's lumber.
  * @param snackbars where a message such as a failed print shows.
+ * @param packetWaiting whether a print is waiting for the board to be planned.
  * @param onBack leaves the board, or null when the list of designs shows beside it.
  */
 @Composable
 fun BoardScreen(
   viewModel: BoardViewModel,
-  lumber: BoardLumberState?,
+  lumber: LumberOfBoard?,
   onBack: (() -> Unit)?,
   onPrint: () -> Unit,
+  packetWaiting: Boolean = false,
   snackbars: SnackbarHostState = remember { SnackbarHostState() },
 ) {
   val state by viewModel.state.collectAsState()
@@ -76,6 +81,7 @@ fun BoardScreen(
         onBack = onBack,
         onPrint = onPrint,
         canPrint = ready?.compile is CompileResult.Ok,
+        packetWaiting = packetWaiting,
       )
     },
     snackbarHost = { SnackbarHost(snackbars) },
@@ -100,6 +106,7 @@ private fun BoardTopBar(
   onBack: (() -> Unit)?,
   onPrint: () -> Unit,
   canPrint: Boolean,
+  packetWaiting: Boolean,
 ) {
   TopAppBar(
     navigationIcon = {
@@ -120,10 +127,18 @@ private fun BoardTopBar(
     actions = {
       IconButton(
         onClick = onPrint,
-        enabled = canPrint,
-        modifier = Modifier.testTag("board-print"),
+        enabled = canPrint && !packetWaiting,
+        // The spinner has semantics of its own, which don't give the button a name.
+        modifier =
+          Modifier.testTag("board-print").semantics {
+            if (packetWaiting) contentDescription = "Print"
+          },
       ) {
-        Icon(painterResource(Res.drawable.ic_print), contentDescription = "Print")
+        if (packetWaiting) {
+          CircularProgressIndicator(Modifier.size(Spacing.xl).testTag("board-print-waiting"))
+        } else {
+          Icon(painterResource(Res.drawable.ic_print), contentDescription = "Print")
+        }
       }
     },
     colors =
@@ -134,7 +149,7 @@ private fun BoardTopBar(
 @Composable
 private fun BoardTabs(
   board: BoardUiState.Ready,
-  lumber: BoardLumberState?,
+  lumber: LumberOfBoard?,
   besideTheList: Boolean,
 ) {
   var tab by rememberSaveable { mutableStateOf(EditorTab.PREVIEW) }

@@ -14,6 +14,9 @@ import com.gindin.graincraft.app.data.SharedRack
 import com.gindin.graincraft.app.platform.ExternalBrowser
 import com.gindin.graincraft.app.platform.FileDialogs
 import com.gindin.graincraft.app.platform.SaveResult
+import com.gindin.graincraft.app.ui.lumber.LumberPlanner
+import com.gindin.graincraft.app.ui.lumber.PacketAction
+import com.gindin.graincraft.app.ui.lumber.PacketWait
 import com.gindin.graincraft.app.ui.lumber.packetLumber
 import com.gindin.graincraft.core.compile.CompileResult
 import com.gindin.graincraft.core.compile.CompiledDesign
@@ -31,7 +34,10 @@ private const val PACKET_EXTENSION = "html"
 /**
  * Builds the shop packet for [compiled] on [compute] and lets the user save it, starting from
  * `<design name> - shop packet.html`. What [rack] gives of the board is planned with the rest, so
- * the packet never has another design's plan.
+ * the packet never has another design's plan, and the packet waits while that takes: nobody should
+ * print a plan that is about to change.
+ *
+ * @param made called once the packet is there, before the user is asked where to save it.
  */
 suspend fun exportPacket(
   compiled: CompiledDesign,
@@ -41,15 +47,18 @@ suspend fun exportPacket(
   formatter: UnitFormatter,
   dialogs: FileDialogs,
   compute: CoroutineDispatcher,
+  planner: LumberPlanner,
+  made: () -> Unit = {},
 ): SaveResult {
   val html =
     withContext(compute) {
-      val lumber = packetLumber(compiled, rack, profile, woods, formatter)
+      val lumber = planner.packetLumber(compiled, rack, profile, woods, formatter)
       ShopPacketExporter.html(compiled, woods, profile, formatter, lumber)
     }
   // The save dialog adds the extension itself.
   val name =
     ShopPacketExporter.defaultFileName(compiled.design.name).removeSuffix(".$PACKET_EXTENSION")
+  made()
   return dialogs.saveFile(name, PACKET_EXTENSION, html)
 }
 
@@ -65,18 +74,19 @@ internal fun rememberPacketExport(
   dialogs: FileDialogs,
   browser: ExternalBrowser,
   snackbars: SnackbarHostState,
-): () -> Unit {
+): PacketAction {
   val scope = rememberCoroutineScope()
   // A second press while the save dialog is up would open another one.
   var exporting by remember { mutableStateOf(false) }
+  val wait = remember { PacketWait() }
   return remember(viewModel, rack, dialogs, browser, snackbars) {
-    {
+    PacketAction(wait) {
       if (!exporting) {
         exporting = true
         scope.launch {
           val saved =
             try {
-              viewModel.exportPacket(rack, dialogs)
+              wait.during { made -> viewModel.exportPacket(rack, dialogs, made) }
             } finally {
               exporting = false
             }
@@ -104,7 +114,11 @@ internal fun rememberPacketExport(
  * changed, built with the woods, profile and units the editor follows and the lumber in [rack], for
  * which it waits too. A design that cannot be built saves nothing, as if cancelled.
  */
-suspend fun EditorViewModel.exportPacket(rack: SharedRack, dialogs: FileDialogs): SaveResult {
+suspend fun EditorViewModel.exportPacket(
+  rack: SharedRack,
+  dialogs: FileDialogs,
+  made: () -> Unit = {},
+): SaveResult {
   rack.loaded()
   compiledVersion.first { it == contentVersion.value }
   val current = state.value
@@ -117,5 +131,7 @@ suspend fun EditorViewModel.exportPacket(rack: SharedRack, dialogs: FileDialogs)
     formatter.value,
     dialogs,
     compileDispatcher,
+    lumberPlanner,
+    made,
   )
 }

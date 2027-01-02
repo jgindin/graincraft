@@ -1,5 +1,6 @@
 package com.gindin.graincraft.app.ui.editor
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.onNodeWithTag
@@ -8,6 +9,7 @@ import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import com.gindin.graincraft.app.testutil.inch
 import com.gindin.graincraft.app.testutil.surfaced
 import com.gindin.graincraft.app.ui.lumber.BoardLumberState
+import com.gindin.graincraft.app.ui.lumber.CheckingLumber
 import com.gindin.graincraft.app.ui.lumber.LumberTabHost
 import com.gindin.graincraft.app.ui.lumber.PlanLumber
 import com.gindin.graincraft.app.ui.lumber.lumberFor
@@ -157,7 +159,25 @@ class LumberTabTest {
       val before = lumberFor(PreviewExamples.compile(PreviewExamples.b), storeWith(PlanLumber.w))
       setContent { LumberTabHost(a, before) }
       onNodeWithText("From your lumber").assertDoesNotExist()
-      onNodeWithTag("lumber-black-walnut-8").assertTextEquals("Black Walnut, 8/4", "2.7 BF")
+      // Nor is all of it to buy, as far as is known yet.
+      onNodeWithText("Shopping list").assertDoesNotExist()
+      onNodeWithTag("cut-0").assertExists()
+    }
+
+  @Test
+  fun aBoardBeingPlannedShowsWhatIsCheckedAndNoPlan() =
+    runDesktopComposeUiTest(1600, 1200) {
+      val checking = mutableStateOf(CheckingLumber(a, PlanLumber.w, null))
+      setContent { LumberTabHost(a, checking.value) }
+      onNodeWithTag("lumber-checking").assertDoesNotExist()
+
+      for (piece in PlanLumber.w) {
+        checking.value = CheckingLumber(a, PlanLumber.w, piece.label)
+        waitForIdle()
+        onNodeWithTag("lumber-checking").assertTextEquals("Checking ${piece.label}")
+        onNodeWithText("From your lumber").assertDoesNotExist()
+        onNodeWithText("Shopping list").assertDoesNotExist()
+      }
     }
 
   @Test

@@ -39,22 +39,28 @@ internal class LayoutTable(
   private val soFar = arrayOfNulls<Boards>(amounts.size)
   private var found: Boards? = null
 
-  /** Whether every layout was considered: not when [steps] ran out, and then [best] is null. */
+  /** Whether every layout was considered. When [steps] run out, [best] is the best until then. */
   fun run(steps: Steps): Boolean {
     val choices = SectionChoices(amounts, boards, kerf, steps)
     val cutter = BoardCutter(amounts, choices, kerf, rules, steps, ::canBeBest)
     // Boards of one size are cut alike.
-    val cuts = boards.distinctBy { it.size }.associate { it.size to cutter.cutsOf(it) }
+    val cuts =
+      boards
+        .distinctBy { it.size }
+        .associate { board ->
+          steps.trying(board)
+          board.size to cutter.cutsOf(board)
+        }
     raiseLeastWood(cuts.values.flatten())
     // The last one only has to complete a layout, so that had better be the one with the most cuts.
     val inTurn = boards.sortedBy { cuts.getValue(it.size).size }
     for (board in inTurn) {
+      steps.trying(board)
       val worthIt = cuts.getValue(board.size).filter { canBeBest(it.score, it.amount) }
       add(board, worthIt, last = board === inTurn.last(), steps)
     }
-    if (steps.gone) return false
     best = found?.let(::layout)
-    return true
+    return !steps.gone
   }
 
   /** Sees what gets better with [board], cut in one of these ways. */

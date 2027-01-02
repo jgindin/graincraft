@@ -28,4 +28,20 @@ class LumberScreenshotTest {
   @Test fun plannedBuildLight() = plannedBuild("editor_a_build_plan_light", dark = false)
 
   @Test fun plannedBuildDark() = plannedBuild("editor_a_build_plan_dark", dark = true)
+
+  /** The search stays at the first piece, so the name can't change under the camera. */
+  private fun checkingLumber(name: String, dark: Boolean) =
+    editorShot(
+      name,
+      PreviewExamples.a,
+      dark,
+      pieces = PlanLumber.w,
+      planner = HeldSearch().planner,
+    ) {
+      onNodeWithTag("tab-lumber").performClick()
+    }
+
+  @Test fun checkingLumberLight() = checkingLumber("editor_a_lumber_checking_light", dark = false)
+
+  @Test fun checkingLumberDark() = checkingLumber("editor_a_lumber_checking_dark", dark = true)
 }

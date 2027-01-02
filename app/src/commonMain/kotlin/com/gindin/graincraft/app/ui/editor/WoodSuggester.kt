@@ -1,6 +1,6 @@
 package com.gindin.graincraft.app.ui.editor
 
-import com.gindin.graincraft.app.ui.lumber.planWhileWanted
+import com.gindin.graincraft.app.ui.lumber.LumberPlanner
 import com.gindin.graincraft.core.compile.CompileResult
 import com.gindin.graincraft.core.compile.CompiledDesign
 import com.gindin.graincraft.core.compile.DesignCompiler
@@ -15,6 +15,11 @@ import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.stock.StockPiece
 import com.gindin.graincraft.core.units.UnitFormatter
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
@@ -36,7 +41,7 @@ val EditorState.suggestionBoard: CompiledDesign?
       it.design.pattern == design.pattern && it.design.grainMode == design.grainMode
     }
 
-/** The board in a suggestion's woods, and whether the owner has all the lumber for it. */
+/** The board in a suggestion's woods, and whether the owner is known to have the lumber for it. */
 class SuggestionPreview(val board: PatternThumbnail, val haveLumber: Boolean)
 
 /**
@@ -46,6 +51,7 @@ class SuggestionPreview(val board: PatternThumbnail, val haveLumber: Boolean)
  */
 class WoodSuggester(
   private val compute: CoroutineDispatcher,
+  private val planner: LumberPlanner,
   private val current: () -> EditorState,
   private val profile: () -> ShopProfile,
   private val formatter: () -> UnitFormatter,
@@ -81,26 +87,36 @@ class WoodSuggester(
 
   /**
    * The design built in [woods] (in role order), compiled and then planned from all of [pieces] on
-   * [compute], with one shop profile for both, as the library plans a saved design.
+   * [compute], with one shop profile for both, as the library plans a saved design. When that
+   * leaves it short of lumber a longer search may find, the board comes first and comes again once
+   * the search is done. Those go one at a time, as a page has many suggestions.
    */
-  suspend fun preview(woods: List<String>, pieces: List<StockPiece>): SuggestionPreview {
+  fun previews(woods: List<String>, pieces: List<StockPiece>): Flow<SuggestionPreview> = flow {
     val state = current()
     val design = state.design.copy(pattern = state.design.pattern.withWoods(woods))
     val shop = profile()
     val units = formatter()
-    return withContext(compute) {
-      when (val result = DesignCompiler.compile(design, state.woods, shop, units)) {
-        is CompileResult.Ok ->
-          SuggestionPreview(
-            PatternThumbnail.Board(result.compiled.layout),
-            planWhileWanted(result.compiled.cutList, pieces, shop).shopping.nothingToBuy,
-          )
-        is CompileResult.Failed ->
+    when (val result = DesignCompiler.compile(design, state.woods, shop, units)) {
+      is CompileResult.Ok -> {
+        val board = PatternThumbnail.Board(result.compiled.layout)
+        val parts = result.compiled.cutList
+        val quick = planner.quickPlan(parts, pieces, shop)
+        emit(SuggestionPreview(board, quick.shopping.nothingToBuy))
+        if (!quick.isSettled) {
+          val plan = searching.withLock { planner.plan(parts, pieces, shop) }
+          emit(SuggestionPreview(board, plan.shopping.nothingToBuy))
+        }
+      }
+      is CompileResult.Failed ->
+        emit(
           SuggestionPreview(
             PatternThumbnail.Unavailable(result.errors.first().message(units)),
             haveLumber = false,
-          )
-      }
+          ),
+        )
     }
   }
+    .flowOn(compute)
+
+  private val searching = Mutex()
 }

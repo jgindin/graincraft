@@ -198,6 +198,7 @@ private fun BoardRoute(
       profile = models.shop.profile,
       formatter = models.units.formatter,
       compileDispatcher = graph.compute,
+      planner = graph.lumberPlanner,
     )
   }
   val lumber = viewModel {
@@ -209,6 +210,7 @@ private fun BoardRoute(
       models.units.formatter,
       graph.compute,
       alsoPlannedBy = models.library.alsoPlannedBy(id),
+      planner = graph.lumberPlanner,
     )
   }
   val lumberState by lumber.state.collectAsState()
@@ -221,11 +223,13 @@ private fun BoardRoute(
   }
   val snackbars = remember { SnackbarHostState() }
   val besideTheDesigns = LocalListDetailSceneScope.current != null
+  val print = rememberPacketPrint(board, models.rack, printer, snackbars)
   BoardScreen(
     board,
     lumberState,
     onBack = if (besideTheDesigns) null else navigation::back,
-    onPrint = rememberPacketPrint(board, models.rack, printer, snackbars),
+    onPrint = print.start,
+    packetWaiting = print.isWaiting,
     snackbars = snackbars,
   )
 }

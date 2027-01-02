@@ -21,8 +21,12 @@ import androidx.compose.ui.unit.dp
 import com.gindin.graincraft.app.ui.LocalUnitFormatter
 import com.gindin.graincraft.app.ui.components.ScrollingColumn
 import com.gindin.graincraft.app.ui.lumber.BoardLumberState
+import com.gindin.graincraft.app.ui.lumber.CheckingLumber
+import com.gindin.graincraft.app.ui.lumber.CheckingRow
 import com.gindin.graincraft.app.ui.lumber.FromYourLumber
+import com.gindin.graincraft.app.ui.lumber.LumberOfBoard
 import com.gindin.graincraft.app.ui.lumber.OpenPieces
+import com.gindin.graincraft.app.ui.lumber.beside
 import com.gindin.graincraft.app.ui.lumber.notPlannedText
 import com.gindin.graincraft.app.ui.preview.ColorSwatch
 import com.gindin.graincraft.app.ui.theme.Spacing
@@ -46,10 +50,10 @@ private const val MILL_WEIGHT = 1.4f
 /**
  * What comes from the owner's lumber, what to buy of each wood in each thickness, milling waste
  * included, and the cut list of every milled part. With no lumber to plan from, everything is to
- * buy.
+ * buy. While the board is being planned only the cut list shows, and what is being checked.
  *
- * @param lumber the board's plan; one for another compile than [compiled], such as while an edit is
- *   being planned, is not used.
+ * @param lumber the board's plan, or that it is being planned. One for another compile than
+ *   [compiled] is not used.
  * @param open the pieces whose cuts are shown. The caller keeps it, because this tab comes and goes
  *   with the other tabs and with a design that can't be built.
  */
@@ -57,37 +61,50 @@ private const val MILL_WEIGHT = 1.4f
 internal fun LumberTab(
   compiled: CompiledDesign,
   woods: Woods,
-  lumber: BoardLumberState?,
+  lumber: LumberOfBoard?,
   open: OpenPieces,
   modifier: Modifier,
 ) {
-  val planned = lumber?.takeIf { it.compiled === compiled && it.pieces.isNotEmpty() }
+  val known = lumber.beside(compiled)
+  val planned = known as? BoardLumberState
   ScrollingColumn(
     "lumber-scrollbar",
     modifier,
     verticalArrangement = Arrangement.spacedBy(Spacing.sm),
     contentPadding = PaddingValues(Spacing.lg),
   ) {
-    val fromRack = planned != null && planned.plan.pieces.isNotEmpty()
-    if (fromRack) {
-      FromYourLumber(planned, woods, open)
-    }
-    Text(
-      "Shopping list",
-      style = MaterialTheme.typography.titleSmall,
-      modifier = if (fromRack) Modifier.padding(top = Spacing.md) else Modifier,
-    )
-    if (planned == null) {
-      ToBuyList(compiled.lumber.byStock.map { BuyLine(it, null) }, compiled.lumber.total, woods)
-    } else {
-      PlannedShopping(planned, woods)
-    }
+    if (known is CheckingLumber) CheckingRow(known)
+    else FromRackAndToBuy(compiled, planned, woods, open)
     Text(
       "Cut list",
       style = MaterialTheme.typography.titleSmall,
       modifier = Modifier.padding(top = Spacing.md),
     )
     CutListTable(compiled.cutList, planned?.plan, woods)
+  }
+}
+
+/** What comes from the owner's pieces, if any does, and what is to buy. */
+@Composable
+private fun FromRackAndToBuy(
+  compiled: CompiledDesign,
+  planned: BoardLumberState?,
+  woods: Woods,
+  open: OpenPieces,
+) {
+  val fromRack = planned != null && planned.plan.pieces.isNotEmpty()
+  if (fromRack) {
+    FromYourLumber(planned, woods, open)
+  }
+  Text(
+    "Shopping list",
+    style = MaterialTheme.typography.titleSmall,
+    modifier = if (fromRack) Modifier.padding(top = Spacing.md) else Modifier,
+  )
+  if (planned == null) {
+    ToBuyList(compiled.lumber.byStock.map { BuyLine(it, null) }, compiled.lumber.total, woods)
+  } else {
+    PlannedShopping(planned, woods)
   }
 }
 

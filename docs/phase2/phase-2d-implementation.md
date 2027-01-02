@@ -548,6 +548,29 @@ and found the list of designs when going back.
 - An offcut narrower than 3/4" gets no label, as it isn't saved wood for the best layout either. The
   owner is still to say what width is worth keeping.
 
+## Task 8f: Look longer for the best layout, say so, and test it on real designs
+
+**Status:** Built. The owner is fine with a longer search as long as the app says which board it is
+checking, and asked for tests with real designs that stay.
+
+- `RealDesigns.kt` has 71 designs as the New design dialog and the editor make them, each planned
+  from four racks. `RecordedPlans.kt` has what all 284 plans score. The sizes the app suggests are in
+  `core.design` (`suggestedSizes`), so the tests and the dialog have one list.
+- The longer search goes on only for woods the quick one doesn't settle. More steps in the quick
+  search gained less than laying out the strips of up to four pieces afresh at a time, with the
+  table there was. The design has the numbers under "What the plan promises".
+- `planLumber` and `planCutList` are the full search. `planCutListQuickly` is for the library and
+  the wood suggestions, which search on only where `CutListPlan.isSettled` is false.
+- `BoardLumber.state` is a `LumberOfBoard`: `CheckingLumber` while the board is planned, then
+  `BoardLumberState`. Tasks below that read the state get it through `beside(compiled)`.
+- All plans come from `AppGraph.lumberPlanner`, which remembers them.
+- The library's quick plan of a design it can build may cut other pieces than the design's own tab.
+  Opening the board doesn't change that: the library plans a design again only when the rack, the
+  shop profile or the design's cut list changes, and then uses the finished plan if there is one by
+  then. Only "also plans on this piece" can tell.
+- A `BoardLumberState` may be of the rack or shop profile from before a change for up to a third of a
+  second. What acts on a plan, as starting the board does, checks it against the rack as it is then.
+
 ## Task 9: Boards in progress (core and the file)
 
 **Files:** Create `BoardBuild.kt`, `Builds.kt`. Modify `Rack.kt`, `StockPiece.kt`, `RackJson.kt`. Test

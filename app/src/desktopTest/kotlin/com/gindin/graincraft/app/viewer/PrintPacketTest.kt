@@ -71,7 +71,7 @@ class PrintPacketTest {
       val snackbars = remember { SnackbarHostState() }
       Scaffold(snackbarHost = { SnackbarHost(snackbars) }) {
         Button(
-          rememberPacketPrint(viewModel, rack, printer, snackbars),
+          rememberPacketPrint(viewModel, rack, printer, snackbars).start,
           Modifier.testTag("print"),
         ) {
           Text("Print")

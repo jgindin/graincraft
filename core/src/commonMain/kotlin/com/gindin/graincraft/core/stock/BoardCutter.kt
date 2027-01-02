@@ -39,6 +39,9 @@ private const val AMOUNTS_PER_STEP = 16
 /** How many choices are checked for having only strips that are wanted in the time of a step. */
 private const val CHECKS_PER_STEP = 64
 
+/** How many ways to cut an amount another one is compared with in the time of a step. */
+private const val COMPARED_PER_STEP = 4
+
 private val NO_SECTIONS = Sections(LayoutScore.uncut(0), Length.ZERO, 0, null, null)
 
 /**
@@ -95,13 +98,23 @@ internal class BoardCutter(
     val table = ArrayList<List<Sections>>(amounts.size)
     table += listOf(NO_SECTIONS)
     steps.take(amounts.size / AMOUNTS_PER_STEP)
+    // By themselves, as going through these takes longer than everything else.
+    val wanted = fitting.map { some ->
+      LongArray(some.size) { amounts.packed(some[it].first.amount) }
+    }
+    var checks = 0
     for (amount in 1 until amounts.size) {
       val best = mutableListOf<Sections>()
       val some = fitting[amounts.longest(amount)]
-      steps.take(some.size / CHECKS_PER_STEP)
-      for ((choice, score) in some) {
-        if (steps.gone) break
-        if (amounts.has(amount, choice.amount)) {
+      checks += some.size
+      steps.take(checks / CHECKS_PER_STEP)
+      checks %= CHECKS_PER_STEP
+      val packed = wanted[amounts.longest(amount)]
+      val all = amounts.packed(amount)
+      for (i in packed.indices) {
+        if (amounts.hasPacked(all, packed[i])) {
+          if (steps.gone) break
+          val (choice, score) = some[i]
           for (before in table[amount - choice.amount]) {
             best.keepWith(before, choice, score, board, amount, top)
           }
@@ -185,7 +198,7 @@ internal class BoardCutter(
     thickest: Long,
   ) {
     if (before.along + choice.length > board.usable.length) return
-    steps.take(1)
+    steps.take(1 + size / COMPARED_PER_STEP)
     val sections = before.and(choice, score)
     if (canBeBest(atBest(board, sections), amount)) keep(sections, thickest)
   }

@@ -17,6 +17,7 @@ import com.gindin.graincraft.core.design.Dimensions
 import com.gindin.graincraft.core.design.EdgeTreatments
 import com.gindin.graincraft.core.design.GrainMode
 import com.gindin.graincraft.core.design.PatternKind
+import com.gindin.graincraft.core.design.startingPattern
 import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.units.FractionPrecision
 import com.gindin.graincraft.core.units.LengthUnit
@@ -75,7 +76,7 @@ class LibraryViewModel(
   val state: StateFlow<LibraryState> = mutable.asStateFlow()
 
   /** Which designs the rack can build, and the choice to show only those. */
-  val planner = LibraryPlanner(rack, profile, viewModelScope, graph.compute)
+  val planner = LibraryPlanner(rack, profile, viewModelScope, graph.compute, graph.lumberPlanner)
 
   /** What the rack gives each design, by its id; see [LibraryPlanner.lumber]. */
   val lumber: StateFlow<Map<String, DesignLumber>> = planner.lumber

@@ -216,3 +216,13 @@ private class BruteForce(
     return rulesOf(LumberPlan(strips, planned, unplaced), profile)
   }
 }
+
+internal fun LumberPlan.woods() = strips.map { it.woodId }.distinct()
+
+/** What the plan says of one wood, as if the board had no other. */
+internal fun LumberPlan.of(wood: String) =
+  LumberPlan(
+    strips.filter { it.woodId == wood },
+    pieces.filter { it.piece.woodId == wood },
+    unplaced.filter { it.woodId == wood },
+  )

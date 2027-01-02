@@ -2,6 +2,7 @@ package com.gindin.graincraft.app.ui.editor
 
 import com.gindin.graincraft.app.data.WorkspaceStore
 import com.gindin.graincraft.app.testutil.FakeWorkspaceStore
+import com.gindin.graincraft.app.ui.lumber.LumberPlanner
 import com.gindin.graincraft.core.compile.CompileResult
 import com.gindin.graincraft.core.compile.DesignCompiler
 import com.gindin.graincraft.core.design.BoardDesign
@@ -40,6 +41,7 @@ class EditorInputs(
 fun TestScope.editor(
   design: BoardDesign,
   inputs: EditorInputs = EditorInputs(),
+  lumberPlanner: LumberPlanner = LumberPlanner(),
   compile: (BoardDesign, Woods, ShopProfile, UnitFormatter) -> CompileResult =
     DesignCompiler::compile,
 ): EditorViewModel {
@@ -55,6 +57,7 @@ fun TestScope.editor(
       scope = backgroundScope,
       compileDispatcher = StandardTestDispatcher(testScheduler),
       compile = compile,
+      lumberPlanner = lumberPlanner,
     )
   runCurrent()
   return vm

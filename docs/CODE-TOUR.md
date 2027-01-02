@@ -505,15 +505,23 @@ Lumber tab shows (section 18).
   two, and `fits`, whether lumber of a size can give the strip. How it may lie comes from the row's
   `PartOrientation`.
 - `LumberPlan.kt`: `planLumber(strips, pieces, profile)`, a pure function giving a `LumberPlan`: the
-  sections to crosscut from each piece, the strips to rip from each, and the strips not placed.
-  The caller leaves out removed pieces. Each wood is laid out by itself: `BestLayout.kt` starts from
+  sections to crosscut from each piece, the strips to rip from each, and the strips not placed. The
+  caller leaves out removed pieces. Each wood is laid out by itself: `BestLayout.kt` starts from
   `GreedyLayout.kt` (longest strips first, each where it wastes least) and has `LayoutSearch.kt` try
   the layouts of two pieces at a time. Then `LayoutTable.kt` finds the best of all, by how many
   strips of each size (`StripAmounts.kt`) a piece gives: `BoardCutter.kt` cuts one piece in every
   way worth it, in sections from `SectionChoices.kt`. With too many sizes `LayoutSearch.kt` tries
-  what it can, and `PartialLayout.kt` is where it has got to. `BUDGET` bounds it in steps, the same
-  for every screen. `searchLumber` also says whether every layout was considered, for tests only.
-  Screens plan through `planWhileWanted` in the app, which stops when its caller is cancelled.
+  what it can, and `PartialLayout.kt` is where it has got to. That is the `QUICK` search. Woods it
+  doesn't settle are searched on, up to `LONG`: `WoodSearch.longer` has the table lay out afresh the
+  strips of up to four pieces at a time. Both are bounded in steps, not time. `searchLumber` also
+  says whether every layout was considered, for tests only. The search tells of each piece as it
+  tries it (`PlanWatch`). Screens plan through the app's `LumberPlanner`, which stops when its
+  callers are cancelled.
+- The plans are tested on boards as owners make them: `RealDesigns.kt` in the tests has every pattern
+  at every suggested size, custom sizes, changed patterns and other shops, and `RealRacks.kt` four
+  racks for each. `RecordedPlans.kt` is a table of what each plan scores, which `RealDesignsTest`
+  compares exactly, so a better plan fails it too. It says how to write it again on purpose. The few
+  that take seconds are in `SlowPlansTest`, on the JVM only.
 - `LayoutScore.kt`: `BEST_LAYOUT_FIRST`, the rules for the better of two layouts in one comparator,
   and `LeftoverRules`, how wood used up is measured. Reorder the rules there.
 - `Leftovers.kt`: `leftovers(size, sections, profile)`, what a piece leaves once its sections are
@@ -526,9 +534,10 @@ Lumber tab shows (section 18).
   list's board feet (`lumber`), and for each wood and thickness the smallest board that gives all of
   its strips. A rip wider than `WIDE_LUMBER` names no width, since that part is glued up.
   `boardText` says that board, rounded up to the next 1/4" or 5 mm (`formatAtLeast`).
-- `CutListPlan.kt`: `planCutList(parts, pieces, profile)`, the plan of a whole cut list with what is
-  left to buy. The Lumber tab, packet, library and wood suggestions all use it, so they agree about
-  a board.
+- `CutListPlan.kt`: `planCutListQuickly` is `planCutList` without the longer search, and `isSettled`
+  says when the longer one can't place more strips. `planCutList(parts, pieces, profile)` is the
+  plan of a whole cut list with what is left to buy. The Lumber tab, packet, library and wood
+  suggestions all use it, so they agree about a board.
 
 ## 10. Shop packet
 
@@ -753,25 +762,29 @@ In [ui/library/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/libra
 - `PatternKind` (`PatternKind.kt`) and `defaultPattern(kind, woods)` live in `core.design`
   (`PatternConversions.kt`, with `convertPattern` and `PatternSpec.woodIds()`;
   `BookmatchConversion.kt` makes stripes' first wood a bookmatch and a narrow accent its seam);
-  `NewDesignDefaults.kt` has `startingPattern(kind)`, which gives `defaultPattern` the woods a new
+  `NewDesign.kt` has `startingPattern(kind)`, which gives `defaultPattern` the woods a new
   design starts with (the editor reuses it). Default tumbling cubes take the distinct woods from
   lightest to darkest by their catalog colour, and a cubes band (one and a half edges) carries
   across as a row size.
 - `LibraryScreen` is the card grid (`LazyVerticalGrid`) with the card menu, rename dialog, the empty
   state and the Undo snackbar; `NewDesignDialog` asks for name, grain (edge, face or end), pattern
-  and size; `sizePresets(mode)` (`SizePreset.kt`) gives face grain its own, thinner sizes, which the
-  default shop can stripe or bookmatch; a grain enables only the patterns whose `modes` include it,
-  and picking one that can't make the chosen pattern moves the choice to stripes. The custom
-  thickness follows core's `thicknessRange(mode)` (`core.fabrication.ThicknessRange.kt`, which
-  validation uses too), so face grain allows 1/2". Unreadable files show as "Can't open" cards.
+  and size; core's `suggestedSizes(mode)` (`NewDesign.kt`), which `sizePresets` offers with a custom
+  one, gives face grain its own, thinner sizes, which the default shop can stripe or bookmatch; a
+  grain enables only the patterns whose `modes` include it, and picking one that can't make the
+  chosen pattern moves the choice to stripes. The custom thickness follows core's
+  `thicknessRange(mode)` (`core.fabrication.ThicknessRange.kt`, which validation uses too), so face
+  grain allows 1/2". Unreadable files show as "Can't open" cards.
 - `LibraryPlanner` (`LibraryLumber.kt`) plans each listed design from the rack on
   `AppGraph.compute`, after the cards show, each as if it were the only one.
   `LibraryViewModel.lumber` has the results by design id, and a card says "You have the lumber" or
   what is short (`shortText`). The planner runs again when the designs, the rack or the shop profile
-  change, from the compiled designs it has, and drops what was planned for anything earlier at once;
-  a design listed again with the same cut list keeps its result. The desktop's "Can build now" chip
-  (`CanBuild.kt`) shows while the rack has lumber, and the planner keeps its choice.
-  `alsoPlannedBy(id)` tells an open board which other designs plan on each piece.
+  change. Every design gets the quick search first. One that is short, though a longer search might
+  place more, has no result until that is done, one design at a time, so a card never says "Short"
+  of a board whose Lumber tab has everything. It uses the compiled designs it has, and drops what
+  was planned for anything earlier at once; a design listed again with the same cut list keeps its
+  result. The desktop's "Can build now" chip (`CanBuild.kt`) shows while the rack has lumber, and
+  the planner keeps its choice. `alsoPlannedBy(id)` tells an open board which other designs plan on
+  each piece.
 - `ui/preview/FlatBoardDrawing.kt` draws a compiled layout from above in each species' raw colour;
   `DesignThumbnail` uses it; the editor uses `BoardPreview` beside it.
 - `App` keeps the open design's id and shows the editor for it (see section 18), and purges the
@@ -1042,9 +1055,10 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/editor
   from `EditorState.suggestionBoard` (in `WoodSuggester.kt`): the compiled design only while its
   pattern and grain mode are the design's, so the button is disabled, and the dialog closes, while
   the design does not compile and right after an edit until the new compile lands.
-  `viewModel.woodSuggester.preview(woods, pieces)` compiles the design in a suggestion's woods on
+  `viewModel.woodSuggester.previews(woods, pieces)` compiles the design in a suggestion's woods on
   the same dispatcher for the card's flat preview, with a spinner until it returns, and plans it
-  from the rack with `planCutList`, as the library does, for "You have the lumber". `SuggestInputs`
+  from the rack as the library does, for "You have the lumber": when that takes the longer search,
+  the card comes first and its mark when that is done. `SuggestInputs`
   is what the cards are made from (the board, shop profile and pieces): a change to any makes them
   again. `SuggestWoodsState` holds the pins (role index to wood), the Caution switch, the "Only
   woods I have" switch, the pages loaded so far and the chosen card. That switch shows while the
@@ -1144,13 +1158,17 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/editor
   `BoardLumberState` has the plan, the leftovers and the shopping list for one compile, made on
   `compute`, and is null while the rack loads or is locked. Its `guide` is that compile with the
   pieces named in its build guide. `BuildTab` and `LumberTab` use it only for the compile they show;
-  until then the guide is the design's own. With no lumber to plan from, `LumberTab` lists
-  everything to buy. `FromYourLumber` has a row per planned piece, which opens to its cutting
-  diagram, steps and leftovers, and the other designs that plan on it; the screens keep which are
-  open (`OpenPieces`). An open one starts with the piece's size and place. Those
-  designs (`alsoPlannedBy`)
-  come from the library and join the plan once it is made, so a change to another design plans
-  nothing here again.
+  until then the guide is the design's own. While the board is planned its state is
+  `CheckingLumber`, which names the piece being tried once that has taken a third of a second, each
+  name for 0.4 s; `CheckingRow` shows it on both tabs, and no plan or shopping list shows meanwhile.
+  Only a plan of the same compile, after a change to the rack say, stays for that third of a second.
+  `LumberPlanner`, one for the app in `AppGraph`, makes every plan. It remembers the last 50 by all
+  they are made from, and callers who want the same one share a search. With no lumber to plan from,
+  `LumberTab` lists everything to buy. `FromYourLumber` has a row per planned piece, which opens to
+  its cutting diagram, steps and leftovers, and the other designs that plan on it; the screens keep
+  which are open (`OpenPieces`). An open one starts with the piece's size and place. Those designs
+  (`alsoPlannedBy`) come from the library and join the plan once it is made, so a change to another
+  design plans nothing here again.
 - `DiagramCanvas` draws a core `Diagram` (inches) from `LabelPlacer`'s `PlacedDiagram`
   (`placedFor`, `FittedDiagram`): labels are at the theme's small label size however the drawing
   is scaled, and the drawing is fitted to the pane but never below 15 dp an inch (unless it is at
@@ -1191,17 +1209,19 @@ In [ui/editor/ExportPacket.kt](../app/src/commonMain/kotlin/com/gindin/graincraf
 [ShellNavigation.kt](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ShellNavigation.kt)
 and [desktopMain/.../Shortcuts.kt](../app/src/desktopMain/kotlin/com/gindin/graincraft/app/Shortcuts.kt).
 
-- `exportPacket(compiled, rack, woods, profile, formatter, dialogs, compute)` plans the board from
-  the rack (`packetLumber`, which shares `BoardLumber`'s planning), builds the packet with
-  `ShopPacketExporter`, both on `compute`, and saves it through `FileDialogs.saveFile` as `<name> -
-  shop packet` with extension `html` (the dialog adds the extension).
+- `exportPacket(compiled, rack, woods, profile, formatter, dialogs, compute, planner)` plans the
+  board from the rack (`packetLumber`, which waits for the plan the Lumber tab shows), builds the
+  packet with `ShopPacketExporter`, both on `compute`, and saves it through `FileDialogs.saveFile`
+  as `<name> - shop packet` with extension `html` (the dialog adds the extension).
   `EditorViewModel.exportPacket(rack, dialogs)` calls it with the design as it is now, waiting for
   the rack to load and for the compile of a change just made, and the inputs the editor follows.
   `rememberPacketExport` is the button's action: the dialog, then a "Packet saved" snackbar whose
-  "Open in browser" (`snackbar-open-packet`) hands the file to `ExternalBrowser.openFile`. A
-  write that fails (`SaveResult.Failed`, from `writeFile` in `DesktopPlatform.kt` catching the
-  `IOException`) shows "Couldn't save: <reason>" instead, here and in the library's Export file,
-  and nothing else is disturbed.
+  "Open in browser" (`snackbar-open-packet`) hands the file to `ExternalBrowser.openFile`. A write
+  that fails (`SaveResult.Failed`, from `writeFile` in `DesktopPlatform.kt` catching the
+  `IOException`) shows "Couldn't save: <reason>" instead, here and in the library's Export file, and
+  nothing else is disturbed. It returns a `PacketAction`, whose `isWaiting` is true once the packet
+  has taken a third of a second (`PacketWait`) and until the dialog opens. The button is then
+  disabled, with a `CircularProgressIndicator` for its icon.
 - Shortcuts: `shortcutAction(key, ctrl, shift, alt, meta)` is the pure key → `AppAction` map
   (Ctrl+N, Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y, Ctrl+P, Ctrl+F, Alt+Left and Alt+Right, which no text
   field uses on Linux or Windows, and, without Ctrl, B, F and I for the
@@ -1258,7 +1278,7 @@ that the desktop tests and goldens cover it.
   `ResultContent`, `FinishPicker`, `DimensionsChip` and `BoardPreview`.
 - `rememberPacketPrint` hands the board's shop packet, the same HTML the desktop exports and planned
   from the rack in the same way, to a `PacketPrinter` (in `app.platform`), one job at a time, and
-  says why in a snackbar when it fails.
+  says why in a snackbar when it fails. Its `PacketAction` shows a wait as Export packet's does.
   `AndroidPacketPrinter` lays the packet out in a `WebView` that is never shown and opens Android's
   print screen, which also saves PDFs. It adds the half-inch page margins that a browser would,
   gives up on pages that are not laid out within 30 seconds, and keeps the view for a minute after

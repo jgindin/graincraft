@@ -12,7 +12,6 @@ import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import com.gindin.graincraft.app.testutil.enterText
 import com.gindin.graincraft.app.testutil.press
 import com.gindin.graincraft.app.testutil.typeText
-import com.gindin.graincraft.app.ui.library.startingPattern
 import com.gindin.graincraft.app.ui.preview.PreviewExamples
 import com.gindin.graincraft.app.ui.preview.PreviewExamples.inch
 import com.gindin.graincraft.core.design.Dimensions
@@ -20,6 +19,7 @@ import com.gindin.graincraft.core.design.GrainMode
 import com.gindin.graincraft.core.design.PatternKind
 import com.gindin.graincraft.core.design.PatternSpec
 import com.gindin.graincraft.core.design.Strip
+import com.gindin.graincraft.core.design.startingPattern
 import com.gindin.graincraft.core.units.FractionPrecision
 import com.gindin.graincraft.core.units.LengthUnit
 import com.gindin.graincraft.core.units.UnitFormatter

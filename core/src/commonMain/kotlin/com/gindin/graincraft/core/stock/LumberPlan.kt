@@ -44,7 +44,7 @@ fun planLumber(
   pieces: List<StockPiece>,
   profile: ShopProfile,
   checkStopped: () -> Unit = {},
-): LumberPlan = searchLumber(strips, pieces, profile, checkStopped = checkStopped).plan
+): LumberPlan = searchLumber(strips, pieces, profile, watch = PlanWatch({}, checkStopped)).plan
 
 /** [exhaustive] when every layout was tried, so that none is better. Nothing shown says so. */
 internal class LumberSearch(val plan: LumberPlan, val exhaustive: Boolean)
@@ -57,8 +57,8 @@ internal fun searchLumber(
   strips: List<StripNeed>,
   pieces: List<StockPiece>,
   profile: ShopProfile,
-  budget: SearchBudget = BUDGET,
-  checkStopped: () -> Unit = {},
+  budget: SearchBudget = LONG,
+  watch: PlanWatch = PlanWatch({}, {}),
 ): LumberSearch {
   val boards =
     pieces
@@ -66,24 +66,31 @@ internal fun searchLumber(
       .map { Board(it, profile) }
       .groupBy { it.piece.woodId }
   val unplaced = mutableListOf<StripNeed>()
-  val planned = mutableListOf<PlannedPiece>()
-  var exhaustive = true
-  val table = Steps(budget.table, checkStopped)
+  val searches = mutableListOf<WoodSearch>()
+  val table = Steps(budget.table, watch)
   for ((wood, needed) in strips.sortedWith(LONGEST_FIRST).groupBy { it.woodId }) {
-    checkStopped()
+    watch.checkStopped()
     val sizes = needed.distinctBy { it.copy(id = 0) }
     val ofWood = boards[wood].orEmpty().filter { board -> sizes.any { it.fits(board.usable) } }
     val (possible, tooBig) = needed.partition { strip -> ofWood.any { strip.fits(it.usable) } }
     unplaced += tooBig
-    if (possible.isEmpty()) continue
-    val found = bestLayout(possible, ofWood, profile, budget, table, checkStopped)
-    unplaced += found.layout.unplaced
-    planned += found.layout.cuts.map { (board, cuts) -> PlannedPiece(board.piece, inOrder(cuts)) }
-    exhaustive = exhaustive && found.exhaustive
+    if (possible.isNotEmpty()) {
+      searches += WoodSearch(possible, ofWood, profile).also { it.quick(budget, table, watch) }
+    }
+  }
+  val hard = searches.filter { !it.exhaustive }
+  val longer = Steps(budget.longer, watch)
+  // Each has its share of what is left, so that the first doesn't leave the others without.
+  hard.forEachIndexed { i, wood ->
+    longer.shareAmong(hard.size - i) { wood.longer(budget, it) }
+  }
+  val planned = searches.flatMap { search ->
+    unplaced += search.layout.unplaced
+    search.layout.cuts.map { (board, cuts) -> PlannedPiece(board.piece, inOrder(cuts)) }
   }
   val byLabel = compareBy<PlannedPiece> { it.piece.label }.thenBy { it.piece.id }
   val plan = LumberPlan(strips, planned.sortedWith(byLabel), unplaced.sortedBy { it.id })
-  return LumberSearch(plan, exhaustive)
+  return LumberSearch(plan, searches.all { it.exhaustive })
 }
 
 /** The longest sections first, so that equal ones share a stop setting, then the thickest. */

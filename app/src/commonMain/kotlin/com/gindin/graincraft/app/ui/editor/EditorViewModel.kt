@@ -3,6 +3,7 @@ package com.gindin.graincraft.app.ui.editor
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gindin.graincraft.app.data.WorkspaceStore
+import com.gindin.graincraft.app.ui.lumber.LumberPlanner
 import com.gindin.graincraft.core.compile.CompileResult
 import com.gindin.graincraft.core.compile.DesignCompiler
 import com.gindin.graincraft.core.design.BoardDesign
@@ -66,6 +67,7 @@ class EditorViewModel(
   private val compile: (BoardDesign, Woods, ShopProfile, UnitFormatter) -> CompileResult =
     DesignCompiler::compile,
   private val keptUndo: KeptUndo = KeptUndo(),
+  internal val lumberPlanner: LumberPlanner = LumberPlanner(),
 ) : ViewModel() {
   private val scope: CoroutineScope = scope ?: viewModelScope
 
@@ -112,6 +114,7 @@ class EditorViewModel(
   val woodSuggester =
     WoodSuggester(
       compute = compileDispatcher,
+      planner = lumberPlanner,
       current = { mutable.value },
       profile = { profile.value },
       formatter = { formatter.value },

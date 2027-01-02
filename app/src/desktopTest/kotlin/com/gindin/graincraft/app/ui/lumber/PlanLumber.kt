@@ -38,7 +38,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -101,7 +101,8 @@ internal fun lumberFor(
       Dispatchers.Unconfined,
       scope,
     )
-  withTimeout(WAIT_MILLIS) { lumber.state.filterNotNull().first() }.also { scope.cancel() }
+  withTimeout(WAIT_MILLIS) { lumber.state.filterIsInstance<BoardLumberState>().first() }
+    .also { scope.cancel() }
 }
 
 /** Opens [piece], and moves the pointer off its row, which would otherwise look hovered over. */
@@ -121,7 +122,7 @@ internal fun ComposeUiTest.showCuts(piece: StockPiece) {
 @Composable
 internal fun LumberTabHost(
   compiled: CompiledDesign,
-  lumber: BoardLumberState?,
+  lumber: LumberOfBoard?,
   dispatcher: CoroutineDispatcher = Dispatchers.Unconfined,
 ) {
   val open = remember { mutableStateOf(emptySet<String>()) }

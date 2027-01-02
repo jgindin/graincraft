@@ -6,6 +6,7 @@ import com.gindin.graincraft.app.platform.FileDialogs
 import com.gindin.graincraft.app.platform.SaveResult
 import com.gindin.graincraft.app.platform.SkiaArgbImageFactory
 import com.gindin.graincraft.app.sync.Storage
+import com.gindin.graincraft.app.ui.lumber.LumberPlanner
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -70,6 +71,7 @@ class FakePlatform(
   var nowMillis: Long = 1_700_000_000_000L,
   registered: Boolean = true,
   compute: CoroutineDispatcher = Dispatchers.Unconfined,
+  planner: LumberPlanner = LumberPlanner(),
 ) {
   val dialogs = FakeFileDialogs()
   val browser = FakeExternalBrowser()
@@ -95,5 +97,6 @@ class FakePlatform(
       images = SkiaArgbImageFactory,
       storage = storage,
       compute = compute,
+      lumberPlanner = planner,
     )
 }

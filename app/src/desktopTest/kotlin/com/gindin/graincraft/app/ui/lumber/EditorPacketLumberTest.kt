@@ -20,6 +20,7 @@ import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.stock.Rack
 import com.gindin.graincraft.core.stock.RemovalReason
 import com.gindin.graincraft.core.stock.StockPiece
+import com.gindin.graincraft.core.stock.inRack
 import com.gindin.graincraft.core.stock.leftoversOf
 import com.gindin.graincraft.core.stock.planLumber
 import com.gindin.graincraft.core.stock.shoppingFor
@@ -128,5 +129,29 @@ class EditorPacketLumberTest {
     export.await()
 
     assertEquals(packet(PreviewExamples.a, PlanLumber.w), dialogs.saves.single().contents)
+  }
+
+  /** Nobody should print a plan that is about to change, and the one search serves both. */
+  @Test
+  fun thePacketWaitsForThePlanTheLumberTabIsWaitingFor() = runTest {
+    val search = HeldSearch()
+    val inputs = EditorInputs()
+    val vm = editor(PreviewExamples.a, inputs, lumberPlanner = search.planner)
+    val rack = sharedRack(storeWith(PlanLumber.w))
+    val parts = PreviewExamples.compile(PreviewExamples.a).cutList
+    val pieces = Rack(PlanLumber.w).inRack()
+    val tab = async { search.planner.plan(parts, pieces, ShopProfile()) }
+    runCurrent()
+    val dialogs = FakeFileDialogs()
+    val export = async { vm.exportPacket(rack, dialogs) }
+    advance(1_000)
+    assertTrue(dialogs.saves.isEmpty())
+
+    search.goOn(PlanLumber.w.size)
+    export.await()
+
+    assertEquals(packet(PreviewExamples.a, PlanLumber.w), dialogs.saves.single().contents)
+    assertEquals(1, search.searches)
+    tab.await()
   }
 }

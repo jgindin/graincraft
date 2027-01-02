@@ -54,6 +54,7 @@ import com.gindin.graincraft.core.patterns.WoodRole
 import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.stock.StockPiece
 import com.gindin.graincraft.core.wood.Woods
+import kotlinx.coroutines.flow.Flow
 
 private val DIALOG_WIDTH = 720.dp
 private val CARD_WIDTH = 312.dp
@@ -102,7 +103,7 @@ internal fun SuggestWoods(
       current = state.design.pattern.roleWoods(),
       woods = state.woods,
       suggest = viewModel.woodSuggester::suggest,
-      preview = { viewModel.woodSuggester.preview(it, pieces) },
+      previews = { viewModel.woodSuggester.previews(it, pieces) },
       onApply = {
         open = false
         viewModel.applyWoods(it)
@@ -218,7 +219,7 @@ internal class SuggestWoodsState(
 /**
  * Pick woods for the pattern's roles: pin the ones to keep, optionally allow Caution woods or keep
  * to the woods in the rack, and choose one of the suggested combinations, each previewed on this
- * board. [suggest] and [preview] run off the main thread.
+ * board. [suggest] and [previews] run off the main thread.
  */
 @Composable
 internal fun SuggestWoodsDialog(
@@ -226,7 +227,7 @@ internal fun SuggestWoodsDialog(
   current: List<String>,
   woods: Woods,
   suggest: suspend (Map<Int, String>, Boolean, Int, Set<String>?) -> List<Suggestion>,
-  preview: suspend (List<String>) -> SuggestionPreview,
+  previews: (List<String>) -> Flow<SuggestionPreview>,
   onApply: (List<String>) -> Unit,
   onDismiss: () -> Unit,
 ) {
@@ -255,7 +256,7 @@ internal fun SuggestWoodsDialog(
             model::limitToOwned,
           )
         }
-        Suggestions(model, inputs, woods, preview)
+        Suggestions(model, inputs, woods, previews)
       }
     },
     confirmButton = {
@@ -323,7 +324,7 @@ private fun Suggestions(
   model: SuggestWoodsState,
   inputs: SuggestInputs,
   woods: Woods,
-  preview: suspend (List<String>) -> SuggestionPreview,
+  previews: (List<String>) -> Flow<SuggestionPreview>,
 ) {
   when {
     !model.loaded && model.shown.isEmpty() ->
@@ -343,7 +344,7 @@ private fun Suggestions(
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
       ) {
         model.shown.forEachIndexed { i, s ->
-          SuggestionCard(i, s, i == model.selected, inputs, woods, preview) { model.selected = i }
+          SuggestionCard(i, s, i == model.selected, inputs, woods, previews) { model.selected = i }
         }
       }
       if (model.hasMore) {
@@ -363,12 +364,12 @@ private fun SuggestionCard(
   isSelected: Boolean,
   inputs: SuggestInputs,
   woods: Woods,
-  preview: suspend (List<String>) -> SuggestionPreview,
+  previews: (List<String>) -> Flow<SuggestionPreview>,
   onClick: () -> Unit,
 ) {
   // What was made from other woods or other lumber goes at once, so no mark is ever out of date.
   var made by remember(suggestion.woods, inputs) { mutableStateOf<SuggestionPreview?>(null) }
-  LaunchedEffect(suggestion.woods, inputs) { made = preview(suggestion.woods) }
+  LaunchedEffect(suggestion.woods, inputs) { previews(suggestion.woods).collect { made = it } }
   OutlinedCard(
     onClick = onClick,
     border =

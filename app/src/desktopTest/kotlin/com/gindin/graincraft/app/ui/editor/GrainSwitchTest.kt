@@ -4,11 +4,11 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
-import com.gindin.graincraft.app.ui.library.startingPattern
 import com.gindin.graincraft.app.ui.preview.PreviewExamples
 import com.gindin.graincraft.core.design.GrainMode
 import com.gindin.graincraft.core.design.PatternKind
 import com.gindin.graincraft.core.design.PatternSpec
+import com.gindin.graincraft.core.design.startingPattern
 import com.gindin.graincraft.core.design.woodIds
 import kotlin.test.Test
 import kotlin.test.assertEquals
