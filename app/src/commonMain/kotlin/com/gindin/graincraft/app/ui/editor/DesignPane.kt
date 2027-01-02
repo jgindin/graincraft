@@ -25,17 +25,21 @@ import com.gindin.graincraft.core.compile.message
 import com.gindin.graincraft.core.design.Dimensions
 import com.gindin.graincraft.core.design.GrainMode
 import com.gindin.graincraft.core.fabrication.CompileError
+import com.gindin.graincraft.core.stock.StockPiece
 import com.gindin.graincraft.core.units.Length
 
 /**
  * The left pane: grain, finished size, pattern and its parameters, and edge details. Every change
  * is one undo step, applied to the design as it is when the change lands.
+ *
+ * @param pieces the owner's lumber, for the wood suggestions.
  */
 @Composable
 internal fun DesignPane(
   state: EditorState,
   viewModel: EditorViewModel,
   errors: List<CompileError>,
+  pieces: List<StockPiece>,
   onEditPicture: () -> Unit,
   modifier: Modifier,
 ) {
@@ -64,13 +68,13 @@ internal fun DesignPane(
         state.woods,
         errors,
         shop,
-        suggest = { SuggestWoods(state, viewModel) },
+        suggest = { SuggestWoods(state, viewModel, pieces) },
         pixelGrid = { grid ->
           PixelGridParams(
             grid,
             state.woods,
             viewModel,
-            suggest = { SuggestWoods(state, viewModel) },
+            suggest = { SuggestWoods(state, viewModel, pieces) },
             onEditPicture = onEditPicture,
           )
         },

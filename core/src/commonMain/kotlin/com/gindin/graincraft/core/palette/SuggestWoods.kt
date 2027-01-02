@@ -11,7 +11,8 @@ import kotlin.math.round
 /**
  * What to suggest woods for: the pattern's [roles], how much boundary each pair of them shares
  * ([weights], from [touchWeights]), the woods already chosen for some roles ([pins]), and which
- * [page] of results to show.
+ * [page] of results to show. [only], when given, limits the other roles to those wood ids; a pinned
+ * wood stays whether or not it is one of them.
  */
 data class SuggestRequest(
   val roles: List<WoodRole>,
@@ -21,6 +22,7 @@ data class SuggestRequest(
   val pins: Map<Int, String>,
   val includeCaution: Boolean,
   val page: Int,
+  val only: Set<String>? = null,
 )
 
 /**
@@ -109,6 +111,7 @@ private class Search(val request: SuggestRequest) {
     pool.indices
       .filter { rating(pool[it].species) != Rating.NOT_SUITABLE }
       .filter { rating(pool[it].species) == Rating.RECOMMENDED || request.includeCaution }
+      .filter { request.only == null || pool[it].id in request.only }
   private val options: List<List<Int>> = List(n) { r -> pinned[r]?.let(::listOf) ?: eligible }
   private val rules = PairRules(pool, kinds, pinned.keys, request.weights)
   private val significant = rules.significant

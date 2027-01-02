@@ -14,9 +14,7 @@ import com.gindin.graincraft.core.stock.Shopping
 import com.gindin.graincraft.core.stock.StockPiece
 import com.gindin.graincraft.core.stock.inRack
 import com.gindin.graincraft.core.stock.leftovers
-import com.gindin.graincraft.core.stock.planLumber
-import com.gindin.graincraft.core.stock.shoppingFor
-import com.gindin.graincraft.core.stock.stripsOf
+import com.gindin.graincraft.core.stock.planCutList
 import com.gindin.graincraft.core.units.UnitFormatter
 import com.gindin.graincraft.core.wood.Woods
 import kotlinx.coroutines.CoroutineDispatcher
@@ -125,7 +123,7 @@ private fun planBoard(
   woods: Woods,
   formatter: UnitFormatter,
 ): BoardLumberState {
-  val plan = planLumber(stripsOf(compiled.cutList), pieces, profile)
+  val (plan, shopping) = planCutList(compiled.cutList, pieces, profile)
   return BoardLumberState(
     compiled = compiled,
     guide = compiled.withLumber(plan, woods, profile, formatter),
@@ -134,6 +132,6 @@ private fun planBoard(
     plan = plan,
     leftovers =
       plan.pieces.associate { it.piece.id to leftovers(it.piece.size, it.sections, profile) },
-    shopping = shoppingFor(plan.unplaced, profile),
+    shopping = shopping,
   )
 }

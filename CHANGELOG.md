@@ -2,6 +2,12 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.145 (not yet released)
+
+- **Suggest woods can keep to the woods you have.** Turn on "Only woods I have" and it suggests only
+  woods in your lumber list; a wood you pinned stays. With the switch on or off, a suggestion you
+  have all the lumber for says "You have the lumber". With no lumber entered, it is as it was.
+
 ## 0.144 (not yet released)
 
 - **Your designs say whether you have the lumber.** Each design shows "You have the lumber", or what
