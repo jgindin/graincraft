@@ -497,6 +497,24 @@ lumber. A suggestion whose plan leaves nothing unplaced shows "You have the lumb
 - The packet leaves the shopping list out when the plan leaves nothing to buy.
 - Clicking the words of a labelled switch turns it, in every screen that has one (`LabelledSwitch`).
 
+## Task 8d: The best layout of the strips
+
+**Status:** Built. The owner asked for the best layout after `WAL 8`, where a 1/2" strip was ripped
+from a 9/16" section and planed again, though the section planed to 1/2" had room for it.
+
+- The order of the rules, how wood is measured and how the layouts are searched are in the design,
+  under "Which piece a strip takes". The code is `LayoutScore.kt` (the rules), `LayoutTable.kt`
+  (the best layout, by how many strips of each size a piece gives), `LayoutSearch.kt` (the layouts
+  one by one) and `BestLayout.kt` (when each is used, and the budget).
+- How often the plan is the best there is, as measured, is under "What the plan promises".
+- A leftover narrower than 3/4" isn't saved wood, whatever the keep-or-toss check says
+  (`NARROWEST_SAVED`). The owner is still to say what width is worth keeping.
+- V's large strip has a section to itself, so tasks here that quote V's layout are out of date. The
+  design's examples are right. W is as it was.
+- One plan takes a few milliseconds on a desktop, and up to about 0.5 s for many strips of different
+  sizes and a large rack. So `planLumber` can be stopped partway, and its callers stop it when their
+  work is cancelled.
+
 ## Task 9: Boards in progress (core and the file)
 
 **Files:** Create `BoardBuild.kt`, `Builds.kt`. Modify `Rack.kt`, `StockPiece.kt`, `RackJson.kt`. Test

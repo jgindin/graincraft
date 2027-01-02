@@ -105,7 +105,7 @@ class FromYourLumberTest {
       onNodeWithTag("plan-cuts-wal14").assertDoesNotExist()
 
       scheduler.runCurrent()
-      onNodeWithText("Plane strips E and F, from section 1, to 1-9/16\" thick.").assertExists()
+      onNodeWithText("Rip 3 strips 1-1/2\" wide from section 2: E, F and G.").assertExists()
     }
 
   @Test
@@ -158,7 +158,7 @@ class FromYourLumberTest {
         onNodeWithText("Rip 3 strips 1-1/2\" wide: E, F and G.").assertExists()
 
         editor.rack.update { it.remove("wal9", RemovalReason.USED, "", 42L) }
-        awaitText("Plane strips E and F, from section 1, to 1-9/16\" thick.")
+        awaitText("Rip 3 strips 1-1/2\" wide from section 2: E, F and G.")
 
         editor.viewModel.edit { it.copy(finished = it.finished.copy(length = inch(0))) }
         awaitText("Fix the errors in the design to see its lumber.")

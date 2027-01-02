@@ -120,7 +120,7 @@ class LumberTabTest {
     lumberTab(a, listOf(short, PlanLumber.map1)) {
       onNodeWithTag("lumber-not-planned")
         .assertTextEquals(
-          "Not planned from your lumber: 4 Hard Maple strips and 1 Black Walnut strip.",
+          "Not planned from your lumber: 1 Black Walnut strip and 4 Hard Maple strips.",
         )
     }
   }

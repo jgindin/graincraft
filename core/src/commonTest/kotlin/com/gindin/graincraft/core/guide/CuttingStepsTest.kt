@@ -73,15 +73,13 @@ internal class CuttingStepsTest : CutPieces() {
         "Joint one edge of each section.",
         "Plane section 1 to 1-5/8\", and section 2 to 1-9/16\".",
         "Rip 1 strip 1-9/16\" wide from section 1: A.",
-        "Rip 2 strips 1-1/2\" wide from section 1: E and F.",
-        "Rip 1 strip 1-1/2\" wide from section 2: G.",
-        "Plane strips E and F, from section 1, to 1-9/16\" thick.",
+        "Rip 3 strips 1-1/2\" wide from section 2: E, F and G.",
         check("WAL 14", "3-3/4\""),
       ),
       v.texts(PlanExamples.wal14),
     )
     assertEquals(
-      """Leaves 8/4 × 6-1/4" × 3-3/4", 1-5/8" × 1-1/16" × 23", and 1-9/16" × 4-3/8" × 23"""",
+      """Leaves 8/4 × 6-1/4" × 3-3/4", 1-5/8" × 4-5/16" × 23", and 1-9/16" × 1-1/8" × 23"""",
       v.leaves(PlanExamples.wal14),
     )
   }

@@ -53,8 +53,8 @@ class LumberPlanTest {
     val sections = plan.pieces.single().sections
     assertEquals(listOf(inch(23), inch(23)), sections.map { it.length })
     assertEquals(listOf(inch(1, 5, 8), inch(1, 9, 16)), sections.map { it.planedTo })
-    assertEquals(listOf(large, small, small), sections[0].cuts())
-    assertEquals(listOf(small), sections[1].cuts())
+    assertEquals(listOf(large), sections[0].cuts())
+    assertEquals(List(3) { small }, sections[1].cuts())
     assertEquals(emptyList(), plan.unplaced)
     assertFalse(plan.pieces.single().cut)
   }
@@ -171,7 +171,8 @@ class LumberPlanTest {
   @Test
   fun aShorterStripSharesASection() {
     val strips = listOf(strip(0, inch(2), inch(1), inch(20)), strip(1, inch(2), inch(1), inch(12)))
-    val plan = plan(strips, surfaced(1, inch(1), inch(6), inch(60)))
+    // Too short for a section of its own.
+    val plan = plan(strips, surfaced(1, inch(1), inch(6), inch(30)))
     val section = plan.pieces.single().sections.single()
     assertEquals(inch(20), section.length)
     assertEquals(listOf(0, 1), section.strips.map { it.stripId })
@@ -209,16 +210,6 @@ class LumberPlanTest {
   }
 
   @Test
-  fun theShortestThenTheNarrowestPieceIsUsed() {
-    val strips = listOf(strip(0, inch(2), inch(1), inch(20)))
-    val long = surfaced(1, inch(1), inch(3), inch(60))
-    val wide = surfaced(2, inch(1), inch(8), inch(24))
-    val narrow = surfaced(3, inch(1), inch(3), inch(24))
-    assertEquals(listOf("WAL 2"), plan(strips, long, wide).labels())
-    assertEquals(listOf("WAL 3"), plan(strips, wide, narrow).labels())
-  }
-
-  @Test
   fun tiesTakeTheLowestLabelAndThenTheId() {
     val strips = listOf(strip(0, inch(2), inch(1), inch(20)))
     val nine = surfaced(9, inch(1), inch(3), inch(24))
@@ -253,7 +244,8 @@ class LumberPlanTest {
     val maple = PlanExamples.map3.copy(size = PlanExamples.wal14.size)
     val pieces = listOf(PlanExamples.wal14, twin(PlanExamples.wal14, 15), maple, twin(maple, 4))
     val expected = planLumber(strips, pieces, profile)
-    assertEquals(listOf("MAP 3", "WAL 14"), expected.labels())
+    // One of each would do, but then the 3-3/4" left of it is wasted.
+    assertEquals(listOf("MAP 3", "MAP 4", "WAL 14", "WAL 15"), expected.labels())
     assertEquals(expected, planLumber(strips, pieces.reversed(), profile))
     assertEquals(expected, planLumber(strips, pieces.shuffled(Random(SEED)), profile))
   }
@@ -262,41 +254,10 @@ class LumberPlanTest {
   fun everyPatternPlansSoundly() {
     for (design in PlanExamples.buildable) {
       val strips = stripsFor(design)
-      val plan =
-        planLumber(strips, PlanExamples.randomPieces(strips.map { it.woodId }.distinct()), profile)
-      val byId = strips.associateBy { it.id }
-      plan.pieces.forEach { assertSound(it, byId) }
-      val inPieces = plan.pieces.flatMap { p -> p.sections.flatMap { it.strips } }
-      assertEquals(
-        strips.map { it.id },
-        (inPieces.map { it.stripId } + plan.unplaced.map { it.id }).sorted(),
-      )
-      assertTrue(inPieces.isNotEmpty(), "nothing placed for ${design.pattern}")
-    }
-  }
-
-  private fun assertSound(planned: PlannedPiece, strips: Map<Int, StripNeed>) {
-    val usable = planned.piece.size.usable(profile)
-    val used = planned.sections.map { it.length }.reduce { a, b -> a + b }
-    assertTrue(used + kerf * (planned.sections.size - 1) <= usable.length)
-    for (section in planned.sections) {
-      val across = section.strips.map { it.rip }.reduce { a, b -> a + b }
-      assertTrue(across + kerf * (section.strips.size - 1) <= usable.width)
-      for (cut in section.strips) {
-        val need = strips.getValue(cut.stripId)
-        assertEquals(need.woodId, planned.piece.woodId)
-        assertTrue(cut.thickness <= usable.thickness)
-        assertTrue(need.length <= section.length)
-        val edge = need.width to need.height
-        val flat = need.height to need.width
-        val ways =
-          when (need.orientation) {
-            PartOrientation.EDGE_ON -> listOf(edge)
-            PartOrientation.FLAT -> listOf(flat)
-            PartOrientation.CHEAPEST -> listOf(edge, flat)
-          }
-        assertTrue(cut.thickness to cut.rip in ways)
-      }
+      val pieces = PlanExamples.randomPieces(strips.map { it.woodId }.distinct())
+      val plan = planLumber(strips, pieces, profile)
+      assertCanBeCut(plan, pieces, profile)
+      assertTrue(plan.pieces.isNotEmpty(), "nothing placed for ${design.pattern}")
     }
   }
 

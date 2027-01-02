@@ -4,7 +4,6 @@ import com.gindin.graincraft.core.fabrication.CutPart
 import com.gindin.graincraft.core.fabrication.PartFromPieces
 import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.units.Length
-import com.gindin.graincraft.core.units.sum
 import kotlinx.serialization.Serializable
 
 /** A strip's place in a section: it is planed to `thickness` and ripped `rip` wide. */
@@ -33,99 +32,66 @@ data class LumberPlan(
 )
 
 /**
- * Matches strips to the pieces of their wood, the longest strips first, each where it wastes least.
- * Every piece given is offered, so the caller leaves out removed and claimed ones. A placed strip
- * fits; an unplaced one might still fit with a cleverer layout.
+ * Matches strips to the pieces of their wood by the rules of [BEST_LAYOUT_FIRST]. Every piece given
+ * is offered, so the caller leaves out removed and claimed ones. A placed strip fits; an unplaced
+ * one might still fit with a layout that wasn't tried.
+ *
+ * A wood of many different strips takes a while from a large rack. So [checkStopped] is called all
+ * along, and can throw when nobody waits for the plan any more.
  */
 fun planLumber(
   strips: List<StripNeed>,
   pieces: List<StockPiece>,
   profile: ShopProfile,
-): LumberPlan {
-  val boards = pieces.map { Board(it, it.size.usable(profile)) }.groupBy { it.piece.woodId }
+  checkStopped: () -> Unit = {},
+): LumberPlan = searchLumber(strips, pieces, profile, checkStopped = checkStopped).plan
+
+/** [exhaustive] when every layout was tried, so that none is better. Nothing shown says so. */
+internal class LumberSearch(val plan: LumberPlan, val exhaustive: Boolean)
+
+/**
+ * [planLumber], searching as far as [budget]. Each wood is a search of its own, except that the
+ * table, which takes by far the longest, has one count of steps for them all.
+ */
+internal fun searchLumber(
+  strips: List<StripNeed>,
+  pieces: List<StockPiece>,
+  profile: ShopProfile,
+  budget: SearchBudget = BUDGET,
+  checkStopped: () -> Unit = {},
+): LumberSearch {
+  val boards =
+    pieces
+      .sortedWith(compareBy<StockPiece> { it.label }.thenBy { it.id })
+      .map { Board(it, profile) }
+      .groupBy { it.piece.woodId }
   val unplaced = mutableListOf<StripNeed>()
-  val longestFirst =
-    compareByDescending<StripNeed> { it.length }
-      .thenByDescending { it.width.nanometres * it.height.nanometres }
-      .thenBy { it.id }
-  for (strip in strips.sortedWith(longestFirst)) {
-    val best =
-      boards[strip.woodId]
-        .orEmpty()
-        .flatMap { it.candidates(strip, profile.kerf) }
-        .minWithOrNull(leastWaste(strip, profile.kerf))
-    if (best == null) unplaced += strip else best.place(strip)
+  val planned = mutableListOf<PlannedPiece>()
+  var exhaustive = true
+  val table = Steps(budget.table, checkStopped)
+  for ((wood, needed) in strips.sortedWith(LONGEST_FIRST).groupBy { it.woodId }) {
+    checkStopped()
+    val sizes = needed.distinctBy { it.copy(id = 0) }
+    val ofWood = boards[wood].orEmpty().filter { board -> sizes.any { it.fits(board.usable) } }
+    val (possible, tooBig) = needed.partition { strip -> ofWood.any { strip.fits(it.usable) } }
+    unplaced += tooBig
+    if (possible.isEmpty()) continue
+    val found = bestLayout(possible, ofWood, profile, budget, table, checkStopped)
+    unplaced += found.layout.unplaced
+    planned += found.layout.cuts.map { (board, cuts) -> PlannedPiece(board.piece, inOrder(cuts)) }
+    exhaustive = exhaustive && found.exhaustive
   }
-  val planned =
-    boards.values
-      .flatten()
-      .filter { it.sections.isNotEmpty() }
-      .sortedWith(compareBy<Board> { it.piece.label }.thenBy { it.piece.id })
-      .map { board ->
-        PlannedPiece(board.piece, board.sections.map { PlanSection(it.length, it.strips) })
-      }
-  return LumberPlan(strips, planned, unplaced.sortedBy { it.id })
+  val byLabel = compareBy<PlannedPiece> { it.piece.label }.thenBy { it.piece.id }
+  val plan = LumberPlan(strips, planned.sortedWith(byLabel), unplaced.sortedBy { it.id })
+  return LumberSearch(plan, exhaustive)
 }
 
-/** A section being filled. */
-private class Section(val length: Length) {
-  val strips = mutableListOf<PlacedStrip>()
-}
-
-/** A piece being filled. */
-private class Board(val piece: StockPiece, val usable: UsableSize) {
-  val sections = mutableListOf<Section>()
-
-  /** Every section, started or new, and way round in which the strip fits this piece. */
-  fun candidates(strip: StripNeed, kerf: Length): List<Candidate> =
-    strip
-      .ways()
-      .filter { it.thickness <= usable.thickness }
-      .flatMap { way ->
-        val started =
-          sections.indices
-            .filter { holds(sections[it], strip.length, way.rip, kerf) }
-            .map {
-              Candidate(this, it, way)
-            }
-        if (roomForSection(strip.length, way.rip, kerf)) {
-          started + Candidate(this, sections.size, way)
-        } else started
-      }
-
-  private fun holds(section: Section, length: Length, rip: Length, kerf: Length): Boolean {
-    val across = section.strips.map { it.rip }.sum() + kerf * section.strips.size + rip
-    return length <= section.length && across <= usable.width
-  }
-
-  private fun roomForSection(length: Length, rip: Length, kerf: Length): Boolean {
-    val along = sections.map { it.length }.sum() + kerf * sections.size + length
-    return along <= usable.length && rip <= usable.width
-  }
-}
-
-/** One place a strip could go; `sectionIndex` one past the last starts a new section. */
-private class Candidate(val board: Board, val sectionIndex: Int, val way: Way) {
-  val section: Section?
-    get() = board.sections.getOrNull(sectionIndex)
-
-  fun place(strip: StripNeed) {
-    val into = section ?: Section(strip.length).also { board.sections += it }
-    into.strips += PlacedStrip(strip.id, way.thickness, way.rip)
-  }
-}
-
-/** Best first. Waste is seen from the end of the board; the strip's own area there is constant. */
-private fun leastWaste(strip: StripNeed, kerf: Length): Comparator<Candidate> =
-  compareBy(
-    { it.board.usable.thickness.nanometres * (it.way.rip + kerf).nanometres },
-    { it.section == null }, // a started section first
-    { (it.section?.length ?: strip.length) - strip.length },
-    { it.board.usable.length },
-    { it.board.usable.width },
-    { it.board.piece.label },
-    { it.board.piece.id },
-    { it.sectionIndex },
+/** The longest sections first, so that equal ones share a stop setting, then the thickest. */
+private fun inOrder(sections: List<PlanSection>) =
+  sections.sortedWith(
+    compareByDescending<PlanSection> { it.length }
+      .thenByDescending { it.planedTo }
+      .thenBy { section -> section.strips.minOf { it.stripId } },
   )
 
 /** What the plan's pieces give of each of [parts], the cut list it was made for. */

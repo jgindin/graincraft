@@ -86,7 +86,6 @@ class LumberGuideTest {
     assertEquals(a.rows().map { it.take(4) }, rows.map { it.take(4) })
   }
 
-  /** Strips of both parts share a section, and two strips of one part are in different ones. */
   @Test
   fun exampleVNamesEachStripOnce() {
     val rows = compiled(Examples.a).from(PlanExamples.wal14).rows()

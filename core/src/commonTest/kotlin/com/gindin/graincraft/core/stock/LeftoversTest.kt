@@ -26,8 +26,8 @@ class LeftoversTest {
     assertEquals(PlanExamples.rough(Nominal.EIGHT_QUARTER, inch(6, 1, 4), inch(3, 3, 4)), left.end)
     assertEquals(
       listOf(
-        surfaced(inch(1, 5, 8), inch(1, 1, 16), inch(23)),
-        surfaced(inch(1, 9, 16), inch(4, 3, 8), inch(23)),
+        surfaced(inch(1, 5, 8), inch(4, 5, 16), inch(23)),
+        surfaced(inch(1, 9, 16), inch(1, 1, 8), inch(23)),
       ),
       left.edges,
     )
@@ -84,5 +84,20 @@ class LeftoversTest {
     val under = leftWithSpare(kerf + smallest - Length(1))
     assertNull(under.end)
     assertEquals(listOf(null, null), under.edges)
+  }
+
+  /** What is left beside a veneer strip is as thin as the strip once the section is planed. */
+  @Test
+  fun anOffcutThinnerThanAnyPieceIsNotKept() {
+    fun edgeBeside(thickness: Length) =
+      leftovers(
+          surfaced(inch(1), inch(4), inch(40)),
+          listOf(PlanSection(inch(20), listOf(PlacedStrip(0, thickness, inch(1))))),
+          profile,
+        )
+        .edges
+        .single()
+    assertNull(edgeBeside(inch(0, 1, 16) - Length(1)))
+    assertEquals(inch(2, 7, 8), edgeBeside(inch(0, 1, 16))?.width)
   }
 }
