@@ -90,7 +90,9 @@ one write.
   `WAL 14`.
 - **A board can start before all its wood is there.** It claims what it can, and the rest stays on
   its shopping list. When a bought board is added to the lumber list, the board in progress offers
-  to claim it for the strips it is still short of.
+  to claim it for the strips it is still short of. Those strips are then not on the shopping list,
+  as nobody should buy what is in the shop already. They are back on it once the piece is claimed by
+  another board, cut or removed.
 - **A claim covers the whole piece.** Until it is cut, its leftover is not a piece anyone can measure.
 - **Stopping** a board returns it to a design. Pieces not yet cut are released. Pieces already cut
   stay cut, because they are. Starting it again plans every strip afresh, so when it has cuts, Stop
@@ -580,8 +582,8 @@ piece's size, place, diagram and steps, and the smaller shopping list, with the 
 will do for each wood. Over the list it says which strips are not planned although the owner has
 their wood, as the Lumber tab does. With nothing left to buy it has no shopping list. When the board
 isn't started, the packet says its pieces are not held for it. Strips that a free piece could give a
-board in progress are not on the packet's list: the packet names the piece and how many it can give,
-as the tab does.
+board in progress are on neither the packet's list nor the tab's: both name the piece and how many
+it can give.
 
 ### Designs library
 

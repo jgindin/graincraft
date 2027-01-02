@@ -16,8 +16,10 @@ Newest first. The version matches `version.properties`.
 - **A built design can be built again.** Its card still says when you built it, and now also whether
   you have the lumber. It is under Can build now when you do.
 - **The shop packet says what the Lumber tab does:** each piece's size, which strips aren't planned
-  though you have the wood, and, for a board in progress, what a free piece can give. The packet
-  doesn't list those strips to buy.
+  though you have the wood, and, for a board in progress, what a free piece can give.
+- **You aren't told to buy what you have.** When a free piece can give strips to a board in
+  progress, they are not on its shopping list, in the Lumber tab or the shop packet. They are back on
+  it when another board claims the piece, or you cut or remove it.
 - **"Leaves" lists scrap last,** and calls it that, so the leftovers you type in, in order, get the
   labels you pencilled on.
 - **The milling tip** asks for one machine setting for each size only where you can.

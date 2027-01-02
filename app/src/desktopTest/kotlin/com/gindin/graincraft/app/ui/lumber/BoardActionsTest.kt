@@ -102,6 +102,8 @@ class BoardActionsTest {
       onNodeWithTag("board-offer-map2").assertTextEquals("MAP 2 can give 4 strips.")
       // They are on offer, so it is not said that nothing could be planned for them.
       onNodeWithTag("lumber-not-planned").assertDoesNotExist()
+      onNodeWithTag("lumber-hard-maple-8").assertDoesNotExist()
+      onNodeWithTag("lumber-nothing").assertExists()
       onNodeWithTag("board-offer-use").assertTextEquals("Use it")
       tap("board-offer-use")
       onNodeWithTag("board-offer-map2").assertDoesNotExist()

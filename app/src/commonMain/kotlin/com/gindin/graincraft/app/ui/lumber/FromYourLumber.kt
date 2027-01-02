@@ -238,7 +238,7 @@ private fun givesText(planned: PlannedPiece): String {
  */
 internal fun notPlannedText(lumber: BoardLumberState, woods: Woods): String? =
   notPlannedText(
-    (lumber.offer ?: lumber.plan).unplaced,
+    lumber.stripsToBuy,
     lumber.pieces.map { it.woodId }.toSet(),
     woods,
   )

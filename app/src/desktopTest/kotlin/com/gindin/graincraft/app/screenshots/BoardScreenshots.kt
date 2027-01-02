@@ -90,4 +90,4 @@ abstract class BoardScreenshots {
 }
 
 private val THEMES = listOf(ThemeChoice.LIGHT, ThemeChoice.DARK)
-private val PLANNED = listOf("lumber-hard-maple-8", "board-stale")
+private val PLANNED = listOf("lumber-hard-maple-8", "lumber-nothing", "board-stale")

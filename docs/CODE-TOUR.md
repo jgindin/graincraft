@@ -1251,13 +1251,14 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/editor
   plan that is shown, or returns false and changes nothing.
 - A board in progress shows what it holds at once (`Board.held`), then what else the rack could give
   of its missing strips (`offer`, taken by `claimOffer`). Until that is known the state is
-  `looking`, and the tab shows neither a shopping list nor that nothing could be planned. `lost` are
-  the claims that ended without the owner releasing them (`LostClaim.kt`). It is `stale` when the
-  design needs other strips than the board was started for, or a claim no longer fits the shop's
-  settings. While it is stale or planned again, the guide, packet and cut list have only its cuts
-  that still serve (`sources`, from core's `cutsServing`), and the packet says so in place of a
-  shopping list. `planAgain` (`PlanAgain.kt`) plans on a copy of the rack and changes the real one
-  in one update at the end.
+  `looking`, and the tab shows neither a shopping list nor that nothing could be planned. Its
+  `shopping` is for the strips that neither gives (`stripsToBuy`), and the shop packet takes its
+  list from there too. `lost` are the claims that ended without the owner releasing them
+  (`LostClaim.kt`). It is `stale` when the design needs other strips than the board was started for,
+  or a claim no longer fits the shop's settings. While it is stale or planned again, the guide,
+  packet and cut list have only its cuts that still serve (`sources`, from core's `cutsServing`),
+  and the packet says so in place of a shopping list. `planAgain` (`PlanAgain.kt`) plans on a copy
+  of the rack and changes the real one in one update at the end.
 - What ends a board is about its record and the rack, not a plan, so it also works while the board
   is stale. `FinishBoard` holds whether it is being marked as built, and a `CutRecorder` the piece
   whose cuts are being recorded; the Lumber screen's view model has a `CutRecorder` of its own. What

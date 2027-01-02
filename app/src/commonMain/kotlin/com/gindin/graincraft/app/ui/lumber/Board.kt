@@ -174,15 +174,12 @@ internal suspend fun LumberPlanner.packetLumber(
   val ready = rack as? RackLoad.Ready ?: return null
   val board = Board(compiled, ready.rack, profile, woods, formatter)
   val planned = board.build?.let { withOffer(board, board.held(it)) } ?: plan(board)
-  val offer = planned.offer
-  // Nobody should buy on the way what is in the shop already, and the page says which piece it is.
-  val shopping = if (offer == null) planned.shopping else shoppingFor(offer.unplaced, profile)
   return PacketLumber(
     planned.sources ?: planned.plan,
     planned.leftovers,
-    shopping.takeIf { !planned.stale },
+    planned.shopping.takeIf { !planned.stale },
     held = planned.build != null,
-    offer = offer,
+    offer = planned.offer,
     notPlanned = notPlannedText(planned, woods).takeIf { !planned.stale },
   )
 }
