@@ -122,13 +122,17 @@ internal fun Board.held(build: BoardBuild): BoardLumberState {
 internal fun BoardLumberState.misses(other: BoardLumberState): Boolean =
   build != null && build.id == other.build?.id && plan.unplaced == other.plan.unplaced
 
-/** [held] with what other pieces could give of the strips it is missing. */
+/**
+ * [held] with what other pieces could give of the strips it is missing. What one that is to be
+ * planned again misses isn't known.
+ */
 internal suspend fun LumberPlanner.withOffer(
   board: Board,
   held: BoardLumberState,
-  trying: (StockPiece) -> Unit,
+  trying: (StockPiece) -> Unit = {},
 ): BoardLumberState {
   val missing = held.plan.unplaced
+  if (held.stale || missing.isEmpty()) return held
   val offer = plan(missing, board.unclaimed, board.profile, trying).plan
   return held.with(
     inUse = inUse(board, missing),
@@ -156,8 +160,9 @@ private suspend fun LumberPlanner.inUse(
 /**
  * The packet's lumber for exactly the [compiled] design it is made from, which [BoardLumber] may
  * not have got to yet. It waits for the finished plan, the one the Lumber tab shows, and shares its
- * search; a board in progress has its plan already. One that is to be planned again first has only
- * its cuts, and no shopping list. Null when [rack] gives nothing to plan from.
+ * search; a board in progress has its plan already, and waits for what else the rack could give it.
+ * One that is to be planned again first has only its cuts, and no shopping list. Null when [rack]
+ * gives nothing to plan from.
  */
 internal suspend fun LumberPlanner.packetLumber(
   compiled: CompiledDesign,
@@ -168,11 +173,16 @@ internal suspend fun LumberPlanner.packetLumber(
 ): PacketLumber? {
   val ready = rack as? RackLoad.Ready ?: return null
   val board = Board(compiled, ready.rack, profile, woods, formatter)
-  val planned = board.build?.let(board::held) ?: plan(board)
+  val planned = board.build?.let { withOffer(board, board.held(it)) } ?: plan(board)
+  val offer = planned.offer
+  // Nobody should buy on the way what is in the shop already, and the page says which piece it is.
+  val shopping = if (offer == null) planned.shopping else shoppingFor(offer.unplaced, profile)
   return PacketLumber(
     planned.sources ?: planned.plan,
     planned.leftovers,
-    planned.shopping.takeIf { !planned.stale },
+    shopping.takeIf { !planned.stale },
     held = planned.build != null,
+    offer = offer,
+    notPlanned = notPlannedText(planned, woods).takeIf { !planned.stale },
   )
 }

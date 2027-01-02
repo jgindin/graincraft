@@ -77,10 +77,10 @@ internal fun section(title: String, body: StringBuilder.() -> Unit): String = bu
  */
 object ShopPacketExporter {
   /**
-   * The packet of [compiled]. With a piece planned in [lumber] it shows how to cut each piece, its
-   * guide names them and its shopping list has only the rest, left out when that is nothing;
-   * otherwise it is as without lumber. Without a shopping list in [lumber] it says why in its
-   * place.
+   * The packet of [compiled]. With a piece planned or offered in [lumber] it shows how to cut each
+   * piece, its guide names them and its shopping list has only the rest, left out when that is
+   * nothing; otherwise it is as without lumber. Either way the list says what is on it although the
+   * owner has the wood. Without a shopping list in [lumber] it says why in its place.
    */
   fun html(
     compiled: CompiledDesign,
@@ -89,7 +89,7 @@ object ShopPacketExporter {
     formatter: UnitFormatter,
     lumber: PacketLumber? = null,
   ): String {
-    val planned = lumber?.takeIf { it.plan.pieces.isNotEmpty() || it.shopping == null }
+    val planned = lumber?.takeIf(::givesSome)
     val ctx = PacketContext(compiled, woods, profile, formatter)
     val guide = planned?.let { compiled.withLumber(it.plan, woods, profile, formatter) } ?: compiled
     val name = escapeHtml(compiled.design.name)
@@ -108,13 +108,19 @@ object ShopPacketExporter {
       append(ctx.issues())
       if (planned != null) append(fromYourLumber(planned, woods, profile, formatter))
       val rest = planned?.shopping
-      if (planned == null || rest?.nothingToBuy == false) append(ctx.shoppingList(rest))
+      if (planned == null || rest?.nothingToBuy == false) {
+        append(ctx.shoppingList(rest, lumber?.notPlanned))
+      }
       append(ctx.cutList(planned?.plan))
       for (stage in guide.stages) append(stageHtml(stage))
       append(ctx.settings())
       append("</body>\n</html>\n")
     }
   }
+
+  /** Or might: what a board was started with is its own until it is planned again. */
+  private fun givesSome(lumber: PacketLumber) =
+    lumber.plan.pieces.isNotEmpty() || lumber.offer != null || lumber.shopping == null
 
   /** `"<name> - shop packet.html"`, with characters that are unsafe in file names replaced. */
   fun defaultFileName(designName: String): String {
@@ -172,9 +178,13 @@ private class PacketContext(
       for (issue in compiled.issues) append(issueHtml(issue))
     }
 
-  /** [rest] is what to buy when the owner's lumber gives some of the board. */
-  fun shoppingList(rest: Shopping?): String =
+  /**
+   * [rest] is what to buy when the owner's lumber gives some of the board, and [notPlanned] why any
+   * of a wood they have is to buy.
+   */
+  fun shoppingList(rest: Shopping?, notPlanned: String?): String =
     section("Shopping list") {
+      if (notPlanned != null) append("<p>${escapeHtml(notPlanned)}</p>\n")
       // The smallest board is known only for what a plan leaves to buy.
       val lines =
         rest?.lines?.map { it.lumber to it.boardText(formatter) }

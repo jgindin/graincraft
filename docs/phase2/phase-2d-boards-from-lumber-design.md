@@ -572,9 +572,12 @@ The milling stage follows the plan. Each row names its strips and the piece they
 points to that piece's steps under "From your lumber", the one place that says how to cut it, or
 says what stock to buy. Rows are split where one size comes from both. The cut list's "Mill from"
 names the pieces too, then the stock for the rest. The packet gains "From your lumber", with each
-piece's diagram and steps, and the smaller shopping list, with the smallest board that will do for
-each wood. With nothing left to buy it has no shopping list. When the board isn't started, the
-packet says its pieces are not held for it.
+piece's size, place, diagram and steps, and the smaller shopping list, with the smallest board that
+will do for each wood. Over the list it says which strips are not planned although the owner has
+their wood, as the Lumber tab does. With nothing left to buy it has no shopping list. When the board
+isn't started, the packet says its pieces are not held for it. Strips that a free piece could give a
+board in progress are not on the packet's list: the packet names the piece and how many it can give,
+as the tab does.
 
 ### Designs library
 

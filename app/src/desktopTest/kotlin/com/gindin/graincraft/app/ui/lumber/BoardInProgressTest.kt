@@ -10,6 +10,7 @@ import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.stock.LostReason
 import com.gindin.graincraft.core.stock.Rack
 import com.gindin.graincraft.core.stock.RemovalReason
+import com.gindin.graincraft.core.stock.StockPiece
 import com.gindin.graincraft.core.stock.loseClaims
 import com.gindin.graincraft.core.units.Length
 import kotlin.test.AfterTest
@@ -150,6 +151,26 @@ class HeldPiecesTest {
     // For another version of the board it would be wrong.
     val longer = a.cutList.map { it.copy(length = it.length + Length.inches(1)) }
     assertEquals(emptyList(), packet(started, a.copy(cutList = longer))?.plan?.pieces)
+  }
+
+  /** As its tab does: what is offered is not to buy, and the maple too short for it is named. */
+  @Test
+  fun thePacketHasWhatTheBoardIsOffered() = runTest {
+    val started = Rack(PlanLumber.w).started(PreviewExamples.a, "1")
+    suspend fun with(vararg more: StockPiece) =
+      assertNotNull(packet(started.copy(pieces = started.pieces + more)))
+    val offered = with(PlanLumber.map2)
+    assertEquals(listOf("map2"), offered.offer?.pieces?.map { it.piece.id })
+    assertEquals(true, offered.shopping?.nothingToBuy)
+    assertNull(offered.notPlanned)
+
+    val short = with(PlanLumber.map1)
+    assertNull(short.offer)
+    assertEquals(false, short.shopping?.nothingToBuy)
+    assertEquals("Not planned from your lumber: 4 Hard Maple strips.", short.notPlanned)
+    // A board not started says it too.
+    val free = assertNotNull(packet(Rack(PlanLumber.w + PlanLumber.map1)))
+    assertEquals(short.notPlanned, free.notPlanned)
   }
 }
 

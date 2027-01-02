@@ -89,7 +89,14 @@ class LumberTabTest {
         PreviewExamples.woods,
         w.profile,
         fmt,
-        PacketLumber(w.plan, w.leftovers, w.shopping, held = false),
+        PacketLumber(
+          w.plan,
+          w.leftovers,
+          w.shopping,
+          held = false,
+          offer = null,
+          notPlanned = null,
+        ),
       )
     lumberTab(a, PlanLumber.w) {
       table.rows.forEachIndexed { i, row ->

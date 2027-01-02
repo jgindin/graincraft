@@ -49,6 +49,10 @@ fun PieceSize.text(f: UnitFormatter): String {
   return "$t × ${f.format(width)} × ${f.format(length)}"
 }
 
+/** [text], and whether that is how the piece came from the sawmill or as it was planed. */
+fun PieceSize.textWithSurface(f: UnitFormatter): String =
+  "${text(f)} ${if (thickness is PieceThickness.Rough) "rough" else "surfaced"}"
+
 /** What can actually be milled from a piece. */
 data class UsableSize(val thickness: Length, val width: Length, val length: Length)
 

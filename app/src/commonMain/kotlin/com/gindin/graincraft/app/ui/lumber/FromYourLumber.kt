@@ -25,7 +25,6 @@ import androidx.compose.ui.platform.testTag
 import com.gindin.graincraft.app.ui.LocalUnitFormatter
 import com.gindin.graincraft.app.ui.diagram.DiagramCanvas
 import com.gindin.graincraft.app.ui.diagram.LocalDiagramDispatcher
-import com.gindin.graincraft.app.ui.editor.nameOf
 import com.gindin.graincraft.app.ui.preview.ColorSwatch
 import com.gindin.graincraft.app.ui.theme.Spacing
 import com.gindin.graincraft.core.guide.CuttingStep
@@ -34,10 +33,12 @@ import com.gindin.graincraft.core.guide.cuttingDiagram
 import com.gindin.graincraft.core.guide.cuttingSteps
 import com.gindin.graincraft.core.guide.joinAnd
 import com.gindin.graincraft.core.guide.leavesText
-import com.gindin.graincraft.core.stock.PieceThickness
 import com.gindin.graincraft.core.stock.PlannedPiece
 import com.gindin.graincraft.core.stock.StockPiece
+import com.gindin.graincraft.core.stock.notPlannedText
+import com.gindin.graincraft.core.stock.stripCount
 import com.gindin.graincraft.core.stock.text
+import com.gindin.graincraft.core.stock.textWithSurface
 import com.gindin.graincraft.core.units.UnitFormatter
 import com.gindin.graincraft.core.wood.Woods
 import graincraft.app.generated.resources.Res
@@ -195,9 +196,8 @@ private fun Cuts(id: String, planned: PlannedPiece, lumber: BoardLumberState, wo
 @Composable
 private fun PieceFacts(piece: StockPiece) {
   val f = LocalUnitFormatter.current
-  val surface = if (piece.size.thickness is PieceThickness.Rough) "rough" else "surfaced"
   Column {
-    Text("Size: ${piece.size.text(f)} $surface", style = MaterialTheme.typography.bodyMedium)
+    Text("Size: ${piece.size.textWithSurface(f)}", style = MaterialTheme.typography.bodyMedium)
     if (piece.location.isNotBlank()) {
       Text("Where: ${piece.location}", style = MaterialTheme.typography.bodyMedium)
     }
@@ -232,22 +232,13 @@ private fun givesText(planned: PlannedPiece): String {
   return if (!planned.cut) stripCount(n) else if (n == 0) "Cut" else "${stripCount(n)}, cut"
 }
 
-/** `1 strip`, or `4 Black Walnut strips` of a [wood]. */
-internal fun stripCount(n: Int, wood: String? = null): String =
-  listOfNotNull("$n", wood, if (n == 1) "strip" else "strips").joinToString(" ")
-
 /**
- * The strips still to buy although the rack has their wood, or null when there are none. A cleverer
- * layout might fit them, so it does not say that they can't be cut from it. Those on offer to a
- * board in progress are not among them.
+ * The strips still to buy although the rack has their wood, or null when there are none. Those on
+ * offer to a board in progress are not among them.
  */
-internal fun notPlannedText(lumber: BoardLumberState, woods: Woods): String? {
-  val owned = lumber.pieces.map { it.woodId }.toSet()
-  val byWood =
-    (lumber.offer ?: lumber.plan)
-      .unplaced
-      .filter { it.woodId in owned }
-      .groupBy { it.woodId }
-      .map { (id, unplaced) -> stripCount(unplaced.size, woods.nameOf(id)) }
-  return if (byWood.isEmpty()) null else "Not planned from your lumber: ${joinAnd(byWood)}."
-}
+internal fun notPlannedText(lumber: BoardLumberState, woods: Woods): String? =
+  notPlannedText(
+    (lumber.offer ?: lumber.plan).unplaced,
+    lumber.pieces.map { it.woodId }.toSet(),
+    woods,
+  )

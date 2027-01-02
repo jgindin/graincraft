@@ -16,6 +16,7 @@ import com.gindin.graincraft.core.stock.BoardBuild
 import com.gindin.graincraft.core.stock.BuildPiece
 import com.gindin.graincraft.core.stock.Rack
 import com.gindin.graincraft.core.stock.StockPiece
+import com.gindin.graincraft.core.stock.stripCount
 
 /**
  * Asks before [build] is marked as built, which nothing takes back. Each piece it still holds has

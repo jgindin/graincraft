@@ -546,6 +546,8 @@ Lumber tab shows (section 18).
   says when the longer one can't place more strips. `planStrips(strips, pieces, profile)` is the
   plan of all of a design's strips, or of those a board is missing, with what is left to buy. The
   Lumber tab, packet, library and wood suggestions all use it, so they agree about a board.
+- `LumberText.kt`: what the Lumber tab and the packet both say of a board's lumber: `stripCount`,
+  `canGiveText` and `notPlannedText`.
 - `BoardBuild.kt`: `BoardBuild`, a board in progress or built, kept in `Rack.builds`: the strips it
   needs, a `BuildPiece` for each claim, live or lost (`LostReason`), and a `BuildCut` for each time
   a piece was cut for it. A cut keeps all that was sawn (`sections`), the strips as they were needed
@@ -580,9 +582,11 @@ In [core/.../packet/](../core/src/commonMain/kotlin/com/gindin/graincraft/core/p
   and the shop settings, whose bandsaw rows are written to the 64th. `defaultFileName(name)` gives
   `"<name> - shop packet.html"`. All text is escaped.
 - `PacketLumber.kt`: what the rack gives of the board. With a piece planned, the packet adds "From
-  your lumber" (each piece's place, diagram, steps and leftovers) before a shopping list of only the
-  rest, left out when that is nothing, and its guide names the pieces. Cuts that are made are left
-  out. With none it is the same packet as without lumber.
+  your lumber" (each piece's size, place, diagram, steps and leftovers) before a shopping list of
+  only the rest, left out when that is nothing, and its guide names the pieces. Cuts that are made
+  are left out. What free pieces could give a board in progress (`offer`) is named there and is not
+  on the shopping list, which says what is on it although the owner has the wood (`notPlanned`).
+  With no piece planned or offered it is otherwise the same packet as without lumber.
 
 ## 10a. Combining two devices' changes
 

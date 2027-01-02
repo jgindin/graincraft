@@ -26,6 +26,7 @@ import com.gindin.graincraft.app.ui.theme.Spacing
 import com.gindin.graincraft.core.compile.CompiledDesign
 import com.gindin.graincraft.core.packet.EARLIER_VERSION
 import com.gindin.graincraft.core.stock.BoardBuild
+import com.gindin.graincraft.core.stock.canGiveText
 import graincraft.app.generated.resources.Res
 import graincraft.app.generated.resources.ic_expand_more
 import org.jetbrains.compose.resources.painterResource
@@ -117,8 +118,7 @@ internal fun ProgressNotes(lumber: BoardLumberState, actions: BoardLumber?) {
   val offered = lumber.offer?.pieces.orEmpty()
   offered.forEachIndexed { i, planned ->
     val last = i == offered.lastIndex
-    val text = "${planned.piece.label} can give ${stripCount(planned.gives.size)}."
-    Note(text, "board-offer-${planned.piece.id}") {
+    Note(canGiveText(planned), "board-offer-${planned.piece.id}") {
       if (last && actions != null) {
         TextButton(
           onClick = actions::claimOffer,
