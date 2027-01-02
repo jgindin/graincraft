@@ -664,15 +664,17 @@ of, which the desktop and Android share) and under `desktopMain` (`AppDataRoot.k
   woods list, is version 1. A file that cannot be read or was written by a newer version is
   renamed to `<name>.unreadable-<millis>.json` before defaults load, and a sentence for the user
   goes to the store's `StoreNotices`, which `App` shows once in a snackbar.
-- The rack (`RackStore`, which `WorkspaceStore` extends, and `RackLoad`) is `rack.json` and is
-  the exception to that rule: setting it aside would start an empty rack that hands out labels
-  already pencilled on boards. `loadRack` gives `Ready`, `Newer` (never written, renamed or set
-  aside) or `Unreadable` (left in place, so it stays locked across restarts); `saveRack` refuses
-  either, combines with what a sync wrote meanwhile, and only `startNewRack`, which the owner
-  chooses, renames an unreadable file to `rack.unreadable-<millis>.json`. `SettingsFile.isNewer`
-  tells newer from unreadable. `Disk.write`, which every save and sync goes through, first copies a
-  rack of an older schema to `rack.schema-<version>.json` (`keepOlderRack`), once, so that the owner
-  can go back to the older app.
+- The rack (`RackStore`, which `WorkspaceStore` extends, and `RackLoad`) is `rack.json` and is the
+  exception to that rule: setting it aside would start an empty rack that hands out labels already
+  pencilled on boards. `loadRack` gives `Ready`, `Newer` (never written, renamed or set aside) or
+  `Unreadable` (left in place, so it stays locked across restarts); `saveRack` refuses either,
+  combines with what a sync wrote meanwhile, and only `startNewRack`, which the owner chooses,
+  renames an unreadable file to `rack.unreadable-<millis>.json`. `SettingsFile.isNewer` tells newer
+  from unreadable. `Disk.write`, which every save and sync goes through, first copies a rack of an
+  older schema to `rack.schema-<version>.json` (`keepOlderRack`), once, so that the owner can go
+  back to the older app. An older rack also makes the rack last agreed with an account count no
+  longer (`SyncState.beside`): when the sync state is loaded, and here before the older rack is
+  replaced (`forgetNewerThan`).
 - A sync may change a file while a screen holds an older version. `outsideChanges` counts what syncs
   have written, and every save can name the version it is `basedOn`. For the settings files the
   store then combines both changes and returns the result; `saveDesign` writes nothing and returns

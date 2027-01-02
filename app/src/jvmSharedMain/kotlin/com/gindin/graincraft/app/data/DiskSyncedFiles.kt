@@ -114,19 +114,51 @@ internal class DiskSyncedFiles(private val disk: Disk) : SyncedFiles {
 internal class DiskSyncState(private val disk: Disk, account: String) : SyncStateStore {
   // Named by a digest, so the account's address is not left in a file name.
   private val file = disk.syncDir.resolve("${contentId(account)}.json")
-  private val json = Json { ignoreUnknownKeys = true }
 
   override suspend fun load(): SyncState = disk.use {
-    val text = disk.readOrNull(file)
-    try {
-      text?.let { json.decodeFromString(SyncState.serializer(), it) } ?: SyncState()
-    } catch (_: IllegalArgumentException) {
-      // Joining again only compares every file afresh.
-      SyncState()
-    }
+    // Joining again only compares every file afresh.
+    val state = disk.readOrNull(file)?.let(::syncStateIn) ?: SyncState()
+    disk.readOrNull(disk.root.resolve(RACK.fileName))?.let(state::beside) ?: state
   }
 
   override suspend fun save(state: SyncState) {
-    disk.use { disk.write(file, json.encodeToString(SyncState.serializer(), state)) }
+    disk.use { disk.write(file, STATE_JSON.encodeToString(SyncState.serializer(), state)) }
+  }
+}
+
+private val STATE_JSON = Json { ignoreUnknownKeys = true }
+
+/** Null when [text] can't be read as one. */
+private fun syncStateIn(text: String): SyncState? =
+  try {
+    STATE_JSON.decodeFromString(SyncState.serializer(), text)
+  } catch (_: IllegalArgumentException) {
+    null
+  }
+
+/**
+ * What still counts as agreed beside this device's [rack]. One of an older schema than the agreed
+ * rack is from before it, as when the owner went back to an older version of the app. Taken as the
+ * newest changes to what was agreed, it would undo on every device what was done since. With no
+ * rack agreed the two are combined as on joining.
+ */
+private fun SyncState.beside(rack: String): SyncState {
+  val here = RACK.versionIn(rack)
+  val then = agreed[SyncPaths.RACK]?.let { RACK.versionIn(it.file.text) }
+  val isOlder = here != null && then != null && here < then
+  return if (isOlder) copy(agreed = agreed - SyncPaths.RACK) else this
+}
+
+/**
+ * Keeps in what is remembered of every account only what counts [beside] the older [rack], for when
+ * it is about to be replaced by one that no longer tells how old its list is.
+ */
+internal fun Disk.forgetNewerThan(rack: String) {
+  if (!Files.isDirectory(syncDir)) return
+  val files = Files.newDirectoryStream(syncDir, "*.json").use { it.toList() }
+  for (file in files) {
+    val state = readOrNull(file)?.let(::syncStateIn) ?: continue
+    val left = state.beside(rack)
+    if (left != state) write(file, STATE_JSON.encodeToString(SyncState.serializer(), left))
   }
 }

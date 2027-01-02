@@ -47,10 +47,14 @@ Newest first. The version matches `version.properties`.
 - **Update the app on every device that shares your Google Drive.** The lumber list has a new
   format. An older version goes on with its own copy of the list, which isn't synced until it is
   updated.
-- **You can go back to the version you had.** The first change to your lumber keeps the list as it
-  was in `rack.schema-2.json`, beside `rack.json` in the app's data folder. Close the app, move
-  `rack.json` somewhere else, rename `rack.schema-2.json` to `rack.json`, and open the older version.
-  What you changed since isn't in it.
+- **You can go back to the version you had, on a computer.** The first change to your lumber keeps
+  the list as it was in `rack.schema-2.json`, beside `rack.json` in the app's data folder. Close the
+  app, move `rack.json` somewhere else, rename `rack.schema-2.json` to `rack.json`, and open the
+  older version. What you changed since isn't in it. A phone's data folder can't be reached, so
+  there is no way back there. If you use Google Drive, your lumber isn't synced while you use the
+  older version. When you update again, your list is combined with the one in Google Drive, and what
+  you did since stays, on every device. A piece you removed as used up without recording a cut may
+  be back, marked to be checked.
 
 ## 0.150 (not yet released)
 

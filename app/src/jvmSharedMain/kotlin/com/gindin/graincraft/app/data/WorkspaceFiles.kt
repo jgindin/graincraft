@@ -90,14 +90,16 @@ internal fun Disk.readRack(): RackLoad {
 /**
  * Copies the rack in [file] beside itself before [text], of a newer schema, replaces it: an older
  * version of the app refuses the new file, so the copy is the way back to that version. The first
- * copy of a schema stays, whatever comes later.
+ * copy of a schema stays, whatever comes later. What was agreed with an account after [file] no
+ * longer counts for the rack then ([forgetNewerThan]).
  */
 internal fun Disk.keepOlderRack(file: Path, text: String) {
   val before = if (Files.exists(file)) Files.readAllBytes(file) else return
   val new = RACK.versionIn(text) ?: 0
   // One that can't be read is no way back to anything.
   val old = RACK.versionIn(before.decodeToString()) ?: new
+  if (old >= new) return
   val copy = file.resolveSibling("${RACK.stem}.schema-$old.json")
-  if (old < new && !Files.exists(copy))
-    write(copy, before, Files.getLastModifiedTime(file).toMillis())
+  if (!Files.exists(copy)) write(copy, before, Files.getLastModifiedTime(file).toMillis())
+  forgetNewerThan(before.decodeToString())
 }

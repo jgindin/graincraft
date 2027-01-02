@@ -420,14 +420,20 @@ when its time is no longer the claim's `pieceCutAtMillis`. An edit that keeps th
 anything else that is no cut, leaves both as they are.
 
 **The way back.** Any change to the lumber list, even with no board started, writes the new schema,
-which locks the list in the version installed before. So the older file is first copied beside itself,
-byte for byte, as `rack.schema-2.json`, whether the owner's change or a sync replaces it. It is
-copied once: a copy that is there is never overwritten, and a rack whose copy can't be made isn't
+which locks the list in the version installed before. So the older file is first copied beside
+itself, byte for byte, as `rack.schema-2.json`, whether the owner's change or a sync replaces it. It
+is copied once: a copy that is there is never overwritten, and a rack whose copy can't be made isn't
 written. Nothing lists, syncs or reads the copy. To go back: close the app, move `rack.json`
 elsewhere, rename `rack.schema-2.json` to `rack.json`, and open the older version. What was changed
-since isn't in it. Renaming, not copying, matters: the next update can then keep a copy of its own.
-A list synced through Google Drive stays in the new schema there, so the older version works with
-its own file but doesn't sync its lumber until it is updated.
+since isn't in it. This is for a computer, as a phone's data folder can't be reached. Renaming, not
+copying, matters: the next update can then keep a copy of its own. A list synced through Google
+Drive stays in the new schema there, so the older version works with its own file but doesn't sync
+its lumber until it is updated. Once it is, its list has an older schema than the one the device
+last agreed with the account, so that no longer counts as agreed. The two lists are combined as on
+joining: what was done since stays, on every device, and what was changed in the older version is
+added. As on joining, a piece that was removed as used up with no cut recorded is back in the list,
+to be checked. Nothing else that is agreed is forgotten. This also holds when the list is changed,
+and so written in the new schema, before the first sync.
 
 **Syncing.** Builds are combined by id and then field by field, as pieces are. Cuts are combined by
 their own id, and both sides' are kept. Of one cut on both sides, the strips that either has as
