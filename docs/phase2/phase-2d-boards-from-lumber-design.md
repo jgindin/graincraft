@@ -373,7 +373,8 @@ A board in progress keeps the strip list it started with.
 - **The design is deleted:** the app says the board is in progress and that its pieces will be
   released.
 - **The design vanished** some other way: the claim still names it, from the name kept in the record,
-  and the piece's details offer Release.
+  and the piece's details offer Release, and Stop in place of Open board. Nothing stops the board by
+  itself, because the design may be in the trash or not synced yet.
 
 ## The file
 
@@ -422,7 +423,9 @@ with the same `claimedAtMillis`. Any other claim stands unless the piece was cut
 as the piece's time no longer being equal to the claim's. So two devices' clocks are never compared.
 When two cuts have a good strip with the same id, the earlier cut holds it, or the one with the
 lower id. This is worked out too, and neither cut is changed. The other strip is a good spare, which
-Plan again doesn't match while its id is taken.
+Plan again doesn't match while its id is taken. Two devices that plan again while apart can also
+give one id to two different strips, so a cut strip counts only if it serves for the board's strip
+by that id: the same wood and size, lying a way it may.
 
 - **Two devices claim one piece while apart:** the board started first keeps it, then the lower id.
   The other's strips go back to being needed, and it says why.
@@ -430,9 +433,14 @@ Plan again doesn't match while its id is taken.
   the one with cuts, or else the earlier, stays. Two kept records are two boards in progress, each
   with its own strips. *(My call.)*
 - **Two devices record cuts in one piece:** no leftover is dropped, and the piece says it was cut on
-  two devices and its leftovers need checking. *(My call.)*
+  two devices and its leftovers need checking. *(My call.)* Its size is what the later cut left. It
+  stays in the list unless both used it up.
+- **A board is built on one device and changed on the other:** it is built, and holds nothing. Cuts
+  recorded on either are kept.
+- **A board is stopped on one device and changed on the other:** it stays in progress.
 
-The result does not depend on which device combines.
+The result does not depend on which device combines. With three devices apart, which board holds a
+piece can depend on which two are combined first. What was cut never does.
 
 If the rack file is locked (newer or unreadable), nothing is planned, and designs show today's
 shopping list.
