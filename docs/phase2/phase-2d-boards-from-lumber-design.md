@@ -425,7 +425,8 @@ When two cuts have a good strip with the same id, the earlier cut holds it, or t
 lower id. This is worked out too, and neither cut is changed. The other strip is a good spare, which
 Plan again doesn't match while its id is taken. Two devices that plan again while apart can also
 give one id to two different strips, so a cut strip counts only if it serves for the board's strip
-by that id: the same wood and size, lying a way it may.
+by that id: the same wood and size, lying a way it may. A claim is held to the same rule, but a
+strip that is now shorter than its section still comes out of it, so the board keeps that claim.
 
 - **Two devices claim one piece while apart:** the board started first keeps it, then the lower id.
   The other's strips go back to being needed, and it says why.
@@ -434,7 +435,14 @@ by that id: the same wood and size, lying a way it may.
   with its own strips. *(My call.)*
 - **Two devices record cuts in one piece:** no leftover is dropped, and the piece says it was cut on
   two devices and its leftovers need checking. *(My call.)* Its size is what the later cut left. It
-  stays in the list unless both used it up.
+  stays in the list unless both used it up. The warning stays on every device until the owner
+  presses **Checked**, also when the piece is cut again before it is seen. It comes back if another
+  cut turns up that the device where **Checked** was pressed hadn't heard of.
+- **An old copy of the list is joined, with nothing agreed:** if only one side knows of a cut, its
+  word counts for the piece, so one that was used up or cut shorter stays so, whichever copy was
+  saved later. Two different cuts count as made apart, because nothing tells an old copy from a
+  second cut. If one side used the piece up without recording a cut, or cut it in an app from before
+  cuts had a time, it stays in the list and its leftovers need checking.
 - **A board is built on one device and changed on the other:** it is built, and holds nothing. Cuts
   recorded on either are kept.
 - **A board is stopped on one device and changed on the other:** it is stopped, unless the other

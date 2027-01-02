@@ -552,8 +552,8 @@ Lumber tab shows (section 18).
   its piece's `cutAtMillis` when it was claimed, and they differ once the piece has been cut since.
   A board can claim the end of a piece it has cut. Read with `buildOf` (a design's board), `claims`
   (which board holds a piece; the one started first, if two claim it), `unclaimed`, `missing`
-  (strips in no live claim and no cut) and `planOf` (the plan a board is held to, where a piece is
-  there once for each cut and once for a claim).
+  (strips held by no cut and in no live claim) and `planOf` (the plan a board is held to, where a
+  piece is there once for each cut and once for a claim).
 - `CutStrips.kt`: which strips a board has on the bench. `cutStrips` is every good one, also one it
   doesn't want now, `heldStrips` and `held` (of one cut) the wanted ones, and `numbered` gives a
   changed strip list the ids of the strips there are. A cut strip is held only if it serves for the
@@ -596,16 +596,18 @@ engine (12a) calls them. They give the same answer whichever device is asking.
   its own, parents before children: the piece added first keeps a label, the other gets one that
   neither side has handed out and remembers its pencil mark in `relabelFrom`. Codes of custom woods
   are settled the same way. A piece's labels and marks only go up, so an old copy never wins.
-- `TwoCuts.kt`: one piece last cut at different times on two sides. The later cut tells its size. If
-  both cut it while apart it is flagged with `checkLeftovers`, and stays in the rack while either
-  side has some of it left.
+- `TwoCuts.kt`: what cuts say of a piece that both sides have. The later cut tells its size. If both
+  cut it while apart, which shows in the times and in what the cuts left, it is flagged with
+  `checkLeftovers` and stays in the rack while either side has some of it left. A flag is kept until
+  a side that has seen every cut clears it. With nothing agreed, a side with the only cut is right.
 - `BuildCombine.kt`: `combineBuilds` joins the boards: every cut is kept, a claim goes only when it
   was cut, and a board when it was stopped on one side, unless the other has since recorded a cut
   for it or marked it as built. `settled` then decides what two boards both want, the same on every
   device: one board for a design unless several have cuts, one board for a piece, one place for a
   strip, and why each other claim was lost. `combineRacks` applies it last. With three devices
   apart, which board holds a piece can depend on who syncs first, but never what was cut:
-  `BuildCombineRandomTest` checks both.
+  `BuildCombineRandomTest` checks both. `TurnsRandomTest` has devices sync in turns and go on, and
+  checks that no piece cut apart loses its flag.
 - `DesignCombine.kt`: `combineDesign` settles one design from where it is on each side (`Live`,
   `Trashed`, `Gone`) or keeps both boards. `sameBoard` ignores the save counters, and `copyName` names
   the copy for its device.

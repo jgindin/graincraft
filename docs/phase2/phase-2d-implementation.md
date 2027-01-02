@@ -683,7 +683,8 @@ fun Rack.markBuilt(buildId: String, nowMillis: Long): Rack
 - A claim with none of its strips left to give is lost as `RELEASED`. A lost claim's reason is brought
   up to date, but not one that the owner released.
 - `TwoCuts.kt` has what becomes of a piece cut on both sides. Its size is what the later cut left,
-  and it stays in the rack unless both used it up.
+  and it stays in the rack unless both used it up. Its warning stays until a device that knows of
+  every cut clears it. With nothing agreed, the side that knows of the only cut is right.
 - A board that took a piece and was started first is named also when the record only says that the
   piece has changed.
 - With three devices apart the cuts are the same in any order of combining, but who holds a piece may

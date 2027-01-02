@@ -15,6 +15,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
 
 /** Combines both ways round, and the result with itself; all must agree. */
 internal fun combineBothWays(
@@ -238,6 +240,15 @@ class TwoCutsTest : RackCombineBase() {
     )
   }
 
+  /** Gone is gone, whatever size the other's cut left: both are known to be since [agreed]. */
+  @Test
+  fun aPieceTakenOutOnOneAndCutOnTheOtherIsGone() {
+    val gone = agreed.remove("old", RemovalReason.DISCARDED, "", 50)
+    val rack = combine(agreed, gone, agreed.cutOff("old", "a", 20, was = 12)).rack
+    assertEquals(gone.piece("old").removed, rack.piece("old").removed)
+    assertNull(rack.piece("a").removed)
+  }
+
   /** A size measured again before the cut was known is not what is left. */
   @Test
   fun theSizeIsWhatTheCutLeftThoughTheEditIsNewer() {
@@ -261,6 +272,141 @@ class TwoCutsTest : RackCombineBase() {
     assertEquals(false, combine(twice, checked, twice).rack.piece("old").checkLeftovers)
     val cut = twice.cutOff("old", "c", 40, was = 8)
     assertEquals(true, combine(twice, checked, cut).rack.piece("old").checkLeftovers)
+    // Also when the cut left nothing but the piece itself.
+    val shorter = twice.cut("old", RecordedCuts(size(4)), { "x" }, 40)
+    assertEquals(true, combine(twice, checked, shorter).rack.piece("old").checkLeftovers)
+  }
+
+  /**
+   * The phone's own cut is in its base, so only the remote copy's warning tells of the laptop's.
+   */
+  @Test
+  fun aWarningStaysThoughThePieceIsCutAgainBeforeItIsSeen() {
+    val phone = agreed.cutOff("old", "a", 30, was = 12)
+    val flagged = combine(agreed, phone, agreed.cutOff("old", "b", 20, was = 15)).rack
+    val again = phone.cutOff("old", "c", 40, was = 8)
+    for (newer in listOf(1L, 9L)) {
+      val piece = combine(phone, again, flagged, aAt = newer).rack.piece("old")
+      assertEquals(
+        Triple(40L, true, size(8)),
+        piece.run { Triple(cutAtMillis, checkLeftovers, size) },
+      )
+    }
+  }
+
+  /** What the third device's cut left came too late for the owner to have seen it. */
+  @Test
+  fun checkedBeforeAnotherCutWasKnownIsFlaggedAgain() {
+    val twice = combine(agreed, agreed.cutOff("old", "a", 20), agreed.cutOff("old", "b", 30)).rack
+    val third = combine(agreed, twice, agreed.cutOff("old", "c", 25)).rack
+    val checked = twice.leftoversChecked("old")
+    for (newer in listOf(1L, 9L)) {
+      assertTrue(combine(twice, checked, third, aAt = newer).rack.piece("old").checkLeftovers)
+    }
+  }
+
+  /**
+   * The phone cut it again without knowing of the laptop's cut, which another device has checked.
+   */
+  @Test
+  fun cutAgainBeforeAnotherCutWasKnownIsFlaggedThoughThatWasChecked() {
+    val phone = agreed.cutOff("old", "b", 30)
+    val twice = combine(agreed, agreed.cutOff("old", "a", 20), phone).rack
+    val checked = twice.leftoversChecked("old")
+    val again = phone.cutOff("old", "c", 40)
+    for (newer in listOf(1L, 9L)) {
+      assertTrue(combine(phone, again, checked, aAt = newer).rack.piece("old").checkLeftovers)
+    }
+  }
+
+  /** Both clocks are behind the last cut, so each gives its own the next time after that. */
+  @Test
+  fun twoCutsWithOneTimeAreStillTwo() {
+    val ahead = agreed.cutOff("old", "x", 99)
+    val a = ahead.cutOff("old", "a", 20, was = 12)
+    val b = ahead.cutOff("old", "b", 30, was = 8)
+    assertEquals(a.piece("old").cutAtMillis, b.piece("old").cutAtMillis)
+    assertTrue(combine(ahead, a, b).rack.piece("old").checkLeftovers)
+    val used = ahead.cut("old", RecordedCuts(null, listOf(size(5))), { "u" }, 30)
+    val piece = combine(ahead, a, used).rack.piece("old")
+    assertEquals(null to true, piece.removed to piece.checkLeftovers)
+  }
+}
+
+/** A copy of the rack from before a cut, joined when nothing is agreed. */
+class OldCopyTest : RackCombineBase() {
+  private val usedUp = agreed.cut("old", RecordedCuts(null), { "x" }, 20)
+
+  private fun old(a: Rack, b: Rack, aAt: Long) = combine(null, a, b, aAt)
+
+  @Test
+  fun aPieceUsedUpStaysUsedUp() {
+    for (newer in listOf(1L, 9L)) {
+      val result = old(agreed, usedUp, newer)
+      assertEquals(usedUp.piece("old"), result.rack.piece("old"))
+      val choice = result.choices.single()
+      assertEquals(listOf("old", "removed"), choice.path)
+      assertEquals(JsonNull, choice.dropped)
+    }
+  }
+
+  @Test
+  fun aPieceCutShorterStaysShorter() {
+    val cut = agreed.cutOff("old", "a", 20, was = 12)
+    for (newer in listOf(1L, 9L)) {
+      val result = old(agreed, cut, newer)
+      assertEquals(cut.piece("old"), result.rack.piece("old"))
+      assertEquals(JsonPrimitive(size(12).length.nanometres), result.choices.single().kept)
+    }
+  }
+
+  /** Apps before boards gave a cut no time, and a piece taken out by hand has none either. */
+  @Test
+  fun aPieceUsedUpWithNoTimeToTellIsFlagged() {
+    val gone = agreed.remove("old", RemovalReason.USED, "", 50)
+    for (other in listOf(agreed, agreed.cutOff("old", "a", 20, was = 12))) {
+      for (newer in listOf(1L, 9L)) {
+        val result = old(other, gone, newer)
+        val piece = result.rack.piece("old")
+        assertNull(piece.removed)
+        assertTrue(piece.checkLeftovers)
+        assertEquals(other.piece("old").size, piece.size)
+        assertEquals(emptyList(), result.choices, "the flag tells it")
+      }
+    }
+    val both = old(gone, agreed.remove("old", RemovalReason.USED, "", 60), 1).rack.piece("old")
+    assertEquals(60L to false, both.removed?.atMillis to both.checkLeftovers)
+  }
+
+  /** What an older app's cut left tells of it, though it has no time. */
+  @Test
+  fun aPieceCutShorterWithNoTimeToTellIsFlagged() {
+    val cut = agreed.cutOff("old", "a", 20, was = 12)
+    val older = cut.copy(pieces = cut.pieces.map { it.copy(cutAtMillis = null) })
+    for (newer in listOf(1L, 9L)) {
+      assertTrue(old(agreed, older, newer).rack.piece("old").checkLeftovers)
+      // The other side's own cut is known, and then there were two.
+      val two = old(agreed.cutOff("old", "b", 30), older, newer).rack.piece("old")
+      assertEquals(30L to true, two.cutAtMillis to two.checkLeftovers)
+    }
+  }
+
+  /** It was decided, not cut, so the later change counts and is told as any other. */
+  @Test
+  fun aPieceDiscardedFollowsTheLaterChange() {
+    val gone = agreed.remove("old", RemovalReason.DISCARDED, "", 50)
+    assertEquals(gone.pieces, old(agreed, gone, 1).rack.pieces)
+    assertEquals(agreed.pieces, old(agreed, gone, 9).rack.pieces)
+  }
+
+  @Test
+  fun aWarningIsKeptWhenNothingIsAgreed() {
+    val one = agreed.cutOff("old", "a", 20, was = 12)
+    val flagged = combine(agreed, one, agreed.cutOff("old", "b", 30, was = 8)).rack
+    val checked = flagged.leftoversChecked("old")
+    for (newer in listOf(1L, 9L)) {
+      assertTrue(old(flagged, checked, newer).rack.piece("old").checkLeftovers)
+    }
   }
 }
 

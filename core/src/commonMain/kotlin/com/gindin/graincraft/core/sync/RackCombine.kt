@@ -37,11 +37,7 @@ fun combineRacks(base: Rack?, a: RackSide, b: RackSide): CombinedRack {
     )
   val mine = a.rack.pieces.associateBy { it.id }
   val theirs = b.rack.pieces.associateBy { it.id }
-  val before = base?.pieces.orEmpty().associateBy { it.id }
-  val twoCuts =
-    mine.keys
-      .mapNotNull { id -> TwoCuts.of(before[id], mine[id], theirs[id]) }
-      .associateBy { it.id }
+  val twoCuts = TwoCuts.of(base, a.rack, b.rack)
   val pieces =
     combined.items.map {
       val piece = WorkspaceJson.json.decodeFromJsonElement(StockPiece.serializer(), it)

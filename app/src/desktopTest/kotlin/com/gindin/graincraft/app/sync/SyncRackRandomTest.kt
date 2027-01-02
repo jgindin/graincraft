@@ -11,11 +11,13 @@ import com.gindin.graincraft.core.stock.PieceLabel
 import com.gindin.graincraft.core.stock.Rack
 import com.gindin.graincraft.core.stock.RecordedCuts
 import com.gindin.graincraft.core.stock.RemovalReason
+import com.gindin.graincraft.core.stock.StockPiece
 import com.gindin.graincraft.core.stock.claim
 import com.gindin.graincraft.core.stock.claims
 import com.gindin.graincraft.core.stock.duplicateLabels
 import com.gindin.graincraft.core.stock.held
 import com.gindin.graincraft.core.stock.inRack
+import com.gindin.graincraft.core.stock.leftoversChecked
 import com.gindin.graincraft.core.stock.loseClaims
 import com.gindin.graincraft.core.stock.markBuilt
 import com.gindin.graincraft.core.stock.missing
@@ -34,6 +36,7 @@ import kotlinx.coroutines.test.runTest
 
 private const val ADD = 4
 private const val BOARDS = 6
+private const val CHECK = ADD + BOARDS
 
 /** Long random mixes of rack changes, failures and overlapping syncs on three devices. */
 class SyncRackRandomTest {
@@ -55,7 +58,7 @@ class SyncRackRandomTest {
     val id = "${device.name}${ids++}"
     // Each change to a piece needs one to change. A board's pieces are changed as the app does.
     device.rack =
-      when (if (piece == null) ADD else random.nextInt(ADD + BOARDS)) {
+      when (if (piece == null) ADD else random.nextInt(CHECK + 1)) {
         0 -> waiting?.let { rack.relabelDone(it.id) } ?: rack
         1 ->
           rack
@@ -63,10 +66,45 @@ class SyncRackRandomTest {
             .remove(piece.id, RemovalReason.USED, "", now)
         2 -> rack.edit(piece!!.id, SIZE, "bin $id", null, "")
         3 -> rack.cutSome(piece!!.id, random, id)
-        in ADD + 1 until ADD + BOARDS -> rack.changeBoard(random, id)
+        in ADD + 1 until CHECK -> rack.changeBoard(random, id)
+        CHECK -> rack.checkOne(random)
         else -> rack.with(id, now)
       }
     mark(rack, device.rack)
+    val times = rack.pieces.associate { it.id to it.cutAtMillis }
+    for (cut in device.rack.pieces.filter { it.id in times && it.cutAtMillis != times[it.id] }) {
+      knownAt[id] = rack.cutsOf(cut.id)
+    }
+  }
+
+  /** Each cut leaves one piece, whose id names it, and that piece never leaves the file. */
+  private fun Rack.cutsOf(pieceId: String) =
+    pieces.filter { it.parentId == pieceId }.map { it.id }.toSet()
+
+  /** The cuts of the same piece that a device knew of when it made another. */
+  private val knownAt = mutableMapOf<String, Set<String>>()
+
+  /** The cuts of one piece that were there when the owner pressed Checked. */
+  private val checked = mutableListOf<Set<String>>()
+
+  private fun Rack.checkOne(random: Random): Rack {
+    val piece = pieces.filter { it.checkLeftovers }.randomOrNull(random)
+    if (piece == null || random.nextInt(3) > 0) return this
+    checked += cutsOf(piece.id)
+    return leftoversChecked(piece.id)
+  }
+
+  /** The pieces cut twice with neither device knowing, and not checked since. */
+  private fun Rack.unchecked(): List<StockPiece> = pieces.filter { piece ->
+    val cuts = cutsOf(piece.id)
+    cuts.any { one ->
+      cuts.any { two ->
+        one < two &&
+          one !in knownAt.getValue(two) &&
+          two !in knownAt.getValue(one) &&
+          checked.none { one in it && two in it }
+      }
+    }
   }
 
   private val designs = listOf("one", "two", "three").map { PreviewExamples.a.copy(id = it) }
@@ -75,6 +113,9 @@ class SyncRackRandomTest {
   /** The cuts recorded on any device, each with the board it is for. */
   private val recorded = mutableMapOf<String, String>()
   private val stopped = mutableSetOf<String>()
+
+  /** How many pieces all the mixes left to be checked. */
+  private var toCheck = 0
 
   private fun Rack.cutSome(pieceId: String, random: Random, id: String): Rack {
     val board = claims()[pieceId]
@@ -137,6 +178,8 @@ class SyncRackRandomTest {
     pencilled.clear()
     recorded.clear()
     stopped.clear()
+    knownAt.clear()
+    checked.clear()
     devices.forEach { it.join() }
     repeat(120) {
       now += random.nextLong(1, 60_000)
@@ -159,6 +202,11 @@ class SyncRackRandomTest {
     assertEquals(1, devices.map { it.rack }.toSet().size, "devices differ: $label")
     val rack = devices[0].rack
     checkBoards(rack, label)
+    for (piece in rack.unchecked()) assertTrue(
+      piece.checkLeftovers,
+      "${piece.id} not flagged: $label",
+    )
+    toCheck += rack.unchecked().size
     assertEquals(emptySet(), rack.duplicateLabels(), label)
     assertEquals(pencilled.keys, rack.pieces.map { it.id }.toSet(), label)
     for (p in rack.pieces) {
@@ -173,6 +221,7 @@ class SyncRackRandomTest {
   @Test
   fun everyMixEndsWithTheSameRackAndNoPieceOrMarkLost() = runTest {
     for (seed in 1..40) for (mode in listOf(false, true)) mix(seed, InMemoryRemote(mode))
+    assertTrue(toCheck > 20, "only $toCheck pieces were left to check")
   }
 
   @Test
