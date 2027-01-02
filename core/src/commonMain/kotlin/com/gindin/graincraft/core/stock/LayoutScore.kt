@@ -69,26 +69,18 @@ internal val BEST_LAYOUT_FIRST: Comparator<LayoutScore> =
 // 7. Layouts equal by all of these: the search keeps the one it found first. It starts from the
 // greedy layout and tries strips, pieces and places in a fixed order, the pieces by their labels.
 
-/**
- * The narrowest leftover that a layout counts as saved wood. The keep-or-toss check asks for no
- * width of a piece thick enough for a face-grain board, but nobody planes strips again to save a
- * 1/8" sliver.
- */
-private val NARROWEST_SAVED = Length.inches(0, 3, 4)
-
 /** What is left of pieces and what it counts for, in one shop. */
 internal class LeftoverRules(private val profile: ShopProfile) {
   private val kept = HashMap<PieceSize, Boolean>()
 
   /**
-   * Whether a leftover of this size counts as saved: the keep-or-toss check would keep it, and it
-   * is at least [NARROWEST_SAVED] wide. The check is asked without the wood, whose rating is the
-   * same for the board the leftover comes from.
+   * Whether a leftover of this size counts as saved: the keep-or-toss check would keep it. The
+   * check is asked without the wood, whose rating is the same for the board the leftover comes
+   * from.
    */
   fun keeps(size: PieceSize): Boolean =
     kept.getOrPut(size) {
-      size.width >= NARROWEST_SAVED &&
-        checkPiece(size, null, profile).verdict == Verdict.WORTH_KEEPING
+      checkPiece(size, null, profile).verdict == Verdict.WORTH_KEEPING
     }
 
   fun stockThickness(size: PieceSize): Length = size.stockThickness(profile)

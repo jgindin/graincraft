@@ -501,7 +501,9 @@ Lumber tab shows (section 18).
   why it can't (`FitFailure`), then a `Verdict`. It reads the cut list's rules rather than copying
   them: `GrainMode.partOrientation()` (how a part lies in its stock, in `CutList.kt`),
   `GrainMode.thicknessRange`, `LENGTH_RANGE`, `BLOCK_RANGE` and `longGrainFlattening`, so a piece
-  the check calls usable is one the cut list could cut from.
+  the check calls usable is one the cut list could cut from. A piece under
+  `NARROWEST_WORTH_KEEPING` (3/4") is not worth keeping though a board could use it. The plan asks
+  the same check which leftovers count as saved (`LeftoverRules.keeps`).
 - `PieceCheckText.kt`: the verdict's headline and lines in the owner's units, and `KindFit.text`
   for one kind's line.
 - `StripNeed.kt`: `StripNeed`, one copy of a cut list row, with `stripsOf` and `partsOf` between the

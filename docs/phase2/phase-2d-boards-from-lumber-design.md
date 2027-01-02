@@ -151,7 +151,7 @@ apart decides. Wood comes before work.
 
 1. **More strips placed.**
 2. **Less wood used up:** what was in the pieces that are cut into, less the leftovers worth keeping
-   by phase 2c's keep-or-toss check and at least 3/4" wide.
+   by phase 2c's keep-or-toss check.
 3. **Fewer pieces cut into.** Then shorter ones, then narrower ones, so long and wide boards stay
    whole when that wastes no more wood.
 4. **Fewer crosscuts**, one for each section.
@@ -170,10 +170,10 @@ offcut of a piece counts as if it were as thick as the piece's thickest section.
 thickness, a layout that puts a 1/2" strip beside 9/16" ones and planes it again would win, because
 it leaves another offcut 1/16" thicker.
 
-**Slivers aren't saved wood.** The check asks for no width of a piece thick enough for a face-grain
-board, so it keeps a 1/8" sliver. Nobody planes two strips again to save one, so a leftover narrower
-than 3/4" counts as used up here, whatever the check says. The owner is still to say what width is
-worth keeping, and the number may change. The "Leaves" line lists slivers too, without a label.
+**Slivers aren't saved wood.** A piece narrower than 3/4" isn't worth keeping, so a leftover that
+narrow counts as used up: nobody planes two strips again to save a 1/8" sliver. *(The owner's
+choice.)* The keep-or-toss check says the same of a piece in the rack, by the same number, but the
+plan still cuts a strip from one. The "Leaves" line lists slivers too, without a label.
 
 **How it is found.** Strips are first placed one at a time: longest first, then largest
 cross-section, each where it wastes least. That quick layout is the one to beat. Then the strips of
@@ -547,7 +547,7 @@ on the two 1-5/8" × 23" offcuts." Neighbouring sections with offcuts alike shar
 the sections when not all of them do. The labels are the ones the rack would hand out next, in the
 sections' order, so offcuts recorded in the order of the steps get them. Nothing is handed out until
 a cut is recorded. An offcut counts as worth keeping as it does for the best layout, by the
-keep-or-toss check and at least 3/4" wide; the others get no label and no step. "Leaves" lists every
+keep-or-toss check; the others get no label and no step. "Leaves" lists every
 leftover, with its label if it has one. A second cut of a piece gets the numbers after the first's.
 Once a cut is recorded its steps name no labels for its offcuts, which are in the lumber list with
 the sizes they turned out to have.

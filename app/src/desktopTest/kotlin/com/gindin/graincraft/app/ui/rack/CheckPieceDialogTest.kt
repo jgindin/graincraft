@@ -34,19 +34,23 @@ class CheckPieceDialogTest {
       onNodeWithTag("piece-width").enterText("1/2")
       onNodeWithTag("piece-length").enterText("24")
       waitForIdle()
+      onNodeWithText("Not worth keeping:").assertExists()
+      onNodeWithText("""Narrower than 3/4".""").assertExists()
+      onNodeWithTag("piece-width").enterText("3/4")
+      waitForIdle()
       onNodeWithText("Worth keeping. Good for:").assertExists()
       onNodeWithText(
-          """Face grain: boards up to 3/4" thick, strips up to 1/2" wide and 22" long.""",
+          """Face grain: boards up to 3/4" thick, strips up to 3/4" wide and 22" long.""",
         )
         .assertExists()
-      onNodeWithText("End grain: panel strips up to 13/16\" × 1/2\".").assertExists()
+      onNodeWithText("End grain: panel strips up to 13/16\" × 3/4\".").assertExists()
       onNodeWithTag("piece-count").assertDoesNotExist()
       assertTrue(platform.store.savedRacks.isEmpty())
 
       onNodeWithTag("check-add-to-rack").performClick()
       waitForIdle()
       onNodeWithTag("piece-add").assertExists()
-      onNodeWithTag("piece-width").assertTextContains("1/2\"")
+      onNodeWithTag("piece-width").assertTextContains("3/4\"")
       onNodeWithTag("piece-length").assertTextContains("24\"")
       onNodeWithTag("piece-add").assertTextContains("Adds WAL 1")
     }
