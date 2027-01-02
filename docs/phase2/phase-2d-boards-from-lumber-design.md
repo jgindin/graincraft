@@ -430,9 +430,11 @@ copying, matters: the next update can then keep a copy of its own. A list synced
 Drive stays in the new schema there, so the older version works with its own file but doesn't sync
 its lumber until it is updated. Once it is, its list has an older schema than the one the device
 last agreed with the account, so that no longer counts as agreed. The two lists are combined as on
-joining: what was done since stays, on every device, and what was changed in the older version is
-added. As on joining, a piece that was removed as used up with no cut recorded is back in the list,
-to be checked. Nothing else that is agreed is forgotten. This also holds when the list is changed,
+joining: cuts and boards recorded since stay, on every device, and pieces added in the older version
+are added. Sizes, places, notes and removals by hand are as in the list that was saved later, so a
+change made in the older version can undo those entered since; the sync lists each one. As on
+joining, a piece that was removed as used up with no cut recorded is back in the list, to be
+checked. Nothing else that is agreed is forgotten. This also holds when the list is changed,
 and so written in the new schema, before the first sync.
 
 **Syncing.** Builds are combined by id and then field by field, as pieces are. Cuts are combined by

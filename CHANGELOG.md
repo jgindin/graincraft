@@ -52,9 +52,11 @@ Newest first. The version matches `version.properties`.
   app, move `rack.json` somewhere else, rename `rack.schema-2.json` to `rack.json`, and open the
   older version. What you changed since isn't in it. A phone's data folder can't be reached, so
   there is no way back there. If you use Google Drive, your lumber isn't synced while you use the
-  older version. When you update again, your list is combined with the one in Google Drive, and what
-  you did since stays, on every device. A piece you removed as used up without recording a cut may
-  be back, marked to be checked.
+  older version. When you update again, your list is combined with the one in Google Drive, and the
+  cuts and boards you recorded stay, on every device. If you changed the list in the older version,
+  sizes, places, notes and removals you had entered by hand in the newer one may be as they were
+  there; the app lists what differed. A piece you removed as used up without recording a cut may be
+  back, marked to be checked.
 
 ## 0.150 (not yet released)
 

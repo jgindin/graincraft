@@ -73,7 +73,8 @@ Packages under `com.gindin.graincraft`:
   of the app on a computer (a phone's folder can't be reached), close the app, move `rack.json` away
   and rename the copy to `rack.json`. The lumber isn't synced until the app is updated again. Then a
   `rack.json` of an older schema than the rack last agreed with the account is combined with nothing
-  agreed, as on joining (`SyncState.beside`), so it undoes nothing on other devices.
+  agreed, as on joining (`SyncState.beside`), so it undoes no cut and no board on other devices.
+  Where a plain field or a removal by hand differs, the list saved later wins, and the user is told.
 - Compiling never runs on the main thread: the editor and the library compile on
   `Dispatchers.Default` (`AppGraph.compute` for the library), and core validation bounds every
   pattern element so no saved design can make a compile run away.
