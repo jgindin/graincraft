@@ -68,6 +68,17 @@ class RackRowsTest {
   }
 
   @Test
+  fun aNarrowPieceIsReviewedUntilItIsKeptAnyway() {
+    val sliver =
+      stockPiece("s", "WAL 9", "black-walnut", surfaced(inch(1), inch(0, 5, 8), inch(30)))
+    val vm = rackViewModel(FakeWorkspaceStore(rack = RackLoad.Ready(Rack(listOf(sliver)))))
+    assertEquals(Verdict.NOT_WORTH_KEEPING, vm.ready().row("WAL 9").check.verdict)
+    assertEquals(1, vm.ready().reviewCount)
+    vm.update { it.keepAnyway("s", true) }
+    assertEquals(0, vm.ready().reviewCount)
+  }
+
+  @Test
   fun searchAndFilter() {
     val vm = rackViewModel(mockupStore(), profile)
     vm.search("BIN 2")

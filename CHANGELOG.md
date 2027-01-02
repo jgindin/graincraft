@@ -2,6 +2,28 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.153 (not yet released)
+
+- **Boards and cuts made on two devices come together.** Every cut counts, whichever device recorded
+  it. If two boards claimed one piece, the one started first keeps it, and the other says why it is
+  short. A design started on both is one board, unless both have cuts.
+- **A piece cut on two devices says so:** "Cut on two devices. Check its leftovers." Compare the list
+  with what is on your shelf, and press Checked.
+- **Stop a board whose design is gone.** The details of a piece it holds have Stop.
+- **Stop says what starting again means:** strips already cut won't be counted.
+- **A piece narrower than 3/4" is not worth keeping,** and Check a piece says so. A board can still
+  be cut from one.
+- **A built design can be built again.** Its card still says when you built it, and now also whether
+  you have the lumber. It is under Can build now when you do.
+- **The shop packet says what the Lumber tab does:** each piece's size, which strips aren't planned
+  though you have the wood, and, for a board in progress, what a free piece can give.
+- **You aren't told to buy what you have.** When a free piece can give strips to a board in
+  progress, they are not on its shopping list, in the Lumber tab or the shop packet. They are back on
+  it when another board claims the piece, or you cut or remove it.
+- **"Leaves" lists scrap last,** and calls it that, so the leftovers you type in, in order, get the
+  labels you pencilled on.
+- **The milling tip** asks for one machine setting for each size only where you can.
+
 ## 0.152 (not yet released)
 
 - **Record the cuts of a piece, and its leftovers are back in your lumber list.** Record cuts, on
@@ -23,7 +45,18 @@ Newest first. The version matches `version.properties`.
 - **The library and the Lumber page show what is in progress,** and which board holds each piece.
   Release it on the Lumber page to use it for something else.
 - **Update the app on every device that shares your Google Drive.** The lumber list has a new
-  format, and an older version can't change it until it is updated.
+  format. An older version goes on with its own copy of the list, which isn't synced until it is
+  updated.
+- **You can go back to the version you had, on a computer.** The first change to your lumber keeps
+  the list as it was in `rack.schema-2.json`, beside `rack.json` in the app's data folder. Close the
+  app, move `rack.json` somewhere else, rename `rack.schema-2.json` to `rack.json`, and open the
+  older version. What you changed since isn't in it. A phone's data folder can't be reached, so
+  there is no way back there. If you use Google Drive, your lumber isn't synced while you use the
+  older version. When you update again, your list is combined with the one in Google Drive, and the
+  cuts and boards you recorded stay, on every device. If you changed the list in the older version,
+  sizes, places, notes and removals you had entered by hand in the newer one may be as they were
+  there; the app lists what differed. A piece you removed as used up without recording a cut may be
+  back, marked to be checked.
 
 ## 0.150 (not yet released)
 

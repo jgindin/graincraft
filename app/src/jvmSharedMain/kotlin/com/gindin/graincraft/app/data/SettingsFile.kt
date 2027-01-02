@@ -64,6 +64,13 @@ internal class SettingsFile<T>(
       null
     }
 
+  /** The version that wrote [text]; null when this build can't read it. */
+  fun versionIn(text: String): Int? =
+    if (decode(text) == null) null
+    else
+      (WorkspaceJson.json.parseToJsonElement(text) as? JsonObject)?.let(::versionOf)
+        ?: FIRST_VERSION
+
   fun health(text: String): FileHealth =
     when {
       decode(text) != null -> FileHealth.GOOD

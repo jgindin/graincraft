@@ -66,6 +66,9 @@ fun Rack.leftoversOf(
  * they are recorded in their order as cut from the piece. Nothing is handed out here, so another
  * cut recorded first changes them. The offcuts of a cut that is done have none here: they are in
  * the rack by now, as large as they turned out.
+ *
+ * Two pieces with one label, as a hand edit could leave, are both given the same labels here. Once
+ * one of them is recorded the other's move on, so no two offcuts share one.
  */
 fun Rack.leftoversOf(planned: PlannedPiece, profile: ShopProfile): LabelledLeftovers {
   val (piece, sections) = planned

@@ -23,7 +23,7 @@ internal fun mill(g: GuideContext, rows: List<MillRow>): Stage {
       Callout(
         CalloutKind.TIP,
         "Let the lumber settle in your shop for a few days before milling, and mill every part " +
-          "of one size at one machine setting so they match.",
+          "of one size at one machine setting where you can, so they match.",
       ),
     )
   return stage(StageKind.MILL, "Mill the stock", millSteps(g, rows), callouts)

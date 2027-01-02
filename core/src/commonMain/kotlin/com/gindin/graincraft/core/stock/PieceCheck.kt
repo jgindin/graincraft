@@ -14,6 +14,12 @@ import com.gindin.graincraft.core.units.Length
 import com.gindin.graincraft.core.wood.Rating
 import com.gindin.graincraft.core.wood.WoodSpecies
 
+/**
+ * The narrowest piece worth keeping. The plan counts a narrower leftover as used up too, because
+ * nobody planes strips again to save a 1/8" sliver.
+ */
+internal val NARROWEST_WORTH_KEEPING = Length.inches(0, 3, 4)
+
 /** What the keep-or-toss check makes of a piece. */
 enum class Verdict {
   WORTH_KEEPING,
@@ -26,6 +32,11 @@ enum class Verdict {
 
   /** Long enough to keep, but no kind of board can use it. */
   NO_BOARD_CAN_USE,
+
+  /**
+   * Too short to keep with no kind of board that can use it, or narrower than
+   * [NARROWEST_WORTH_KEEPING]. The plan may still cut a strip from a narrow one.
+   */
   NOT_WORTH_KEEPING,
 }
 
@@ -78,6 +89,10 @@ data class PieceCheck(
   /** Nothing fits, and only because parts are milled longer than the piece: Shop can change it. */
   val lengthIsOnlyReason: Boolean
     get() = fits.all { it is KindFit.Fails && it.reason is FitFailure.TooShort }
+
+  /** Some kind of board could use it, and its width alone makes it not worth keeping. */
+  val widthIsOnlyReason: Boolean
+    get() = verdict == Verdict.NOT_WORTH_KEEPING && fits.any { it is KindFit.Fits }
 }
 
 private val KINDS = listOf(GrainMode.EDGE_GRAIN, GrainMode.FACE_GRAIN, GrainMode.END_GRAIN)
@@ -105,6 +120,7 @@ fun checkPiece(
   val verdict =
     when {
       usableFits.isEmpty() -> if (keep) Verdict.NO_BOARD_CAN_USE else Verdict.NOT_WORTH_KEEPING
+      size.width < NARROWEST_WORTH_KEEPING -> Verdict.NOT_WORTH_KEEPING
       usableFits.none { it.recommendable } -> Verdict.NOT_FOR_CUTTING_BOARDS
       keep -> Verdict.WORTH_KEEPING
       else -> Verdict.SHORT

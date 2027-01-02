@@ -68,12 +68,24 @@ internal class Disk(val root: Path) {
       null
     }
 
-  /** Writes through a temp file in the same folder, so [target] is never half written. */
+  /**
+   * Writes through a temp file in the same folder, so [target] is never half written. Every path
+   * that writes a file comes through here, so this is where an older version's rack is kept first.
+   *
+   * @throws IOException when it cannot be written, or an older rack cannot be kept; [target] is
+   *   then as it was.
+   */
   fun write(target: Path, text: String, modifiedAtMillis: Long? = null) {
+    if (target == root.resolve(RACK.fileName)) keepOlderRack(target, text)
+    write(target, text.encodeToByteArray(), modifiedAtMillis)
+  }
+
+  /** Writes [bytes] as they are, and nothing else. */
+  fun write(target: Path, bytes: ByteArray, modifiedAtMillis: Long?) {
     Files.createDirectories(target.parent)
     val temp = target.resolveSibling("${target.fileName}.tmp")
     try {
-      Files.write(temp, text.encodeToByteArray())
+      Files.write(temp, bytes)
       modifiedAtMillis?.let { Files.setLastModifiedTime(temp, FileTime.fromMillis(it)) }
       Files.move(temp, target, ATOMIC_MOVE, REPLACE_EXISTING)
     } finally {

@@ -9,8 +9,11 @@ import com.gindin.graincraft.core.packet.PacketLumber
 import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.stock.LostReason
 import com.gindin.graincraft.core.stock.Rack
+import com.gindin.graincraft.core.stock.RecordedCuts
 import com.gindin.graincraft.core.stock.RemovalReason
+import com.gindin.graincraft.core.stock.StockPiece
 import com.gindin.graincraft.core.stock.loseClaims
+import com.gindin.graincraft.core.stock.shoppingFor
 import com.gindin.graincraft.core.units.Length
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -93,12 +96,36 @@ class BoardInProgressTest {
     board.rack.update { it.copy(pieces = it.pieces + PlanLumber.map2) }
     val offer = assertNotNull(board.ready().offer)
     assertEquals(listOf("map2" to 4), offer.pieces.map { it.piece.id to it.gives.size })
-    assertFalse(board.ready().shopping.nothingToBuy)
+    // It is in the shop already, so nobody should buy it.
+    assertTrue(board.ready().shopping.nothingToBuy)
 
     board.lumber.claimOffer()
     assertEquals(setOf("wal9", "wal14", "map2"), board.claimed())
     assertNull(board.ready().offer)
     assertTrue(board.ready().shopping.nothingToBuy)
+  }
+
+  /** Another board claims what was offered, it is cut for something else, or it is removed. */
+  @Test
+  fun whatIsNoLongerOfferedIsToBuyAgain() {
+    val goes =
+      listOf<(Rack) -> Rack>(
+        { it.started(walnutEndGrain, "2") },
+        { it.cut("map2", RecordedCuts(null, emptyList()), { "left" }, 50) },
+        { it.remove("map2", RemovalReason.USED, "", 50) },
+      )
+    for (gone in goes) {
+      val board = PlannedBoard(a)
+      board.startWithout()
+      val before = board.ready().shopping
+      assertFalse(before.nothingToBuy)
+      board.rack.update { it.copy(pieces = it.pieces + PlanLumber.map2) }
+      assertTrue(board.ready().shopping.nothingToBuy)
+
+      board.rack.update(gone)
+      assertNull(board.ready().offer)
+      assertEquals(before, board.ready().shopping)
+    }
   }
 
   @Test
@@ -150,6 +177,42 @@ class HeldPiecesTest {
     // For another version of the board it would be wrong.
     val longer = a.cutList.map { it.copy(length = it.length + Length.inches(1)) }
     assertEquals(emptyList(), packet(started, a.copy(cutList = longer))?.plan?.pieces)
+  }
+
+  /** As its tab does: what is offered is not to buy, and the maple too short for it is named. */
+  @Test
+  fun thePacketHasWhatTheBoardIsOffered() = runTest {
+    val started = Rack(PlanLumber.w).started(PreviewExamples.a, "1")
+    suspend fun with(vararg more: StockPiece) =
+      assertNotNull(packet(started.copy(pieces = started.pieces + more)))
+    val offered = with(PlanLumber.map2)
+    assertEquals(listOf("map2"), offered.offer?.pieces?.map { it.piece.id })
+    assertEquals(true, offered.shopping?.nothingToBuy)
+    assertNull(offered.notPlanned)
+
+    val short = with(PlanLumber.map1)
+    assertNull(short.offer)
+    assertEquals(false, short.shopping?.nothingToBuy)
+    assertEquals("Not planned from your lumber: 4 Hard Maple strips.", short.notPlanned)
+    // A board not started says it too.
+    val free = assertNotNull(packet(Rack(PlanLumber.w + PlanLumber.map1)))
+    assertEquals(short.notPlanned, free.notPlanned)
+  }
+
+  /** `WAL 9` is offered for one walnut strip. The other, and all the maple, is to buy. */
+  @Test
+  fun theTabAndThePacketHaveOneShoppingList() = runTest {
+    val small = PlanLumber.wal14.size.copy(width = inch(4), length = inch(30))
+    val started = Rack(listOf(PlanLumber.wal14.copy(size = small))).started(PreviewExamples.a, "1")
+    val rack = started.copy(pieces = started.pieces + PlanLumber.wal9)
+    val tab = PlannedBoard(a, storeOf(rack)).ready()
+    assertEquals(listOf("wal9" to 1), tab.offer?.pieces?.map { it.piece.id to it.gives.size })
+    assertEquals(
+      mapOf("black-walnut" to 1, "hard-maple" to 4),
+      tab.offer?.unplaced?.groupingBy { it.woodId }?.eachCount(),
+    )
+    assertEquals(shoppingFor(assertNotNull(tab.offer).unplaced, ShopProfile()), tab.shopping)
+    assertEquals(tab.shopping, packet(rack)?.shopping)
   }
 }
 

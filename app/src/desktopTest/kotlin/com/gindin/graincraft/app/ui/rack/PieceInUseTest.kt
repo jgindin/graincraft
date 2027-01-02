@@ -26,7 +26,9 @@ import com.gindin.graincraft.app.viewer.tap
 import com.gindin.graincraft.app.viewer.viewer
 import com.gindin.graincraft.core.stock.LostReason
 import com.gindin.graincraft.core.stock.Rack
+import com.gindin.graincraft.core.stock.RecordedCuts
 import com.gindin.graincraft.core.stock.claims
+import com.gindin.graincraft.core.stock.recordCuts
 import com.gindin.graincraft.core.stock.stop
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -227,6 +229,20 @@ class StopFromPieceTest {
     assertEquals(emptyList(), platform.rack().builds)
     onNodeWithTag("piece-in-use").assertDoesNotExist()
     onNodeWithTag("board-stop-confirm").assertDoesNotExist()
+  }
+
+  @Test
+  fun stoppingFromThePieceSaysThatStripsAlreadyCutWontCount() {
+    val cut = held.recordCuts("1", "wal14", RecordedCuts(PlanLumber.wal14.size), { "cut" }, 20)
+    lumber(platform(cut, saved = false)) { _ ->
+      tap("rack-row-WAL_9")
+      tap("piece-stop-board")
+      onNodeWithText(
+          "Its lumber is released. Pieces already cut stay cut. Strips already cut won't be " +
+            "counted if you start it again.",
+        )
+        .assertExists()
+    }
   }
 
   /** A design only in the trash, or not synced yet, comes back to its board. */

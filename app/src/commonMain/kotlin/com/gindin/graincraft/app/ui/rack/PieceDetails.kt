@@ -189,6 +189,7 @@ private fun InUse(use: PieceUse, actions: PieceActions) {
   if (stopping && use.designId == null) {
     StopBoardDialog(
       use.name,
+      use.hasCuts,
       onStop = { actions.onStopBoard(use.buildId) },
       onDismiss = { stopping = false },
     )

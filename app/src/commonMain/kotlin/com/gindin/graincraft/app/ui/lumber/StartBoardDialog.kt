@@ -24,6 +24,7 @@ import com.gindin.graincraft.app.ui.components.ScrollingColumn
 import com.gindin.graincraft.app.ui.preview.ColorSwatch
 import com.gindin.graincraft.app.ui.theme.Spacing
 import com.gindin.graincraft.core.stock.StockPiece
+import com.gindin.graincraft.core.stock.stripCount
 import com.gindin.graincraft.core.stock.text
 import com.gindin.graincraft.core.wood.Woods
 

@@ -90,10 +90,13 @@ one write.
   `WAL 14`.
 - **A board can start before all its wood is there.** It claims what it can, and the rest stays on
   its shopping list. When a bought board is added to the lumber list, the board in progress offers
-  to claim it for the strips it is still short of.
+  to claim it for the strips it is still short of. Those strips are then not on the shopping list,
+  as nobody should buy what is in the shop already. They are back on it once the piece is claimed by
+  another board, cut or removed.
 - **A claim covers the whole piece.** Until it is cut, its leftover is not a piece anyone can measure.
 - **Stopping** a board returns it to a design. Pieces not yet cut are released. Pieces already cut
-  stay cut, because they are.
+  stay cut, because they are. Starting it again plans every strip afresh, so when it has cuts, Stop
+  says that strips already cut won't be counted.
 - **Marking as built** with pieces still claimed asks about each one: record its cuts, or release it.
   Strips from boards that were bought and never added to the list need nothing.
 - A built design can be started again, for a second board. *(My call: one at a time.)*
@@ -151,7 +154,7 @@ apart decides. Wood comes before work.
 
 1. **More strips placed.**
 2. **Less wood used up:** what was in the pieces that are cut into, less the leftovers worth keeping
-   by phase 2c's keep-or-toss check and at least 3/4" wide.
+   by phase 2c's keep-or-toss check.
 3. **Fewer pieces cut into.** Then shorter ones, then narrower ones, so long and wide boards stay
    whole when that wastes no more wood.
 4. **Fewer crosscuts**, one for each section.
@@ -170,10 +173,10 @@ offcut of a piece counts as if it were as thick as the piece's thickest section.
 thickness, a layout that puts a 1/2" strip beside 9/16" ones and planes it again would win, because
 it leaves another offcut 1/16" thicker.
 
-**Slivers aren't saved wood.** The check asks for no width of a piece thick enough for a face-grain
-board, so it keeps a 1/8" sliver. Nobody planes two strips again to save one, so a leftover narrower
-than 3/4" counts as used up here, whatever the check says. The owner is still to say what width is
-worth keeping, and the number may change. The "Leaves" line lists slivers too, without a label.
+**Slivers aren't saved wood.** A piece narrower than 3/4" isn't worth keeping, so a leftover that
+narrow counts as used up: nobody planes two strips again to save a 1/8" sliver. *(The owner's
+choice.)* The keep-or-toss check says the same of a piece in the rack, by the same number, but the
+plan still cuts a strip from one. The "Leaves" line lists slivers too, last, as scrap.
 
 **How it is found.** Strips are first placed one at a time: longest first, then largest
 cross-section, each where it wastes least. That quick layout is the one to beat. Then the strips of
@@ -416,6 +419,24 @@ the same way each cut of a piece is later than its last. So a piece was cut sinc
 when its time is no longer the claim's `pieceCutAtMillis`. An edit that keeps the claim, and
 anything else that is no cut, leaves both as they are.
 
+**The way back.** Any change to the lumber list, even with no board started, writes the new schema,
+which locks the list in the version installed before. So the older file is first copied beside
+itself, byte for byte, as `rack.schema-2.json`, whether the owner's change or a sync replaces it. It
+is copied once: a copy that is there is never overwritten, and a rack whose copy can't be made isn't
+written. Nothing lists, syncs or reads the copy. To go back: close the app, move `rack.json`
+elsewhere, rename `rack.schema-2.json` to `rack.json`, and open the older version. What was changed
+since isn't in it. This is for a computer, as a phone's data folder can't be reached. Renaming, not
+copying, matters: the next update can then keep a copy of its own. A list synced through Google
+Drive stays in the new schema there, so the older version works with its own file but doesn't sync
+its lumber until it is updated. Once it is, its list has an older schema than the one the device
+last agreed with the account, so that no longer counts as agreed. The two lists are combined as on
+joining: cuts and boards recorded since stay, on every device, and pieces added in the older version
+are added. Sizes, places, notes and removals by hand are as in the list that was saved later, so a
+change made in the older version can undo those entered since; the sync lists each one. As on
+joining, a piece that was removed as used up with no cut recorded is back in the list, to be
+checked. Nothing else that is agreed is forgotten. This also holds when the list is changed,
+and so written in the new schema, before the first sync.
+
 **Syncing.** Builds are combined by id and then field by field, as pieces are. Cuts are combined by
 their own id, and both sides' are kept. Of one cut on both sides, the strips that either has as
 spoiled are spoiled. A live claim is spent if and only if the same board has a cut of that piece
@@ -440,9 +461,15 @@ strip that is now shorter than its section still comes out of it, so the board k
   cut turns up that the device where **Checked** was pressed hadn't heard of.
 - **An old copy of the list is joined, with nothing agreed:** if only one side knows of a cut, its
   word counts for the piece, so one that was used up or cut shorter stays so, whichever copy was
-  saved later. Two different cuts count as made apart, because nothing tells an old copy from a
-  second cut. If one side used the piece up without recording a cut, or cut it in an app from before
-  cuts had a time, it stays in the list and its leftovers need checking.
+  saved later. An old copy that has a cut itself is often told apart by what the cuts left: if the
+  other side has all its leftovers and recorded cuts, those of its last cut among them, it knew of
+  both cuts and its word counts too. Otherwise, as when a cut left nothing but the piece, two
+  different cuts count as made apart. If one side used the piece up without recording a cut, or cut
+  it in an app from before cuts had a time, it stays in the list and its leftovers need checking.
+  This last rule is not for a piece that was only added since the two last agreed. The rule on what
+  was known also holds when a device never heard that its changes had arrived. So a piece that it
+  used up, and that was then put back elsewhere and perhaps cut again, stays in the list. A piece
+  taken away by hand after such a cut, and cut again elsewhere, stays to be checked.
 - **A board is built on one device and changed on the other:** it is built, and holds nothing. Cuts
   recorded on either are kept.
 - **A board is stopped on one device and changed on the other:** it is stopped, unless the other
@@ -537,10 +564,11 @@ on the two 1-5/8" × 23" offcuts." Neighbouring sections with offcuts alike shar
 the sections when not all of them do. The labels are the ones the rack would hand out next, in the
 sections' order, so offcuts recorded in the order of the steps get them. Nothing is handed out until
 a cut is recorded. An offcut counts as worth keeping as it does for the best layout, by the
-keep-or-toss check and at least 3/4" wide; the others get no label and no step. "Leaves" lists every
-leftover, with its label if it has one. A second cut of a piece gets the numbers after the first's.
-Once a cut is recorded its steps name no labels for its offcuts, which are in the lumber list with
-the sizes they turned out to have.
+keep-or-toss check; the others get no label and no step. "Leaves" lists every leftover: first those
+with a label, in the order of their labels, so that typing them in as listed gives the labels
+pencilled on them, then the scrap. A second cut of a piece gets the numbers after the first's. Once
+a cut is recorded its steps name no labels for its offcuts, which are in the lumber list with the
+sizes they turned out to have.
 
 Across the board everything is in proportion, and stretched, at most four times, when the narrowest
 strip is too narrow to hold its letters. Along it, a long board's longest stretches are shortened
@@ -561,17 +589,22 @@ The milling stage follows the plan. Each row names its strips and the piece they
 points to that piece's steps under "From your lumber", the one place that says how to cut it, or
 says what stock to buy. Rows are split where one size comes from both. The cut list's "Mill from"
 names the pieces too, then the stock for the rest. The packet gains "From your lumber", with each
-piece's diagram and steps, and the smaller shopping list, with the smallest board that will do for
-each wood. With nothing left to buy it has no shopping list. When the board isn't started, the
-packet says its pieces are not held for it.
+piece's size, place, diagram and steps, and the smaller shopping list, with the smallest board that
+will do for each wood. Over the list it says which strips are not planned although the owner has
+their wood, as the Lumber tab does. With nothing left to buy it has no shopping list. When the board
+isn't started, the packet says its pieces are not held for it. Strips that a free piece could give a
+board in progress are on neither the packet's list nor the tab's: both name the piece and how many
+it can give.
 
 ### Designs library
 
-- A card shows **In progress**, or **Built** with the date.
+- A card shows **In progress**, or **Built** with the date. A built design can be built again, so its
+  card also says whether there is lumber for it, as below. *(The owner's choice.)*
 - Deleting a design in progress asks first, and releases its lumber. Undo brings back only the
   design.
-- Otherwise it shows "You have the lumber", or what is short: "Short 2.7 BF Hard Maple".
-- A filter, **Can build now**, shows designs whose whole plan comes from unclaimed pieces.
+- Unless it is in progress, it shows "You have the lumber", or what is short: "Short 2.7 BF Hard Maple".
+- A filter, **Can build now**, shows designs whose whole plan comes from unclaimed pieces, built
+  ones too.
 - Plans are worked out off the main thread after the thumbnails, so cards appear as fast as today, and
   again when a design, the lumber or the shop changes.
 

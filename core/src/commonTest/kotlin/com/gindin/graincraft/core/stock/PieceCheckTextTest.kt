@@ -58,6 +58,22 @@ class PieceCheckTextTest {
     )
   }
 
+  /** A board could still use it, but which ones isn't what the owner needs to read. */
+  @Test
+  fun tooNarrow() {
+    val rip = surfaced(inch(0, 13, 16), inch(0, 1, 2), inch(24))
+    assertEquals(
+      listOf("Not worth keeping:", """Narrower than 3/4"."""),
+      text(rip, "black-walnut"),
+    )
+    assertEquals(listOf("Not worth keeping:", """Narrower than 3/4"."""), text(rip, null))
+    val metric = UnitFormatter(LengthUnit.MILLIMETRE, FractionPrecision.SIXTEENTH)
+    assertEquals(
+      listOf("Narrower than 19.1 mm."),
+      checkPiece(rip, null, profile).lines(null, metric),
+    )
+  }
+
   @Test
   fun short() {
     assertEquals(

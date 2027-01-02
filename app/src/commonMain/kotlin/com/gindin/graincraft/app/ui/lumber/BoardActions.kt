@@ -26,6 +26,7 @@ import com.gindin.graincraft.app.ui.theme.Spacing
 import com.gindin.graincraft.core.compile.CompiledDesign
 import com.gindin.graincraft.core.packet.EARLIER_VERSION
 import com.gindin.graincraft.core.stock.BoardBuild
+import com.gindin.graincraft.core.stock.canGiveText
 import graincraft.app.generated.resources.Res
 import graincraft.app.generated.resources.ic_expand_more
 import org.jetbrains.compose.resources.painterResource
@@ -58,14 +59,14 @@ internal fun FromYourLumberHeading(
           Text("Start board")
         }
       } else {
-        InProgressMenu(compiled.design.name, build.id, actions)
+        InProgressMenu(compiled.design.name, build, actions)
       }
     }
   }
 }
 
 @Composable
-private fun InProgressMenu(name: String, buildId: String, actions: BoardLumber) {
+private fun InProgressMenu(name: String, build: BoardBuild, actions: BoardLumber) {
   var open by remember { mutableStateOf(false) }
   var stopping by rememberSaveable { mutableStateOf(false) }
   fun choose(action: () -> Unit) {
@@ -80,7 +81,7 @@ private fun InProgressMenu(name: String, buildId: String, actions: BoardLumber) 
     DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
       DropdownMenuItem(
         text = { Text("Mark as built") },
-        onClick = { choose { actions.finishing.openMarkBuilt(buildId) } },
+        onClick = { choose { actions.finishing.openMarkBuilt(build.id) } },
         modifier = Modifier.testTag("board-mark-built"),
       )
       DropdownMenuItem(
@@ -95,7 +96,7 @@ private fun InProgressMenu(name: String, buildId: String, actions: BoardLumber) 
       )
     }
   }
-  if (stopping) StopBoardDialog(name, actions::stop, onDismiss = { stopping = false })
+  if (stopping) StopBoardDialog(name, build.cuts.isNotEmpty(), actions::stop, { stopping = false })
 }
 
 /** What has happened to a board in progress since it was started, and what can be done about it. */
@@ -117,8 +118,7 @@ internal fun ProgressNotes(lumber: BoardLumberState, actions: BoardLumber?) {
   val offered = lumber.offer?.pieces.orEmpty()
   offered.forEachIndexed { i, planned ->
     val last = i == offered.lastIndex
-    val text = "${planned.piece.label} can give ${stripCount(planned.gives.size)}."
-    Note(text, "board-offer-${planned.piece.id}") {
+    Note(canGiveText(planned), "board-offer-${planned.piece.id}") {
       if (last && actions != null) {
         TextButton(
           onClick = actions::claimOffer,

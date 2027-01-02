@@ -14,9 +14,11 @@ import com.gindin.graincraft.core.stock.PieceLabel
 import com.gindin.graincraft.core.stock.PlannedPiece
 import com.gindin.graincraft.core.stock.Shopping
 import com.gindin.graincraft.core.stock.StockPiece
+import com.gindin.graincraft.core.stock.StripNeed
 import com.gindin.graincraft.core.stock.claim
 import com.gindin.graincraft.core.stock.markBuilt
 import com.gindin.graincraft.core.stock.release
+import com.gindin.graincraft.core.stock.shoppingFor
 import com.gindin.graincraft.core.stock.stop
 import com.gindin.graincraft.core.units.UnitFormatter
 import com.gindin.graincraft.core.wood.Woods
@@ -111,7 +113,8 @@ internal fun LumberOfBoard?.beside(compiled: CompiledDesign): LumberOfBoard? =
  * @property guide the same design, its build guide naming the piece each strip comes from; it is
  *   [compiled] itself when no piece gives any.
  * @property leftovers what each planned piece leaves and the labels to pencil on it.
- * @property shopping what to buy for the strips no piece gives.
+ * @property shopping what to buy for the strips that no piece gives or is offered for
+ *   ([stripsToBuy]). The Lumber tab and the shop packet both have it from here.
  * @property alsoPlannedBy the names of the other saved designs that plan on a piece, by its id.
  * @property build the board in progress, whose [plan] is then the one it is held to, with the cuts
  *   that are made.
@@ -143,21 +146,29 @@ class BoardLumberState(
   override val hasLumber: Boolean
     get() = super.hasLumber || inUse.isNotEmpty()
 
-  /** The same plan, with what is known of other boards. */
+  /**
+   * The strips to buy lumber for. Nobody should buy what is in the shop already, so those on offer
+   * are not among them.
+   */
+  val stripsToBuy: List<StripNeed>
+    get() = (offer ?: plan).unplaced
+
+  /** The same plan, with what is known of other boards, and [shopping] for what [offer] leaves. */
   internal fun with(
     alsoPlannedBy: Map<String, List<String>> = this.alsoPlannedBy,
     inUse: List<Pair<StockPiece, String>> = this.inUse,
     offer: LumberPlan? = this.offer,
     looking: Looking? = this.looking,
-  ) =
-    BoardLumberState(
+  ): BoardLumberState {
+    val left = (offer ?: plan).unplaced
+    return BoardLumberState(
       compiled,
       guide,
       profile,
       pieces,
       plan,
       leftovers,
-      shopping,
+      if (left == stripsToBuy) shopping else shoppingFor(left, profile),
       alsoPlannedBy,
       build,
       stale,
@@ -167,6 +178,7 @@ class BoardLumberState(
       sources,
       looking,
     )
+  }
 }
 
 /**

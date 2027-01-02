@@ -242,6 +242,14 @@ recommendable", and `l ≥ K`:
 | yes | no | any | **Not for cutting boards** | "No cutting board should use it:" and the lines with their ratings. |
 | no | — | yes | **No board can use it** | "No board can use it:" and one reason per kind. If the only reason is length, also "Lower Minimum panel length in Shop to use it." |
 | no | — | no | **Not worth keeping** | "Not worth keeping:" and the reasons. |
+| yes, but narrower than 3/4" | any | any | **Not worth keeping** | "Not worth keeping:" and "Narrower than 3/4"." |
+
+**The narrowest piece worth keeping is 3/4" wide.** *(The owner's choice, from phase 2d.)* Without
+it, any piece thick enough for a face-grain board would be worth keeping, down to a 1/8" sliver. It
+is the width as entered, before the rough edge allowance, and it is the number by which the plan of
+[phase 2d](phase-2d-boards-from-lumber-design.md) counts a leftover as saved. The verdict is not "No
+board can use it", because the plan may still cut a strip from such a piece while it is in the rack.
+One that no kind of board can use keeps its own reasons.
 
 Review lists every verdict except Worth keeping, so "Not for cutting boards" pieces (pine, cedar,
 spalted maple, cocobolo in the catalog today) are offered there too, and the owner may keep them
@@ -327,8 +335,8 @@ the face-grain lines are tested once 2b exists.
 - Edge grain: `Tmax` = 1/2" − 1/16" = 7/16" < 3/4": too narrow, needs 13/16" of width.
 - Face grain: `Tmax` = 3/4". Strips up to 1/2" wide, boards up to 22" long.
 - End grain: 13/16" ≥ 5/16", 1/2" ≥ 1/4": usable.
-- Worth keeping. Entering it as 1/2" thick and 13/16" wide would give the opposite edge- and
-  face-grain answers, which is why the fields are never swapped.
+- **Not worth keeping:** narrower than 3/4". Entering it as 1/2" thick and 13/16" wide would
+  give the opposite edge- and face-grain answers, which is why the fields are never swapped.
 
 ### Example P: a stick
 
@@ -365,7 +373,7 @@ the face-grain lines are tested once 2b exists.
 - `Δp` = 1/8", so the smallest end-grain strip is 3/8" × 1/4": 5/16" < 3/8", too small.
 - Edge grain: `Tmax` = 1/4" − 1/16" = 3/16" < 3/4". Face grain: 5/16" − 1/16" = 1/4" < 1/2".
 - No board can use it. With the default planer, `Δp` = 1/16": 5/16" ≥ 5/16" and 1/4" ≥ 1/4", so
-  end grain can use it and it is worth keeping.
+  end grain can use it. It is still not worth keeping, at 1/4" wide.
 
 ### Example U: ratings
 

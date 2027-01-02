@@ -259,15 +259,15 @@ In [core/.../fabrication/](../core/src/commonMain/kotlin/com/gindin/graincraft/c
   flat, so its height is; any other part takes whichever orientation needs fewer board feet
   (`PartOrientation` and `cutPart` in `CutList.kt`).
 - `CutList.kt` has `CutPart`, `lumber`, which sums board feet per species, and per species and
-  stock thickness (`byStock`, the shopping list), with kerf and milling waste (a part no stock fits is priced at its thickness rounded up to a quarter inch), and
-  `formatBoardFeet`, which shows them to 0.1 BF. Each `CutPart` also keeps its `PartOrientation`,
-  how it may lie in any stock.
-- `CutListTable.kt` has `cutListTable(parts, woods, formatter, fromPieces)`, the one written form of the cut
-  list (Wood, Qty, Size W × H × L, Mill from, Panels, and a legend). A laminated part says "glued
-  from two boards" and a part no stock fits says to laminate or buy thicker stock. A bevelled
+  stock thickness (`byStock`, the shopping list), with kerf and milling waste (a part no stock fits
+  is priced at its thickness rounded up to a quarter inch), and `formatBoardFeet`, which shows them
+  to 0.1 BF. Each `CutPart` also keeps its `PartOrientation`, how it may lie in any stock.
+- `CutListTable.kt` has `cutListTable(parts, woods, formatter, fromPieces)`, the one written form of
+  the cut list (Wood, Qty, Size W × H × L, Mill from, Panels, and a legend). A laminated part says
+  "glued from two boards" and a part no stock fits says to laminate or buy thicker stock. A bevelled
   blank's cross-section is shown to the 64th with its decimal. With a lumber plan, `fromPieces`
-  (`LumberPlan.fromPieces`) has "Mill from" name the owner's pieces, then the stock for the rest. The
-  Lumber tab and the shop packet both show these rows.
+  (`LumberPlan.fromPieces`) has "Mill from" name the owner's pieces, then the stock for the rest.
+  The Lumber tab and the shop packet both show these rows.
 
 ## 6. Layout of the finished board
 
@@ -314,10 +314,10 @@ In [core/.../audit/](../core/src/commonMain/kotlin/com/gindin/graincraft/core/au
   kind: a chaotic board names the rows whose shift leaves less than 1/4" of a strip at a trimmed
   side, and any other trimmed piece under 1/8" across is reported as the trim's, its narrowest
   width to the 64th.
-- `SanderAuditor.kt` warns of an end-grain glue-up wider than the shop's drum sander, measured before
-  the trim and across its narrowest side. It is silent when the sander's width isn't set.
-- `LumberWidthAuditor.kt` warns of end-grain parts over 12" wide in the cut list: tumbling cubes blanks
-  and strips merged from cells of one wood.
+- `SanderAuditor.kt` warns of an end-grain glue-up wider than the shop's drum sander, measured
+  before the trim and across its narrowest side. It is silent when the sander's width isn't set.
+- `LumberWidthAuditor.kt` warns of end-grain parts over 12" wide in the cut list: tumbling cubes
+  blanks and strips merged from cells of one wood.
 - `EdgeAuditor.kt` holds `auditEdges(edges, finished, formatter)`: a juice groove that does not
   fit the board is a warning (the preview leaves it out). So are a groove deeper than half
   the thickness and an edge profile bigger than half of it.
@@ -400,14 +400,13 @@ In [core/.../guide/](../core/src/commonMain/kotlin/com/gindin/graincraft/core/gu
   `leavesText` and `cuttingDiagram`. The steps (`CuttingStep`, a line with lines under it) go one
   operation at a time over all the sections (`StepWriter`), and name each strip by its letter
   (`stripLetters`) where it is ripped. After the rips they name the label for each edge offcut worth
-  keeping (`OffcutLabels.kt`), from `LabelledLeftovers`. The diagram is the piece's wide face: sections from the left,
-  then the end left over, leftovers hatched and waste without a fill. Across the board, `Across`
-  keeps everything in proportion and stretches it when strips are too narrow for their letters;
-  along it, `Along` shortens the longest stretches of a long board, a longer one always drawn
-  longer, and marks them broken. Strips' letters are at their left ends. `Room` is
-  what the texts leave for the board and need on it.
-  Nothing may assume where on the board its label is pencilled. It is here because it reads
-  `core.stock`, which never reads the guide.
+  keeping (`OffcutLabels.kt`), from `LabelledLeftovers`. The diagram is the piece's wide face:
+  sections from the left, then the end left over, leftovers hatched and waste without a fill. Across
+  the board, `Across` keeps everything in proportion and stretches it when strips are too narrow for
+  their letters; along it, `Along` shortens the longest stretches of a long board, a longer one
+  always drawn longer, and marks them broken. Strips' letters are at their left ends. `Room` is what
+  the texts leave for the board and need on it. Nothing may assume where on the board its label is
+  pencilled. It is here because it reads `core.stock`, which never reads the guide.
 - `LumberGuide.kt` is `CompiledDesign.withLumber(plan, woods, profile, f)`: the same design, its
   milling stage naming the strips each piece gives ("Cut strips E, F and G from WAL 14, by its steps
   under "From your lumber"."), or what stock to buy. How to cut a piece is only in its own
@@ -487,9 +486,9 @@ Lumber tab shows (section 18).
   children `WAL 14.n`, nothing bigger than its parent), `nextChildren` (the labels those get, which
   the cutting steps name beforehand), `remove`, `restore`, `keepAnyway`;
   `relabelDone` once a new label is on the board; `handedOut` (every label a piece has or still has
-  pencilled on it), `inRack`, `duplicateLabels` and `totals` (board feet and value per wood and in all, removed
-  pieces left out). `cut` and `remove` refuse a piece a board holds, and `restore` brings a piece
-  back free.
+  pencilled on it), `inRack`, `duplicateLabels` and `totals` (board feet and value per wood and in
+  all, removed pieces left out). `cut` and `remove` refuse a piece a board holds, and `restore`
+  brings a piece back free.
 - `RackJson.kt`: `RACK_SCHEMA_VERSION` (bumped by every field change, so an older app refuses a
   newer rack instead of saving it back without the new fields) and `StockPieceSerializer`, which
   writes a piece's size fields flat beside the others. `Rack` refuses two pieces or two boards with
@@ -501,7 +500,9 @@ Lumber tab shows (section 18).
   why it can't (`FitFailure`), then a `Verdict`. It reads the cut list's rules rather than copying
   them: `GrainMode.partOrientation()` (how a part lies in its stock, in `CutList.kt`),
   `GrainMode.thicknessRange`, `LENGTH_RANGE`, `BLOCK_RANGE` and `longGrainFlattening`, so a piece
-  the check calls usable is one the cut list could cut from.
+  the check calls usable is one the cut list could cut from. A piece under
+  `NARROWEST_WORTH_KEEPING` (3/4") is not worth keeping though a board could use it. The plan asks
+  the same check which leftovers count as saved (`LeftoverRules.keeps`).
 - `PieceCheckText.kt`: the verdict's headline and lines in the owner's units, and `KindFit.text`
   for one kind's line.
 - `StripNeed.kt`: `StripNeed`, one copy of a cut list row, with `stripsOf` and `partsOf` between the
@@ -520,11 +521,11 @@ Lumber tab shows (section 18).
   says whether every layout was considered, for tests only. The search tells of each piece as it
   tries it (`PlanWatch`). Screens plan through the app's `LumberPlanner`, which stops when its
   callers are cancelled.
-- The plans are tested on boards as owners make them: `RealDesigns.kt` in the tests has every pattern
-  at every suggested size, custom sizes, changed patterns and other shops, and `RealRacks.kt` four
-  racks for each. `RecordedPlans.kt` is a table of what each plan scores, which `RealDesignsTest`
-  compares exactly, so a better plan fails it too. It says how to write it again on purpose. The few
-  that take seconds are in `SlowPlansTest`, on the JVM only.
+- The plans are tested on boards as owners make them: `RealDesigns.kt` in the tests has every
+  pattern at every suggested size, custom sizes, changed patterns and other shops, and
+  `RealRacks.kt` four racks for each. `RecordedPlans.kt` is a table of what each plan scores, which
+  `RealDesignsTest` compares exactly, so a better plan fails it too. It says how to write it again
+  on purpose. The few that take seconds are in `SlowPlansTest`, on the JVM only.
 - `LayoutScore.kt`: `BEST_LAYOUT_FIRST`, the rules for the better of two layouts in one comparator,
   and `LeftoverRules`, how wood used up is measured. Reorder the rules there.
 - `Leftovers.kt`: `leftovers(size, sections, profile)`, what a piece leaves once its sections are
@@ -544,6 +545,8 @@ Lumber tab shows (section 18).
   says when the longer one can't place more strips. `planStrips(strips, pieces, profile)` is the
   plan of all of a design's strips, or of those a board is missing, with what is left to buy. The
   Lumber tab, packet, library and wood suggestions all use it, so they agree about a board.
+- `LumberText.kt`: what the Lumber tab and the packet both say of a board's lumber: `stripCount`,
+  `canGiveText` and `notPlannedText`.
 - `BoardBuild.kt`: `BoardBuild`, a board in progress or built, kept in `Rack.builds`: the strips it
   needs, a `BuildPiece` for each claim, live or lost (`LostReason`), and a `BuildCut` for each time
   a piece was cut for it. A cut keeps all that was sawn (`sections`), the strips as they were needed
@@ -578,9 +581,11 @@ In [core/.../packet/](../core/src/commonMain/kotlin/com/gindin/graincraft/core/p
   and the shop settings, whose bandsaw rows are written to the 64th. `defaultFileName(name)` gives
   `"<name> - shop packet.html"`. All text is escaped.
 - `PacketLumber.kt`: what the rack gives of the board. With a piece planned, the packet adds "From
-  your lumber" (each piece's place, diagram, steps and leftovers) before a shopping list of only the
-  rest, left out when that is nothing, and its guide names the pieces. Cuts that are made are left
-  out. With none it is the same packet as without lumber.
+  your lumber" (each piece's size, place, diagram, steps and leftovers) before a shopping list of
+  only the rest, left out when that is nothing, and its guide names the pieces. Cuts that are made
+  are left out. What free pieces could give a board in progress (`offer`) is named there and is not
+  on the shopping list, which says what is on it although the owner has the wood (`notPlanned`).
+  With no piece planned or offered it is otherwise the same packet as without lumber.
 
 ## 10a. Combining two devices' changes
 
@@ -588,29 +593,35 @@ In [core/.../sync/](../core/src/commonMain/kotlin/com/gindin/graincraft/core/syn
 that take the version two devices last agreed on and what each has now. The sync
 engine (12a) calls them. They give the same answer whichever device is asking.
 
-- `FieldCombine.kt`: `combineFields` works on a file's JSON, field by field. An absent field is never
-  a change, because an older app drops fields it does not know. `SHOP_TABLES` names the shop profile's
-  fields combined entry by entry; a test fails if the profile gains a table that is not listed.
-- `ListCombine.kt`: `combineItems` does the same for a list of objects with ids, such as custom woods.
-- `RackCombine.kt`: `combineRacks` combines two racks piece by piece, then gives every piece a label of
-  its own, parents before children: the piece added first keeps a label, the other gets one that
+- `FieldCombine.kt`: `combineFields` works on a file's JSON, field by field. An absent field is
+  never a change, because an older app drops fields it does not know. `SHOP_TABLES` names the shop
+  profile's fields combined entry by entry; a test fails if the profile gains a table that is not
+  listed.
+- `ListCombine.kt`: `combineItems` does the same for a list of objects with ids, such as custom
+  woods.
+- `RackCombine.kt`: `combineRacks` combines two racks piece by piece, then gives every piece a label
+  of its own, parents before children: the piece added first keeps a label, the other gets one that
   neither side has handed out and remembers its pencil mark in `relabelFrom`. Codes of custom woods
   are settled the same way. A piece's labels and marks only go up, so an old copy never wins.
 - `TwoCuts.kt`: what cuts say of a piece that both sides have. The later cut tells its size. If both
   cut it while apart, which shows in the times and in what the cuts left, it is flagged with
   `checkLeftovers` and stays in the rack while either side has some of it left. A flag is kept until
-  a side that has seen every cut clears it. With nothing agreed, a side with the only cut is right.
+  a side that has seen every cut clears it. A side that has all that the other's cuts left knew of
+  them (`knewOfBoth`), so nothing is flagged, and it also tells whether the piece is in the shop. A
+  piece that one cut used up is in the shop if either side put it back. With nothing agreed, a side
+  with the only cut is right.
 - `BuildCombine.kt`: `combineBuilds` joins the boards: every cut is kept, a claim goes only when it
   was cut, and a board when it was stopped on one side, unless the other has since recorded a cut
   for it or marked it as built. `settled` then decides what two boards both want, the same on every
   device: one board for a design unless several have cuts, one board for a piece, one place for a
   strip, and why each other claim was lost. `combineRacks` applies it last. With three devices
   apart, which board holds a piece can depend on who syncs first, but never what was cut:
-  `BuildCombineRandomTest` checks both. `TurnsRandomTest` has devices sync in turns and go on, and
-  checks that no piece cut apart loses its flag.
+  `BuildCombineRandomTest` checks both. `TurnsRandomTest` has devices sync in turns and go on,
+  now and then without hearing that an upload arrived, and checks that no piece cut apart loses its
+  flag and none in the shop goes without one.
 - `DesignCombine.kt`: `combineDesign` settles one design from where it is on each side (`Live`,
-  `Trashed`, `Gone`) or keeps both boards. `sameBoard` ignores the save counters, and `copyName` names
-  the copy for its device.
+  `Trashed`, `Gone`) or keeps both boards. `sameBoard` ignores the save counters, and `copyName`
+  names the copy for its device.
 
 ## 11. App theme
 
@@ -639,9 +650,10 @@ of, which the desktop and Android share) and under `desktopMain` (`AppDataRoot.k
   custom woods and settings. `FileWorkspaceStore` keeps `designs/<id>.graincraft.json`,
   `trash/<id>.graincraft.json` (trash time is the file's modified time), `shop-profile.json`,
   `custom-woods.json`, `settings.json` (units and precision) and `device.json` (theme and window,
-  which belong to this device; until it exists they are read from `settings.json`) under `appDataRoot(...)` (`%APPDATA%\GrainCraft Studio`
-  on Windows, the XDG folder elsewhere). Each `SettingsFile` has its own schema version (the shop
-  profile is at 2); an older file reads with defaults for new fields.
+  which belong to this device; until it exists they are read from `settings.json`) under
+  `appDataRoot(...)` (`%APPDATA%\GrainCraft Studio` on Windows, the XDG folder elsewhere). Each
+  `SettingsFile` has its own schema version (the shop profile is at 2); an older file reads with
+  defaults for new fields.
 - Every write goes to `<name>.tmp` and is renamed over the target. A design file that does not
   parse, or was made by a newer version, is listed as `Unreadable` and never overwritten
   (a save of the same design first renames a damaged one to `<id>.unreadable-<millis>.json`); trash
@@ -654,15 +666,21 @@ of, which the desktop and Android share) and under `desktopMain` (`AppDataRoot.k
   woods list, is version 1. A file that cannot be read or was written by a newer version is
   renamed to `<name>.unreadable-<millis>.json` before defaults load, and a sentence for the user
   goes to the store's `StoreNotices`, which `App` shows once in a snackbar.
-- The rack (`RackStore`, which `WorkspaceStore` extends, and `RackLoad`) is `rack.json` and is
-  the exception to that rule: setting it aside would start an empty rack that hands out labels
-  already pencilled on boards. `loadRack` gives `Ready`, `Newer` (never written, renamed or set
-  aside) or `Unreadable` (left in place, so it stays locked across restarts); `saveRack` refuses
-  either, combines with what a sync wrote meanwhile, and only `startNewRack`, which the owner chooses, renames an unreadable file to
-  `rack.unreadable-<millis>.json`. `SettingsFile.isNewer` tells newer from unreadable.
+- The rack (`RackStore`, which `WorkspaceStore` extends, and `RackLoad`) is `rack.json` and is the
+  exception to that rule: setting it aside would start an empty rack that hands out labels already
+  pencilled on boards. `loadRack` gives `Ready`, `Newer` (never written, renamed or set aside) or
+  `Unreadable` (left in place, so it stays locked across restarts); `saveRack` refuses either,
+  combines with what a sync wrote meanwhile, and only `startNewRack`, which the owner chooses,
+  renames an unreadable file to `rack.unreadable-<millis>.json`. `SettingsFile.isNewer` tells newer
+  from unreadable. `Disk.write`, which every save and sync goes through, first copies a rack of an
+  older schema to `rack.schema-<version>.json` (`keepOlderRack`), once, so that the owner can go
+  back to the older app. An older rack also makes the rack last agreed with an account count no
+  longer (`SyncState.beside`): when the sync state is loaded, and here before the older rack is
+  replaced (`forgetNewerThan`).
 - A sync may change a file while a screen holds an older version. `outsideChanges` counts what syncs
-  have written, and every save can name the version it is `basedOn`. For the settings files the store
-  then combines both changes and returns the result; `saveDesign` writes nothing and returns false.
+  have written, and every save can name the version it is `basedOn`. For the settings files the
+  store then combines both changes and returns the result; `saveDesign` writes nothing and returns
+  false.
 - `StoredValue` is the shop profile, custom woods or settings in memory: read again after each
   outside change, saved in order, and never replaced under an edit that is still to be saved. One
   that can't be read or saved is told through `StoreNotices.attempt`, and an unsaved change is
@@ -674,25 +692,27 @@ In [app/.../sync/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/sync/)
 it yet; signing in and Google Drive come next.
 
 - `SyncEngine` compares three things for each file: this device's (`SyncedFiles`), the provider's
-  (`RemoteFiles`) and what both last agreed on (`SyncState`). `DesignSync` handles a design, wherever
-  it is, and `SettingsSync` the app's own files. It applies a change here first, then uploads, then
-  remembers, so a sync that is interrupted is picked up by the next one. The rack goes before the
-  custom woods, because a wood deleted on one device stays while a piece in the rack is that wood.
+  (`RemoteFiles`) and what both last agreed on (`SyncState`). `DesignSync` handles a design,
+  wherever it is, and `SettingsSync` the app's own files. It applies a change here first, then
+  uploads, then remembers, so a sync that is interrupted is picked up by the next one. The rack goes
+  before the custom woods, because a wood deleted on one device stays while a piece in the rack is
+  that wood.
 - `RemoteFiles` is all a provider has to implement: list, read, write and delete.
 - A provider that cannot refuse a write over a changed file gives each file a history of write ids.
   `Agreed.commonBase` uses it to notice that this device's upload was overwritten.
 - If the folder or every board in it is gone, the engine changes nothing and says `FolderMissing`.
-- `FileWorkspaceStore.synced` (`DiskSyncedFiles`) is the data folder as the engine sees it, under the
-  store's own lock (`Disk`), which reading the library takes too: Windows refuses to replace a file
-  that is open. The engine's memory is in `sync/`, one file per account.
-- `SyncSchedule` says when: at the start, 5 s after the last save, every 5 minutes, after growing gaps
-  while the provider cannot be reached, and for at most 5 s on closing. It first claims the folder
-  (`claimFolder`, a lock on `sync/lock` that the system drops if the app crashes), so only one running
-  copy of the app syncs it. `SyncScheduleTest` drives it with virtual time.
+- `FileWorkspaceStore.synced` (`DiskSyncedFiles`) is the data folder as the engine sees it, under
+  the store's own lock (`Disk`), which reading the library takes too: Windows refuses to replace a
+  file that is open. The engine's memory is in `sync/`, one file per account.
+- `SyncSchedule` says when: at the start, 5 s after the last save, every 5 minutes, after growing
+  gaps while the provider cannot be reached, and for at most 5 s on closing. It first claims the
+  folder (`claimFolder`, a lock on `sync/lock` that the system drops if the app crashes), so only
+  one running copy of the app syncs it. `SyncScheduleTest` drives it with virtual time.
 - The copy the engine makes of a board changed on two devices has an id made from its contents
   (`conflictCopyId`), so an open editor finds the copy of its own version and carries on with it.
-- Tests use `InMemoryRemote`, which can fail at any call and run code between a write's check and its
-  effect. `SyncRandomTest` mixes edits, deletions, failures and overlapping syncs on three devices.
+- Tests use `InMemoryRemote`, which can fail at any call and run code between a write's check and
+  its effect. `SyncRandomTest` mixes edits, deletions, failures and overlapping syncs on three
+  devices.
 
 ## 12b. Signing in
 
@@ -700,8 +720,8 @@ In [app/.../sync/auth/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/s
 same folder under `desktopMain`. The Storage card in Settings offers it.
 
 - `BrowserSignIn` opens Google's page in the user's browser, waits up to five minutes for the answer
-  on `LoopbackListener` (a port on `127.0.0.1`, which refuses an answer without the right state), and
-  proves with PKCE that it is the one who asked. It stores nothing: the caller does, once it has
+  on `LoopbackListener` (a port on `127.0.0.1`, which refuses an answer without the right state),
+  and proves with PKCE that it is the one who asked. It stores nothing: the caller does, once it has
   read the Drive folder.
 - `AccessTokens` gives each call a short-lived token and renews it from the stored sign-in. When
   Google no longer accepts that, it says `RemoteProblem.SIGN_IN` without asking anyone again.
@@ -721,15 +741,16 @@ In [app/.../sync/drive/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/
 - `GoogleDriveFiles` is the `RemoteFiles` of the app's folder. Drive never refuses a write over a
   changed file, so it looks at the file just before, and the engine checks the history afterwards.
 - `DriveTree` turns Drive's items into paths. Folders are known by a mark in their `appProperties`
-  and not by name. When two devices make the same folder or file at the same moment, the older counts,
-  the contents move into it, and the spare goes to Drive's trash (a folder once it has been seen
-  empty and is ten minutes old).
-- `DriveApi` makes the calls. A refused token is renewed once. A busy Drive is asked again up to three
-  times with growing pauses, but a change that failed on Google's side is left to the next sync,
-  because it may have been made.
+  and not by name. When two devices make the same folder or file at the same moment, the older
+  counts, the contents move into it, and the spare goes to Drive's trash (a folder once it has been
+  seen empty and is ten minutes old).
+- `DriveApi` makes the calls. A refused token is renewed once. A busy Drive is asked again up to
+  three times with growing pauses, but a change that failed on Google's side is left to the next
+  sync, because it may have been made.
 - `RemoteFilesContract` holds what the engine needs of every provider. It runs against
   `InMemoryRemote`, against `FakeDrive`, and as `RealDriveContractTest` against Google itself when
-  `GRAINCRAFT_TEST_GOOGLE_CLIENT` names an OAuth client's JSON file and someone approves the sign-in.
+  `GRAINCRAFT_TEST_GOOGLE_CLIENT` names an OAuth client's JSON file and someone approves the
+  sign-in.
 
 ## 12d. Choosing where data is kept
 
@@ -737,8 +758,9 @@ In `app.sync`, with the card in `ui/settings/`.
 
 - `Storage` connects, leaves and names the device; its `state` is what the Storage card shows. The
   sign-in is kept only once the folder has been read and the owner has agreed to what
-  `SyncEngine.previewJoin` found. It asks when both sides have boards or rack pieces, or the shop setups differ. An
-  account this device joined before goes on without asking. Leaving deletes nothing but the sign-in.
+  `SyncEngine.previewJoin` found. It asks when both sides have boards or rack pieces, or the shop
+  setups differ. An account this device joined before goes on without asking. Leaving deletes
+  nothing but the sign-in.
 - `Syncing` runs the engine and its schedule for one account at a time. `Main.kt` starts `Storage`
   before the window opens and awaits `syncing.finish()` when it closes.
 - A change `Storage` or `Syncing` can't save is told through `StorageHost.notices`.
@@ -775,11 +797,13 @@ In [app/.../app/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/) and
   returns to the design left open there; choosing it in a design goes to the list. `AsLeft` keeps
   each place's `rememberSaveable` state (the results tab, the open pieces, the scrolling) while the
   app runs. `back()` and `forward()` skip a design that is gone, and give way to anything asked for
-  while they read the disk. They and the shortcuts for a new design and the wood search do nothing
-  while a dialog or menu is open, which `Overlays` learns from the window's navigation events.
+  while they read the disk. Nothing else is followed while the open design is being written; that
+  the design has gone is kept, and acted on afterwards. They and the shortcuts for a new design and
+  the wood search do nothing while a dialog or menu is open, which `Overlays` learns from the
+  window's navigation events.
 - `SettingsViewModel` loads `AppSettings` once and saves every change in order. `SettingsScreen`
-  shows units, precision (disabled for metric), theme, the Storage card (section 12d), and About. `AppInfo.VERSION` is generated from `version.properties` by the `generateAppInfo` Gradle
-  task.
+  shows units, precision (disabled for metric), theme, the Storage card (section 12d), and About.
+  `AppInfo.VERSION` is generated from `version.properties` by the `generateAppInfo` Gradle task.
 - `Main.kt` restores the window's position and size from `AppSettings.window` (ignored when it is
   on no screen, see `restorablePlacement`). Closing the window runs
   `AppController.prepareToClose` (section 19) before it exits.
@@ -824,8 +848,10 @@ In [ui/library/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/libra
   was planned for anything earlier at once; a design listed again with the same cut list keeps its
   result. The desktop's "Can build now" chip (`CanBuild.kt`) shows while the rack has lumber, and
   the planner keeps its choice. `alsoPlannedBy(id)` tells an open board which other designs plan on
-  each piece. A design whose board is started or built (`LibraryPlanner.builds`) isn't planned: its
-  card says "In progress" or "Built" with the date, and it is not under Can build now.
+  each piece. A design whose board is in progress (`LibraryPlanner.builds`) isn't planned: its card
+  says "In progress", and it is not under Can build now. A built one is planned as any other,
+  because it can be built again, and its card says "Built" with the date above whether there is
+  lumber.
 - Deleting a design whose board is in progress asks first (`LibraryDialogs.kt`), and releases the
   lumber once the design is in the trash. Undo brings back only the design.
 - `ui/preview/FlatBoardDrawing.kt` draws a compiled layout from above in each species' raw colour;
@@ -843,9 +869,9 @@ In [ui/woods/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/woods/)
   feed the library and the editor, and the library refreshes when either
   changes so thumbnails follow.
 - `WoodsViewModel` loads the custom woods, keeps the search text and `WoodFilter` set, exposes the
-  narrowed `visible` list, and saves on `saveCustom` / `deleteCustom`. `deleteBlockedReason` refuses deleting
-  a custom wood that pieces still in the rack use (or when the rack can't be read), because a
-  piece keeps only its wood's id; the Woods screen's delete dialog shows the reason instead of
+  narrowed `visible` list, and saves on `saveCustom` / `deleteCustom`. `deleteBlockedReason` refuses
+  deleting a custom wood that pieces still in the rack use (or when the rack can't be read), because
+  a piece keeps only its wood's id; the Woods screen's delete dialog shows the reason instead of
   Delete.
 - `WoodsScreen` is a `LazyColumn` of expandable rows (swatches from `ui/preview/ColorSwatch`,
   rating chips in `LocalRatingColors`, flag icons with tooltips). `CustomWoodDialog` adds or edits a
@@ -907,9 +933,9 @@ between Designs and Shop (`Destination.LUMBER`, the Material Symbols `ic_shelves
 - A piece that a board in progress holds has `RackRow.usedBy`, with the design's name now, from
   `LibraryViewModel.names`, or else the one it was started under. Its row says "In use for …", and
   its details have **Open board**, unless the design is gone, and **Release**. **Cut** opens
-  the board's Record cuts for it (`RackViewModel.recorder`), and Review leaves it out. Removing it releases it, and an edit that no longer fits its strips does
-  too (`releaseMisfits`). A piece with `checkLeftovers`, cut on two devices, says so until
-  **Checked** is pressed.
+  the board's Record cuts for it (`RackViewModel.recorder`), and Review leaves it out. Removing it
+  releases it, and an edit that no longer fits its strips does too (`releaseMisfits`). A piece with
+  `checkLeftovers`, cut on two devices, says so until **Checked** is pressed.
 - `RackScreen` lists one `WoodRow` per wood (swatch, name, pieces, board feet and value, a warning
   mark when Review lists any of its pieces), which opens in place to show its pieces as `PieceRow`s
   (label, size and location, a warning mark with the verdict as its tooltip, board feet and value);
@@ -938,8 +964,8 @@ between Designs and Shop (`Destination.LUMBER`, the Material Symbols `ic_shelves
   `CutDialog` keeps the pencil-marked piece (its new size, or used up) and adds leftovers as its
   children through `Rack.cut`; a leftover bigger than the piece in any dimension (`fitsIn`) can't
   be saved. Its form, `CutForm` in `CutFormDialog`, is also that of a board's Record cuts, where the
-  plan fills it in. `RemoveDialog` asks the reason and a note. `ReviewDialog` lists `Ready.review`, the
-  pieces in the rack not worth keeping and not kept anyway, whatever the filters, each with
+  plan fills it in. `RemoveDialog` asks the reason and a note. `ReviewDialog` lists `Ready.review`,
+  the pieces in the rack not worth keeping and not kept anyway, whatever the filters, each with
   **Remove** (as discarded) and **Keep anyway**; the top bar's Review button counts them.
 
 ## 16. Editor view model
@@ -960,8 +986,9 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/editor
   change pending for the next edit or flush.
 - `EditorFile` knows which version on disk the open design came from. When a sync changes the file,
   an editor with nothing unsaved shows the new version and clears its undo steps (`EditHistory`).
-  One with changes the other device has not seen carries on with them as "Name (from Laptop)", keeping
-  its undo steps. A board deleted elsewhere closes, unless it has unsaved changes, which bring it back.
+  One with changes the other device has not seen carries on with them as "Name (from Laptop)",
+  keeping its undo steps. A board deleted elsewhere closes, unless it has unsaved changes, which
+  bring it back.
 - The debounces run in an injectable scope and compile dispatcher, so `EditorViewModelTest` drives
   them with virtual time.
 - `requestGrainMode(mode)` switches grain at once when the pattern's `modes` include it; otherwise
@@ -1010,12 +1037,12 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/editor
   `paintCells`, `endStroke`, `fill`, `pick`), `PaintControls.kt` (`selectTool`,
   `selectPaletteEntry`, `setMirror`) and `GridStructure.kt` (`resizeGrid`, `paintedCellsLost`,
   `removePaletteEntry`, `addPaletteEntry`), all acting only on `paintableGrid` (a grid that passes
-  `pixelGridError`, so no edit indexes a cell a damaged file lacks), with `PaintState` (tool, current entry, mirrors,
-  painting) exposed as `viewModel.paintState`. A stroke's cells share the coalesce key
-  `paint-<n>`, so it is one undo step, and the compile waits while `painting` is set, so a stroke
-  compiles once after it ends; a stroke that changed nothing does not compile. Every design
-  change keeps `current` within the palette. The mirrors mean the board as shown: the grid's rows
-  lie along the length (left to right), so left-right reflects rows. The compiler is a
+  `pixelGridError`, so no edit indexes a cell a damaged file lacks), with `PaintState` (tool,
+  current entry, mirrors, painting) exposed as `viewModel.paintState`. A stroke's cells share the
+  coalesce key `paint-<n>`, so it is one undo step, and the compile waits while `painting` is set,
+  so a stroke compiles once after it ends; a stroke that changed nothing does not compile. Every
+  design change keeps `current` within the palette. The mirrors mean the board as shown: the grid's
+  rows lie along the length (left to right), so left-right reflects rows. The compiler is a
   constructor parameter (`compile`), which tests replace with a counting one.
 - The centre pane (`Centre` in `EditorCentre.kt`, with `CentreMode` and `CentreState`; the
   panes are laid out by `EditorPanes` in `EditorScreen.kt`) of a pixel grid has a
@@ -1128,8 +1155,8 @@ In [ui/preview/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/previ
 - `BoardPreview` draws a `BoardLayout` with zoom buttons, wheel or pinch zoom, drag to
   pan, a `PlainTooltip` on hover or on press and hold (species, strip, slice) and an optional
   dimensions label. The zoom pill and the label sit in a band along the bottom, the label above the
-  pill where they do not fit side by side, and the fitted board stays above the band. Chrome colours come
-  in as `BoardPreviewColors` (from the theme by default); the board is coloured by its woods.
+  pill where they do not fit side by side, and the fitted board stays above the band. Chrome colours
+  come in as `BoardPreviewColors` (from the theme by default); the board is coloured by its woods.
   Only pieces on screen get their textures rendered.
 - `PreviewTransform` maps board inches to screen pixels: `fit` centres the board with a 5% margin,
   `zoomAt` keeps the point under the pointer still and clamps zoom to 0.25–8 times the fit.
@@ -1149,8 +1176,9 @@ In [ui/preview/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/previ
   position) otherwise.
 - `BoardDrawing.kt` draws the prepared pieces, clipped to their polygons, with the glue lines, the
   juice groove and the outline (`drawBoard`), and the hover highlight (`drawHover`) on a canvas of
-  its own above the board's layer, so hovering never draws the pieces again. A juice groove that does not fit the board
-  is not drawn, and corner radii are clamped to the board, so no live edit can make drawing throw.
+  its own above the board's layer, so hovering never draws the pieces again. A juice groove that
+  does not fit the board is not drawn, and corner radii are clamped to the board, so no live edit
+  can make drawing throw.
 - `TextureCache` renders `GrainTexture` pixels into bitmaps, keyed by `TextureKey` (species,
   seed index, lamination, fibre, finish, bucketed density and a face-grain piece's face) and
   size, one per strip however its pieces are turned, least recently used out past
@@ -1173,11 +1201,11 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/editor
 
 - `EditorScreen(viewModel, onBack, onExport, snackbars)` is a `Scaffold` whose top bar has back, the
   name (renamed as it is typed, so leaving never loses it), the save status, undo and redo (which
-  clear focus first, which commits a length being typed, so undo takes that back), the Raw / Oiled segmented
-  button and Export packet. Below it the layout follows the window's width (`LocalWindowInfo`, so
-  the rail does not count): from 1200 dp, the design pane (360 dp), the preview and the results pane
-  (380 dp); narrower, the design pane and a `PrimaryTabRow` of Preview, Build, Lumber and Issues
-  (`EditorTab`).
+  clear focus first, which commits a length being typed, so undo takes that back), the Raw / Oiled
+  segmented button and Export packet. Below it the layout follows the window's width
+  (`LocalWindowInfo`, so the rail does not count): from 1200 dp, the design pane (360 dp), the
+  preview and the results pane (380 dp); narrower, the design pane and a `PrimaryTabRow` of Preview,
+  Build, Lumber and Issues (`EditorTab`).
 - The centre shows `BoardPreview` with a Dimensions toggle and, when the design does not compile,
   a card of `CompileError.message`s above it. The preview keeps the last board that compiled.
 - `DesignPane` has grain, size (`dim-*` length fields, with range errors as supporting text),
@@ -1227,24 +1255,25 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/editor
   plan that is shown, or returns false and changes nothing.
 - A board in progress shows what it holds at once (`Board.held`), then what else the rack could give
   of its missing strips (`offer`, taken by `claimOffer`). Until that is known the state is
-  `looking`, and the tab shows neither a shopping list nor that nothing could be planned. `lost` are
-  the claims that ended without the owner releasing them (`LostClaim.kt`). It is `stale` when the
-  design needs other strips than the board was started for, or a claim no longer fits the shop's
-  settings. While it is stale or planned again, the guide, packet and cut list have only its cuts
-  that still serve (`sources`, from core's `cutsServing`), and the packet says so in place of a
-  shopping list. `planAgain` (`PlanAgain.kt`) plans on a copy of the rack and changes the real one
-  in one update at the end.
-- What ends a board is about its record and the rack, not a plan, so it also works while the board is
-  stale. `FinishBoard` holds whether it is being marked as built, and a `CutRecorder` the piece whose
-  cuts are being recorded; the Lumber screen's view model has a `CutRecorder` of its own. What it
-  asks is a `CutToRecord` (`Rack.cutToRecord`): the piece, the board's claim on it, and the dialog's
-  `CutForm`, filled in from the plan the board was started with. The form is kept there because
-  Android builds the screen afresh when the phone turns dark, say. `RecordCuts` shows the dialog
-  with the labels that the rack would give now (`labelsIn`), and closes it when `standsIn` says that
-  the piece or the claim is another. `CutRecorder.save` is given the labels shown and records
-  nothing if the rack would give others. `MarkBuiltDialog` has each piece still held, to record or
-  release first. `BoardDialogs` shows them, with the Start dialog, over the editor and the phone's
-  board.
+  `looking`, and the tab shows neither a shopping list nor that nothing could be planned. Its
+  `shopping` is for the strips that neither gives (`stripsToBuy`), and the shop packet takes its
+  list from there too. `lost` are the claims that ended without the owner releasing them
+  (`LostClaim.kt`). It is `stale` when the design needs other strips than the board was started for,
+  or a claim no longer fits the shop's settings. While it is stale or planned again, the guide,
+  packet and cut list have only its cuts that still serve (`sources`, from core's `cutsServing`),
+  and the packet says so in place of a shopping list. `planAgain` (`PlanAgain.kt`) plans on a copy
+  of the rack and changes the real one in one update at the end.
+- What ends a board is about its record and the rack, not a plan, so it also works while the board
+  is stale. `FinishBoard` holds whether it is being marked as built, and a `CutRecorder` the piece
+  whose cuts are being recorded; the Lumber screen's view model has a `CutRecorder` of its own. What
+  it asks is a `CutToRecord` (`Rack.cutToRecord`): the piece, the board's claim on it, and the
+  dialog's `CutForm`, filled in from the plan the board was started with. The form is kept there
+  because Android builds the screen afresh when the phone turns dark, say. `RecordCuts` shows the
+  dialog with the labels that the rack would give now (`labelsIn`), and closes it when `standsIn`
+  says that the piece or the claim is another. `CutRecorder.save` is given the labels shown and
+  records nothing if the rack would give others. `MarkBuiltDialog` has each piece still held, to
+  record or release first. `BoardDialogs` shows them, with the Start dialog, over the editor and the
+  phone's board.
 - `BoardActions.kt` has Start board, the In progress menu and these
   notices. `EditorScreen` and `BoardScreen` show the actions only when given the `BoardLumber`. All
   of this changes only the rack, so the phone has the same.
@@ -1254,9 +1283,9 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/editor
   most 8 dp too wide there), so a wider one scrolls sideways under a `HorizontalScrollIndicator`
   (an expect/actual: a scrollbar on desktop, in theme colours). Labels are measured on the main
   thread and placed on `LocalDiagramDispatcher` (the graph's `compute`; tests pass an immediate
-  one), so a large pixel grid's diagram never stalls the UI. Box fills are wood colours, hatched boxes get diagonal lines, and strokes
-  use the theme's ink. `DiagramLegend` draws the diagram's legend as swatches and wrapping text
-  under the drawing; the packet writes the same legend as HTML.
+  one), so a large pixel grid's diagram never stalls the UI. Box fills are wood colours, hatched
+  boxes get diagonal lines, and strokes use the theme's ink. `DiagramLegend` draws the diagram's
+  legend as swatches and wrapping text under the drawing; the packet writes the same legend as HTML.
 - Opening a design: `EditorRoute` reads it through `LibraryViewModel.load` (behind the library's
   lock, so a just-created design is found), and creates its `EditorViewModel` in a `ViewModelStore`
   of its own, cleared when the editor goes, so a design returned to is read again. `KeptUndo` gives
@@ -1320,8 +1349,8 @@ and [desktopMain/.../Shortcuts.kt](../app/src/desktopMain/kotlin/com/gindin/grai
   the open editor's `flush()` and `ShopViewModel.flush()` (`RegisterTyping` hands both over), then
   the custom woods' and the lumber rack's (`WoodsViewModel` and `SharedRack` are each given to
   `finishBeforeClosing` once, when they are made, since a save can outlast the screen it was made
-  on), and then writes the window placement through `SettingsViewModel.saveWindow`, the same queue the Settings
-  screen writes through (`RegisterSettings` hands it over). Each write gets 5 s
+  on), and then writes the window placement through `SettingsViewModel.saveWindow`, the same queue
+  the Settings screen writes through (`RegisterSettings` hands it over). Each write gets 5 s
   (`CLOSE_TIMEOUT_MILLIS`) and runs apart from the caller, so a stuck disk delays the exit but
   cannot block it.
 - Packaging: `app/build.gradle.kts` names the launcher "GrainCraft Studio" and the Debian package
@@ -1366,13 +1395,13 @@ that the desktop tests and goldens cover it.
   and a rail on a tablet, and `NavDisplay` shows the screen `ViewerNavigation` is at. Its
   `ListDetailSceneStrategy` puts an open board beside the designs in a window 840 dp wide or more.
   Lumber, Shop, Woods and Settings are the desktop's `RailScreen`.
-- `ViewerNavigation` keeps the destination and the open board, and makes the back stack from them, so
-  the board waits under another destination. Both survive turning the device and Android ending the
-  app.
+- `ViewerNavigation` keeps the destination and the open board, and makes the back stack from them,
+  so the board waits under another destination. Both survive turning the device and Android ending
+  the app.
 - In a window under 600 dp wide (`isNarrow()` in `ui/components/Narrow.kt`), Woods puts the ratings
-  under the name and wraps its filters, and Lumber adds a piece with a floating button. The dialogs that
-  set their own width use `wideDialog`, which keeps their buttons above an on-screen keyboard, and
-  `commitsOnDone` makes that keyboard's Done key commit a number as Enter does.
+  under the name and wraps its filters, and Lumber adds a piece with a floating button. The dialogs
+  that set their own width use `wideDialog`, which keeps their buttons above an on-screen keyboard,
+  and `commitsOnDone` makes that keyboard's Done key commit a number as Enter does.
 - `DesignsScreen` is the library's `LibraryContent` without its `LibraryEdits`, which leaves out New
   and the cards' menus. Its cards say what the lumber is short of, or that the board is
   started or built, without the "Can build now" chip.

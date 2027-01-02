@@ -94,8 +94,11 @@ internal class ShellNavigation(
   /** The Woods search field should take the focus once it is showing. */
   var focusWoodSearch by mutableStateOf(false)
 
-  /** The open design is being written. */
+  /** The open design is being written, or is about to be. */
   private var leaving = false
+
+  /** The id of a design that went while it was being written, until that is done. */
+  private var gone: String? = null
 
   // How often somewhere was asked for, by which back tells that it is no longer the last to ask.
   private var requests = 0
@@ -112,7 +115,10 @@ internal class ShellNavigation(
   fun openDesign(id: String) = go { it.then(Place(Destination.DESIGNS, id)) }
 
   /** The open design was deleted, or can't be read: the list takes its place. */
-  fun openDesignGone() = go { it.replaceHere(DESIGN_LIST) }
+  fun openDesignGone() {
+    // It is told only once, and the way out that is being taken may yet be given up.
+    if (leaving) gone = openDesignId else go { it.replaceHere(DESIGN_LIST) }
+  }
 
   // The window sees the keys for these two before a dialog that is open does.
   fun newDesign() {
@@ -136,10 +142,13 @@ internal class ShellNavigation(
     // A second click while the first leave is saving would otherwise save and leave twice.
     if (leaving) return
     requests++
+    // From now, because back would count from the place that is being left.
+    leaving = true
     scope.launch {
-      val left = leaveEditor() ?: return@launch
-      show(next(left))
-      then()
+      leaveEditor {
+        show(next(it))
+        then()
+      }
     }
   }
 
@@ -152,17 +161,17 @@ internal class ShellNavigation(
     scope.launch {
       val to = from.nearest(by, canOpen)
       if (to == null || !isCurrent()) return@launch
-      val left = leaveEditor()
-      if (left != null && isCurrent()) show(left.copy(index = to))
+      leaveEditor { if (isCurrent()) show(it.copy(index = to)) }
     }
   }
 
   /**
-   * Writes what is being typed and the open design, and returns the places with the design's id as
-   * it is then: a sync can have made the open board a copy under an id of its own. Null when the
-   * design has to stay open, because a change in it could not be written.
+   * Writes what is being typed and the open design, then calls [move] with the places, which have
+   * the design's id as it is then: a sync can have made the open board a copy under an id of its
+   * own. It isn't called when the design has to stay open, because a change in it could not be
+   * written. Last, the list takes the place of a design that went meanwhile.
    */
-  private suspend fun leaveEditor(): Visited? {
+  private suspend fun leaveEditor(move: (Visited) -> Unit) {
     val editor = controller.openEditor
     leaving = true
     val written =
@@ -172,14 +181,15 @@ internal class ShellNavigation(
         // A failed write must not block every later leave.
         leaving = false
       }
-    return when {
-      !written -> null
-      // Until the next frame the controller can still have the editor of the place before.
-      editor == null || editor.openedId != openDesignId -> visited
-      else -> {
-        designs = Place(Destination.DESIGNS, editor.state.value.design.id)
-        visited.replaceHere(designs)
-      }
+    // Until the next frame the controller can still have the editor of the place before.
+    if (written && editor != null && editor.openedId == openDesignId) {
+      designs = Place(Destination.DESIGNS, editor.state.value.design.id)
+      move(visited.replaceHere(designs))
+    } else if (written) move(visited)
+    gone?.let { id ->
+      gone = null
+      if (designs.designId == id) designs = DESIGN_LIST
+      if (openDesignId == id) openDesignGone()
     }
   }
 

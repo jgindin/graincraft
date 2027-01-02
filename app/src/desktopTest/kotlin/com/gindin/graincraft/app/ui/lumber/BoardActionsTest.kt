@@ -13,7 +13,9 @@ import com.gindin.graincraft.app.viewer.tap
 import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.stock.LostReason
 import com.gindin.graincraft.core.stock.Rack
+import com.gindin.graincraft.core.stock.RecordedCuts
 import com.gindin.graincraft.core.stock.loseClaims
+import com.gindin.graincraft.core.stock.recordCuts
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -50,22 +52,6 @@ class BoardActionsTest {
       onNodeWithTag("board-menu").assertExists()
     }
   }
-
-  @Test
-  fun stopAsksFirst() =
-    boardTab(inProgress) { board ->
-      tap("board-menu")
-      tap("board-stop")
-      onNodeWithText("Its lumber is released. Pieces already cut stay cut.").assertExists()
-      tap("board-stop-cancel")
-      assertEquals(setOf("wal9", "wal14"), board.claimed())
-
-      tap("board-menu")
-      tap("board-stop")
-      tap("board-stop-confirm")
-      assertEquals(emptySet(), board.claimed())
-      onNodeWithTag("board-start").assertExists()
-    }
 
   @Test
   fun thePiecesOfAnEarlierPlanCantBeOpened() =
@@ -116,6 +102,8 @@ class BoardActionsTest {
       onNodeWithTag("board-offer-map2").assertTextEquals("MAP 2 can give 4 strips.")
       // They are on offer, so it is not said that nothing could be planned for them.
       onNodeWithTag("lumber-not-planned").assertDoesNotExist()
+      onNodeWithTag("lumber-hard-maple-8").assertDoesNotExist()
+      onNodeWithTag("lumber-nothing").assertExists()
       onNodeWithTag("board-offer-use").assertTextEquals("Use it")
       tap("board-offer-use")
       onNodeWithTag("board-offer-map2").assertDoesNotExist()
@@ -151,4 +139,45 @@ class BoardActionsTest {
       onNodeWithTag("board-lost-wal14")
         .assertTextEquals("WAL 14 has changed, and its strips no longer fit.")
     }
+}
+
+/** Stopping a board from the Lumber tab. */
+@OptIn(ExperimentalTestApi::class)
+class StopBoardTest {
+  private val a = PreviewExamples.compile(PreviewExamples.a)
+  private val inProgress = Rack(PlanLumber.w).started(PreviewExamples.a, "1")
+
+  private fun boardTab(rack: Rack, check: ComposeUiTest.(PlannedBoard) -> Unit) =
+    boardTab(emptyList(), { PlannedBoard(a, storeOf(rack)) }, check = check)
+
+  @Test
+  fun stopAsksFirst() =
+    boardTab(inProgress) { board ->
+      tap("board-menu")
+      tap("board-stop")
+      onNodeWithText("Its lumber is released. Pieces already cut stay cut.").assertExists()
+      tap("board-stop-cancel")
+      assertEquals(setOf("wal9", "wal14"), board.claimed())
+
+      tap("board-menu")
+      tap("board-stop")
+      tap("board-stop-confirm")
+      assertEquals(emptySet(), board.claimed())
+      onNodeWithTag("board-start").assertExists()
+    }
+
+  /** The next start plans every strip afresh, also those that are on the bench. */
+  @Test
+  fun stopSaysThatStripsAlreadyCutWontCount() {
+    val cut = inProgress.recordCuts("1", "wal14", RecordedCuts(null), { "cut" }, 20)
+    boardTab(cut) { _ ->
+      tap("board-menu")
+      tap("board-stop")
+      onNodeWithText(
+          "Its lumber is released. Pieces already cut stay cut. Strips already cut won't be " +
+            "counted if you start it again.",
+        )
+        .assertExists()
+    }
+  }
 }

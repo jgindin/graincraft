@@ -75,11 +75,12 @@ internal class CuttingStepsTest : CutPieces() {
       ),
       PlanExamples.wal8.texts(),
     )
-    // The 3/16" left beside three of the sections is not worth keeping.
-    val sliver = """9/16" × 3/16" × 23""""
+    // The 3/16" left beside sections 1 to 3 is not worth keeping. Typed in with the rest before
+    // section 4's offcut, it would get that one's label.
+    val sliver = """9/16" × 3/16" × 23" (scrap)"""
     assertEquals(
-      """Leaves 4/4 × 5-1/2" × 3" (WAL 8), $sliver, $sliver, $sliver, and """ +
-        """1/2" × 3-9/16" × 23" (WAL 8.1)""",
+      """Leaves 4/4 × 5-1/2" × 3" (WAL 8), 1/2" × 3-9/16" × 23" (WAL 8.1), """ +
+        "$sliver, $sliver, and $sliver",
       PlanExamples.wal8.leaves(),
     )
   }
@@ -153,7 +154,7 @@ internal class CuttingStepsTest : CutPieces() {
       w.texts(PlanExamples.wal9),
     )
     assertEquals(
-      """Leaves 1-3/4" × 1-3/4" × 7/8", and 1-5/8" × 1/16" × 23"""",
+      """Leaves 1-3/4" × 1-3/4" × 7/8" (scrap), and 1-5/8" × 1/16" × 23" (scrap)""",
       w.leaves(PlanExamples.wal9),
     )
   }

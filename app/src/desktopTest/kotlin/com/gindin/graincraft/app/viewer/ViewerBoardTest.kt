@@ -128,7 +128,7 @@ class ViewerBoardTest {
 
       tap("board-back")
       awaitLumber("walnut")
-      onNodeWithTag("design-lumber-walnut", useUnmergedTree = true)
+      onNodeWithTag("design-build-walnut", useUnmergedTree = true)
         .assertTextEquals("Built 2023-11-14")
     }
   }

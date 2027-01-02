@@ -6,6 +6,7 @@ import com.gindin.graincraft.core.units.Length
 import com.gindin.graincraft.core.units.Nominal
 import com.gindin.graincraft.core.wood.Rating
 import com.gindin.graincraft.core.wood.WoodCatalog
+import com.gindin.graincraft.core.wood.WoodSpecies
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -120,7 +121,7 @@ class PieceCheckTest {
   @Test
   fun exampleO() {
     val check = checkPiece(surfaced(inch(0, 13, 16), inch(0, 1, 2), inch(24)), walnut, profile)
-    assertEquals(Verdict.WORTH_KEEPING, check.verdict)
+    assertEquals(Verdict.NOT_WORTH_KEEPING, check.verdict)
     assertEquals(
       listOf(
         KindFit.Fails(edge, FitFailure.EdgeTooNarrow(inch(0, 13, 16), afterRoughAllowance = false)),
@@ -196,7 +197,7 @@ class PieceCheckTest {
     )
 
     val withPlaner = checkPiece(stick, walnut, profile)
-    assertEquals(Verdict.WORTH_KEEPING, withPlaner.verdict)
+    assertEquals(Verdict.NOT_WORTH_KEEPING, withPlaner.verdict)
     assertEquals(endFits(inch(0, 5, 16), inch(0, 1, 4)), withPlaner.fits[2])
   }
 
@@ -221,6 +222,30 @@ class PieceCheckTest {
     assertEquals(Verdict.NOT_FOR_CUTTING_BOARDS, checkPiece(k, pine, keepLong).verdict)
     val exactlyKept = profile.copy(shortestWorthKeeping = inch(20))
     assertEquals(Verdict.WORTH_KEEPING, checkPiece(k, walnut, exactlyKept).verdict)
+  }
+
+  /** The width as typed counts, and the plan may still cut strips from what isn't worth keeping. */
+  @Test
+  fun narrowerThanThreeQuartersIsNotWorthKeeping() {
+    fun verdict(size: PieceSize, wood: WoodSpecies? = walnut, p: ShopProfile = profile) =
+      checkPiece(size, wood, p).verdict
+    val narrow = surfaced(inch(1, 3, 4), inch(0, 3, 4) - Length(1), inch(30))
+    assertEquals(Verdict.NOT_WORTH_KEEPING, verdict(narrow))
+    assertTrue(checkPiece(narrow, walnut, profile).fits.any { it is KindFit.Fits })
+    assertEquals(Verdict.WORTH_KEEPING, verdict(surfaced(inch(1, 3, 4), inch(0, 3, 4), inch(30))))
+    // A thin piece can be wide enough, and the rough edge isn't taken off first.
+    assertEquals(Verdict.WORTH_KEEPING, verdict(surfaced(inch(0, 1, 4), inch(3), inch(24))))
+    assertEquals(
+      Verdict.WORTH_KEEPING,
+      verdict(rough(Nominal.EIGHT_QUARTER, inch(0, 7, 8), inch(30))),
+    )
+    // Neither the wood nor a length the owner keeps less of hides the width.
+    assertEquals(Verdict.NOT_WORTH_KEEPING, verdict(narrow, pine))
+    assertEquals(Verdict.NOT_WORTH_KEEPING, verdict(narrow, null))
+    assertEquals(
+      Verdict.NOT_WORTH_KEEPING,
+      verdict(narrow, p = profile.copy(shortestWorthKeeping = inch(36))),
+    )
   }
 
   @Test

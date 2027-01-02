@@ -78,7 +78,10 @@ abstract class RandomDevicesBase : BuildCombineBase() {
         if (piece.removed == null) release(piece.id).remove(piece.id, RemovalReason.USED, "", now)
         else restore(piece.id)
       4 -> leftoversChecked(piece.id)
-      else -> cut(piece.id, RecordedCuts(piece.size, listOf(piece.size)), ::newId, now)
+      else -> {
+        val left = piece.size.takeIf { random.nextInt(3) > 0 }
+        cut(piece.id, RecordedCuts(left, listOf(piece.size)), ::newId, now)
+      }
     }
   }
 

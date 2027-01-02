@@ -17,21 +17,24 @@ fun PieceCheck.headline(f: UnitFormatter): String =
   }
 
 /**
- * The lines under the headline: one per usable kind when any kind can use the piece, otherwise its
- * reasons, each said once. `woodName` is null when the piece's wood is unknown.
+ * The lines under the headline: one per usable kind when any kind can use a piece worth keeping,
+ * otherwise its reasons, each said once. `woodName` is null when the piece's wood is unknown.
  */
-fun PieceCheck.lines(woodName: String?, f: UnitFormatter): List<String> {
-  val usable = fits.filterIsInstance<KindFit.Fits>()
-  if (usable.isNotEmpty()) {
-    val lines = usable.map { it.text(woodName, f) }
-    return if (woodName == null) lines + "Wood unknown: rating not checked." else lines
+fun PieceCheck.lines(woodName: String?, f: UnitFormatter): List<String> =
+  when {
+    widthIsOnlyReason -> listOf("Narrower than ${f.format(NARROWEST_WORTH_KEEPING)}.")
+    fits.any { it is KindFit.Fits } ->
+      fits.filterIsInstance<KindFit.Fits>().map { it.text(woodName, f) } +
+        listOfNotNull("Wood unknown: rating not checked.".takeIf { woodName == null })
+    else ->
+      fits.map { it.text(woodName, f) }.distinct() +
+        listOfNotNull(
+          "Lower Minimum panel length in Shop to use it."
+            .takeIf {
+              verdict == Verdict.NO_BOARD_CAN_USE && lengthIsOnlyReason
+            },
+        )
   }
-  val hint =
-    if (verdict == Verdict.NO_BOARD_CAN_USE && lengthIsOnlyReason) {
-      listOf("Lower Minimum panel length in Shop to use it.")
-    } else emptyList()
-  return fits.map { it.text(woodName, f) }.distinct() + hint
-}
 
 /** One kind's line: what it can make of the piece, or why it can't use it. */
 fun KindFit.text(woodName: String?, f: UnitFormatter): String =

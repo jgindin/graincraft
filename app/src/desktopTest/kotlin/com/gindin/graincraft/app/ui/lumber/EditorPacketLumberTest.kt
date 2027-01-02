@@ -22,6 +22,7 @@ import com.gindin.graincraft.core.stock.RemovalReason
 import com.gindin.graincraft.core.stock.StockPiece
 import com.gindin.graincraft.core.stock.inRack
 import com.gindin.graincraft.core.stock.leftoversOf
+import com.gindin.graincraft.core.stock.notPlannedText
 import com.gindin.graincraft.core.stock.planLumber
 import com.gindin.graincraft.core.stock.shoppingFor
 import com.gindin.graincraft.core.stock.stripsOf
@@ -64,6 +65,8 @@ class EditorPacketLumberTest {
         Rack(pieces).leftoversOf(plan, profile),
         shoppingFor(plan.unplaced, profile),
         held = false,
+        offer = null,
+        notPlannedText(plan.unplaced, pieces.map { it.woodId }.toSet(), PreviewExamples.woods),
       )
     return ShopPacketExporter.html(compiled, PreviewExamples.woods, profile, inchFormatter, lumber)
   }

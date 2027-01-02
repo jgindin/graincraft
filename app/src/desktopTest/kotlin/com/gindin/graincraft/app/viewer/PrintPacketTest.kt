@@ -147,7 +147,7 @@ class PrintPacketTest {
       awaitUntil { printer.jobs.isNotEmpty() }
 
       val page = printer.jobs.single().second
-      assertTrue("<h3>WAL 14 · top rack</h3>" in page)
+      assertTrue("<h3>WAL 14 · 8/4 × 6-1/4&quot; × 50&quot; rough · top rack</h3>" in page)
       assertTrue("<td>Cut strip A from WAL 9, " in page)
     }
   }

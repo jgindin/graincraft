@@ -26,6 +26,7 @@ import com.gindin.graincraft.core.stock.PlanExamples
 import com.gindin.graincraft.core.stock.Rack
 import com.gindin.graincraft.core.stock.StockPiece
 import com.gindin.graincraft.core.stock.leftoversOf
+import com.gindin.graincraft.core.stock.notPlannedText
 import com.gindin.graincraft.core.stock.planLumber
 import com.gindin.graincraft.core.stock.shoppingFor
 import com.gindin.graincraft.core.stock.stripsOf
@@ -326,13 +327,23 @@ class ShopPacketExporterTest {
     assertTrue("<p>Grain: Face grain</p>" in html(Examples.exampleG))
   }
 
-  private fun lumberOf(plan: LumberPlan, rack: List<StockPiece>, held: Boolean) =
-    PacketLumber(
+  private fun lumberOf(
+    plan: LumberPlan,
+    rack: List<StockPiece>,
+    held: Boolean,
+    offer: LumberPlan? = null,
+  ): PacketLumber {
+    val toBuy = (offer ?: plan).unplaced
+    val owned = rack.map { it.woodId }.toSet()
+    return PacketLumber(
       plan,
       Rack(rack).leftoversOf(plan, profile),
-      shoppingFor(plan.unplaced, profile),
+      shoppingFor(toBuy, profile),
       held,
+      offer,
+      notPlannedText(toBuy, owned, woods),
     )
+  }
 
   /** The packet of [design] with what [pieces] give of it. */
   private fun planned(
@@ -382,12 +393,12 @@ class ShopPacketExporterTest {
     assertEquals(
       listOf(
           "These pieces are not held for this board.",
-          "WAL 9 · bin <2>",
+          """WAL 9 · 1-3/4" × 1-3/4" × 24" surfaced · bin <2>""",
           "Crosscut 23\" from one end.",
           "Plane to 1-5/8\".",
           "Rip 1 strip 1-9/16\" wide: A.",
-          """Leaves 1-3/4" × 1-3/4" × 7/8", and 1-5/8" × 1/16" × 23"""",
-          "WAL 14",
+          """Leaves 1-3/4" × 1-3/4" × 7/8" (scrap), and 1-5/8" × 1/16" × 23" (scrap)""",
+          """WAL 14 · 8/4 × 6-1/4" × 50" rough""",
           "Crosscut 23\" from one end.",
           "Joint one edge, and plane to 1-9/16\".",
           "Rip 3 strips 1-1/2\" wide: E, F and G.",
@@ -507,10 +518,65 @@ class ShopPacketExporterTest {
     assertEquals(headings(planned(PlanExamples.wal14)) - "Shopping list", headings(page))
   }
 
-  /** An empty rack, and a piece too short for any strip. */
+  /** An empty rack, and a piece too short for any strip, which it says on the shopping list. */
   @Test
   fun aPlanWithNoPiecesPrintsThePacketAsWithoutLumber() {
     assertEquals(html(), planned())
-    assertEquals(html(), planned(PlanExamples.wal20))
+    val note = "<p>Not planned from your lumber: 4 Black Walnut strips.</p>\n"
+    val tooShort = planned(PlanExamples.wal20)
+    assertTrue("<h2>Shopping list</h2>\n$note<table>" in tooShort)
+    assertEquals(html(), tooShort.replace(note, ""))
+  }
+
+  private fun String.sectionOf(title: String) =
+    substringAfter("<h2>$title</h2>").substringBefore("</section>")
+
+  /** `WAL 14` when it is enough for two strips only. */
+  private val two =
+    PlanExamples.wal14.copy(
+      size = PlanExamples.wal14.size.copy(width = inch(4), length = inch(30)),
+    )
+
+  /** Two of a row's three strips come from the piece, and the third is to buy. */
+  @Test
+  fun aRowPartlyFromTheRackSaysWhatIsNotPlanned() {
+    val page = planned(two, wal9)
+    val row = page.sectionOf("Cut list").lines().single { "WAL 14" in it }
+    assertTrue("<td>3</td>" in row, row)
+    assertTrue("<td>WAL 14, and the rest from 8/4 stock" in row, row)
+    val list = page.sectionOf("Shopping list")
+    val note = "<p>Not planned from your lumber: 1 Black Walnut strip.</p>"
+    assertTrue(list.trim().startsWith(note), list)
+    assertTrue("Black Walnut<br>" in list, list)
+  }
+
+  /** The same row of a board in progress, whose third strip a free piece could give. */
+  @Test
+  fun whatAFreePieceCouldGiveIsNamedAndNotToBuy() {
+    val compiled = compile(Examples.a)
+    val held = planLumber(stripsOf(compiled.cutList), listOf(two), profile)
+    assertEquals(2, held.unplaced.count { it.woodId == "black-walnut" })
+    val offer = planLumber(held.unplaced, listOf(wal9), profile)
+    fun page(held: LumberPlan, offer: LumberPlan?) =
+      ShopPacketExporter.html(
+        compiled,
+        woods,
+        profile,
+        fmt,
+        lumberOf(held, listOf(two, wal9), held = true, offer),
+      )
+    val page = page(held, offer)
+    val yours = page.sectionOf("From your lumber").trim()
+    assertTrue(yours.startsWith("<p>WAL 9 can give 1 strip.</p>"), yours)
+    assertEquals(1, yours.split("<h3>").size - 1)
+    val list = page.sectionOf("Shopping list")
+    assertTrue("Not planned from your lumber: 1 Black Walnut strip." in list, list)
+
+    // A board that holds nothing to cut can be offered some too.
+    val none = held.copy(pieces = emptyList(), unplaced = held.strips)
+    val all = listOf(PlanExamples.wal14, wal9)
+    val offered = page(none, planLumber(none.unplaced, all, profile))
+    assertTrue("<p>WAL 14 can give 3 strips.</p>" in offered.sectionOf("From your lumber"))
+    assertFalse("Black Walnut" in offered.sectionOf("Shopping list"))
   }
 }

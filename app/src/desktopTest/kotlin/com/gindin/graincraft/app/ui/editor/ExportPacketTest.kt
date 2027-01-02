@@ -67,7 +67,7 @@ class ExportPacketTest {
     export(RackLoad.Ready(Rack(PlanLumber.w)), dialogs)
 
     val page = dialogs.saves.single().contents
-    assertTrue("<h3>WAL 14 · top rack</h3>" in page)
+    assertTrue("<h3>WAL 14 · 8/4 × 6-1/4&quot; × 50&quot; rough · top rack</h3>" in page)
     assertTrue("These pieces are not held for this board." in page)
     assertTrue("<td>Cut strip A from WAL 9, " in page)
   }
@@ -82,13 +82,22 @@ class ExportPacketTest {
         RackLoad.Unreadable("rack.json"),
         RackLoad.Ready(Rack()),
         RackLoad.Ready(Rack(listOf(removed))),
-        RackLoad.Ready(Rack(listOf(PlanLumber.wal20))),
       )
     for (rack in nothing) {
       val dialogs = FakeFileDialogs()
       export(rack, dialogs)
       assertEquals(withoutLumber, dialogs.saves.single().contents, "$rack")
     }
+  }
+
+  @Test
+  fun aPieceTooShortIsOnlySaidNotToBePlanned() = runTest {
+    val dialogs = FakeFileDialogs()
+    export(RackLoad.Ready(Rack(listOf(PlanLumber.wal20))), dialogs)
+    val note = "<p>Not planned from your lumber: 4 Black Walnut strips.</p>\n"
+    val page = dialogs.saves.single().contents
+    assertTrue(note in page)
+    assertEquals(withoutLumber, page.replace(note, ""))
   }
 
   @Test
