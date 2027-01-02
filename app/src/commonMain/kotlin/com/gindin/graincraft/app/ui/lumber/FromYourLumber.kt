@@ -14,10 +14,12 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -27,6 +29,7 @@ import com.gindin.graincraft.app.ui.diagram.LocalDiagramDispatcher
 import com.gindin.graincraft.app.ui.editor.nameOf
 import com.gindin.graincraft.app.ui.preview.ColorSwatch
 import com.gindin.graincraft.app.ui.theme.Spacing
+import com.gindin.graincraft.core.guide.CuttingStep
 import com.gindin.graincraft.core.guide.Diagram
 import com.gindin.graincraft.core.guide.cuttingDiagram
 import com.gindin.graincraft.core.guide.cuttingSteps
@@ -43,19 +46,12 @@ import org.jetbrains.compose.resources.painterResource
 
 /** Each piece the plan cuts; the [open] ones show how to cut them. */
 @Composable
-internal fun FromYourLumber(
-  lumber: BoardLumberState,
-  woods: Woods,
-  open: Set<String>,
-  onToggle: (String) -> Unit,
-) {
+internal fun FromYourLumber(lumber: BoardLumberState, woods: Woods, open: OpenPieces) {
   Text("From your lumber", style = MaterialTheme.typography.titleSmall)
   lumber.plan.pieces.forEach { planned ->
     // Keyed so that a piece never shows for a moment the cuts of one that has left the plan.
     key(planned.piece.id) {
-      PlannedPieceCard(planned, lumber, woods, planned.piece.id in open) {
-        onToggle(planned.piece.id)
-      }
+      PlannedPieceCard(planned, lumber, woods, open)
     }
   }
 }
@@ -65,10 +61,10 @@ private fun PlannedPieceCard(
   planned: PlannedPiece,
   lumber: BoardLumberState,
   woods: Woods,
-  open: Boolean,
-  onClick: () -> Unit,
+  openPieces: OpenPieces,
 ) {
   val piece = planned.piece
+  val open = piece.id in openPieces
   Card(
     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     modifier = Modifier.fillMaxWidth(),
@@ -87,17 +83,23 @@ private fun PlannedPieceCard(
         )
       },
       colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-      modifier = Modifier.clickable(onClick = onClick).testTag("plan-piece-${piece.id}"),
+      modifier =
+        Modifier.clickable { openPieces.toggle(piece.id) }.testTag("plan-piece-${piece.id}"),
     )
-    if (open) Cuts(planned, lumber, woods)
+    if (open) Cuts(planned, lumber, woods) { openPieces.onDetails(piece.id) }
   }
 }
 
 /** How to cut one piece: its diagram, its steps and what they leave. */
-private class PieceCuts(val diagram: Diagram, val steps: List<String>, val leaves: String?)
+private class PieceCuts(val diagram: Diagram, val steps: List<CuttingStep>, val leaves: String?)
 
 @Composable
-private fun Cuts(planned: PlannedPiece, lumber: BoardLumberState, woods: Woods) {
+private fun Cuts(
+  planned: PlannedPiece,
+  lumber: BoardLumberState,
+  woods: Woods,
+  onDetails: () -> Unit,
+) {
   val f = LocalUnitFormatter.current
   val dispatcher = LocalDiagramDispatcher.current
   // Keyed by all that the cuts are made from: a new plan never shows the last one's while its own
@@ -129,12 +131,21 @@ private fun Cuts(planned: PlannedPiece, lumber: BoardLumberState, woods: Woods) 
     shown.steps.forEachIndexed { i, step ->
       Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         Text("${i + 1}.", style = MaterialTheme.typography.bodySmall)
-        Text(step, style = MaterialTheme.typography.bodySmall)
+        Column {
+          Text(step.text, style = MaterialTheme.typography.bodySmall)
+          step.parts.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+        }
       }
     }
     shown.leaves?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
     lumber.alsoPlannedBy[planned.piece.id]?.let {
       Text(alsoPlansText(it), style = MaterialTheme.typography.bodySmall)
+    }
+    TextButton(
+      onClick = onDetails,
+      modifier = Modifier.align(Alignment.End).testTag("plan-details-${planned.piece.id}"),
+    ) {
+      Text("Details")
     }
   }
 }

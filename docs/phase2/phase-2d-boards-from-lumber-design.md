@@ -138,7 +138,10 @@ section, then rip its strips.** *(My call.)* It keeps the rest of the piece whol
 - Strips across a section: `Σ rips + kerf × (strips − 1) ≤ w`.
 - A section is planed to the thickest strip in it. A thinner strip in it is planed again after
   ripping.
-- **Cut from the end without the pencil mark,** so the part left over keeps its label. *(My call.)*
+- **Sections are cut from one end, either one.** The app never says where on a board to pencil its
+  label, and it may be in the middle, so no step depends on it. The part left over keeps the label,
+  and the last step has the owner check that it is still there. One under 1" has no room for a
+  label, so nothing is checked or named there. *(The owner's correction.)*
 
 ### Which piece a strip takes
 
@@ -226,7 +229,8 @@ The only walnut is `WAL 20`, surfaced, 1-3/4" × 6" × 22", and there is no mapl
 
 - Every strip is 23" long, so nothing is planned from `WAL 20`, though it is worth keeping.
 - To buy, for each wood: 8/4, 2 × (1-9/16 + 1/8) × 23 / 144 + 3 × 2 × (1-1/2 + 1/8) × 23 / 144 =
-  2.096 BF, × 1.3 = 2.725, shown 2.7 BF. Smallest board: 1-9/16 + 1/4 = 1-13/16" wide, 23" long.
+  2.096 BF, × 1.3 = 2.725, shown 2.7 BF. Smallest board: 1-9/16 + 1/4 = 1-13/16" wide, 23" long,
+  shown rounded up to the next 1/4" (5 mm in metric): 2" wide.
 
 ### Example Z: a claim
 
@@ -315,15 +319,17 @@ Material 3 components and Material Symbols only. The words below are proposals f
  ■ WAL 9    1 strip    bin 2                                    ▸
  ■ WAL 14   3 strips   top rack                                 ▾
    (cutting diagram)
-   1. Crosscut 23" from the end without the label.
+   1. Crosscut 23" from one end.
    2. Joint one edge, and plane to 1-9/16".
-   3. Rip 3 strips 1-1/2" wide.
+   3. Rip 3 strips 1-1/2" wide: E, F and G.
+   4. Check that WAL 14 is still on the 26-7/8" piece left over. Pencil it on
+      again if your mark was on a part you cut off.
    Leaves 8/4 × 6-1/4" × 26-7/8", and 1-9/16" × 1-1/8" × 23"
    Cherry checkerboard also plans on this piece.
 
  Shopping list
  ■ Hard Maple, 8/4                                         2.7 BF
-   Boards at least 1-13/16" wide and 23" long
+   Boards at least 2" wide and 23" long
  Cut list …
 ```
 
@@ -345,14 +351,27 @@ One per piece used, drawn by the build guide's diagram code: the piece's wide fa
 lettered strips, and the leftovers shaded. Strips are A to Z, then AA, AB and so on, across the
 whole board: letters, because the glue-up tables number the strips by their place in the panel. I
 and O are skipped because they read as 1 and 0, and M because it is the brick pattern's mortar
-panel. The end with the label is marked.
+panel. Sections are numbered from the end they are cut from, at the left, when there are several.
+The end left over, at the right, carries the piece's name and its own length, and the board's width
+is measured beside it, where the board is still that wide. The jointed edge, and anything else too
+small to keep, is outlined but not filled, so that every section is as wide as the board.
+
+The steps go one operation at a time over all the sections, as a shop works: crosscut, joint,
+plane, rip, then plane again and cut to length. Each strip is named where it is ripped, so no step
+names one the reader hasn't met.
 
 Across the board everything is in proportion, and stretched, at most four times, when the narrowest
-strip is too narrow to hold its letters. Along it, a stretch over 6" long between two neighbouring
-ends or cuts is drawn 6" long with a break mark in its middle, so that a long board shows whole
-without scrolling. *(The owner's choice, over a drawing to scale that scrolls.)* The measurements
-give the true sizes. On strips thinner than about 1/4", letters may still be outside, with a line to
-the strip. A piece of many sections may still scroll.
+strip is too narrow to hold its letters. Along it, a long board's longest stretches are shortened
+with a break mark in each, so that the whole of it, with its measured width beside it, shows on a
+360 dp phone without scrolling. *(The owner's choice, over a drawing to scale that scrolls.)* A
+longer stretch is always drawn longer, and no section under 3". Beside longer sections that are
+shortened, an end under 6" is drawn only as long as its texts need, and never longer than the order
+of the lengths allows, with no break mark, so that it looks like the short one. Without room for
+`5-1/2" left` under it, the end says only `5-1/2"`, and a number wider than the end starts where the
+end does. The measurements give the true sizes. On strips thinner than about 1/4", letters may still
+be outside, with a line to the strip. On such a phone four
+sections with more than about 3" left over may still scroll a little, as may five sections, or three
+in millimetres.
 
 ### Build guide and shop packet
 
@@ -361,7 +380,8 @@ points to that piece's steps under "From your lumber", the one place that says h
 says what stock to buy. Rows are split where one size comes from both. The cut list's "Mill from"
 names the pieces too, then the stock for the rest. The packet gains "From your lumber", with each
 piece's diagram and steps, and the smaller shopping list, with the smallest board that will do for
-each wood. When the board isn't started, the packet says its pieces are not held for it.
+each wood. With nothing left to buy it has no shopping list. When the board isn't started, the
+packet says its pieces are not held for it.
 
 ### Designs library
 

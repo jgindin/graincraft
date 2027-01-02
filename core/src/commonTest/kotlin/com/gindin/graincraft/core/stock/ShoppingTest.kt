@@ -84,14 +84,17 @@ class ShoppingTest {
     assertEquals(Shopping(emptyList(), 0.0), shoppingFor(emptyList(), profile))
   }
 
-  /** 1-1/2" and a quarter for its edges, to the 64th although the precision is coarser. */
+  /**
+   * 1-33/64" and a quarter for its edges is over 1-3/4", so a board of 2" is the next to ask for.
+   */
   @Test
-  fun theSmallestBoardIsSaidToTheSixtyFourth() {
-    val line =
-      shoppingFor(listOf(flat(0, inch(1, 33, 64), inch(1), inch(23))), profile).lines.single()
-    assertEquals("Boards at least 1-49/64\" wide and 23\" long", line.boardText(Examples.fmt))
+  fun theSmallestBoardIsSaidInQuartersRoundedUp() {
+    val strip = flat(0, inch(1, 33, 64), inch(1), inch(22, 5, 8))
+    val line = shoppingFor(listOf(strip), profile).lines.single()
+    assertEquals(inch(1, 49, 64) to inch(22, 5, 8), line.minWidth to line.minLength)
+    assertEquals("Boards at least 2\" wide and 22-3/4\" long", line.boardText(Examples.fmt))
     assertEquals(
-      "Glue up from narrower boards, at least 23\" long",
+      "Glue up from narrower boards, at least 22-3/4\" long",
       line.copy(minWidth = null).boardText(Examples.fmt),
     )
   }

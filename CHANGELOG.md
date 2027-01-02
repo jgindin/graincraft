@@ -2,6 +2,17 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.146 (not yet released)
+
+- **The cutting drawings and steps are easier to follow.** Each part of the drawing is measured and
+  labelled, sections are numbered, and the piece left over says which board it is. The steps go by
+  operation: all the crosscuts, then jointing, planing and ripping, and each strip is named where it
+  is ripped. They no longer assume where on the board you wrote its label.
+- **Details of a piece open from a design's Lumber tab,** as they do on the Lumber page.
+- **The sizes to buy are rounded up to the next 1/4",** and the shop packet leaves out the shopping
+  list when there is nothing to buy.
+- **Clicking a switch's words turns it on or off,** as clicking the switch does.
+
 ## 0.145 (not yet released)
 
 - **Suggest woods can keep to the woods you have.** Turn on "Only woods I have" and it suggests only

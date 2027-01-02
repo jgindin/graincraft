@@ -40,6 +40,7 @@ import com.gindin.graincraft.app.ui.editor.ResultContent
 import com.gindin.graincraft.app.ui.editor.ResultTabs
 import com.gindin.graincraft.app.ui.editor.issueSummary
 import com.gindin.graincraft.app.ui.lumber.BoardLumberState
+import com.gindin.graincraft.app.ui.lumber.OpenPieces
 import com.gindin.graincraft.app.ui.preview.BoardPreview
 import com.gindin.graincraft.app.ui.theme.Spacing
 import com.gindin.graincraft.core.compile.CompileResult
@@ -56,12 +57,14 @@ import org.jetbrains.compose.resources.painterResource
  *
  * @param lumber how the board comes from the owner's lumber.
  * @param snackbars where a message such as a failed print shows.
+ * @param onPieceDetails shows the details of the planned piece with an id over the board.
  * @param onBack leaves the board, or null when the list of designs shows beside it.
  */
 @Composable
 fun BoardScreen(
   viewModel: BoardViewModel,
   lumber: BoardLumberState?,
+  onPieceDetails: (String) -> Unit,
   onBack: (() -> Unit)?,
   onPrint: () -> Unit,
   snackbars: SnackbarHostState = remember { SnackbarHostState() },
@@ -86,7 +89,7 @@ fun BoardScreen(
         BoardUiState.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
         BoardUiState.Gone -> Unit
         is BoardUiState.Ready ->
-          ready?.let { BoardTabs(it, lumber, besideTheList = onBack == null) }
+          ready?.let { BoardTabs(it, lumber, onPieceDetails, besideTheList = onBack == null) }
       }
     }
   }
@@ -134,13 +137,15 @@ private fun BoardTopBar(
 private fun BoardTabs(
   board: BoardUiState.Ready,
   lumber: BoardLumberState?,
+  onPieceDetails: (String) -> Unit,
   besideTheList: Boolean,
 ) {
   var tab by rememberSaveable { mutableStateOf(EditorTab.PREVIEW) }
   // Kept here, not in the tabs they belong to, which leave the composition while another shows.
   val finish = rememberSaveable { mutableStateOf(Finish.RAW) }
   val showDimensions = rememberSaveable { mutableStateOf(true) }
-  val openPieces = rememberSaveable { mutableStateOf(emptySet<String>()) }
+  val openIds = rememberSaveable { mutableStateOf(emptySet<String>()) }
+  val openPieces = remember(openIds, onPieceDetails) { OpenPieces(openIds, onPieceDetails) }
   val compiled = (board.compile as? CompileResult.Ok)?.compiled
   val errors = (board.compile as? CompileResult.Failed)?.errors.orEmpty()
   Column(Modifier.fillMaxSize()) {

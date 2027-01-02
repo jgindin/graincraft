@@ -1,0 +1,368 @@
+package com.gindin.graincraft.core.guide
+
+import com.gindin.graincraft.core.Examples
+import com.gindin.graincraft.core.stock.Leftovers
+import com.gindin.graincraft.core.stock.LumberPlan
+import com.gindin.graincraft.core.stock.PlacedStrip
+import com.gindin.graincraft.core.stock.PlanExamples
+import com.gindin.graincraft.core.stock.PlanSection
+import com.gindin.graincraft.core.stock.PlannedPiece
+import com.gindin.graincraft.core.stock.StockPiece
+import com.gindin.graincraft.core.stock.leftovers
+import com.gindin.graincraft.core.stock.planLumber
+import com.gindin.graincraft.core.stock.stripLetters
+import com.gindin.graincraft.core.stock.stripsFor
+import com.gindin.graincraft.core.stock.walnutOf
+import com.gindin.graincraft.core.units.Length
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+internal class CuttingStepsTest : CutPieces() {
+  private fun LumberPlan.steps(piece: StockPiece) = cuttingSteps(of(piece), strips, profile, fmt)
+
+  private fun LumberPlan.leaves(piece: StockPiece) =
+    leavesText(leftovers(piece.size, of(piece).sections, profile), fmt)
+
+  /** The steps as they read, a line under a step indented. */
+  private fun LumberPlan.texts(piece: StockPiece = only()): List<String> =
+    steps(piece).flatMap { step -> listOf(step.text) + step.parts.map { "  $it" } }
+
+  private fun check(label: String, left: String) =
+    "Check that $label is still on the $left piece left over. Pencil it on again if your mark " +
+      "was on a part you cut off."
+
+  @Test
+  fun oneSectionIsCutInThreeStepsThatNameItsStrips() {
+    assertEquals(
+      listOf(
+        "Crosscut 23\" from one end.",
+        "Joint one edge, and plane to 1/2\".",
+        "Rip 2 strips 1-9/16\" wide: L and N.",
+        check("CHE 3", "73-3/8\""),
+      ),
+      PlanExamples.che3.texts(),
+    )
+  }
+
+  @Test
+  fun fourSectionsAreCutOneOperationAtATime() {
+    assertEquals(
+      listOf(
+        "Crosscut 4 lengths of 23\" from one end: sections 1 to 4.",
+        "Joint one edge of each section.",
+        "Plane sections 1, 2 and 3 to 9/16\", and section 4 to 1/2\".",
+        "Rip 3 strips 1-9/16\" wide from each of sections 1, 2 and 3:",
+        "  Section 1: X, Y and Z",
+        "  Section 2: AA, AB and AC",
+        "  Section 3: AD, AE and A",
+        "Rip 1 strip 1-9/16\" wide from section 4: B.",
+        "Plane strip A, from section 3, to 1/2\" thick.",
+        check("WAL 8", "3\""),
+      ),
+      PlanExamples.wal8.texts(),
+    )
+  }
+
+  @Test
+  fun exampleVSteps() {
+    assertEquals(
+      listOf(
+        "Crosscut 2 lengths of 23\" from one end: sections 1 and 2.",
+        "Joint one edge of each section.",
+        "Plane section 1 to 1-5/8\", and section 2 to 1-9/16\".",
+        "Rip 1 strip 1-9/16\" wide from section 1: A.",
+        "Rip 2 strips 1-1/2\" wide from section 1: E and F.",
+        "Rip 1 strip 1-1/2\" wide from section 2: G.",
+        "Plane strips E and F, from section 1, to 1-9/16\" thick.",
+        check("WAL 14", "3-3/4\""),
+      ),
+      v.texts(PlanExamples.wal14),
+    )
+    assertEquals(
+      """Leaves 8/4 × 6-1/4" × 3-3/4", 1-5/8" × 1-1/16" × 23", and 1-9/16" × 4-3/8" × 23"""",
+      v.leaves(PlanExamples.wal14),
+    )
+  }
+
+  @Test
+  fun exampleWStepsAreTheDesigns() {
+    assertEquals(
+      listOf(
+        "Crosscut 23\" from one end.",
+        "Joint one edge, and plane to 1-9/16\".",
+        "Rip 3 strips 1-1/2\" wide: E, F and G.",
+        check("WAL 14", "26-7/8\""),
+      ),
+      w.texts(PlanExamples.wal14),
+    )
+    assertEquals(
+      """Leaves 8/4 × 6-1/4" × 26-7/8", and 1-9/16" × 1-1/8" × 23"""",
+      w.leaves(PlanExamples.wal14),
+    )
+    assertEquals(
+      listOf(
+        "Crosscut 23\" from one end.",
+        "Plane to 1-5/8\".",
+        "Rip 1 strip 1-9/16\" wide: A.",
+      ),
+      w.texts(PlanExamples.wal9),
+    )
+  }
+
+  @Test
+  fun exampleXSteps() {
+    val strips = List(2) { strip(it, inch(0, 3, 4), inch(1, 5, 16), inch(18)) }
+    assertEquals(
+      listOf(
+        "Crosscut 18\" from one end.",
+        "Joint one edge, and plane to 3/4\".",
+        "Rip 2 strips 1-5/16\" wide: A and B.",
+        check("MAP 3", "1-7/8\""),
+      ),
+      plan(strips, PlanExamples.map3).texts(),
+    )
+  }
+
+  @Test
+  fun aSurfacedPieceAlreadyToSizeIsOnlyRippedToTheSixtyFourth() {
+    val piece = maple(inch(0, 3, 4), inch(3), inch(18))
+    val strips = listOf(strip(0, inch(0, 3, 4), inch(1, 17, 64), inch(18)))
+    assertEquals(listOf("Rip 1 strip 1-17/64\" wide: A."), plan(strips, piece).texts())
+  }
+
+  @Test
+  fun onlyTheSectionsThatNeedItArePlaned() {
+    val piece = maple(inch(1), inch(2, 1, 2), inch(50))
+    val strips =
+      listOf(
+        strip(0, inch(1), inch(2), inch(23)),
+        strip(1, inch(0, 3, 4), inch(2), inch(23)),
+      )
+    val steps = plan(strips, piece).texts()
+    assertEquals(listOf("Plane section 2 to 3/4\"."), steps.filter { "Plane" in it })
+    assertTrue(steps.none { "Joint" in it })
+  }
+
+  @Test
+  fun sectionsAllPlanedAlikeAreNotListed() {
+    val piece = maple(inch(1), inch(2, 1, 2), inch(50))
+    val strips = List(2) { strip(it, inch(0, 3, 4), inch(2), inch(23)) }
+    assertEquals(
+      listOf(
+        "Crosscut 2 lengths of 23\" from one end: sections 1 and 2.",
+        "Plane each section to 3/4\".",
+        "Rip 1 strip 2\" wide from each of sections 1 and 2:",
+        "  Section 1: A",
+        "  Section 2: B",
+        check("MAP 1", "3-3/4\""),
+      ),
+      plan(strips, piece).texts(),
+    )
+  }
+
+  @Test
+  fun eachLengthOfSectionIsACrosscutOfItsOwn() {
+    val piece = maple(inch(0, 3, 4), inch(2), inch(80))
+    val lengths = listOf(23, 18, 18, 12)
+    val strips = lengths.mapIndexed { i, l -> strip(i, inch(0, 3, 4), inch(1, 1, 2), inch(l)) }
+    assertEquals(
+      listOf(
+        "Crosscut 23\" from one end: section 1.",
+        "Crosscut 2 lengths of 18\" from the same end: sections 2 and 3.",
+        "Crosscut 12\" from the same end: section 4.",
+      ),
+      plan(strips, piece).texts().take(3),
+    )
+  }
+
+  @Test
+  fun sectionsWithAGapBetweenThemAreListedOneByOne() {
+    val piece = maple(inch(1), inch(3), inch(80))
+    val sections =
+      List(6) { i ->
+        val thickness = if (i == 2) inch(1) else inch(0, 3, 4)
+        PlanSection(inch(12), listOf(PlacedStrip(i, thickness, inch(2))))
+      }
+    val placed = sections.flatMap { it.strips }
+    val strips = placed.map { strip(it.stripId, it.thickness, it.rip, inch(12)) }
+    val plan = LumberPlan(strips, listOf(PlannedPiece(piece, sections)), emptyList())
+    assertEquals(
+      listOf("Plane sections 1, 2, 4, 5 and 6 to 3/4\"."),
+      plan.texts().filter { "Plane" in it },
+    )
+  }
+
+  /** Cut in another order than their lengths', the sections would not be where they are drawn. */
+  @Test
+  fun equalLengthsApartFromEachOtherAreNotCutTogether() {
+    val piece = maple(inch(0, 3, 4), inch(2), inch(80))
+    val lengths = listOf(23, 18, 23)
+    val strips = lengths.mapIndexed { i, l -> strip(i, inch(0, 3, 4), inch(1, 1, 2), inch(l)) }
+    val sections = strips.map {
+      PlanSection(it.length, listOf(PlacedStrip(it.id, it.width, it.height)))
+    }
+    val plan = LumberPlan(strips, listOf(PlannedPiece(piece, sections)), emptyList())
+    assertEquals(
+      listOf(
+        "Crosscut 23\" from one end: section 1.",
+        "Crosscut 18\" from the same end: section 2.",
+        "Crosscut 23\" from the same end: section 3.",
+        "Rip 1 strip 1-1/2\" wide from each of sections 1, 2 and 3:",
+      ),
+      plan.texts().take(4),
+    )
+  }
+
+  @Test
+  fun shorterStripsAreCutToLengthAfterRipping() {
+    val piece = maple(inch(0, 3, 4), inch(6), inch(23))
+    val strips =
+      listOf(23, 18, 18, 12).mapIndexed { i, l -> strip(i, inch(0, 3, 4), inch(1), inch(l)) }
+    assertEquals(
+      listOf(
+        "Rip 4 strips 1\" wide: A, B, C and D.",
+        "Cut strips B and C to 18\" long.",
+        "Cut strip D to 12\" long.",
+      ),
+      plan(strips, piece).texts(),
+    )
+  }
+
+  @Test
+  fun eachWidthIsARipOfItsOwn() {
+    val piece = maple(inch(1), inch(12), inch(20))
+    val strips =
+      listOf(
+        strip(0, inch(1), inch(3), inch(20)),
+        strip(1, inch(0, 3, 4), inch(2), inch(20)),
+        strip(2, inch(0, 1, 2), inch(1), inch(20)),
+      )
+    assertEquals(
+      listOf(
+        "Rip 1 strip 3\" wide: A.",
+        "Rip 1 strip 2\" wide: B.",
+        "Rip 1 strip 1\" wide: C.",
+        "Plane strip B to 3/4\" thick.",
+        "Plane strip C to 1/2\" thick.",
+      ),
+      plan(strips, piece).texts(),
+    )
+  }
+
+  /** One planer setting does for strips of several sections and widths, as one stop does. */
+  @Test
+  fun stripsOfSeveralSectionsPlanedOrCutAlikeShareAStep() {
+    val piece = maple(inch(1), inch(5), inch(50))
+    fun placed(id: Int, thickness: Length, rip: Length) = PlacedStrip(id, thickness, rip)
+    val thin = inch(0, 3, 4)
+    val sections =
+      listOf(
+        PlanSection(
+          inch(23),
+          listOf(placed(0, inch(1), inch(2)), placed(1, thin, inch(1)), placed(2, thin, inch(1))),
+        ),
+        PlanSection(inch(23), listOf(placed(3, inch(1), inch(2)), placed(4, thin, inch(1, 1, 4)))),
+      )
+    val strips =
+      sections
+        .flatMap { it.strips }
+        .map {
+          strip(it.stripId, it.thickness, it.rip, if (it.thickness == thin) inch(18) else inch(23))
+        }
+    val plan = LumberPlan(strips, listOf(PlannedPiece(piece, sections)), emptyList())
+    assertEquals(
+      listOf(
+        "Crosscut 2 lengths of 23\" from one end: sections 1 and 2.",
+        "Rip 1 strip 2\" wide from each of sections 1 and 2:",
+        "  Section 1: A",
+        "  Section 2: D",
+        "Rip 2 strips 1\" wide from section 1: B and C.",
+        "Rip 1 strip 1-1/4\" wide from section 2: E.",
+        "Plane these strips to 3/4\" thick:",
+        "  Section 1: B and C",
+        "  Section 2: E",
+        "Cut these strips to 18\" long:",
+        "  Section 1: B and C",
+        "  Section 2: E",
+        check("MAP 1", "3-3/4\""),
+      ),
+      plan.texts(),
+    )
+  }
+
+  /** An end too short to write on is scrap, whatever was on it. */
+  @Test
+  fun anEndTooShortForALabelIsNotChecked() {
+    val strips = listOf(strip(0, inch(0, 3, 4), inch(1, 1, 2), inch(8)))
+    fun last(left: Length): String {
+      val piece = maple(inch(0, 3, 4), inch(2), inch(8) + profile.kerf + left)
+      return plan(strips, piece).texts().last()
+    }
+    assertEquals(check("MAP 1", "1\""), last(inch(1)))
+    assertEquals("Rip 1 strip 1-1/2\" wide: A.", last(inch(0, 15, 16)))
+  }
+
+  /** Two sections that take the whole board: the second is what the one crosscut leaves. */
+  @Test
+  fun theLastSectionThatUsesWhatRemainsIsNotCrosscut() {
+    val piece =
+      PlanExamples.wal14.copy(
+        size = PlanExamples.wal14.size.copy(length = inch(46) + profile.kerf),
+      )
+    val steps = plan(walnutOf(Examples.a), piece).texts()
+    assertEquals(
+      "Crosscut 23\" from one end: section 1. The rest is section 2.",
+      steps.first(),
+    )
+    assertEquals(1, steps.count { "Crosscut" in it })
+    // Nothing is left to carry the label.
+    assertTrue(steps.none { "Check" in it }, "$steps")
+  }
+
+  @Test
+  fun everyStripInAStepIsNamedFirstWhereItIsRipped() {
+    for (plan in plans) for (planned in plan.pieces) assertNamedWhereRipped(planned, plan)
+  }
+
+  /** A strip a step names, and the section it says the strip is from, if any. */
+  private class Named(val step: CuttingStep, val strip: String, val section: String?)
+
+  private fun named(step: CuttingStep): List<Named> =
+    (listOf(step.text) + step.parts).flatMap { line ->
+      val section = Regex("[Ss]ection (\\d+)").find(line)?.groupValues?.get(1)
+      Regex("\\b[A-Z]{1,2}\\b").findAll(line).map { Named(step, it.value, section) }
+    }
+
+  private fun assertNamedWhereRipped(planned: PlannedPiece, plan: LumberPlan) {
+    val steps = cuttingSteps(planned, plan.strips, profile, fmt)
+    val names = steps.filter { !it.text.startsWith("Check that ") }.flatMap(::named)
+    val met = mutableMapOf<String, String?>()
+    for (name in names) {
+      if (name.step.text.startsWith("Rip ")) {
+        assertTrue(name.strip !in met, "${name.strip} is ripped twice: ${name.step}")
+        met[name.strip] = name.section
+      }
+      assertTrue(name.strip in met, "${name.strip} is not ripped before ${name.step}")
+      assertEquals(met[name.strip], name.section, "${name.step}")
+      assertEquals(planned.sections.size > 1, name.section != null, "${name.step}")
+    }
+    val strips = planned.sections.flatMap { s -> s.strips.map { stripLetters(it.stripId) } }
+    assertEquals(strips.toSet(), met.keys)
+  }
+
+  /** The owner's pieces, and every buildable example planned on random lumber of its woods. */
+  private val plans: List<LumberPlan> =
+    listOf(PlanExamples.che3, PlanExamples.wal8, v, w) +
+      PlanExamples.buildable.map { design ->
+        val strips = stripsFor(design)
+        val pieces = PlanExamples.randomPieces(strips.map { it.woodId }.distinct())
+        planLumber(strips, pieces, profile)
+      }
+
+  @Test
+  fun nothingLeftHasNoText() {
+    assertNull(leavesText(Leftovers(null, listOf(null)), fmt))
+  }
+}

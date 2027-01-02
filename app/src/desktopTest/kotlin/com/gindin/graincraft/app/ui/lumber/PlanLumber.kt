@@ -127,7 +127,13 @@ internal fun LumberTabHost(
   val open = remember { mutableStateOf(emptySet<String>()) }
   PreviewHost {
     CompositionLocalProvider(LocalDiagramDispatcher provides dispatcher) {
-      LumberTab(compiled, PreviewExamples.woods, lumber, open, Modifier.fillMaxSize())
+      LumberTab(
+        compiled,
+        PreviewExamples.woods,
+        lumber,
+        OpenPieces(open) {},
+        Modifier.fillMaxSize(),
+      )
     }
   }
 }

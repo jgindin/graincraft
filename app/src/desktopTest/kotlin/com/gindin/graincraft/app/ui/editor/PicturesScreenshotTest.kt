@@ -1,10 +1,12 @@
 package com.gindin.graincraft.app.ui.editor
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
@@ -61,7 +63,10 @@ class PicturesScreenshotTest {
   }
 
   private val finerStar: ComposeUiTest.() -> Unit = {
-    onNodeWithTag("picture-star_of_david-finer").performClick()
+    // The pointer leaves the row, which would otherwise look hovered over.
+    onNodeWithTag("picture-star_of_david-finer").performClick().performMouseInput {
+      moveTo(Offset(-4f, -4f))
+    }
   }
 
   @Test fun light() = shot("pictures_dialog_light", dark = false, heart)

@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.gindin.graincraft.app.AppAction
 import com.gindin.graincraft.app.ui.lumber.BoardLumberState
+import com.gindin.graincraft.app.ui.lumber.OpenPieces
 import com.gindin.graincraft.app.ui.theme.Spacing
 import com.gindin.graincraft.core.compile.CompileResult
 import com.gindin.graincraft.core.compile.CompiledDesign
@@ -76,6 +77,7 @@ private val NAME_FIELD_WIDTH = 320.dp
  * beside the preview.
  *
  * @param lumber how the board comes from the owner's lumber.
+ * @param onPieceDetails shows the details of the planned piece with an id over the editor.
  * @param snackbars where the shop packet export reports that it saved the file.
  * @param paintKeys registers the painting shortcuts while the paint canvas has focus.
  */
@@ -83,6 +85,7 @@ private val NAME_FIELD_WIDTH = 320.dp
 fun EditorScreen(
   viewModel: EditorViewModel,
   lumber: BoardLumberState?,
+  onPieceDetails: (String) -> Unit,
   onBack: () -> Unit,
   onExport: () -> Unit,
   snackbars: SnackbarHostState = remember { SnackbarHostState() },
@@ -95,7 +98,8 @@ fun EditorScreen(
   val tab = rememberSaveable { mutableStateOf(EditorTab.PREVIEW) }
   // Kept here, not in the results, which leave the composition while a narrow window shows the
   // preview and when the window's width changes the layout.
-  val openPieces = rememberSaveable { mutableStateOf(emptySet<String>()) }
+  val openIds = rememberSaveable { mutableStateOf(emptySet<String>()) }
+  val openPieces = remember(openIds, onPieceDetails) { OpenPieces(openIds, onPieceDetails) }
   val centre =
     CentreState(rememberSaveable { mutableStateOf(CentreMode.PREVIEW) }, viewModel, paintKeys)
 
@@ -157,7 +161,7 @@ private fun EditorPanes(
   compiled: CompiledDesign?,
   errors: List<CompileError>,
   lumber: BoardLumberState?,
-  openPieces: MutableState<Set<String>>,
+  openPieces: OpenPieces,
   centre: CentreState,
   tab: MutableState<EditorTab>,
   modifier: Modifier,

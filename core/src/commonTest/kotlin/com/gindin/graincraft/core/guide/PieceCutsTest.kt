@@ -1,251 +1,24 @@
 package com.gindin.graincraft.core.guide
 
-import com.gindin.graincraft.core.Examples
-import com.gindin.graincraft.core.fabrication.PartOrientation
 import com.gindin.graincraft.core.packet.STAGE_PIXELS_PER_INCH
-import com.gindin.graincraft.core.shop.ShopProfile
-import com.gindin.graincraft.core.stock.Leftovers
 import com.gindin.graincraft.core.stock.LumberPlan
-import com.gindin.graincraft.core.stock.PieceLabel
+import com.gindin.graincraft.core.stock.PlacedStrip
 import com.gindin.graincraft.core.stock.PlanExamples
+import com.gindin.graincraft.core.stock.PlanSection
 import com.gindin.graincraft.core.stock.PlannedPiece
 import com.gindin.graincraft.core.stock.StockPiece
-import com.gindin.graincraft.core.stock.StripNeed
-import com.gindin.graincraft.core.stock.leftovers
-import com.gindin.graincraft.core.stock.planLumber
 import com.gindin.graincraft.core.stock.stripLetters
-import com.gindin.graincraft.core.stock.walnutOf
 import com.gindin.graincraft.core.units.Length
+import com.gindin.graincraft.core.units.Nominal
 import com.gindin.graincraft.core.wood.Rgb
-import com.gindin.graincraft.core.wood.Woods
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 private const val TOLERANCE = 1e-9
 
-class PieceCutsTest {
-  private val profile = ShopProfile()
-  private val fmt = Examples.fmt
-  private val woods = Woods(emptyList())
-
-  private fun inch(w: Int, n: Int = 0, d: Int = 1) = Length.inches(w, n, d)
-
-  private fun plan(strips: List<StripNeed>, vararg pieces: StockPiece): LumberPlan =
-    planLumber(strips, pieces.toList(), profile)
-
-  private fun LumberPlan.of(piece: StockPiece): PlannedPiece = pieces.single { it.piece == piece }
-
-  private fun LumberPlan.steps(piece: StockPiece) = cuttingSteps(of(piece), strips, profile, fmt)
-
-  private fun LumberPlan.leaves(piece: StockPiece) =
-    leavesText(leftovers(piece.size, of(piece).sections, profile), fmt)
-
-  /** An edge-grain maple strip: [thickness] from the piece's thickness, [rip] from its width. */
-  private fun strip(id: Int, thickness: Length, rip: Length, length: Length) =
-    StripNeed(id, "hard-maple", thickness, rip, length, PartOrientation.EDGE_ON, listOf("1"))
-
-  private fun maple(thickness: Length, width: Length, length: Length) =
-    PlanExamples.piece(
-      "map",
-      PieceLabel("MAP", listOf(1)),
-      "hard-maple",
-      PlanExamples.surfaced(thickness, width, length),
-    )
-
-  private val v = plan(walnutOf(Examples.a), PlanExamples.wal14)
-  private val w = plan(walnutOf(Examples.a), PlanExamples.wal14, PlanExamples.wal9)
-
-  @Test
-  fun exampleVStepsNumberItsSections() {
-    assertEquals(
-      listOf(
-        "Section 1: Crosscut 23\" from the end without the label.",
-        "Joint one edge, and plane to 1-5/8\".",
-        "Rip 1 strip 1-9/16\" wide and 2 strips 1-1/2\" wide.",
-        "Plane the 1-1/2\" strips to 1-9/16\" thick.",
-        "Section 2: Crosscut 23\" from the end without the label.",
-        "Joint one edge, and plane to 1-9/16\".",
-        "Rip 1 strip 1-1/2\" wide.",
-      ),
-      v.steps(PlanExamples.wal14),
-    )
-    assertEquals(
-      """Leaves 8/4 × 6-1/4" × 3-3/4", 1-5/8" × 1-1/16" × 23", and 1-9/16" × 4-3/8" × 23"""",
-      v.leaves(PlanExamples.wal14),
-    )
-  }
-
-  @Test
-  fun exampleWStepsAreTheDesigns() {
-    assertEquals(
-      listOf(
-        "Crosscut 23\" from the end without the label.",
-        "Joint one edge, and plane to 1-9/16\".",
-        "Rip 3 strips 1-1/2\" wide.",
-      ),
-      w.steps(PlanExamples.wal14),
-    )
-    assertEquals(
-      """Leaves 8/4 × 6-1/4" × 26-7/8", and 1-9/16" × 1-1/8" × 23"""",
-      w.leaves(PlanExamples.wal14),
-    )
-    assertEquals(
-      listOf(
-        "Crosscut 23\" from the end without the label.",
-        "Plane to 1-5/8\".",
-        "Rip 1 strip 1-9/16\" wide.",
-      ),
-      w.steps(PlanExamples.wal9),
-    )
-  }
-
-  @Test
-  fun exampleXSteps() {
-    val strips = List(2) { strip(it, inch(0, 3, 4), inch(1, 5, 16), inch(18)) }
-    assertEquals(
-      listOf(
-        "Crosscut 18\" from the end without the label.",
-        "Joint one edge, and plane to 3/4\".",
-        "Rip 2 strips 1-5/16\" wide.",
-      ),
-      plan(strips, PlanExamples.map3).steps(PlanExamples.map3),
-    )
-  }
-
-  @Test
-  fun aSurfacedPieceAlreadyToSizeIsOnlyRippedToTheSixtyFourth() {
-    val piece = maple(inch(0, 3, 4), inch(3), inch(18))
-    val strips = listOf(strip(0, inch(0, 3, 4), inch(1, 17, 64), inch(18)))
-    assertEquals(listOf("Rip 1 strip 1-17/64\" wide."), plan(strips, piece).steps(piece))
-  }
-
-  @Test
-  fun shorterStripsAreCutToLengthAfterRipping() {
-    val piece = maple(inch(0, 3, 4), inch(6), inch(23))
-    val strips =
-      listOf(
-        strip(0, inch(0, 3, 4), inch(1), inch(23)),
-        strip(1, inch(0, 3, 4), inch(1), inch(18)),
-        strip(2, inch(0, 3, 4), inch(1), inch(18)),
-        strip(3, inch(0, 3, 4), inch(1), inch(12)),
-      )
-    assertEquals(
-      listOf(
-        "Rip 4 strips 1\" wide.",
-        "Cut 2 strips to 18\" long.",
-        "Cut 1 strip to 12\" long.",
-      ),
-      plan(strips, piece).steps(piece),
-    )
-  }
-
-  @Test
-  fun thinnerStripsArePlanedInGroups() {
-    val piece = maple(inch(1), inch(12), inch(20))
-    val strips =
-      listOf(
-        strip(0, inch(1), inch(3), inch(20)),
-        strip(1, inch(0, 3, 4), inch(2), inch(20)),
-        strip(2, inch(0, 1, 2), inch(1), inch(20)),
-      )
-    assertEquals(
-      listOf(
-        """Rip 1 strip 3" wide, 1 strip 2" wide and 1 strip 1" wide.""",
-        "Plane the 2\" strip to 3/4\" thick.",
-        "Plane the 1\" strip to 1/2\" thick.",
-      ),
-      plan(strips, piece).steps(piece),
-    )
-  }
-
-  /** A surfaced 1" maple piece, so that only the strips' own planing shows. */
-  private fun stepsFromOneInch(vararg strips: StripNeed): List<String> {
-    val piece = maple(inch(1), inch(12), inch(23))
-    return plan(strips.toList(), piece).steps(piece)
-  }
-
-  @Test
-  fun thinnerStripsSharingARipWithAThickOneArePlanedByLetter() {
-    val rip = inch(1, 5, 16)
-    assertEquals(
-      listOf("Rip 3 strips 1-5/16\" wide.", "Plane strips B and C to 3/4\" thick."),
-      stepsFromOneInch(
-        strip(0, inch(1), rip, inch(23)),
-        strip(1, inch(0, 3, 4), rip, inch(23)),
-        strip(2, inch(0, 3, 4), rip, inch(23)),
-      ),
-    )
-  }
-
-  @Test
-  fun twoThinnerThicknessesAtOneRipAreNamedOneByOne() {
-    assertEquals(
-      listOf(
-        "Rip 3 strips 2\" wide.",
-        "Plane strip B to 3/4\" thick.",
-        "Plane strip C to 1/2\" thick.",
-      ),
-      stepsFromOneInch(
-        strip(0, inch(1), inch(2), inch(23)),
-        strip(1, inch(0, 3, 4), inch(2), inch(23)),
-        strip(2, inch(0, 1, 2), inch(2), inch(23)),
-      ),
-    )
-  }
-
-  @Test
-  fun aShorterStripAmongDifferentRipsIsCutByLetter() {
-    assertEquals(
-      listOf(
-        "Rip 1 strip 2\" wide and 2 strips 1\" wide.",
-        "Cut strips B and C to 18\" long.",
-      ),
-      stepsFromOneInch(
-        strip(0, inch(1), inch(2), inch(23)),
-        strip(1, inch(1), inch(1), inch(18)),
-        strip(2, inch(1), inch(1), inch(18)),
-      ),
-    )
-  }
-
-  @Test
-  fun aShorterStripOfAnotherThicknessIsCutByLetter() {
-    assertEquals(
-      listOf(
-        "Rip 2 strips 1\" wide.",
-        "Plane strip B to 3/4\" thick.",
-        "Cut strip B to 18\" long.",
-      ),
-      stepsFromOneInch(
-        strip(0, inch(1), inch(1), inch(23)),
-        strip(1, inch(0, 3, 4), inch(1), inch(18)),
-      ),
-    )
-  }
-
-  @Test
-  fun theLastSectionThatUsesWhatRemainsIsNotCrosscut() {
-    val piece =
-      PlanExamples.wal14.copy(
-        size = PlanExamples.wal14.size.copy(length = inch(46) + profile.kerf),
-      )
-    val steps = plan(walnutOf(Examples.a), piece).steps(piece)
-    assertEquals("Section 1: Crosscut 23\" from the end without the label.", steps.first())
-    assertEquals(
-      listOf("Section 2: Joint one edge, and plane to 1-9/16\".", "Rip 1 strip 1-1/2\" wide."),
-      steps.takeLast(2),
-    )
-    assertEquals(1, steps.count { "Crosscut" in it })
-  }
-
-  @Test
-  fun nothingLeftHasNoText() {
-    assertNull(leavesText(Leftovers(null, listOf(null)), fmt))
-  }
-
+internal class PieceCutsTest : CutPieces() {
   private fun diagram(plan: LumberPlan, piece: StockPiece) =
     cuttingDiagram(plan.of(piece), plan.strips, woods, profile, fmt)
 
@@ -283,16 +56,22 @@ class PieceCutsTest {
         is DiagramElement.Box -> {
           val corners =
             listOf(e.x to e.y, e.x + e.w to e.y, e.x + e.w to e.y + e.h, e.x to e.y + e.h)
-          Shape(corners.map(::onBoard), e.label, e.hatched, e.fill, broken = false)
+          Shape(corners.map { onBoard(it) }, e.label, e.hatched, e.fill, broken = false)
         }
         is DiagramElement.Polygon ->
-          Shape(e.points.map(::onBoard), e.label, e.hatched, e.fill, broken = true)
+          Shape(e.points.map { onBoard(it) }, e.label, e.hatched, e.fill, broken = true)
         else -> null
       }
     }
 
-  private fun onBoard(p: Pair<Double, Double>) =
-    p.first - MARGIN to p.second - MARGIN - LABEL_HEIGHT
+  private val Diagram.sizes
+    get() = elements.filterIsInstance<DiagramElement.Dimension>()
+
+  /** The board's upper edge, which the measured width, the last of the sizes, starts at. */
+  private val Diagram.top
+    get() = sizes.last().y1
+
+  private fun Diagram.onBoard(p: Pair<Double, Double>) = p.first - MARGIN to p.second - top
 
   /**
    * Every whole box as `x, y, w, h`, its broken sides joined again: sides follow one another in the
@@ -343,55 +122,81 @@ class PieceCutsTest {
     }
   }
 
-  /**
-   * The leftover end, 3-3/4" long, and the kerfs are to length; each 23" section is drawn 6" long.
-   */
+  /** What is measured under the board, part by part, as drawn: where it starts and ends. */
+  private fun Diagram.parts(): List<Pair<Double, Double>> =
+    sizes.dropLast(2).map { it.x1 - MARGIN to it.x2 - MARGIN }
+
+  private fun Shape.within(part: Pair<Double, Double>) =
+    left >= part.first - TOLERANCE && right <= part.second + TOLERANCE
+
+  /** Where the boxes [which] picks are across the board: the top and the height of each. */
+  private fun Diagram.rows(part: Int, which: (Shape) -> Boolean): List<List<Double>> =
+    shapes
+      .filter { it.within(parts()[part]) && which(it) }
+      .joined()
+      .map { it.drop(1).filterIndexed { i, _ -> i != 1 } }
+
+  private val strip: (Shape) -> Boolean = { it.fill != null && !it.hatched }
+  private val leftover: (Shape) -> Boolean = { it.hatched }
+  private val waste: (Shape) -> Boolean = { it.fill == null }
+
   @Test
-  fun exampleVDiagramLaysSectionsFromTheFarEndWithKerfsAsGaps() {
+  fun exampleVDiagramLaysSectionsInTheirOrderWithKerfsAsGaps() {
     val diagram = diagram(v, PlanExamples.wal14)
-    val strips = diagram.shapes.filter { !it.hatched }
-    // Ids are the whole board's, so the maple strips take the letters between.
-    assertEquals(listOf("A", "E", "F", "G"), strips.mapNotNull { it.label })
-    assertTrue(strips.all { it.fill != null })
-    // Section 1 ends at the far end, section 2 a kerf before it; 1/4" is jointed off the top.
+    assertEquals(listOf("A", "E", "F", "G"), diagram.shapes.filter(strip).mapNotNull { it.label })
+    val (one, two, end) = diagram.parts()
+    assertEquals(0.0, one.first, TOLERANCE)
+    assertEquals(0.125, two.first - one.second, TOLERANCE)
+    assertEquals(0.125, end.first - two.second, TOLERANCE)
+    // 1/4" is jointed off the top of each section, and the end left over keeps it.
+    assertBoxes(listOf(listOf(0.0, 0.25)), diagram.rows(0, waste))
     assertBoxes(
-      listOf(
-        listOf(10.0, 0.25, 6.0, 1.5625),
-        listOf(10.0, 1.9375, 6.0, 1.5),
-        listOf(10.0, 3.5625, 6.0, 1.5),
-        listOf(3.875, 0.25, 6.0, 1.5),
-      ),
-      strips.joined(),
+      listOf(listOf(0.25, 1.5625), listOf(1.9375, 1.5), listOf(3.5625, 1.5)),
+      diagram.rows(0, strip),
     )
-    val leftover = diagram.shapes.filter { it.hatched }
-    assertTrue(leftover.all { it.label == null && it.fill != null })
-    assertBoxes(
-      listOf(
-        listOf(0.0, 0.0, 3.75, 6.25),
-        listOf(10.0, 5.1875, 6.0, 1.0625),
-        listOf(3.875, 1.875, 6.0, 4.375),
-      ),
-      leftover.joined(),
+    assertBoxes(listOf(listOf(5.1875, 1.0625)), diagram.rows(0, leftover))
+    assertBoxes(listOf(listOf(0.0, 0.25)), diagram.rows(1, waste))
+    assertBoxes(listOf(listOf(0.25, 1.5)), diagram.rows(1, strip))
+    assertBoxes(listOf(listOf(1.875, 4.375)), diagram.rows(1, leftover))
+    assertBoxes(listOf(listOf(0.0, 6.25)), diagram.rows(2, leftover))
+  }
+
+  private fun Diagram.texts() = elements.filterIsInstance<DiagramElement.Text>()
+
+  @Test
+  fun theOwnersCherryBoardAsDrawn() {
+    val diagram = PlanExamples.che3.let { diagram(it, it.only()) }
+    assertEquals(
+      listOf("23\"", "73-3/8\" left", "96-1/2\" in all", "11\""),
+      diagram.sizes.map { it.label },
     )
-    assertPlaces(listOf(6.875, 13.0), diagram.breaks)
+    assertEquals(listOf("CHE 3"), diagram.texts().map { it.text })
+    // The end left over keeps the label.
+    val named = diagram.shapes.filter { it.hatched && it.label != null }
+    assertEquals(listOf("CHE 3"), named.map { it.label })
+    assertTrue(named.single().within(diagram.parts()[1]))
+    assertBoxes(listOf(listOf(0.0, 0.25)), diagram.rows(0, waste))
   }
 
   @Test
-  fun exampleWDiagramBreaksItsLeftoverAndItsStrips() {
-    val diagram = diagram(w, PlanExamples.wal14)
-    // The end left over is 26-7/8" and the section 23", with a kerf between them.
-    assertPlaces(listOf(3.0, 9.125), diagram.breaks)
-    val (leftover, strips) = diagram.shapes.partition { it.hatched }
-    assertEquals(listOf(6.0, 12.125), leftover.joined().map { it[0] + it[2] })
-    assertBoxes(
-      listOf(
-        listOf(6.125, 0.25, 6.0, 1.5),
-        listOf(6.125, 1.875, 6.0, 1.5),
-        listOf(6.125, 3.5, 6.0, 1.5),
-      ),
-      strips.joined(),
+  fun theOwnersWalnutBoardAsDrawn() {
+    val diagram = PlanExamples.wal8.let { diagram(it, it.only()) }
+    assertEquals(
+      List(4) { "23\"" } + listOf("3\" left", "95-1/2\" in all", "5-1/2\""),
+      diagram.sizes.map { it.label },
     )
-    assertEquals(listOf("E", "F", "G"), strips.mapNotNull { it.label })
+    val (name, numbers) = diagram.texts().partition { it.y < diagram.top - 1 }
+    assertEquals(listOf("WAL 8, sections 1 to 4"), name.map { it.text })
+    assertEquals(listOf("1", "2", "3", "4"), numbers.map { it.text })
+    assertPlaces(diagram.parts().take(4).map { it.first }, numbers.map { it.x - MARGIN })
+    val letters =
+      List(4) { i ->
+        diagram.shapes.filter { strip(it) && it.within(diagram.parts()[i]) }.mapNotNull { it.label }
+      }
+    assertEquals(
+      listOf(listOf("X", "Y", "Z"), listOf("AA", "AB", "AC"), listOf("AD", "AE", "A"), listOf("B")),
+      letters,
+    )
   }
 
   private val shared =
@@ -410,8 +215,182 @@ class PieceCutsTest {
       diagram(v, PlanExamples.wal14),
       diagram(w, PlanExamples.wal14),
       diagram(w, PlanExamples.wal9),
+      PlanExamples.che3.let { diagram(it, it.only()) },
+      PlanExamples.wal8.let { diagram(it, it.only()) },
       shared,
     )
+
+  /** The measured width stands beside a part that is still as wide as the board. */
+  @Test
+  fun theMeasuredWidthSpansTheOutlineNextToIt() {
+    for (diagram in drawings) {
+      val width = diagram.sizes.last()
+      val last = diagram.shapes.filter { it.within(diagram.parts().last()) }
+      assertTrue(width.x1 - MARGIN > last.maxOf { it.right })
+      assertEquals(0.0, last.minOf { it.top }, TOLERANCE)
+      assertEquals(width.y2 - width.y1, last.maxOf { it.bottom }, TOLERANCE)
+    }
+    for (plan in listOf(PlanExamples.che3, PlanExamples.wal8)) {
+      val diagram = diagram(plan, plan.only())
+      val width = diagram.sizes.last()
+      val end = diagram.rows(diagram.parts().lastIndex, leftover)
+      assertBoxes(listOf(listOf(0.0, width.y2 - width.y1)), end)
+    }
+  }
+
+  /** Nothing is blank but the saw cuts, so no part looks narrower than the board. */
+  @Test
+  fun everySectionIsAsWideAsTheBoard() {
+    for (diagram in drawings) {
+      val height = diagram.sizes.last().let { it.y2 - it.y1 }
+      for (part in diagram.parts()) {
+        val shapes = diagram.shapes.filter { it.within(part) }
+        assertEquals(0.0, shapes.minOf { it.top }, TOLERANCE)
+        assertEquals(height, shapes.maxOf { it.bottom }, TOLERANCE)
+        for (shape in shapes.filter { it.left == shapes.minOf { s -> s.left } }) {
+          val right = shapes.filter { it.top == shape.top }.maxOf { it.right }
+          assertEquals(part.second, right, TOLERANCE)
+        }
+      }
+    }
+  }
+
+  /** The jointer takes 1/4" and the saw all but 1/32" of the rest, too little to be a piece. */
+  @Test
+  fun aSliverBesideTheLastRipIsWaste() {
+    val piece =
+      maple(inch(0, 3, 4), inch(2, 5, 32), inch(23)).let {
+        it.copy(size = PlanExamples.rough(Nominal.FOUR_QUARTER, it.size.width, it.size.length))
+      }
+    val diagram =
+      diagram(plan(listOf(strip(0, inch(0, 3, 4), inch(1, 3, 4), inch(23))), piece), piece)
+    assertBoxes(listOf(listOf(0.0, 0.25), listOf(2.0, 0.15625)), diagram.rows(0, waste))
+    assertTrue(diagram.shapes.none(leftover))
+  }
+
+  @Test
+  fun aSliverOffTheEndIsWaste() {
+    val sliver = inch(0, 1, 32)
+    val piece = maple(inch(0, 3, 4), inch(2), inch(8) + profile.kerf + sliver)
+    val strips = listOf(strip(0, inch(0, 3, 4), inch(1, 1, 2), inch(8)))
+    val diagram = diagram(plan(strips, piece), piece)
+    assertBoxes(
+      listOf(listOf(8.125, 0.0, 0.03125, 2.0)),
+      diagram.shapes.filter(waste).joined(),
+    )
+    assertEquals(listOf("8\"", "8-3/16\" in all", "2\""), diagram.sizes.map { it.label })
+  }
+
+  /** The end is still drawn and measured, but no label stays on it. */
+  @Test
+  fun anEndTooShortForALabelIsNotNamed() {
+    fun end(left: Length): List<String?> {
+      val piece = maple(inch(0, 3, 4), inch(2), inch(8) + profile.kerf + left)
+      val strips = listOf(strip(0, inch(0, 3, 4), inch(1, 1, 2), inch(8)))
+      val diagram = diagram(plan(strips, piece), piece)
+      assertTrue(diagram.sizes.any { it.label == fmt.format(left) })
+      return diagram.shapes
+        .filter { leftover(it) && it.within(diagram.parts()[1]) }
+        .map { it.label }
+    }
+    assertEquals(listOf<String?>("MAP 1"), end(inch(1)))
+    assertEquals(listOf<String?>(null), end(inch(0, 15, 16)))
+  }
+
+  /** The two stretches are as long as each other, and only the further one is broken. */
+  @Test
+  fun aStripHalfAsLongAsItsSectionIsNotBroken() {
+    val piece = maple(inch(0, 3, 4), inch(3), inch(40))
+    val strips = listOf(24, 12).mapIndexed { i, l -> strip(i, inch(0, 3, 4), inch(1), inch(l)) }
+    val (long, short) =
+      listOf("A", "B").map { letter ->
+        diagram(plan(strips, piece), piece).shapes.single { it.label == letter }
+      }
+    assertTrue(long.broken && !short.broken)
+  }
+
+  /** One strip from each of several sections of a piece with [left] over. */
+  private fun sections(lengths: List<Int>, left: Length = Length.ZERO): Diagram {
+    val strips = lengths.mapIndexed { i, l -> strip(i, inch(0, 3, 4), inch(2), inch(l)) }
+    val sections = strips.map {
+      PlanSection(it.length, listOf(PlacedStrip(it.id, it.width, it.height)))
+    }
+    val kerfs = profile.kerf * if (left > Length.ZERO) lengths.size else lengths.size - 1
+    val piece = maple(inch(0, 3, 4), inch(4), inch(lengths.sum()) + kerfs + left)
+    return diagram(LumberPlan(strips, listOf(PlannedPiece(piece, sections)), emptyList()), piece)
+  }
+
+  private fun Diagram.drawnLengths() = parts().map { (from, to) -> to - from }
+
+  @Test
+  fun aLongerStretchIsDrawnLonger() {
+    for (left in listOf(24, 30, 48, 73)) {
+      for (count in 1..8) {
+        val drawn = sections(List(count) { 23 }, inch(left)).drawnLengths()
+        assertTrue(drawn.last() > drawn.first(), "$left left by $count sections: $drawn")
+      }
+    }
+    val cherry = PlanExamples.che3.let { diagram(it, it.only()) }.drawnLengths()
+    assertTrue(cherry[1] > cherry[0] * 1.15, "$cherry")
+    val mixed = sections(listOf(23, 18, 12, 9, 4), inch(30)).drawnLengths()
+    assertEquals(mixed.sortedDescending(), mixed.takeLast(1) + mixed.dropLast(1))
+  }
+
+  /** Ends of short strips in a section don't let it be drawn longer than the longer end left. */
+  @Test
+  fun aSectionOfShortStripsIsNotDrawnLongerThanALongerEnd() {
+    val piece = maple(inch(0, 3, 4), inch(6), inch(54))
+    val strips =
+      listOf(23, 18, 9, 4).mapIndexed { i, l -> strip(i, inch(0, 3, 4), inch(1), inch(l)) }
+    val (section, end) = diagram(plan(strips, piece), piece).drawnLengths()
+    assertTrue(end > section, "$section and $end")
+  }
+
+  /** Nothing else says that a 3" end is the short one, beside sections that are drawn cut short. */
+  @Test
+  fun aShortEndIsDrawnShorterThanTheSectionsAndWhole() {
+    val diagram = sections(List(4) { 23 }, inch(3))
+    val lengths = diagram.drawnLengths()
+    assertTrue(lengths.last() in 2.1..2.5, "$lengths")
+    assertTrue(lengths.dropLast(1).all { it > 1.25 * lengths.last() }, "$lengths")
+    val start = diagram.sizes[lengths.lastIndex].x1
+    val breaks = diagram.elements.filterIsInstance<DiagramElement.Line>().filter { !it.dashed }
+    assertTrue(breaks.isNotEmpty() && breaks.all { it.x1 < start && it.x2 < start })
+  }
+
+  /** Hatched and named, a short end is still what is left when it has no room to say so. */
+  @Test
+  fun anEndWithoutRoomSaysOnlyItsLength() {
+    fun said(end: Length) = sections(List(4) { 23 }, end).sizes[4].label
+    assertEquals("3\" left", said(inch(3)))
+    assertEquals("5-1/2\"", said(inch(5, 1, 2)))
+    assertEquals("1-15/16\"", said(inch(1, 15, 16)))
+  }
+
+  /** An end longer than a section never looks shorter than it. */
+  @Test
+  fun anEndLongerThanASectionIsDrawnLonger() {
+    val (section, _, _, _, end) =
+      sections(listOf(4, 23, 23, 23), inch(5)).sizes.map { it.x2 - it.x1 }
+    assertTrue(end > section, "$section and $end")
+  }
+
+  /** With its measured width beside it, a phone shows all of it. */
+  @Test
+  fun aDrawingOfALongBoardIsAtMost20InchesWide() {
+    for (diagram in drawings + (1..4).map { n -> sections(List(n) { 23 }, inch(3)) }) {
+      assertTrue(diagram.width <= 19.7, "${diagram.sizes.last().label}: ${diagram.width}")
+    }
+  }
+
+  /** Where so many don't fit, the letters stay readable and the drawing scrolls. */
+  @Test
+  fun aSectionIsNeverDrawnUnderThreeInches() {
+    val drawn = sections(List(12) { 7 }, inch(5)).drawnLengths()
+    assertTrue(drawn.dropLast(1).all { it >= 3.0 }, "$drawn")
+    assertTrue(drawn.sum() > 16.3)
+    assertEquals(2.0, sections(List(12) { 7 }, inch(2)).drawnLengths().last(), TOLERANCE)
+  }
 
   @Test
   fun nothingInADrawingOverlapsOrLeavesTheBoard() {
@@ -426,7 +405,9 @@ class PieceCutsTest {
         assertTrue(shape.top >= -TOLERANCE && shape.bottom <= size.second + TOLERANCE)
       }
       for (step in 0..200) {
-        val row = shapes.mapNotNull { it.across(size.second * step / 200) }.sortedBy { it.first }
+        // Between the edges, where a strip may touch what was jointed off.
+        val y = size.second * (step + 0.37) / 201
+        val row = shapes.mapNotNull { it.across(y) }.sortedBy { it.first }
         for ((a, b) in row.zipWithNext()) assertTrue(a.second <= b.first + TOLERANCE, "$a $b")
       }
     }
@@ -435,7 +416,8 @@ class PieceCutsTest {
   @Test
   fun aBreakMarkCrossesTheWholeWidthAndLeavesAGapInEveryBox() {
     val diagram = diagram(w, PlanExamples.wal14)
-    val top = MARGIN + LABEL_HEIGHT
+    val top = diagram.top
+    assertEquals(2, diagram.breaks.size)
     for (middle in diagram.breaks) {
       val mark =
         diagram.lines.filter {
@@ -463,9 +445,10 @@ class PieceCutsTest {
       val placed = place(diagram, StageDiagramSvgBuilder.labelMeasure(STAGE_PIXELS_PER_INCH))
       val marks = placed.shapes.filterIsInstance<DiagramElement.Line>().filter { !it.dashed }
       // A letter the mark crossed would be moved off its strip.
-      val letters = placed.labels.filter { it.fill != null }
+      // The piece's name goes beside the end left over where that is short, so it is not looked at.
+      val letters = placed.labels.filter { it.fill != null && " " !in it.text }
       assertEquals(
-        diagram.shapes.mapNotNull { it.label }.sorted(),
+        diagram.shapes.filter(strip).mapNotNull { it.label }.sorted(),
         letters.map { it.text }.sorted(),
       )
       for (label in letters) {
@@ -486,48 +469,47 @@ class PieceCutsTest {
     val diagram = diagram(plan(strips, piece), piece)
     val placed = place(diagram, StageDiagramSvgBuilder.labelMeasure(STAGE_PIXELS_PER_INCH))
     val inside = placed.labels.filter { it.fill != null && it.leader == null }.map { it.text }
-    assertEquals(strips.map { stripLetters(it.id) }.toSet(), inside.toSet())
+    assertEquals(strips.map { stripLetters(it.id) }.toSet(), inside.toSet() - "MAP 1")
     assertTrue("AD" in inside, "$inside")
   }
 
   @Test
   fun exampleVDiagramMarksTheLabelCrosscutsAndSizes() {
     val diagram = diagram(v, PlanExamples.wal14)
-    val text = diagram.elements.filterIsInstance<DiagramElement.Text>().single()
-    assertEquals("WAL 14", text.text)
-    assertEquals(MARGIN, text.x, TOLERANCE)
-    assertTrue(text.y < MARGIN + LABEL_HEIGHT, "$text")
+    val name = diagram.texts().first()
+    assertEquals("WAL 14, sections 1 and 2", name.text)
+    assertEquals(MARGIN, name.x, TOLERANCE)
     val cuts = diagram.lines.filter { it.dashed }
-    assertTrue(cuts.all { it.x1 == it.x2 })
-    assertPlaces(listOf(9.9375, 3.8125), cuts.map { it.x1 - MARGIN })
-    assertTrue(cuts.all { it.y2 - it.y1 == 6.25 }, "$cuts")
-    val sizes = diagram.elements.filterIsInstance<DiagramElement.Dimension>()
-    assertEquals(
-      mapOf("23\"" to 2, "50\"" to 1, "6-1/4\"" to 1),
-      sizes.groupingBy { it.label }.eachCount(),
+    assertTrue(cuts.all { it.x1 == it.x2 }, "$cuts")
+    assertPlaces(listOf(6.25, 6.25), cuts.map { it.y2 - it.y1 })
+    val (one, two, end) = diagram.parts()
+    assertPlaces(
+      listOf((one.second + two.first) / 2, (two.second + end.first) / 2),
+      cuts.map { it.x1 - MARGIN },
     )
-    val sections = diagram.dimensions("23\"")
-    assertPlaces(listOf(10.0, 3.875), sections.map { it.first })
-    assertPlaces(listOf(16.0, 9.875), sections.map { it.second })
-    assertPlaces(listOf(0.0, 16.0), diagram.dimensions("50\"").single().toList())
+    assertEquals(
+      listOf("23\"", "23\"", "3-3/4\" left", "50\" in all", "6-1/4\""),
+      diagram.sizes.map { it.label },
+    )
+    val whole = diagram.dimensions("50\" in all").single()
+    assertPlaces(listOf(one.first, end.second), whole.toList())
   }
 
-  /** The strips' ends are 5" and 9" apart, so one stretch is to length and the next is not. */
+  /** The section's break is where only the longest strip reaches, so the others stay whole. */
   @Test
   fun shorterStripsStillEndInTheirOrder() {
-    val strips = shared.shapes.filter { !it.hatched }
-    val joined = strips.joined()
-    // 17" left over with the kerf, then 5" to the 18" strip, 9" to the 9" one, and its 9".
-    assertPlaces(listOf(6.125, 11.125, 17.125), joined.map { it[0] })
-    assertPlaces(List(3) { 23.125 }, joined.map { it[0] + it[2] })
-    assertPlaces(listOf(3.0, 14.125, 20.125), shared.breaks)
-    assertEquals(listOf("A", "B", "C"), strips.mapNotNull { it.label })
-    assertPlaces(listOf(6.125, 23.125), shared.dimensions("23\"").single().toList())
-    assertPlaces(listOf(0.0, 23.125), shared.dimensions("40\"").single().toList())
+    val strips = shared.shapes.filter(strip).joined()
+    val (section, _) = shared.parts()
+    assertPlaces(List(3) { section.first }, strips.map { it[0] })
+    val ends = strips.map { it[0] + it[2] }
+    assertEquals(section.second, ends[0], TOLERANCE)
+    assertTrue(ends[0] > ends[1] + 1 && ends[1] > ends[2] + 1 && ends[2] > 1, "$ends")
+    assertEquals(listOf("A", "B", "C"), shared.shapes.filter(strip).mapNotNull { it.label })
+    assertEquals(1, shared.breaks.count { it < section.second })
   }
 
   @Test
-  fun aPieceWithNoStretchOverSixInchesIsDrawnToScale() {
+  fun aShortPieceIsDrawnToScale() {
     val piece = maple(inch(0, 3, 4), inch(3), inch(11))
     val strips =
       listOf(
@@ -536,12 +518,14 @@ class PieceCutsTest {
       )
     val diagram = diagram(plan(strips, piece), piece)
     assertBoxes(
-      listOf(listOf(3.0, 0.0, 8.0, 1.25), listOf(5.0, 1.375, 6.0, 1.25)),
-      diagram.shapes.filter { !it.hatched }.joined(),
+      listOf(listOf(0.0, 0.0, 8.0, 1.25), listOf(0.0, 1.375, 6.0, 1.25)),
+      diagram.shapes.filter(strip).joined(),
     )
+    // The end of the shorter strip is lost.
+    assertBoxes(listOf(listOf(6.0, 1.375, 2.0, 1.25)), diagram.shapes.filter(waste).joined())
     assertTrue(diagram.shapes.none { it.broken })
     assertEquals(emptyList(), diagram.breaks)
-    assertPlaces(listOf(2.9375), diagram.lines.map { it.x1 - MARGIN })
+    assertPlaces(listOf(8.0625), diagram.lines.map { it.x1 - MARGIN })
   }
 
   /**
@@ -563,7 +547,7 @@ class PieceCutsTest {
     for ((box, place) in boxes.zip(places)) {
       assertEquals(place.first.inches * factor, box[1], TOLERANCE)
       assertEquals(place.second.inches * factor, box[3], TOLERANCE)
-      assertEquals(6.0, box[2], TOLERANCE)
+      assertEquals(drawn.drawnLengths().single(), box[2], TOLERANCE)
     }
     return factor
   }

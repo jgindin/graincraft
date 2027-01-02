@@ -64,7 +64,8 @@ enum class LabelAlign {
  * A label at its place: `x`, `y` is its top-left in inches, and `align` the edge of that box its
  * text is drawn from. `fill` is the shape it sits on, for the ink, or null on the page; `leader` is
  * the path from the label to what it names when it had to move away, or null. `owner` is the index
- * in [PlacedDiagram.shapes] of the element it names, or null for a note.
+ * in [PlacedDiagram.shapes] of the element it names, or null for a note. `onHatching` is whether it
+ * sits on a hatched shape, where a renderer clears the hatching from behind it.
  */
 data class PlacedLabel(
   val text: String,
@@ -76,6 +77,7 @@ data class PlacedLabel(
   val leader: List<Pair<Double, Double>>?,
   val align: LabelAlign = LabelAlign.CENTRE,
   val owner: Int? = null,
+  val onHatching: Boolean = false,
 )
 
 /**
@@ -168,6 +170,7 @@ private class Placer(
       null,
       clear.align,
       owner(index),
+      onHatching = onShape && elements[index].isHatched,
     )
   }
 
@@ -414,7 +417,8 @@ private fun shapeRequest(
 }
 
 /**
- * Centred beside the middle of the line (above, then below, for a level line; right, then left, for
+ * Centred beside the middle of the line (above, then below, for a level line, or the other way
+ * round if it says so, from the line's start when it is wider than the line; right, then left, for
  * an upright one), then past its far end, then past its near end. A label beside an end or an
  * upright line is drawn from the edge nearest the line.
  */
@@ -428,9 +432,14 @@ private fun dimensionRequest(
   val my = (d.y1 + d.y2) / 2
   val candidates =
     if (abs(d.x2 - d.x1) >= abs(d.y2 - d.y1)) {
+      val above = Rect(mx - w / 2, my - gap - h, w, h)
+      // Too wide for the line it is under, it starts with it, clear of the line before.
+      val start = minOf(d.x1, d.x2)
+      val belowX = if (d.labelBelow && w > abs(d.x2 - d.x1) + TOLERANCE) start else mx - w / 2
+      val below = Rect(belowX, my + gap, w, h)
       listOf(
-        Rect(mx - w / 2, my - gap - h, w, h),
-        Rect(mx - w / 2, my + gap, w, h),
+        if (d.labelBelow) below else above,
+        if (d.labelBelow) above else below,
         Rect(max(d.x1, d.x2) + gap, my - h / 2, w, h, LabelAlign.START),
         Rect(minOf(d.x1, d.x2) - gap - w, my - h / 2, w, h, LabelAlign.END),
       )
@@ -474,6 +483,9 @@ private fun strokeBounds(e: DiagramElement, tick: Double, gap: Double): Rect? =
       pointsBounds(listOf(e.x1 to e.y1, e.x2 to e.y2))?.grown(gap * LINE_CLEARANCE)
     else -> null
   }
+
+private val DiagramElement.isHatched: Boolean
+  get() = (this is DiagramElement.Box && hatched) || (this is DiagramElement.Polygon && hatched)
 
 private fun filledBounds(e: DiagramElement): Rect? =
   when (e) {

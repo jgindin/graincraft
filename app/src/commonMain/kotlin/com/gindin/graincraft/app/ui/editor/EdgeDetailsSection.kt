@@ -9,19 +9,17 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.gindin.graincraft.app.ui.components.LengthField
+import com.gindin.graincraft.app.ui.components.SwitchRow
 import com.gindin.graincraft.app.ui.theme.Spacing
 import com.gindin.graincraft.core.design.EdgeProfile
 import com.gindin.graincraft.core.design.EdgeTreatments
@@ -119,15 +117,6 @@ private fun GrooveFields(
       allowZero = false,
       modifier = Modifier.weight(1f),
     )
-  }
-}
-
-/** A setting's name with its on/off switch at the end of the row. */
-@Composable
-internal fun SwitchRow(label: String, tag: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-  Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-    Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-    Switch(checked = checked, onCheckedChange = onChange, modifier = Modifier.testTag(tag))
   }
 }
 

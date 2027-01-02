@@ -23,7 +23,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.SuggestionChipDefaults
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -43,6 +42,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import com.gindin.graincraft.app.ui.components.LabelledSwitch
 import com.gindin.graincraft.app.ui.components.ScrollingColumn
 import com.gindin.graincraft.app.ui.preview.ColorSwatch
 import com.gindin.graincraft.app.ui.theme.Spacing
@@ -243,16 +243,16 @@ internal fun SuggestWoodsDialog(
         RoleRows(inputs.board.build.roles, model, woods)
         LimitSwitch(
           "Include Caution woods",
+          "suggest-caution",
           model.includeCaution,
           model::setCaution,
-          Modifier.testTag("suggest-caution"),
         )
         if (inputs.pieces.isNotEmpty()) {
           LimitSwitch(
             "Only woods I have",
+            "suggest-owned",
             model.ownedOnly,
             model::limitToOwned,
-            Modifier.testTag("suggest-owned"),
           )
         }
         Suggestions(model, inputs, woods, preview)
@@ -312,18 +312,10 @@ private val ROLE_LABEL_WIDTH = 96.dp
 @Composable
 private fun LimitSwitch(
   label: String,
+  tag: String,
   checked: Boolean,
   onChange: (Boolean) -> Unit,
-  modifier: Modifier,
-) {
-  Row(
-    horizontalArrangement = Arrangement.spacedBy(Spacing.md),
-    verticalAlignment = Alignment.CenterVertically,
-  ) {
-    Switch(checked = checked, onCheckedChange = onChange, modifier = modifier)
-    Text(label, style = MaterialTheme.typography.bodyMedium)
-  }
-}
+) = LabelledSwitch(label, tag, checked, onChange, Spacing.md, MaterialTheme.typography.bodyMedium)
 
 @OptIn(ExperimentalLayoutApi::class) // FlowRow is still experimental in Compose foundation
 @Composable

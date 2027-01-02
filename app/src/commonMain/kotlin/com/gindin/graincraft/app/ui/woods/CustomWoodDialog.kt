@@ -16,7 +16,6 @@ import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -28,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.gindin.graincraft.app.ui.components.LabelledSwitch
 import com.gindin.graincraft.app.ui.components.ScrollingColumn
 import com.gindin.graincraft.app.ui.components.WholeNumberKeys
 import com.gindin.graincraft.app.ui.components.WideDialogProperties
@@ -228,17 +228,15 @@ private fun RatingSection(form: CustomWoodForm, shown: Suitability?, computed: S
         Text("• $it", style = MaterialTheme.typography.bodySmall)
       }
     }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-      Switch(
-        checked = form.overriding,
-        onCheckedChange = {
-          form.overriding = it
-          if (it) form.overrideRating = computed?.edgeGrain?.rating ?: form.overrideRating
-        },
-        modifier = Modifier.testTag("custom-override"),
-      )
-      Text("Override the rating", modifier = Modifier.padding(start = Spacing.sm))
-    }
+    LabelledSwitch(
+      "Override the rating",
+      "custom-override",
+      checked = form.overriding,
+      onChange = {
+        form.overriding = it
+        if (it) form.overrideRating = computed?.edgeGrain?.rating ?: form.overrideRating
+      },
+    )
     if (form.overriding) {
       EnumDropdown(
         label = "Rating for both grains",

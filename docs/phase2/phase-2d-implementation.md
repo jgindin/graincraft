@@ -206,9 +206,10 @@ other way round. `cuttingDiagram` also takes the strips, for their lengths, and 
 leftovers. A strip's letter, in the diagram and the steps, comes from its id through `stripLetters`
 in `StripNeed.kt` (A to Z without I, M and O, then AA, AB), so a wood's letters need not run on.
 They are letters because the glue-up tables number the strips by their place in the panel. The owner
-later chose to shorten long pieces: between two neighbouring ends or cuts, a stretch over 6" is
-drawn 6" long with a break mark. Across the board everything is in proportion, stretched by one
-factor, at most 4, when the narrowest strip is too narrow to hold its letters.
+later chose to shorten long pieces with break marks (Task 8b says how), and had the steps and the
+drawing changed after trying them; the table below is as they are now. Across the board
+everything is in proportion, stretched by one factor, at most 4, when the narrowest strip is too
+narrow to hold its letters.
 
 **Files:** Create `core/.../guide/PieceCuts.kt`; move `PieceSize.text(f)` from the app's `RackText.kt` to
 `StockPiece.kt`, public. Test `PieceCutsTest`, `LabelPlacerTest` (the new diagrams keep labels apart).
@@ -218,7 +219,7 @@ factor, at most 4, when the narrowest strip is too narrow to hold its letters.
 ```kotlin
 fun cuttingSteps(
   planned: PlannedPiece, strips: List<StripNeed>, profile: ShopProfile, f: UnitFormatter,
-): List<String>
+): List<CuttingStep>                                                  // a line, and lines under it
 fun leavesText(leftovers: Leftovers, f: UnitFormatter): String?      // null when nothing is left
 fun cuttingDiagram(
   planned: PlannedPiece, strips: List<StripNeed>, woods: Woods, profile: ShopProfile,
@@ -226,27 +227,26 @@ fun cuttingDiagram(
 ): Diagram
 ```
 
-Steps, per section in order, sections started by "Section 2: " when there are several:
+Steps, one operation at a time over all the sections. With one section no step names it:
 
 | When | Text |
 |---|---|
-| the section is shorter than what is left of the piece after the earlier sections and kerfs | `Crosscut 23" from the end without the label.` |
-| rough | `Joint one edge, and plane to 1-9/16".` |
-| surfaced and thicker than `planedTo` | `Plane to 1-9/16".` |
-| always | `Rip 3 strips 1-1/2" wide.` or `Rip 1 strip 1-9/16" wide and 2 strips 1-1/2" wide.` |
-| strips thinner than `planedTo`, and every strip of that rip is as thin | `Plane the 1-1/2" strips to 1-9/16" thick.` |
-| strips thinner than `planedTo`, among thicker or thinner ones of that rip | `Plane strips B and C to 3/4" thick.` |
-| strips shorter than the section, all its strips of one rip and thickness | `Cut 2 strips to 18" long.` |
-| strips shorter than the section, its strips differing | `Cut strips B and C to 18" long.` |
+| sections shorter than what is left of the piece, a step for each run of one length | `Crosscut 23" from one end.` or `Crosscut 4 lengths of 23" from one end: sections 1 to 4.`, later ones `from the same end`, and `The rest is section 4.` when the last takes all that is left |
+| rough | `Joint one edge, and plane to 1-9/16".` or `Joint one edge of each section.` |
+| rough with several sections, or surfaced and thicker than `planedTo` | `Plane to 1-9/16".`, `Plane each section to 9/16".` or `Plane sections 1, 2 and 3 to 9/16", and section 4 to 1/2".` |
+| always, a step for each width and count | `Rip 2 strips 1-9/16" wide: L and N.`, `Rip 1 strip 1-9/16" wide from section 4: B.` or `Rip 3 strips 1-9/16" wide from each of sections 1, 2 and 3:`, a line under it for each section: `Section 3: AD, AE and A` |
+| strips thinner than `planedTo`, a step for each thickness | `Plane strip A, from section 3, to 1/2" thick.` or `Plane these strips to 1/2" thick:` with a line for each section |
+| strips shorter than the section, a step for each length | `Cut strips B and C to 18" long.`, by section as above |
+| an end of 1" or more is left over | `Check that WAL 8 is still on the 3" piece left over. Pencil it on again if your mark was on a part you cut off.` |
 
 Cross-sections use `formatFine`, lengths `format`. `leavesText` is
 `Leaves 8/4 × 6-1/4" × 26-7/8", and 1-9/16" × 1-1/8" × 23"`.
 
 The diagram is the piece's wide face, in proportion across the board, stretched when strips are
 narrow, and with long stretches along it shortened by a break mark, its length across the page: the
-label's end at the left with the label as `Text`, sections from the right, strips as filled lettered
-`Box`es, leftovers `hatched`, dashed `Line`s at crosscuts, and a `Dimension` for the length, the
-width and each section.
+label as `Text` above it, sections from the left, numbered when there are several, strips as filled
+lettered `Box`es, leftovers `hatched`, the end left over named, waste without a fill, dashed `Line`s
+at crosscuts, and a `Dimension` for each section, the end left over, the length and the width.
 
 - [ ] **Step 1: Write the failing tests.** The exact steps for V (two sections), W's `WAL 14`
   (the design's three lines) and X; a surfaced piece already to thickness; a shared section with a
@@ -335,7 +335,7 @@ shopping list. Otherwise:
 - "From your lumber", only when `plan.pieces` is not empty: a row per piece (tag `plan-piece-<id>`)
   with swatch, label, "3 strips" and location. It opens in place to the diagram, steps and leaves
   line.
-- "Shopping list" from `shopping`, each line with "Boards at least 1-13/16" wide and 23" long", or
+- "Shopping list" from `shopping`, each line with "Boards at least 2" wide and 23" long", or
   "Glue up from narrower boards, at least 23" long". With nothing to buy: "Nothing to buy."
 - When a piece of the board's woods exists but strips are unplaced: "Not planned from your lumber: 4
   Black Walnut strips."
@@ -479,6 +479,23 @@ lumber. A suggestion whose plan leaves nothing unplaced shows "You have the lumb
 - [ ] **Step 2:** Run; they fail. **Step 3:** Implement. **Step 4:** Run the suggestion tests and
   update that dialog's goldens only if the switch shows in them.
 - [ ] **Step 5: Commit** (`suggest-owned-woods`).
+
+## Task 8b: What the owner found when trying the Lumber tab
+
+**Status:** Built. What the owner could not follow on two real boards, `CHE 3` and `WAL 8`:
+
+- Nothing assumes where on a board its label is pencilled. Steps say "from one end", and the last one
+  has the owner check that the piece left over still has its label.
+- Steps go by operation instead of by section, and name each strip where it is ripped. A step is a
+  `CuttingStep`: its text, and a line for each section under it when it is done to several.
+- The drawing runs from section 1 at the left to the end left over at the right, which has the
+  piece's name, its length and the board's width beside it. A long board is shortened until the
+  drawing, that width included, shows whole on a 360 dp phone. A longer stretch is always drawn
+  longer, with at most one break in each section and in the end.
+- An opened piece has **Details**, the Lumber screen's own dialog over the design, in both apps.
+- The smallest board to buy is rounded up to the next 1/4", or 5 mm; only its text is.
+- The packet leaves the shopping list out when the plan leaves nothing to buy.
+- Clicking the words of a labelled switch turns it, in every screen that has one (`LabelledSwitch`).
 
 ## Task 9: Boards in progress (core and the file)
 

@@ -2,7 +2,6 @@ package com.gindin.graincraft.app.ui.shop
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,7 +15,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -27,9 +25,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import com.gindin.graincraft.app.ui.components.LabelledSwitch
 import com.gindin.graincraft.app.ui.components.ScrollingColumn
 import com.gindin.graincraft.app.ui.theme.Spacing
 import com.gindin.graincraft.core.design.FlatteningMethod
@@ -256,16 +254,14 @@ private const val RESAW_INCHES = 6
 private fun BandsawCard(p: ShopProfile, onChange: ((ShopProfile) -> ShopProfile) -> Unit) {
   val height = p.resawMaxHeight
   ShopCard("Bandsaw") {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-      Switch(
-        checked = height != null,
-        onCheckedChange = {
-          onChange { s -> s.copy(resawMaxHeight = if (it) Length.inches(RESAW_INCHES) else null) }
-        },
-        modifier = Modifier.testTag("shop-has-bandsaw"),
-      )
-      Text("I have a bandsaw", modifier = Modifier.padding(start = Spacing.sm))
-    }
+    LabelledSwitch(
+      "I have a bandsaw",
+      "shop-has-bandsaw",
+      checked = height != null,
+      onChange = {
+        onChange { s -> s.copy(resawMaxHeight = if (it) Length.inches(RESAW_INCHES) else null) }
+      },
+    )
     if (height == null) {
       Help("Without one, a bookmatched board can't be built; it is resawn on a bandsaw.")
     }

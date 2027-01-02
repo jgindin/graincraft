@@ -35,11 +35,10 @@ fun shoppingFor(strips: List<StripNeed>, profile: ShopProfile): Shopping {
 }
 
 /**
- * The smallest board to look for. A size to buy at least is given to the 64th, because one rounded
- * down to the owner's precision could be too small.
+ * The smallest board to look for. Only the text is rounded, as [UnitFormatter.formatAtLeast] does.
  */
 fun ToBuy.boardText(f: UnitFormatter): String {
-  val length = f.formatFine(minLength)
-  return minWidth?.let { "Boards at least ${f.formatFine(it)} wide and $length long" }
+  val length = f.formatAtLeast(minLength)
+  return minWidth?.let { "Boards at least ${f.formatAtLeast(it)} wide and $length long" }
     ?: "Glue up from narrower boards, at least $length long"
 }

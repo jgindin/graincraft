@@ -397,12 +397,15 @@ In [core/.../guide/](../core/src/commonMain/kotlin/com/gindin/graincraft/core/gu
   diagram is panel 2's cross-section with the turned sticks hatched. A face-grain board's end in
   the glue-up, and in the opened book, carries its ring arc (`GuideStrip.heartUp`).
 - `PieceCuts.kt` is how one planned piece of rack lumber is broken down: `cuttingSteps`,
-  `leavesText` and `cuttingDiagram`, the piece's wide face with its sections cut from the end without
-  the label, strips lettered (`stripLetters`, which the
-  steps share) and leftovers hatched. Across the board, `Across` keeps
-  everything in proportion and stretches it when strips are too narrow for their letters; along it,
-  `Along` shortens each stretch over 6" between two ends or cuts and marks it broken. It is here
-  because it reads `core.stock`, which never reads the guide.
+  `leavesText` and `cuttingDiagram`. The steps (`CuttingStep`, a line with lines under it) go one
+  operation at a time over all the sections (`StepWriter`), and name each strip by its letter
+  (`stripLetters`) where it is ripped. The diagram is the piece's wide face: sections from the left,
+  then the end left over, leftovers hatched and waste without a fill. Across the board, `Across`
+  keeps everything in proportion and stretches it when strips are too narrow for their letters;
+  along it, `Along` shortens the longest stretches of a long board, a longer one always drawn
+  longer, and marks them broken. `Room` is what the texts leave for the board and need on it.
+  Nothing may assume where on the board its label is pencilled. It is here because it reads
+  `core.stock`, which never reads the guide.
 - `LumberGuide.kt` is `CompiledDesign.withLumber(plan, woods, profile, f)`: the same design, its
   milling stage naming the strips each piece gives ("Cut strips E, F and G from WAL 14, by its steps
   under "From your lumber"."), or what stock to buy. How to cut a piece is only in its own
@@ -507,6 +510,7 @@ Lumber tab shows (section 18).
 - `Shopping.kt`: `shoppingFor(strips, profile)`, what to buy for the strips not placed: the cut
   list's board feet (`lumber`), and for each wood and thickness the smallest board that gives all of
   its strips. A rip wider than `WIDE_LUMBER` names no width, since that part is glued up.
+  `boardText` says that board, rounded up to the next 1/4" or 5 mm (`formatAtLeast`).
 - `CutListPlan.kt`: `planCutList(parts, pieces, profile)`, the plan of a whole cut list with what is
   left to buy. The Lumber tab, packet, library and wood suggestions all use it, so they agree about
   a board.
@@ -523,7 +527,8 @@ In [core/.../packet/](../core/src/commonMain/kotlin/com/gindin/graincraft/core/p
   `"<name> - shop packet.html"`. All text is escaped.
 - `PacketLumber.kt`: what the rack gives of the board. With a piece planned, the packet adds "From
   your lumber" (each piece's place, diagram, steps and leftovers) before a shopping list of only the
-  rest, and its guide names the pieces. With none it is the same packet as without lumber.
+  rest, left out when that is nothing, and its guide names the pieces. With none it is the same
+  packet as without lumber.
 
 ## 10a. Combining two devices' changes
 
@@ -785,6 +790,9 @@ In [ui/woods/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/woods/)
   `AppController.commitTyping` does it for leaving the editor and closing the window.
 - `ShopViewModel.update` takes a change, not a profile: a click elsewhere commits the typed length
   just before the click's own change, and both must land.
+- `LabelledSwitch` (switch first) and `SwitchRow` (switch at the end of the row) are the app's only
+  labelled switches. The row is one `toggleable` with the switch's role, so its words turn it too;
+  its tag is on the row.
 - Everything that scrolls up and down shows a scrollbar beside it, from
   `ui/components/ScrollIndicators.kt`: `ScrollingColumn` (a scrolling column with its bar, tagged
   `<name>-scrollbar`, and an optional `contentPadding` inside the scroll so a screen's bar sits at
@@ -1118,8 +1126,10 @@ In [ui/editor/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/editor
   until then the guide is the design's own. With no lumber to plan from, `LumberTab` lists
   everything to buy. `FromYourLumber` has a row per planned piece, which opens to its cutting
   diagram, steps and leftovers, and the other designs that plan on it; the screens keep which are
-  open. Those designs (`alsoPlannedBy`) come from the library and join the plan once it is made, so
-  a change to another design plans nothing here again.
+  open (`OpenPieces`). Its **Details** shows the Lumber screen's own `PieceDetails` over the design,
+  with every action, through `rememberPieceDetails` in both apps. Those designs (`alsoPlannedBy`)
+  come from the library and join the plan once it is made, so a change to another design plans
+  nothing here again.
 - `DiagramCanvas` draws a core `Diagram` (inches) from `LabelPlacer`'s `PlacedDiagram`
   (`placedFor`, `FittedDiagram`): labels are at the theme's small label size however the drawing
   is scaled, and the drawing is fitted to the pane but never below 15 dp an inch (unless it is at

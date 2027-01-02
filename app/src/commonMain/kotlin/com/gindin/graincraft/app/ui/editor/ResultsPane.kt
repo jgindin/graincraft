@@ -11,7 +11,6 @@ import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.MutableState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -19,6 +18,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import com.gindin.graincraft.app.ui.lumber.BoardLumberState
+import com.gindin.graincraft.app.ui.lumber.OpenPieces
 import com.gindin.graincraft.app.ui.theme.Spacing
 import com.gindin.graincraft.core.audit.Severity
 import com.gindin.graincraft.core.compile.CompileResult
@@ -119,8 +119,7 @@ internal fun issueSummary(
  *
  * @param lumber how the board comes from the owner's lumber. The guide names its pieces only when
  *   it is the plan of the very compile shown; the Lumber tab checks the same.
- * @param openPieces the ids of the pieces whose cuts that tab shows. The screen keeps it, because
- *   the results leave the composition while the preview shows.
+ * @param openPieces the pieces whose cuts that tab shows.
  */
 @Composable
 internal fun ResultContent(
@@ -130,7 +129,7 @@ internal fun ResultContent(
   compiled: CompiledDesign?,
   errors: List<CompileError>,
   lumber: BoardLumberState?,
-  openPieces: MutableState<Set<String>>,
+  openPieces: OpenPieces,
   modifier: Modifier,
 ) {
   val current = shownCompile(compile, compiled, errors)

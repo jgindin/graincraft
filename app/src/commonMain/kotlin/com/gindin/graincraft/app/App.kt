@@ -70,9 +70,7 @@ internal fun AppShell(
   val library = libraryViewModel(graph, rack, woodsViewModel, shopViewModel) { formatterNow }
   // Thumbnails are compiled from these, so they are rebuilt when any of them changes.
   LaunchedEffect(formatter, woods, profile) { library.inputsChanged() }
-  LaunchedEffect(Unit) {
-    graph.store.notices.attempt("empty the trash") { graph.store.purgeTrash(graph.clock()) }
-  }
+  EmptyTheTrash(graph)
   val nav = rememberShellNavigation(controller, onLeftEditor = library::refresh)
   val woodSearch = rememberWoodSearchFocus(nav)
   val notices = rememberStoreNotices(graph)
@@ -95,6 +93,7 @@ internal fun AppShell(
               graph,
               rack,
               editorFactory(graph, woodsViewModel, shopViewModel, formatterFlow),
+              newRack = { graph.newRack(rack, woodsViewModel, shopViewModel) },
             )
           else ->
             RailScreen(
@@ -133,10 +132,11 @@ private fun DesignsDestination(
   graph: AppGraph,
   rack: SharedRack,
   newEditor: (BoardDesign) -> EditorViewModel,
+  newRack: () -> RackViewModel,
 ) {
   val openId = nav.openDesignId
   if (openId != null) {
-    EditorRoute(openId, library, controller, graph, rack, onBack = nav::back, newEditor)
+    EditorRoute(openId, library, controller, graph, rack, onBack = nav::back, newEditor, newRack)
   } else {
     LibraryScreen(
       library,
@@ -164,6 +164,14 @@ private fun editorFactory(
     graph.storage.state.value.deviceName,
     compileDispatcher = graph.compute,
   )
+}
+
+/** Deletes the designs that have been in the trash long enough, once as the app starts. */
+@Composable
+internal fun EmptyTheTrash(graph: AppGraph) {
+  LaunchedEffect(Unit) {
+    graph.store.notices.attempt("empty the trash") { graph.store.purgeTrash(graph.clock()) }
+  }
 }
 
 /** Shows each of the store's notices once, such as a settings file it had to keep aside. */
@@ -241,9 +249,7 @@ internal fun RailScreen(
     Destination.SHOP -> ShopScreen(shopViewModel)
     Destination.LUMBER ->
       RackScreen(
-        viewModel {
-          RackViewModel(rack, woodsViewModel.woods, shopViewModel.profile, graph.compute)
-        },
+        viewModel { graph.newRack(rack, woodsViewModel, shopViewModel) },
         detailsBeside = !onDesktop && isExpanded(),
       )
     else -> PlaceholderScreen(destination)

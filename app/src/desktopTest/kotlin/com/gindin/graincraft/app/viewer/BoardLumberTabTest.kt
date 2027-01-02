@@ -22,7 +22,7 @@ class BoardLumberTabTest {
       onNodeWithTag("lumber-hard-maple-8").performScrollTo().assertIsDisplayed()
       onNodeWithTag("lumber-black-walnut-8").assertDoesNotExist()
       onNodeWithTag("plan-piece-wal14").performScrollTo().performClick()
-      onNodeWithText("Rip 3 strips 1-1/2\" wide.").performScrollTo().assertIsDisplayed()
+      onNodeWithText("Rip 3 strips 1-1/2\" wide: E, F and G.").performScrollTo().assertIsDisplayed()
     }
 
   @Test
