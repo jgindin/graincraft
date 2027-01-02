@@ -7,6 +7,7 @@ import com.gindin.graincraft.core.units.Length
 import com.gindin.graincraft.core.units.Nominal
 import com.gindin.graincraft.core.units.boardFeet
 import kotlin.math.floor
+import kotlinx.serialization.Serializable
 
 private const val BOARD_FOOT_DIVISOR = 144.0
 private const val TENTHS = 10
@@ -21,7 +22,8 @@ private const val ROUNDING_EPSILON = 1e-9
  * thicker than any stock in the profile: laminate the part or buy thicker stock. Such a part has
  * `fromThickness` as the smaller dimension and `ripWidth` as the other, and is priced as rough
  * stock `fromThickness` thick rounded up to the next quarter inch. A `bevel` part is a blank that
- * is bevel-ripped once milled, so its sizes come from the angle.
+ * is bevel-ripped once milled, so its sizes come from the angle. `orientation` is how the part may
+ * lie in any stock, so lumber on hand can be matched to it.
  */
 data class CutPart(
   val speciesId: String,
@@ -34,6 +36,7 @@ data class CutPart(
   val ripWidth: Length,
   val laminated: Boolean,
   val panelNames: List<String>,
+  val orientation: PartOrientation,
   val bevel: BevelRip? = null,
 )
 
@@ -92,7 +95,8 @@ internal data class PartSize(
 )
 
 /** How a part lies in its stock. */
-internal enum class PartOrientation {
+@Serializable
+enum class PartOrientation {
   /** Its edge shows on the board's face, so its width is the stock thickness. */
   EDGE_ON,
 
@@ -138,6 +142,7 @@ internal fun cutPart(
       rip,
       size.laminated,
       panelNames,
+      orientation,
     )
 
   val width = size.width

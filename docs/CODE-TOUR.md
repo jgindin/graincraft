@@ -260,7 +260,8 @@ In [core/.../fabrication/](../core/src/commonMain/kotlin/com/gindin/graincraft/c
   (`PartOrientation` and `cutPart` in `CutList.kt`).
 - `CutList.kt` has `CutPart`, `lumber`, which sums board feet per species, and per species and
   stock thickness (`byStock`, the shopping list), with kerf and milling waste (a part no stock fits is priced at its thickness rounded up to a quarter inch), and
-  `formatBoardFeet`, which shows them to 0.1 BF.
+  `formatBoardFeet`, which shows them to 0.1 BF. Each `CutPart` also keeps its `PartOrientation`,
+  how it may lie in any stock.
 - `CutListTable.kt` has `cutListTable(parts, woods, formatter)`, the one written form of the cut
   list (Wood, Qty, Size W × H × L, Mill from, Panels, and a legend). A laminated part says "glued
   from two boards" and a part no stock fits says to laminate or buy thicker stock. A bevelled
@@ -442,8 +443,9 @@ In [core/.../palette/](../core/src/commonMain/kotlin/com/gindin/graincraft/core/
 ## 9b. The lumber rack
 
 In [core/.../stock/](../core/src/commonMain/kotlin/com/gindin/graincraft/core/stock/). The
-owner's lumber, as the [phase 2c design](phase2/phase-2c-lumber-rack-design.md) describes; designs
-do not read it yet.
+owner's lumber, as the [phase 2c design](phase2/phase-2c-lumber-rack-design.md) describes, and the
+matching of a design's strips to it, from the
+[phase 2d design](phase2/phase-2d-boards-from-lumber-design.md); no screen shows a plan yet.
 
 - `StockPiece.kt`: `StockPiece` (a never-changing `id`, its pencil `label`, wood, `PieceSize`,
   location, price per board foot in hundredths, parent, removal), `PieceThickness` (`Rough` by
@@ -477,6 +479,12 @@ do not read it yet.
   the check calls usable is one the cut list could cut from.
 - `PieceCheckText.kt`: the verdict's headline and lines in the owner's units, and `KindFit.text`
   for one kind's line.
+- `StripNeed.kt`: `StripNeed`, one copy of a cut list row, with `stripsOf` and `partsOf` between the
+  two, and `fits`, whether lumber of a size can give the strip. How it may lie comes from the row's
+  `PartOrientation`.
+- `LumberPlan.kt`: `planLumber(strips, pieces, profile)`, a pure function giving a `LumberPlan`: the
+  sections to crosscut from each piece, the strips to rip from each, and the strips not placed.
+  Strips go longest first, each where it wastes least. The caller leaves out removed pieces.
 
 ## 10. Shop packet
 
