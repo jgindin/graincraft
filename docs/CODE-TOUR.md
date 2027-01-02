@@ -607,16 +607,18 @@ engine (12a) calls them. They give the same answer whichever device is asking.
   cut it while apart, which shows in the times and in what the cuts left, it is flagged with
   `checkLeftovers` and stays in the rack while either side has some of it left. A flag is kept until
   a side that has seen every cut clears it. A side that has all that the other's cuts left knew of
-  them (`knewOfBoth`), so nothing is flagged. With nothing agreed, a side with the only cut is
-  right.
+  them (`knewOfBoth`), so nothing is flagged, and it also tells whether the piece is in the shop. A
+  piece that one cut used up is in the shop if either side put it back. With nothing agreed, a side
+  with the only cut is right.
 - `BuildCombine.kt`: `combineBuilds` joins the boards: every cut is kept, a claim goes only when it
   was cut, and a board when it was stopped on one side, unless the other has since recorded a cut
   for it or marked it as built. `settled` then decides what two boards both want, the same on every
   device: one board for a design unless several have cuts, one board for a piece, one place for a
   strip, and why each other claim was lost. `combineRacks` applies it last. With three devices
   apart, which board holds a piece can depend on who syncs first, but never what was cut:
-  `BuildCombineRandomTest` checks both. `TurnsRandomTest` has devices sync in turns and go on, and
-  checks that no piece cut apart loses its flag.
+  `BuildCombineRandomTest` checks both. `TurnsRandomTest` has devices sync in turns and go on,
+  now and then without hearing that an upload arrived, and checks that no piece cut apart loses its
+  flag and none in the shop goes without one.
 - `DesignCombine.kt`: `combineDesign` settles one design from where it is on each side (`Live`,
   `Trashed`, `Gone`) or keeps both boards. `sameBoard` ignores the save counters, and `copyName`
   names the copy for its device.

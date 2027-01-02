@@ -5,6 +5,8 @@ import com.gindin.graincraft.core.stock.PieceSize
 import com.gindin.graincraft.core.stock.Rack
 import com.gindin.graincraft.core.stock.RemovalReason
 import com.gindin.graincraft.core.stock.StockPiece
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.jsonObject
 
 private val SIZE_FIELDS = setOf("thickness", "width", "length")
@@ -34,7 +36,14 @@ private constructor(
   /** One side is a copy from before the last cut, so the other knows all there is. */
   private val oldCopy = before == null && !sameTime && (earlier.cutAt == null || knewOfBoth())
 
+  /** One cut used the piece up, and the side that has it all the same put it back. */
+  private val isPutBack =
+    sameTime && listOf(earlier, later).let { s -> s.any { it.isInShop } && s.any { it.usedByCut } }
+
   private val toCheck = apart || (noneAgreed && (usedUpUnexplained() || cutUnexplained()))
+
+  /** The later side's word counts on whether the piece is in the shop, and not the later save. */
+  private val laterTells = !sameTime && (toCheck || oldCopy || knewOfBoth())
 
   private fun bothCutSince(): Boolean {
     val known = setOf(before?.cutAtMillis, later.cutAt)
@@ -44,17 +53,18 @@ private constructor(
   /**
    * Whether the later cut was made where the earlier side's last one was known: what that left is
    * there, with all the rest that side has. That is so of an old copy, and of a side that heard no
-   * answer to what it sent. A cut that left nothing to know it by may not have been known.
+   * answer to what it sent. A cut that left nothing to know it by may not have been known, nor that
+   * the piece was taken away since.
    */
-  private fun knewOfBoth(): Boolean = onlyEarlier.isEmpty() && earlier.leftLast
+  private fun knewOfBoth(): Boolean =
+    onlyEarlier.isEmpty() && earlier.leftLast && (earlier.isInShop || earlier.usedByCut)
 
   /**
    * One side used the piece up without a cut to say when, by hand or in an older app. The other may
    * be a copy from before, or may have put the piece back.
    */
   private fun usedUpUnexplained(): Boolean =
-    (earlier.usedUp && later.piece.removed == null) ||
-      (sameTime && later.usedUp && earlier.piece.removed == null)
+    (earlier.usedUp && later.isInShop) || (sameTime && later.usedUp && earlier.isInShop)
 
   /** An older app's cut has no time, but what it left tells of it. */
   private fun cutUnexplained(): Boolean =
@@ -72,8 +82,9 @@ private constructor(
       removed =
         when {
           // While one side still has some of it, it stays in the rack for the owner to check.
-          toCheck && listOf(earlier, later).any { it.piece.removed == null } -> null
-          !sameTime && (toCheck || oldCopy) -> later.piece.removed
+          toCheck && listOf(earlier, later).any { it.isInShop } -> null
+          isPutBack -> null
+          laterTells -> later.piece.removed
           else -> merged.removed
         },
       cutAtMillis = later.cutAt,
@@ -101,11 +112,16 @@ private constructor(
   /** The [choice] as [combine] makes it, or null where the warning to check the piece tells it. */
   fun correct(choice: FieldChoice): FieldChoice? {
     val field = choice.path.last()
-    val ofTheCut = field in SIZE_FIELDS || (field == "removed" && (toCheck || oldCopy))
-    if (toCheck && ofTheCut) return null
-    val cut =
-      WorkspaceJson.json.encodeToJsonElement(StockPiece.serializer(), later.piece).jsonObject
-    return if (!ofTheCut || sameTime || choice.kept == cut[field]) choice
+    val isSize = field in SIZE_FIELDS
+    val isRemoved = field == "removed"
+    if (toCheck && (isSize || isRemoved)) return null
+    val kept =
+      when {
+        isRemoved && isPutBack -> JsonNull
+        (isSize && !sameTime) || (isRemoved && laterTells) -> later.field(field)
+        else -> choice.kept
+      }
+    return if (choice.kept == kept) choice
     else choice.copy(kept = choice.dropped, dropped = choice.kept)
   }
 
@@ -142,7 +158,15 @@ private class PieceSide(val piece: StockPiece, since: Map<String, Long>) {
 
   /** The last cut left something. */
   val leftLast = since.values.any { it == cutAt }
+  val isInShop = piece.removed == null
   val usedUp = piece.removed?.reason == RemovalReason.USED
+
+  /** Nothing was left of the piece itself, rather than that someone took it away since. */
+  val usedByCut = usedUp && piece.removed?.atMillis == cutAt
+
+  fun field(name: String): JsonElement =
+    WorkspaceJson.json.encodeToJsonElement(StockPiece.serializer(), piece).jsonObject[name]
+      ?: JsonNull
 }
 
 /** By piece, its leftovers and the cuts that boards recorded in it: their ids, and their times. */

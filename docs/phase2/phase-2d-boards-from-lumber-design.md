@@ -464,7 +464,10 @@ strip that is now shorter than its section still comes out of it, so the board k
   both cuts and its word counts too. Otherwise, as when a cut left nothing but the piece, two
   different cuts count as made apart. If one side used the piece up without recording a cut, or cut
   it in an app from before cuts had a time, it stays in the list and its leftovers need checking.
-  This last rule is not for a piece that was only added since the two last agreed.
+  This last rule is not for a piece that was only added since the two last agreed. The rule on what
+  was known also holds when a device never heard that its changes had arrived. So a piece that it
+  used up, and that was then put back elsewhere and perhaps cut again, stays in the list. A piece
+  taken away by hand after such a cut, and cut again elsewhere, stays to be checked.
 - **A board is built on one device and changed on the other:** it is built, and holds nothing. Cuts
   recorded on either are kept.
 - **A board is stopped on one device and changed on the other:** it is stopped, unless the other

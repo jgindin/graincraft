@@ -1,6 +1,7 @@
 package com.gindin.graincraft.core.sync
 
 import com.gindin.graincraft.core.stock.Rack
+import com.gindin.graincraft.core.stock.RecordedCuts
 import com.gindin.graincraft.core.stock.RemovalReason
 import com.gindin.graincraft.core.stock.StockPiece
 import com.gindin.graincraft.core.stock.duplicateLabels
@@ -67,7 +68,8 @@ class TurnsRandomTest : RandomDevicesBase() {
     for (id in known.unchecked) assertTrue(piece(id).checkLeftovers, "$id not flagged: $why")
   }
 
-  private fun sync(place: Place, remote: Place, why: String) {
+  /** @param answered false when the upload arrives and [place] never hears that it did. */
+  private fun sync(place: Place, remote: Place, why: String, answered: Boolean = true) {
     val (mine, theirs) = place.device to remote.device
     val a = RackSide(mine.rack, mine.at)
     val b = RackSide(theirs.rack, theirs.at)
@@ -76,7 +78,11 @@ class TurnsRandomTest : RandomDevicesBase() {
     val known = place.known + remote.known
     rack.check(known, why)
     if (place.base == null) rack.checkUsedUp(mine.rack, theirs.rack, why)
-    place.base = rack
+    for (one in rack.pieces.filter { it.removed != null && !it.checkLeftovers }) {
+      checkGone(one.id, place, remote, why)
+      checkGone(one.id, remote, place, why)
+    }
+    if (answered) place.base = rack
     for (one in listOf(place, remote)) {
       one.device.rack = rack
       one.device.at = maxOf(a.changedAtMillis, b.changedAtMillis)
@@ -92,9 +98,40 @@ class TurnsRandomTest : RandomDevicesBase() {
     }
   }
 
+  /**
+   * The piece [id] is removed without a word, so [one] didn't have it in the shop knowing of all
+   * its cuts. What was taken away by hand is gone, though, unless [one] cut it since and [other]
+   * had a cut of its own before: nothing tells who was first then.
+   */
+  private fun checkGone(id: String, one: Place, other: Place, why: String) {
+    val (here, there) = listOf(one, other).map { p -> p.device.rack.pieces.find { it.id == id } }
+    if (here == null || there?.removed == null || here.removed != null) return
+    if (!one.known.of(id).containsAll(other.known.of(id))) return
+    val byHand = there.removed.atMillis != there.cutAtMillis
+    val known = setOf(agreedCut(id, one, other), here.cutAtMillis)
+    assertTrue(byHand && there.cutAtMillis in known, "$id is gone from ${one.device.name}: $why")
+  }
+
+  private fun agreedCut(id: String, one: Place, other: Place): Long? =
+    listOf(one, other)
+      .first { it.device.name != "remote" }
+      .base
+      ?.pieces
+      ?.find { it.id == id }
+      ?.cutAtMillis
+
   private fun Device.checkOne(random: Random) {
     val piece = rack.pieces.filter { it.checkLeftovers }.randomOrNull(random) ?: return
     rack = rack.leftoversChecked(piece.id)
+  }
+
+  /** A piece that was used up has some left after all, and is often cut at once. */
+  private fun Device.putOneBack(random: Random, now: Long) {
+    val piece = rack.pieces.filter { it.removed != null }.randomOrNull(random) ?: return
+    val back = rack.restore(piece.id)
+    val cut = RecordedCuts(piece.size, listOf(piece.size))
+    rack = if (random.nextBoolean()) back.cut(piece.id, cut, ::newId, now) else back
+    at = now
   }
 
   private fun run(seed: Int): Known {
@@ -107,13 +144,14 @@ class TurnsRandomTest : RandomDevicesBase() {
       val was = place.device.rack
       place.device.step(random, step + 1L)
       if (random.nextInt(4) == 0) place.device.checkOne(random)
+      if (random.nextInt(4) == 0) place.device.putOneBack(random, step + 1L)
       for (piece in was.pieces) {
         place.known = place.known.after(piece, place.device.rack.piece(piece.id))
       }
       if (random.nextInt(4) == 0) {
         // Now and then it joins again, and nothing is agreed.
         if (random.nextInt(8) == 0) place.base = null
-        sync(place, remote, why)
+        sync(place, remote, why, answered = random.nextBoolean())
       }
     }
     // A lost claim that one device still tells of can come back once, and then goes round again.

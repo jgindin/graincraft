@@ -372,6 +372,51 @@ class KnownCutsTest : RackCombineBase() {
     }
   }
 
+  /**
+   * A cut that used the piece up arrived, but not its answer. The other device had the piece back,
+   * and cut it again or not.
+   */
+  @Test
+  fun aPiecePutBackAfterALostAnswerStays() {
+    val usedUp = agreed.cut("old", RecordedCuts(null, listOf(size(5))), { "a" }, 20)
+    val back = usedUp.restore("old")
+    // The piece may have been out of the shop before all that.
+    val out = agreed.remove("old", RemovalReason.DISCARDED, "", 5)
+    for (there in listOf(back, back.cutOff("old", "c", 40, was = 8))) {
+      for (base in listOf(agreed, out)) {
+        for (newer in listOf(1L, 9L)) {
+          val result = combine(base, usedUp, there, aAt = newer)
+          assertEquals(there.piece("old"), result.rack.piece("old"))
+          val told = result.choices.filter { it.path.last() == "removed" }
+          assertEquals(if (base == out) listOf(JsonNull) else emptyList(), told.map { it.kept })
+        }
+      }
+    }
+  }
+
+  /** The other way round, the piece is put back first and used up by who had heard of it. */
+  @Test
+  fun aPieceUsedUpAfterALostAnswerIsGone() {
+    val out = agreed.remove("old", RemovalReason.DISCARDED, "", 5)
+    val back = out.restore("old").cutOff("old", "a", 20, was = 12)
+    val usedUp = back.cut("old", RecordedCuts(null), { "x" }, 40)
+    for (newer in listOf(1L, 9L)) {
+      val piece = combine(out, back, usedUp, aAt = newer).rack.piece("old")
+      assertEquals(40L to false, piece.removed?.atMillis to piece.checkLeftovers)
+    }
+  }
+
+  /** Who cut it again had not heard that it was taken away since. */
+  @Test
+  fun aPieceTakenAwayAfterALostAnswerAndCutAgainIsToBeChecked() {
+    val gone = sent.remove("old", RemovalReason.DISCARDED, "", 30)
+    val again = sent.cutOff("old", "c", 40, was = 8)
+    for (newer in listOf(1L, 9L)) {
+      val piece = combine(agreed, gone, again, aAt = newer).rack.piece("old")
+      assertEquals(null to true, piece.removed to piece.checkLeftovers)
+    }
+  }
+
   /** Nothing but its time tells of a cut that left only the piece itself. */
   @Test
   fun aCutThatLeftNoOtherPieceIsNotTakenAsKnown() {
