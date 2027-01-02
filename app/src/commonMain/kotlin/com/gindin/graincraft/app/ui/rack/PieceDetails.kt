@@ -33,6 +33,7 @@ import com.gindin.graincraft.core.stock.StockPiece
 import com.gindin.graincraft.core.stock.Verdict
 import com.gindin.graincraft.core.stock.headline
 import com.gindin.graincraft.core.stock.lines
+import com.gindin.graincraft.core.stock.text
 
 /**
  * One piece over the screen: its fields, what the check makes of it, and where it was cut from. A

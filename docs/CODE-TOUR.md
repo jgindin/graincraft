@@ -395,6 +395,10 @@ In [core/.../guide/](../core/src/commonMain/kotlin/com/gindin/graincraft/core/gu
   rotated rows are hatched; a piece that is not a rectangle is drawn as a polygon. The stick-turn
   diagram is panel 2's cross-section with the turned sticks hatched. A face-grain board's end in
   the glue-up, and in the opened book, carries its ring arc (`GuideStrip.heartUp`).
+- `PieceCuts.kt` is how one planned piece of rack lumber is broken down: `cuttingSteps`,
+  `leavesText` and `cuttingDiagram`, the piece's wide face with its sections cut from the end without
+  the label, strips numbered and leftovers hatched. It is here because it reads `core.stock`, which
+  never reads the guide.
 - `StageDiagramSvgBuilder.kt` turns a `Diagram` into a self-contained SVG string, polygons as
   paths. Numbers are written by hand so the JVM and Wasm give identical text.
 - `DesignCompiler.kt` runs the whole pipeline. It adds the design's embedded custom woods and
@@ -448,12 +452,13 @@ matching of a design's strips to it, from the
 [phase 2d design](phase2/phase-2d-boards-from-lumber-design.md); no screen shows a plan yet.
 
 - `StockPiece.kt`: `StockPiece` (a never-changing `id`, its pencil `label`, wood, `PieceSize`,
-  location, price per board foot in hundredths, parent, removal), `PieceThickness` (`Rough` by
-  grade or `Surfaced` as measured). The rough edge allowance and the shortest piece worth keeping
-  are `ShopProfile` fields, edited in the Shop screen's Allowances. `PieceSize.usable` gives what can be milled: a rough piece at the profile's surfaced
-  thickness for its grade, less the rough edge allowance on its width. `boardFeet` has no milling
-  waste (rough from the grade, surfaced from the measured thickness); `valueOf` rounds half up to a
-  hundredth; `errors` holds the entry bounds.
+  location, price per board foot in hundredths, parent, removal), `PieceThickness` (`Rough` by grade
+  or `Surfaced` as measured). The rough edge allowance and the shortest piece worth keeping are
+  `ShopProfile` fields, edited in the Shop screen's Allowances. `PieceSize.usable` gives what can be
+  milled: a rough piece at the profile's surfaced thickness for its grade, less the rough edge
+  allowance on its width. `PieceSize.text` words a size. `boardFeet` has no milling waste (rough
+  from the grade, surfaced from the measured thickness); `valueOf` rounds half up to a hundredth;
+  `errors` holds the entry bounds.
 - `PieceLabel.kt`: `PieceLabel`, a wood code and a number path written `WAL 14.1`, sorted by code
   then numerically; `WoodCodes`, the catalog's fixed three-letter codes (pinned by a test, since
   they are pencilled on boards) and the two- or four-letter rule for custom woods, so a later

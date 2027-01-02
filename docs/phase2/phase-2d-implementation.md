@@ -65,7 +65,7 @@ which Task 4 builds on: `StoreNotices.attempt`, `StoredValue.flush` and `finishB
 | `core/.../stock/StripNeed.kt` | new: a strip to find lumber for, to and from `CutPart` |
 | `core/.../stock/LumberPlan.kt` | new: `planLumber` and its result |
 | `core/.../stock/Leftovers.kt`, `Shopping.kt` | new: what each piece leaves; what to buy |
-| `core/.../stock/PieceCuts.kt` | new: cutting steps and diagram |
+| `core/.../guide/PieceCuts.kt` | new: cutting steps and diagram |
 | `core/.../guide/LumberGuide.kt` | new: the milling stage from a plan |
 | `core/.../stock/BoardBuild.kt`, `Builds.kt` | new: the record, and what `Rack` does with it |
 | `core/.../sync/BuildCombine.kt`, `RackCombine.kt` | combining boards in progress |
@@ -151,7 +151,7 @@ inequalities. The caller filters removed and claimed pieces; `planLumber` matche
     way round.
   - `aShorterStripSharesASection`; `tiesTakeTheLowestLabel`; `otherWoodsAreIgnored`;
     `anEmptyRackPlacesNothing`; `theOrderOfPiecesDoesNotMatter`.
-  - `everyPatternPlansSoundly`: for every design in `Examples`, against 40 seeded random pieces of
+  - `everyPatternPlansSoundly`: for every design in `Examples`, against 80 seeded random pieces of
     its woods: the design's inequalities hold, and each strip is placed or unplaced exactly once.
   - `agreesWithTheCheck`: over the same pieces, one whose `checkPiece(...).fits` has no `Fits` never
     gets an edge- or face-grain strip, or an end-grain strip at least 1/4" both ways.
@@ -187,8 +187,8 @@ fun shoppingFor(strips: List<StripNeed>, profile: ShopProfile): Shopping
 A leftover with `errors()` of `TOO_SMALL` is null. `end` keeps the piece's own thickness and full
 entered width; an edge is `Surfaced(planedTo)` and usable-width based. `shoppingFor` is
 `lumber(partsOf(strips), profile)`, with `minWidth` = widest rip + `roughEdgeAllowance` and
-`minLength` = longest strip. `minWidth` is null when that rip is over `WIDE_LUMBER` (12", made
-`internal` in `LumberWidthAuditor`): the part is glued up.
+`minLength` = longest strip. `minWidth` is null when that rip is over `WIDE_LUMBER` (12", `internal`
+in `fabrication/CutList.kt`, for the lumber width auditor to use too): the part is glued up.
 
 - [ ] **Step 1: Write the failing tests.** `LeftoversTest`: V, both pieces of W (`WAL 9`: a 7/8" end
   and a 1/16" edge), a piece used to its exact length and width, one a kerf short of that.
@@ -200,27 +200,40 @@ entered width; an edge is `Surfaced(planedTo)` and usable-width based. `shopping
 
 ## Task 3: Cutting steps and diagram (core)
 
-**Files:** Create `PieceCuts.kt`; move `PieceSize.text(f)` from the app's `RackText.kt` to
+**Status:** Built in `core.guide`, not `core.stock`: the guide may read the rack's types, never the
+other way round. `cuttingDiagram` also takes the strips, for their lengths, and both it and
+`cuttingSteps` take the shop profile, whose kerf and rough edge allowance place the strips and
+leftovers. A strip's number, in the diagram and the steps, is its id plus one, so a wood's numbers
+need not run on.
+
+**Files:** Create `core/.../guide/PieceCuts.kt`; move `PieceSize.text(f)` from the app's `RackText.kt` to
 `StockPiece.kt`, public. Test `PieceCutsTest`, `LabelPlacerTest` (the new diagrams keep labels apart).
 
 **Produces:**
 
 ```kotlin
-fun cuttingSteps(planned: PlannedPiece, strips: List<StripNeed>, f: UnitFormatter): List<String>
+fun cuttingSteps(
+  planned: PlannedPiece, strips: List<StripNeed>, profile: ShopProfile, f: UnitFormatter,
+): List<String>
 fun leavesText(leftovers: Leftovers, f: UnitFormatter): String?      // null when nothing is left
-fun cuttingDiagram(planned: PlannedPiece, woods: Woods, f: UnitFormatter): Diagram
+fun cuttingDiagram(
+  planned: PlannedPiece, strips: List<StripNeed>, woods: Woods, profile: ShopProfile,
+  f: UnitFormatter,
+): Diagram
 ```
 
 Steps, per section in order, sections started by "Section 2: " when there are several:
 
 | When | Text |
 |---|---|
-| the section is shorter than the piece | `Crosscut 23" from the end without the label.` |
+| the section is shorter than what is left of the piece after the earlier sections and kerfs | `Crosscut 23" from the end without the label.` |
 | rough | `Joint one edge, and plane to 1-9/16".` |
 | surfaced and thicker than `planedTo` | `Plane to 1-9/16".` |
 | always | `Rip 3 strips 1-1/2" wide.` or `Rip 1 strip 1-9/16" wide and 2 strips 1-1/2" wide.` |
-| a strip thinner than `planedTo` | `Plane the 1-1/2" strips to 1-9/16" thick.` |
-| a strip shorter than the section | `Cut 2 strips to 18" long.` |
+| strips thinner than `planedTo`, and every strip of that rip is as thin | `Plane the 1-1/2" strips to 1-9/16" thick.` |
+| strips thinner than `planedTo`, among thicker or thinner ones of that rip | `Plane strips 2 and 3 to 3/4" thick.` |
+| strips shorter than the section, all its strips of one rip and thickness | `Cut 2 strips to 18" long.` |
+| strips shorter than the section, its strips differing | `Cut strips 2 and 3 to 18" long.` |
 
 Cross-sections use `formatFine`, lengths `format`. `leavesText` is
 `Leaves 8/4 × 6-1/4" × 26-7/8", and 1-9/16" × 1-1/8" × 23"`.

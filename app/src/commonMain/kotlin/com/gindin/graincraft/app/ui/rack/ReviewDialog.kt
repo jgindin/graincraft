@@ -31,6 +31,7 @@ import com.gindin.graincraft.app.ui.theme.Spacing
 import com.gindin.graincraft.core.stock.RemovalReason
 import com.gindin.graincraft.core.stock.headline
 import com.gindin.graincraft.core.stock.lines
+import com.gindin.graincraft.core.stock.text
 
 /**
  * Every piece the check doesn't call worth keeping and that isn't kept anyway, with its verdict and

@@ -34,6 +34,7 @@ import com.gindin.graincraft.core.stock.RackTotals
 import com.gindin.graincraft.core.stock.Verdict
 import com.gindin.graincraft.core.stock.WoodTotal
 import com.gindin.graincraft.core.stock.boardFeet
+import com.gindin.graincraft.core.stock.text
 import com.gindin.graincraft.core.stock.valueOf
 import com.gindin.graincraft.core.units.UnitFormatter
 import graincraft.app.generated.resources.Res
