@@ -111,7 +111,7 @@ class DiskSyncTest : StoreTestBase() {
     assertEquals(FileHealth.GOOD, synced.health(SyncPaths.WOODS, "[]"))
     assertEquals(FileHealth.NEWER, synced.health(SyncPaths.SHOP, """{"schemaVersion": 99}"""))
     assertEquals(FileHealth.DAMAGED, synced.health(SyncPaths.SHOP, "{"))
-    assertEquals(FileHealth.NEWER, synced.health(SyncPaths.RACK, """{"schemaVersion": 3}"""))
+    assertEquals(FileHealth.NEWER, synced.health(SyncPaths.RACK, """{"schemaVersion": 4}"""))
   }
 
   @Test
@@ -267,6 +267,6 @@ class DiskSyncEngineTest : StoreTestBase() {
       store.saveRack(store.rack().relabelDone("phone"))
       syncAll()
       assertEquals(null, other.rack().pieces.last().relabelFrom)
-      assertTrue("\"schemaVersion\": 2" in root.resolve("other/rack.json").readText())
+      assertTrue("\"schemaVersion\": 3" in root.resolve("other/rack.json").readText())
     }
 }

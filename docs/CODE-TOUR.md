@@ -487,12 +487,14 @@ Lumber tab shows (section 18).
   the cutting steps name beforehand), `remove`, `restore`, `keepAnyway`;
   `relabelDone` once a new label is on the board; `handedOut` (every label a piece has or still has
   pencilled on it), `inRack`, `duplicateLabels` and `totals` (board feet and value per wood and in all, removed
-  pieces left out).
+  pieces left out). `cut` and `remove` refuse a piece a board holds, and `restore` brings a piece
+  back free.
 - `RackJson.kt`: `RACK_SCHEMA_VERSION` (bumped by every field change, so an older app refuses a
   newer rack instead of saving it back without the new fields) and `StockPieceSerializer`, which
-  writes a piece's size fields flat beside the others. `Rack` refuses two pieces with one id, the
-  only thing that makes a rack file unreadable; duplicate labels, missing parents and sizes outside
-  the entry bounds all load.
+  writes a piece's size fields flat beside the others. `Rack` refuses two pieces or two boards with
+  one id, the only thing that makes a rack file unreadable; duplicate labels, missing parents, sizes
+  outside the entry bounds, and boards naming pieces or strips that aren't there all load. A section
+  with no strips is left out.
 - `PieceCheck.kt`: the keep-or-toss check. `checkPiece` says, for edge, face and end grain in that
   order, what boards a piece can make (`KindFit.Fits`, with the wood's rating for that grain) or
   why it can't (`FitFailure`), then a `Verdict`. It reads the cut list's rules rather than copying
@@ -527,9 +529,11 @@ Lumber tab shows (section 18).
 - `Leftovers.kt`: `leftovers(size, sections, profile)`, what a piece leaves once its sections are
   cut: the end, at the piece's own thickness and width, and an edge offcut per section, surfaced at
   the thickness the section was planed to. Anything below the smallest piece size is dropped.
-  `Rack.leftoversOf(plan, profile)` adds the labels (`LabelledLeftovers`): the piece's own for an end
-  of 1" or more, and the next children's, in the sections' order, for the offcuts that
-  `LeftoverRules` keeps.
+  `Rack.leftoversOf` adds the labels (`LabelledLeftovers`) for a whole plan, by piece id, or for one
+  planned piece: the piece's own for an end of 1" or more, and the next children's, in the sections'
+  order, for the offcuts that `LeftoverRules` keeps. `Rack.nextChildren` gives them, here and when
+  `Rack.cut` hands them out. A cut already recorded has none for its offcuts, which are in the rack
+  by then, and as a board's plan can have a piece more than once, ask for each planned piece there.
 - `Shopping.kt`: `shoppingFor(strips, profile)`, what to buy for the strips not placed: the cut
   list's board feet (`lumber`), and for each wood and thickness the smallest board that gives all of
   its strips. A rip wider than `WIDE_LUMBER` names no width, since that part is glued up.
@@ -538,6 +542,26 @@ Lumber tab shows (section 18).
   says when the longer one can't place more strips. `planCutList(parts, pieces, profile)` is the
   plan of a whole cut list with what is left to buy. The Lumber tab, packet, library and wood
   suggestions all use it, so they agree about a board.
+- `BoardBuild.kt`: `BoardBuild`, a board in progress or built, kept in `Rack.builds`: the strips it
+  needs, a `BuildPiece` for each claim, live or lost (`LostReason`), and a `BuildCut` for each time
+  a piece was cut for it. A cut keeps all that was sawn (`sections`), the strips as they were needed
+  then, for its drawing and steps, and which were `spoiled`. Its `claimedAtMillis` is its claim's,
+  which no other claim of the board on that piece has (`claimTime`). A claim's `pieceCutAtMillis` is
+  its piece's `cutAtMillis` when it was claimed, and they differ once the piece has been cut since.
+  A board can claim the end of a piece it has cut. Read with `buildOf` (a design's board), `claims`
+  (which board holds a piece; the one started first, if two claim it), `unclaimed`, `missing`
+  (strips in no live claim and no cut) and `planOf` (the plan a board is held to, where a piece is
+  there once for each cut and once for a claim).
+- `CutStrips.kt`: which strips a board has on the bench. `cutStrips` is every good one, also one it
+  doesn't want now, `held` the wanted ones from one cut, and `numbered` gives a changed strip list
+  the ids of the strips there are.
+- `Builds.kt`: what happens to a board: `start`, `claim`, `changeStrips`, `release`,
+  `releaseMisfits`, `recordCuts`, `stop` and `markBuilt`. Each checks everything first and throws
+  `IllegalArgumentException` rather than change part of the rack. Plan again is `changeStrips` and
+  then `claim`, in one change, with a plan made on a copy of the rack before it. `changeStrips`
+  releases the claims and keeps the cut strips that match in wood and size and could lie as they
+  were cut, by their ids, so a strip's id is not its place in the cut list. `releaseMisfits` looks
+  only at the piece just edited or removed.
 
 ## 10. Shop packet
 

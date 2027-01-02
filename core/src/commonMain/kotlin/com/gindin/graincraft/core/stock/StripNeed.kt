@@ -44,8 +44,8 @@ fun stripsOf(parts: List<CutPart>): List<StripNeed> =
       )
     }
 
-/** For each of [parts], the ids that [stripsOf] gives its copies. */
-internal fun stripIdsOf(parts: List<CutPart>): List<IntRange> {
+/** For each of [parts], the places of its copies in the list that [stripsOf] gives. */
+private fun placesOf(parts: List<CutPart>): List<IntRange> {
   var next = 0
   return parts.map { part ->
     val first = next
@@ -54,15 +54,25 @@ internal fun stripIdsOf(parts: List<CutPart>): List<IntRange> {
   }
 }
 
+/**
+ * For each of [parts], the ids of its copies among [strips], which are in cut-list order. An id is
+ * not always a place: a board that was planned again keeps the ids of the strips already cut. Null
+ * stands for a copy the list is too short to have.
+ */
+internal fun stripIdsOf(parts: List<CutPart>, strips: List<StripNeed>): List<List<Int?>> =
+  placesOf(parts).map { places -> places.map { strips.getOrNull(it)?.id } }
+
 /** No M, which is the brick pattern's mortar panel, and no I or O, which read as 1 and 0. */
 private const val LETTERS = "ABCDEFGHJKLNPQRSTUVWXYZ"
 
 /**
  * What the cutting diagrams and steps and the milling rows call a strip, from its id: [LETTERS],
  * then `AA`, `AB` and so on with the same ones. Letters, because the glue-up tables number the
- * strips by their place in the panel.
+ * strips by their place in the panel. A number below zero, as a damaged file could have, gets a
+ * minus before its letters.
  */
 fun stripLetters(id: Int): String {
+  if (id < 0) return "-" + stripLetters(id.inv())
   val last = LETTERS[id % LETTERS.length].toString()
   return if (id < LETTERS.length) last else stripLetters(id / LETTERS.length - 1) + last
 }

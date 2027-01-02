@@ -51,13 +51,13 @@ class FileWorkspaceStoreRackTest : StoreTestBase() {
     val rack = Rack().add(walnut, 2, ::newId, nowMillis = 5)
     store.saveRack(rack)
     assertEquals(RackLoad.Ready(rack), store.loadRack())
-    assertTrue(rackFile.readText().contains("\"schemaVersion\": 2"))
+    assertTrue(rackFile.readText().contains("\"schemaVersion\": 3"))
     assertEquals(listOf("rack.json"), root.listDirectoryEntries().map { it.fileName.toString() })
   }
 
   @Test
   fun newerRackIsLockedAndUntouched() = runBlocking {
-    rackFile.writeText("""{"schemaVersion": 3, "pieces": []}""")
+    rackFile.writeText("""{"schemaVersion": 4, "pieces": []}""")
     val before = rackFile.readBytes()
 
     assertEquals(RackLoad.Newer, store.loadRack())

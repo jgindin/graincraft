@@ -123,6 +123,40 @@ object PlanExamples {
     }
   }
 
+  /**
+   * Example W's plan for a board that was planned again. It was started for a larger first strip;
+   * of the three small ones one was spoiled. Both are to come from the end of `WAL 14`, because
+   * that uses less wood than `WAL 9` for one of them.
+   */
+  fun cutAndPlannedAgain(): LumberPlan {
+    val profile = ShopProfile()
+    val now = stripsFor(Examples.a)
+    val large = walnutOf(Examples.a).first()
+    val before = now.map {
+      if (it.id == large.id) it.copy(length = it.length + inch(0, 1, 2)) else it
+    }
+    val rack = Rack(listOf(wal14, wal9))
+    val plan = planLumber(before, rack.unclaimed(), profile)
+    var ids = 0
+    val newId = { "n${++ids}" }
+    val end = wal14.size.copy(length = inch(26, 7, 8))
+    val cuts = RecordedCuts(end, spoiled = setOf(walnutOf(Examples.a)[1].id))
+    val again =
+      rack
+        .start("1", Examples.a, plan, 10)
+        .recordCuts("1", "wal14", cuts, newId, 20)
+        .planAgain("1", now, profile, 30)
+    return again.planOf(again.builds.single())
+  }
+
+  /** [plan] for a board whose strips from `WAL 9` were all cut from `WAL 20` first, and spoiled. */
+  fun spoiledFirst(plan: LumberPlan): LumberPlan {
+    val sections = plan.pieces.single { it.piece == wal9 }.sections
+    val spoiled = sections.flatMap { it.strips }.map { it.stripId }.toSet()
+    val cut = PlannedPiece(wal20, sections, cut = true, plan.strips, notHeld = spoiled)
+    return plan.copy(pieces = plan.pieces + cut)
+  }
+
   /** Every design in [Examples]. */
   val designs: List<BoardDesign> =
     with(Examples) {

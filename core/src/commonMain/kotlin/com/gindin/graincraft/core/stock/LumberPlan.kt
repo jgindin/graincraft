@@ -4,6 +4,7 @@ import com.gindin.graincraft.core.fabrication.CutPart
 import com.gindin.graincraft.core.fabrication.PartFromPieces
 import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.units.Length
+import com.gindin.graincraft.core.units.sum
 import kotlinx.serialization.Serializable
 
 /** A strip's place in a section: it is planed to `thickness` and ripped `rip` wide. */
@@ -17,14 +18,29 @@ data class PlanSection(val length: Length, val strips: List<PlacedStrip>) {
     get() = strips.maxOf { it.thickness }
 }
 
-/** A piece and the sections to crosscut from it, in order; `cut` once that is done. */
+/**
+ * A piece and the sections to crosscut from it, in order; `cut` once that is done, and then the
+ * piece has the size it was cut from. [strips] are then those it was cut for, which may not be the
+ * plan's, and [notHeld] those of them that the board doesn't have from it: they were spoiled, or it
+ * doesn't want them now.
+ */
 data class PlannedPiece(
   val piece: StockPiece,
   val sections: List<PlanSection>,
   val cut: Boolean = false,
-)
+  val strips: List<StripNeed> = emptyList(),
+  val notHeld: Set<Int> = emptySet(),
+) {
+  /** The strips that come from this piece, without those [notHeld]. */
+  val gives: List<PlacedStrip>
+    get() = sections.flatMap { it.strips }.filter { it.stripId !in notHeld }
+}
 
-/** Which strips come from which pieces: pieces in label order, unplaced strips in id order. */
+/**
+ * Which strips come from which pieces. The strips are in cut-list order, whatever their ids, the
+ * pieces in label order and the unplaced strips in id order. A board in progress can have a piece
+ * more than once: each time it was cut, and what is left of it claimed again.
+ */
 data class LumberPlan(
   val strips: List<StripNeed>,
   val pieces: List<PlannedPiece>,
@@ -93,6 +109,16 @@ internal fun searchLumber(
   return LumberSearch(plan, searches.all { it.exhaustive })
 }
 
+/** Whether these sections, planned for some piece, can be cut from one of this size. */
+internal fun UsableSize.holds(sections: List<PlanSection>, kerf: Length): Boolean {
+  val along = sections.map { it.length }.sum() + kerf * maxOf(sections.size - 1, 0)
+  return along <= length &&
+    sections.all { section ->
+      val across = section.strips.map { it.rip }.sum() + kerf * (section.strips.size - 1)
+      across <= width && section.strips.all { it.thickness <= thickness }
+    }
+}
+
 /** The longest sections first, so that equal ones share a stop setting, then the thickest. */
 private fun inOrder(sections: List<PlanSection>) =
   sections.sortedWith(
@@ -103,9 +129,8 @@ private fun inOrder(sections: List<PlanSection>) =
 
 /** What the plan's pieces give of each of [parts], the cut list it was made for. */
 fun LumberPlan.fromPieces(parts: List<CutPart>): List<PartFromPieces> =
-  stripIdsOf(parts).map { ids ->
-    val used = pieces.filter { piece ->
-      piece.sections.any { section -> section.strips.any { it.stripId in ids } }
-    }
-    PartFromPieces(used.map { it.piece.label.toString() }, unplaced.any { it.id in ids })
+  stripIdsOf(parts, strips).map { ids ->
+    val used = pieces.filter { piece -> piece.gives.any { it.stripId in ids } }
+    val labels = used.map { it.piece.label.toString() }.distinct()
+    PartFromPieces(labels, null in ids || unplaced.any { it.id in ids })
   }

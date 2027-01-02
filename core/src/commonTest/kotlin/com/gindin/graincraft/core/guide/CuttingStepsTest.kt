@@ -469,6 +469,16 @@ internal class CuttingStepsTest : CutPieces() {
     }
   }
 
+  /** Nothing of a board's strips came from it, so there is nothing to say of the board. */
+  @Test
+  fun aPieceThatGaveNoStripHasNoSteps() {
+    for (piece in listOf(PlanExamples.wal14, PlanExamples.wal9)) {
+      val plan =
+        LumberPlan(v.strips, listOf(PlannedPiece(piece, emptyList(), cut = true)), emptyList())
+      assertEquals(emptyList(), plan.steps(piece))
+    }
+  }
+
   @Test
   fun everyStripInAStepIsNamedFirstWhereItIsRipped() {
     for (plan in plans) for (planned in plan.pieces) assertNamedWhereRipped(planned, plan)

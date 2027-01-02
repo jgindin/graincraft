@@ -42,4 +42,13 @@ class StripNeedTest {
     assertEquals(listOf("ZZ", "AAA"), listOf(551, 552).map(::stripLetters))
     assertEquals(1000, List(1000, ::stripLetters).toSet().size)
   }
+
+  /** Only a damaged file has one below zero, and it must not keep the whole lumber list shut. */
+  @Test
+  fun everyNumberHasLettersOfItsOwn() {
+    assertEquals(listOf("-A", "-B", "-AA"), listOf(-1, -2, -24).map(::stripLetters))
+    val ids =
+      (-600..600) + listOf(Int.MIN_VALUE, Int.MIN_VALUE + 1, Int.MAX_VALUE - 1, Int.MAX_VALUE)
+    assertEquals(ids.size, ids.map(::stripLetters).toSet().size)
+  }
 }

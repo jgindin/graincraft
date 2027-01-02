@@ -141,6 +141,23 @@ class RackTest {
     assertEquals(1450L, child.pricePerBoardFoot)
     assertEquals("black-walnut", child.woodId)
 
+    // When it was cut is the cut piece's own, used up or not.
+    assertEquals(9, usedUp.pieces.single { it.id == wal1 }.cutAtMillis)
+    assertNull(child.cutAtMillis)
+    val shorter = start.cut(wal1, walnutBoard.copy(length = inch(9)), emptyList(), ::newId, 8)
+    assertEquals(listOf(8L, null, null, null), shorter.pieces.map { it.cutAtMillis })
+
+    // Its next cut is later, also by a clock that stands still or went back.
+    val size = walnutBoard.copy(length = inch(9))
+    for ((now, then) in listOf(50L to 50L, 8L to 9L, 3L to 9L)) {
+      val again = shorter.cut(wal1, size, listOf(size), ::newId, now)
+      assertEquals(then, again.pieces.single { it.id == wal1 }.cutAtMillis)
+      val gone = shorter.cut(wal1, null, emptyList(), ::newId, now).pieces.single { it.id == wal1 }
+      assertEquals(then, gone.cutAtMillis)
+      // The history tells when by the clock.
+      assertEquals(now, gone.removed?.atMillis)
+    }
+
     val longer = walnutBoard.copy(length = inch(20, 1, 16))
     assertFailsWith<IllegalArgumentException> { start.cut(wal1, null, listOf(longer), ::newId, 9) }
     assertFailsWith<IllegalArgumentException> { start.cut(wal1, longer, emptyList(), ::newId, 9) }
