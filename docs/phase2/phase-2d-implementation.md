@@ -532,6 +532,22 @@ and found the list of designs when going back.
   which still filtered the list when its field had gone blank.
 - Nothing of this is saved: the app starts at the list. Android's navigation is as it was.
 
+## Task 8e: What the owner found in 0.148's Lumber tab
+
+**Status:** Built. The owner found the letters on either side of the break inconsistent, took
+**Details** for details of the steps, and asked when the other leftovers are labelled.
+
+- Every strip's letters are at its left end, in every section, on the screen and in the packet. A
+  `Box` or `Polygon` in a `Diagram` says so with `atLeft`; other labels stay in the middle.
+- The texts above the board stand 0.3" further from it, as they start where the letters do.
+- An open piece starts with its size, rough or surfaced, and its place. Its row no longer says the
+  place, and **Details**, with the dialog it opened over the design, is gone from both apps.
+- After the rips, a step names the label for each edge offcut worth keeping, and "Leaves" names the
+  same ones (`Rack.leftoversOf`). `Rack.cut` takes its labels from the same place (`nextChildren`),
+  so they can't differ. The Cut dialog needed no change: it labels leftovers in the order typed.
+- An offcut narrower than 3/4" gets no label, as it isn't saved wood for the best layout either. The
+  owner is still to say what width is worth keeping.
+
 ## Task 9: Boards in progress (core and the file)
 
 **Files:** Create `BoardBuild.kt`, `Builds.kt`. Modify `Rack.kt`, `StockPiece.kt`, `RackJson.kt`. Test

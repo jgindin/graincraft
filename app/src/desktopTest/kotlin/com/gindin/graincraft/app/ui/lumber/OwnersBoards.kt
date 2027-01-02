@@ -11,14 +11,15 @@ import com.gindin.graincraft.core.stock.PieceThickness
 import com.gindin.graincraft.core.stock.PlacedStrip
 import com.gindin.graincraft.core.stock.PlanSection
 import com.gindin.graincraft.core.stock.PlannedPiece
+import com.gindin.graincraft.core.stock.Rack
 import com.gindin.graincraft.core.stock.StockPiece
 import com.gindin.graincraft.core.stock.StripNeed
-import com.gindin.graincraft.core.stock.leftovers
+import com.gindin.graincraft.core.stock.leftoversOf
 import com.gindin.graincraft.core.stock.shoppingFor
 import com.gindin.graincraft.core.units.Length
 import com.gindin.graincraft.core.units.Nominal
 
-/** Two long boards from the owner's shop, cut as set here, whatever a planner would choose. */
+/** Long boards from the owner's shop, cut as set here, whatever a planner would choose. */
 internal object OwnersBoards {
   private val rip = inch(1, 9, 16)
   private val half = inch(0, 1, 2)
@@ -41,6 +42,16 @@ internal object OwnersBoards {
         strips(thicker, 26, 27) + strips(half, 0),
         strips(half, 1),
       ),
+    )
+
+  /** 10 strips from two sections of a wide board, with an offcut beside each. */
+  val map3 =
+    lumber(
+      rough("map3", "MAP 3", "hard-maple", Nominal.EIGHT_QUARTER, inch(10), inch(81, 1, 2))
+        .copy(location = "bottom rack"),
+      listOf(4..8, 9..13).map { ids ->
+        ids.map { PlacedStrip(it, inch(1, 5, 8), inch(1, 1, 2)) }
+      },
     )
 
   /** A board like WAL 8 in [count] sections of [length], three strips in each, with [end] left. */
@@ -82,13 +93,14 @@ internal object OwnersBoards {
         StripNeed(it.stripId, piece.woodId, it.thickness, it.rip, length, part, listOf("1"))
       }
     val planned = PlannedPiece(piece, sections.map { PlanSection(length, it) })
+    val plan = LumberPlan(needs, listOf(planned), emptyList())
     return BoardLumberState(
       compiled = compiled,
       guide = compiled,
       profile = profile,
       pieces = listOf(piece),
-      plan = LumberPlan(needs, listOf(planned), emptyList()),
-      leftovers = mapOf(piece.id to leftovers(piece.size, planned.sections, profile)),
+      plan = plan,
+      leftovers = Rack(listOf(piece)).leftoversOf(plan, profile),
       shopping = shoppingFor(emptyList(), profile),
     )
   }

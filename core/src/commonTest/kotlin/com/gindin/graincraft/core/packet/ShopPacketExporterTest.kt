@@ -21,8 +21,11 @@ import com.gindin.graincraft.core.guide.StageStep
 import com.gindin.graincraft.core.guide.cuttingDiagram
 import com.gindin.graincraft.core.readTestResource
 import com.gindin.graincraft.core.shop.ShopProfile
+import com.gindin.graincraft.core.stock.LumberPlan
 import com.gindin.graincraft.core.stock.PlanExamples
+import com.gindin.graincraft.core.stock.Rack
 import com.gindin.graincraft.core.stock.StockPiece
+import com.gindin.graincraft.core.stock.leftoversOf
 import com.gindin.graincraft.core.stock.planLumber
 import com.gindin.graincraft.core.stock.shoppingFor
 import com.gindin.graincraft.core.stock.stripsOf
@@ -323,6 +326,14 @@ class ShopPacketExporterTest {
     assertTrue("<p>Grain: Face grain</p>" in html(Examples.exampleG))
   }
 
+  private fun lumberOf(plan: LumberPlan, rack: List<StockPiece>, held: Boolean) =
+    PacketLumber(
+      plan,
+      Rack(rack).leftoversOf(plan, profile),
+      shoppingFor(plan.unplaced, profile),
+      held,
+    )
+
   /** The packet of [design] with what [pieces] give of it. */
   private fun planned(
     vararg pieces: StockPiece,
@@ -331,7 +342,7 @@ class ShopPacketExporterTest {
   ): String {
     val compiled = compile(design)
     val plan = planLumber(stripsOf(compiled.cutList), pieces.toList(), profile)
-    val lumber = PacketLumber(plan, shoppingFor(plan.unplaced, profile), held)
+    val lumber = lumberOf(plan, pieces.toList(), held)
     return ShopPacketExporter.html(compiled, woods, profile, fmt, lumber)
   }
 
@@ -354,7 +365,7 @@ class ShopPacketExporterTest {
         woods,
         profile,
         fmt,
-        PacketLumber(PlanExamples.wal8, shoppingFor(emptyList(), profile), held = true),
+        lumberOf(PlanExamples.wal8, PlanExamples.wal8.pieces.map { it.piece }, held = true),
       )
     val step =
       "<li>Rip 3 strips 1-9/16\" wide from each of sections 1, 2 and 3:<br>Section 1: X, Y and Z" +
@@ -380,8 +391,9 @@ class ShopPacketExporterTest {
           "Crosscut 23\" from one end.",
           "Joint one edge, and plane to 1-9/16\".",
           "Rip 3 strips 1-1/2\" wide: E, F and G.",
+          "Pencil WAL 14.1 on the 1-1/8\" × 23\" offcut.",
           check("WAL 14", "26-7/8\""),
-          """Leaves 8/4 × 6-1/4" × 26-7/8", and 1-9/16" × 1-1/8" × 23"""",
+          """Leaves 8/4 × 6-1/4" × 26-7/8" (WAL 14), and 1-9/16" × 1-1/8" × 23" (WAL 14.1)""",
         )
         .map(::escapeHtml),
       text,

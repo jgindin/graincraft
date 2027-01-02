@@ -10,12 +10,13 @@ import com.gindin.graincraft.core.guide.withLumber
 import com.gindin.graincraft.core.packet.PacketLumber
 import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.stock.CutListPlan
-import com.gindin.graincraft.core.stock.Leftovers
+import com.gindin.graincraft.core.stock.LabelledLeftovers
 import com.gindin.graincraft.core.stock.LumberPlan
+import com.gindin.graincraft.core.stock.Rack
 import com.gindin.graincraft.core.stock.Shopping
 import com.gindin.graincraft.core.stock.StockPiece
 import com.gindin.graincraft.core.stock.inRack
-import com.gindin.graincraft.core.stock.leftovers
+import com.gindin.graincraft.core.stock.leftoversOf
 import com.gindin.graincraft.core.stock.planCutList
 import com.gindin.graincraft.core.units.UnitFormatter
 import com.gindin.graincraft.core.wood.Woods
@@ -46,7 +47,8 @@ import kotlinx.coroutines.yield
  * @property guide the same design, its build guide naming the piece each strip comes from; it is
  *   [compiled] itself when no piece gives any.
  * @property pieces the pieces the plan could use: those in the rack.
- * @property leftovers what each planned piece leaves, by the piece's id.
+ * @property leftovers what each planned piece leaves and the labels to pencil on it, by the piece's
+ *   id.
  * @property shopping what to buy for the strips no piece gives.
  * @property alsoPlannedBy the names of the other saved designs that plan on a piece, by its id.
  */
@@ -56,7 +58,7 @@ class BoardLumberState(
   val profile: ShopProfile,
   val pieces: List<StockPiece>,
   val plan: LumberPlan,
-  val leftovers: Map<String, Leftovers>,
+  val leftovers: Map<String, LabelledLeftovers>,
   val shopping: Shopping,
   val alsoPlannedBy: Map<String, List<String>> = emptyMap(),
 ) {
@@ -98,7 +100,7 @@ class BoardLumber(
         formatter,
       ) { load, design, shop, known, f ->
         if (load is RackLoad.Ready && design != null)
-          suspend { planBoard(design, load.rack.inRack(), shop, known, f) }
+          suspend { planBoard(design, load.rack, shop, known, f) }
         else null
       }
       // A plan under way is of no use once something it is made from has changed. That is only
@@ -124,10 +126,10 @@ internal suspend fun packetLumber(
   woods: Woods,
   formatter: UnitFormatter,
 ): PacketLumber? {
-  val pieces = (rack as? RackLoad.Ready)?.rack?.inRack() ?: return null
-  val planned = planBoard(compiled, pieces, profile, woods, formatter)
+  val ready = rack as? RackLoad.Ready ?: return null
+  val planned = planBoard(compiled, ready.rack, profile, woods, formatter)
   // Only a board in progress holds its pieces, and none can be started yet.
-  return PacketLumber(planned.plan, planned.shopping, held = false)
+  return PacketLumber(planned.plan, planned.leftovers, planned.shopping, held = false)
 }
 
 /**
@@ -145,11 +147,12 @@ internal suspend fun planWhileWanted(
 
 private suspend fun planBoard(
   compiled: CompiledDesign,
-  pieces: List<StockPiece>,
+  rack: Rack,
   profile: ShopProfile,
   woods: Woods,
   formatter: UnitFormatter,
 ): BoardLumberState {
+  val pieces = rack.inRack()
   val (plan, shopping) = planWhileWanted(compiled.cutList, pieces, profile)
   return BoardLumberState(
     compiled = compiled,
@@ -157,8 +160,7 @@ private suspend fun planBoard(
     profile = profile,
     pieces = pieces,
     plan = plan,
-    leftovers =
-      plan.pieces.associate { it.piece.id to leftovers(it.piece.size, it.sections, profile) },
+    leftovers = rack.leftoversOf(plan, profile),
     shopping = shopping,
   )
 }

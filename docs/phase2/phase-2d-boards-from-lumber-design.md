@@ -173,7 +173,7 @@ it leaves another offcut 1/16" thicker.
 **Slivers aren't saved wood.** The check asks for no width of a piece thick enough for a face-grain
 board, so it keeps a 1/8" sliver. Nobody planes two strips again to save one, so a leftover narrower
 than 3/4" counts as used up here, whatever the check says. The owner is still to say what width is
-worth keeping, and the number may change. The "Leaves" line lists slivers as before.
+worth keeping, and the number may change. The "Leaves" line lists slivers too, without a label.
 
 **How it is found.** Strips are first placed one at a time: longest first, then largest
 cross-section, each where it wastes least. That quick layout is the one to beat. Then the strips of
@@ -400,15 +400,18 @@ Material 3 components and Material Symbols only. The words below are proposals f
 
 ```
  From your lumber                                     [Start board]
- ■ WAL 9    1 strip    bin 2                                    ▸
- ■ WAL 14   3 strips   top rack                                 ▾
+ ■ WAL 9    1 strip                                             ▸
+ ■ WAL 14   3 strips                                            ▾
+   Size: 8/4 × 6-1/4" × 50" rough
+   Where: top rack
    (cutting diagram)
    1. Crosscut 23" from one end.
    2. Joint one edge, and plane to 1-9/16".
    3. Rip 3 strips 1-1/2" wide: E, F and G.
-   4. Check that WAL 14 is still on the 26-7/8" piece left over. Pencil it on
+   4. Pencil WAL 14.1 on the 1-1/8" × 23" offcut.
+   5. Check that WAL 14 is still on the 26-7/8" piece left over. Pencil it on
       again if your mark was on a part you cut off.
-   Leaves 8/4 × 6-1/4" × 26-7/8", and 1-9/16" × 1-1/8" × 23"
+   Leaves 8/4 × 6-1/4" × 26-7/8" (WAL 14), and 1-9/16" × 1-1/8" × 23" (WAL 14.1)
    Cherry checkerboard also plans on this piece.
 
  Shopping list
@@ -418,6 +421,8 @@ Material 3 components and Material Symbols only. The words below are proposals f
 ```
 
 - Without any matching piece the first part is not shown.
+- An open piece says its own size and place first, which is all the owner needs to find it. The
+  Lumber screen has the rest. *(The owner's choice, over a button to its details.)*
 - A piece another board has claimed, that this plan would have used, is named: "WAL 14 is in use for
   Walnut end grain."
 - In progress, Start board becomes a menu with **Mark as built**, **Plan again** and **Stop**, and
@@ -440,9 +445,20 @@ The end left over, at the right, carries the piece's name and its own length, an
 is measured beside it, where the board is still that wide. The jointed edge, and anything else too
 small to keep, is outlined but not filled, so that every section is as wide as the board.
 
+Every strip's letters are at its left end, in every section. *(The owner's choice.)* On a strip too
+thin for them they are outside, and the line comes to whichever end of the strip is nearer.
+
 The steps go one operation at a time over all the sections, as a shop works: crosscut, joint,
 plane, rip, then plane again and cut to length. Each strip is named where it is ripped, so no step
 names one the reader hasn't met.
+
+After the rips, a step says which label to pencil on each edge offcut: "Pencil MAP 3.1 and MAP 3.2
+on the two 1-5/8" × 23" offcuts." Neighbouring sections with offcuts alike share it, and it names
+the sections when not all of them do. The labels are the ones the rack would hand out next, in the
+sections' order, so offcuts recorded in the order of the steps get them. Nothing is handed out until
+a cut is recorded. An offcut counts as worth keeping as it does for the best layout, by the
+keep-or-toss check and at least 3/4" wide; the others get no label and no step. "Leaves" lists every
+leftover, with its label if it has one.
 
 Across the board everything is in proportion, and stretched, at most four times, when the narrowest
 strip is too narrow to hold its letters. Along it, a long board's longest stretches are shortened

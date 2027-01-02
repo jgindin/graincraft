@@ -7,10 +7,8 @@ import androidx.compose.runtime.setValue
 /**
  * Which planned pieces show how to cut them, by id. The screen keeps the [ids], because the results
  * leave the composition while the preview shows.
- *
- * @param onDetails shows the details of the piece with an id over the design.
  */
-internal class OpenPieces(ids: MutableState<Set<String>>, val onDetails: (String) -> Unit) {
+internal class OpenPieces(ids: MutableState<Set<String>>) {
   private var ids by ids
 
   operator fun contains(id: String) = id in ids

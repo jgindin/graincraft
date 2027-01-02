@@ -17,6 +17,8 @@ import com.gindin.graincraft.app.ui.editor.awaitTag
 import com.gindin.graincraft.app.ui.editor.awaitUntil
 import com.gindin.graincraft.app.ui.editor.withEditor
 import com.gindin.graincraft.app.ui.preview.PreviewExamples
+import com.gindin.graincraft.core.stock.PieceLabel
+import com.gindin.graincraft.core.stock.Removal
 import com.gindin.graincraft.core.stock.RemovalReason
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -41,7 +43,8 @@ class FromYourLumberTest {
           "Joint one edge, and plane to 1-9/16\".",
           "Rip 3 strips 1-1/2\" wide: E, F and G.",
           "3.",
-          """Leaves 8/4 × 6-1/4" × 26-7/8", and 1-9/16" × 1-1/8" × 23"""",
+          "Pencil WAL 14.1 on the 1-1/8\" × 23\" offcut.",
+          """Leaves 8/4 × 6-1/4" × 26-7/8" (WAL 14), and 1-9/16" × 1-1/8" × 23" (WAL 14.1)""",
         )) {
         onNodeWithText(text).assertExists()
       }
@@ -49,6 +52,25 @@ class FromYourLumberTest {
 
       row.performClick()
       onNodeWithTag("plan-cuts-wal14").assertDoesNotExist()
+    }
+
+  /** A label once used is never used again, even when its piece has left the rack. */
+  @Test
+  fun theNextLabelsFollowACutRecordedMeanwhile() =
+    runDesktopComposeUiTest(1600, 1200) {
+      var lumber by mutableStateOf(lumberFor(a, storeWith(PlanLumber.w)))
+      setContent { LumberTabHost(a, lumber) }
+      onNodeWithTag("plan-piece-wal14").performClick()
+      onNodeWithText("Pencil WAL 14.1 on the 1-1/8\" × 23\" offcut.").assertExists()
+
+      val used =
+        PlanLumber.wal20.copy(
+          label = PieceLabel("WAL", listOf(14, 1)),
+          removed = Removal(0, RemovalReason.USED),
+        )
+      lumber = lumberFor(a, storeWith(PlanLumber.w + used))
+      onNodeWithText("Pencil WAL 14.2 on the 1-1/8\" × 23\" offcut.").assertExists()
+      onNodeWithText("(WAL 14.2)", substring = true).assertExists()
     }
 
   /** Which strip is which section's, a line for each under the step that rips them. */
@@ -65,11 +87,12 @@ class FromYourLumberTest {
             "Section 2: AA, AB and AC",
             "Section 3: AD, AE and A",
             "Rip 1 strip 1-9/16\" wide from section 4: B.",
+            "Pencil WAL 8.1 on the 3-9/16\" × 23\" offcut from section 4.",
           )
           .map { onNodeWithText(it).fetchSemanticsNode().positionInRoot.y }
       assertEquals(tops.sorted().distinct(), tops)
-      onNodeWithText("7.").assertExists()
-      onNodeWithText("8.").assertDoesNotExist()
+      onNodeWithText("8.").assertExists()
+      onNodeWithText("9.").assertDoesNotExist()
       onNodeWithTag("diagram-scrollbar").assertDoesNotExist()
     }
 

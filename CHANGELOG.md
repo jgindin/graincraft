@@ -2,6 +2,14 @@
 
 Newest first. The version matches `version.properties`.
 
+## 0.149 (not yet released)
+
+- **The Lumber tab says which board you are cutting.** An open piece starts with its size, rough or
+  surfaced, and where you keep it, in place of the Details button.
+- **Strip letters are always at the left end of the strip,** in every section of a cutting drawing.
+- **The cutting steps say when to label the offcuts worth keeping,** and with which labels. Record
+  them on the Lumber page in the order of the steps, and they get the same labels.
+
 ## 0.148 (not yet released)
 
 - **Designs takes you back to the design you left,** on the same tab with the same pieces open, and

@@ -14,12 +14,10 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -35,7 +33,10 @@ import com.gindin.graincraft.core.guide.cuttingDiagram
 import com.gindin.graincraft.core.guide.cuttingSteps
 import com.gindin.graincraft.core.guide.joinAnd
 import com.gindin.graincraft.core.guide.leavesText
+import com.gindin.graincraft.core.stock.PieceThickness
 import com.gindin.graincraft.core.stock.PlannedPiece
+import com.gindin.graincraft.core.stock.StockPiece
+import com.gindin.graincraft.core.stock.text
 import com.gindin.graincraft.core.units.UnitFormatter
 import com.gindin.graincraft.core.wood.Woods
 import graincraft.app.generated.resources.Res
@@ -73,8 +74,7 @@ private fun PlannedPieceCard(
       leadingContent = { ColorSwatch(woods.byId(piece.woodId)?.raw?.base) },
       headlineContent = { Text(piece.label.toString()) },
       supportingContent = {
-        val strips = strips(planned.sections.sumOf { it.strips.size })
-        Text(listOf(strips, piece.location).filter { it.isNotBlank() }.joinToString(" · "))
+        Text(strips(planned.sections.sumOf { it.strips.size }))
       },
       trailingContent = {
         Icon(
@@ -86,7 +86,7 @@ private fun PlannedPieceCard(
       modifier =
         Modifier.clickable { openPieces.toggle(piece.id) }.testTag("plan-piece-${piece.id}"),
     )
-    if (open) Cuts(planned, lumber, woods) { openPieces.onDetails(piece.id) }
+    if (open) Cuts(planned, lumber, woods)
   }
 }
 
@@ -94,18 +94,20 @@ private fun PlannedPieceCard(
 private class PieceCuts(val diagram: Diagram, val steps: List<CuttingStep>, val leaves: String?)
 
 @Composable
-private fun Cuts(
-  planned: PlannedPiece,
-  lumber: BoardLumberState,
-  woods: Woods,
-  onDetails: () -> Unit,
-) {
+private fun Cuts(planned: PlannedPiece, lumber: BoardLumberState, woods: Woods) {
   val f = LocalUnitFormatter.current
   val dispatcher = LocalDiagramDispatcher.current
   // Keyed by all that the cuts are made from: a new plan never shows the last one's while its own
   // are worked out, and one that leaves this piece as it was keeps them.
   val cuts =
-    key(planned, lumber.plan.strips, lumber.profile, woods.byId(planned.piece.woodId), f) {
+    key(
+      planned,
+      lumber.plan.strips,
+      lumber.leftovers[planned.piece.id],
+      lumber.profile,
+      woods.byId(planned.piece.woodId),
+      f,
+    ) {
       // Off the main thread, as the diagram's labels are placed: a pixel grid has hundreds of
       // strips to number.
       produceState<PieceCuts?>(null) {
@@ -120,6 +122,7 @@ private fun Cuts(
       .testTag("plan-cuts-${planned.piece.id}"),
     verticalArrangement = Arrangement.spacedBy(Spacing.sm),
   ) {
+    PieceFacts(planned.piece)
     // A plain surface of its own, as the build guide's diagrams have.
     Surface(
       color = MaterialTheme.colorScheme.surfaceContainerLowest,
@@ -141,11 +144,18 @@ private fun Cuts(
     lumber.alsoPlannedBy[planned.piece.id]?.let {
       Text(alsoPlansText(it), style = MaterialTheme.typography.bodySmall)
     }
-    TextButton(
-      onClick = onDetails,
-      modifier = Modifier.align(Alignment.End).testTag("plan-details-${planned.piece.id}"),
-    ) {
-      Text("Details")
+  }
+}
+
+/** Which board to fetch, and from where. */
+@Composable
+private fun PieceFacts(piece: StockPiece) {
+  val f = LocalUnitFormatter.current
+  val surface = if (piece.size.thickness is PieceThickness.Rough) "rough" else "surfaced"
+  Column {
+    Text("Size: ${piece.size.text(f)} $surface", style = MaterialTheme.typography.bodyMedium)
+    if (piece.location.isNotBlank()) {
+      Text("Where: ${piece.location}", style = MaterialTheme.typography.bodyMedium)
     }
   }
 }
@@ -157,10 +167,11 @@ private fun cutsOf(
   f: UnitFormatter,
 ): PieceCuts {
   val strips = lumber.plan.strips
+  val leftovers = lumber.leftovers.getValue(planned.piece.id)
   return PieceCuts(
     cuttingDiagram(planned, strips, woods, lumber.profile, f),
-    cuttingSteps(planned, strips, lumber.profile, f),
-    leavesText(lumber.leftovers.getValue(planned.piece.id), f),
+    cuttingSteps(planned, strips, leftovers, lumber.profile, f),
+    leavesText(leftovers, f),
   )
 }
 

@@ -23,8 +23,6 @@ import com.gindin.graincraft.app.ui.editor.rememberPacketExport
 import com.gindin.graincraft.app.ui.library.LibraryViewModel
 import com.gindin.graincraft.app.ui.library.alsoPlannedBy
 import com.gindin.graincraft.app.ui.lumber.BoardLumber
-import com.gindin.graincraft.app.ui.rack.RackViewModel
-import com.gindin.graincraft.app.ui.rack.rememberPieceDetails
 import com.gindin.graincraft.app.ui.settings.SettingsViewModel
 import com.gindin.graincraft.app.ui.shop.ShopViewModel
 import com.gindin.graincraft.app.ui.woods.WoodsViewModel
@@ -257,7 +255,6 @@ internal fun EditorRoute(
   rack: SharedRack,
   nav: ShellNavigation,
   newEditor: (BoardDesign) -> EditorViewModel,
-  newRack: () -> RackViewModel,
 ) {
   val loaded by produceState<Loaded?>(null, id) { value = Loaded(library.load(id)) }
   val design = loaded?.design
@@ -304,7 +301,6 @@ internal fun EditorRoute(
     EditorScreen(
       editor,
       lumber,
-      onPieceDetails = rememberPieceDetails(newRack),
       // Choosing Designs in a design goes to the list.
       onBack = { nav.select(Destination.DESIGNS) },
       onExport = export,

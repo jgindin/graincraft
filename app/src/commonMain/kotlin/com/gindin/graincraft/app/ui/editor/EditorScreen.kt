@@ -77,7 +77,6 @@ private val NAME_FIELD_WIDTH = 320.dp
  * beside the preview.
  *
  * @param lumber how the board comes from the owner's lumber.
- * @param onPieceDetails shows the details of the planned piece with an id over the editor.
  * @param snackbars where the shop packet export reports that it saved the file.
  * @param paintKeys registers the painting shortcuts while the paint canvas has focus.
  */
@@ -85,7 +84,6 @@ private val NAME_FIELD_WIDTH = 320.dp
 fun EditorScreen(
   viewModel: EditorViewModel,
   lumber: BoardLumberState?,
-  onPieceDetails: (String) -> Unit,
   onBack: () -> Unit,
   onExport: () -> Unit,
   snackbars: SnackbarHostState = remember { SnackbarHostState() },
@@ -99,7 +97,7 @@ fun EditorScreen(
   // Kept here, not in the results, which leave the composition while a narrow window shows the
   // preview and when the window's width changes the layout.
   val openIds = rememberSaveable { mutableStateOf(emptySet<String>()) }
-  val openPieces = remember(openIds, onPieceDetails) { OpenPieces(openIds, onPieceDetails) }
+  val openPieces = remember(openIds) { OpenPieces(openIds) }
   val centre =
     CentreState(rememberSaveable { mutableStateOf(CentreMode.PREVIEW) }, viewModel, paintKeys)
 

@@ -196,7 +196,7 @@ class LabelPlacerTest {
     val plans =
       listOf(listOf(PlanExamples.wal14), listOf(PlanExamples.wal14, PlanExamples.wal9)).map {
         planLumber(strips, it, profile)
-      } + PlanExamples.che3 + PlanExamples.wal8
+      } + PlanExamples.che3 + PlanExamples.wal8 + PlanExamples.wideMap3
     var diagrams = 0
     for (plan in plans) {
       for (planned in plan.pieces) {
@@ -212,7 +212,7 @@ class LabelPlacerTest {
         }
       }
     }
-    assertEquals(5, diagrams)
+    assertEquals(6, diagrams)
   }
 
   /** Two rows of measurements under a board read as two rows only if each label keeps its side. */
@@ -298,10 +298,19 @@ class LabelPlacerTest {
       // under the piece's name.
       assertTrue(leaders.size >= 2 * sections, "$what: $leaders")
       for (a in leaders) {
+        // A break splits each strip in two: the letter is the first part's, and its leader may come
+        // to the other.
+        val own = a.owner!!..a.owner + 1
+        val (endX, endY) = a.leader!!.last()
+        val reached = strips.filter { (_, strip) ->
+          val (x, y, w, h) = extent(strip)
+          endX in x..x + w && endY in y..y + h
+        }
+        assertTrue(reached.single().index in own, "$what: '${a.text}' leads to $reached")
         for ((i, strip) in strips) {
           val box = extent(strip)
-          if (i == a.owner) continue
-          val crossed = a.leader!!.zipWithNext().any { (p, q) -> crosses(p, q, box) }
+          if (i in own) continue
+          val crossed = a.leader.zipWithNext().any { (p, q) -> crosses(p, q, box) }
           assertFalse(crossed, "$what: the leader of '${a.text}' crosses $strip")
         }
       }
@@ -317,6 +326,20 @@ class LabelPlacerTest {
     val (ax1, ax2) = a.map { it.first }.sorted()
     val (bx1, bx2) = b.map { it.first }.sorted()
     return abs(a.first().second - b.first().second) < TOLERANCE && ax1 < bx2 && bx1 < ax2
+  }
+
+  /** A gap from the left end, or less in a shape with no room for that. */
+  @Test
+  fun aLabelAtLeftIsInsideItsShapeHoweverShortThatIs() {
+    fun box(y: Double, width: Double) =
+      DiagramElement.Box(0.0, y, width, 1.0, walnut, "$y", atLeft = LabelAtLeft(0.0 to y))
+    val diagram = Diagram(4.0, 4.0, listOf(box(0.0, 4.0), box(1.5, 1.1), box(3.0, 1.0)))
+    val labels = place(diagram, fixed(1.0, 0.5)).labels
+    for ((x, label) in listOf(0.2, 0.05, 0.0).zip(labels)) {
+      assertEquals(x, label.x, TOLERANCE, "$label")
+      assertEquals(walnut, label.fill)
+      assertEquals(LabelAlign.START, label.align)
+    }
   }
 
   @Test

@@ -18,7 +18,7 @@ class BoardLumberTabTest {
   fun theLumberTabPlansFromTheRack() =
     board(PreviewExamples.a, pieces = PlanLumber.w) {
       open("lumber")
-      onNodeWithTag("plan-piece-wal9").assertTextEquals("WAL 9", "1 strip · bin 2")
+      onNodeWithTag("plan-piece-wal9").assertTextEquals("WAL 9", "1 strip")
       onNodeWithTag("lumber-hard-maple-8").performScrollTo().assertIsDisplayed()
       onNodeWithTag("lumber-black-walnut-8").assertDoesNotExist()
       onNodeWithTag("plan-piece-wal14").performScrollTo().performClick()
@@ -34,6 +34,15 @@ class BoardLumberTabTest {
       onNodeWithTag("plan-cuts-wal14").assertDoesNotExist()
       open("lumber")
       onNodeWithTag("plan-cuts-wal14").assertExists()
+    }
+
+  @Test
+  fun anOpenPieceSaysWhatBoardItIsAndWhere() =
+    board(PreviewExamples.a, pieces = PlanLumber.w) {
+      open("lumber")
+      onNodeWithTag("plan-piece-wal14").performClick()
+      onNodeWithText("Size: 8/4 × 6-1/4\" × 50\" rough").assertExists()
+      onNodeWithText("Where: top rack").assertExists()
     }
 
   @Test

@@ -17,8 +17,10 @@ import com.gindin.graincraft.core.design.BoardDesign
 import com.gindin.graincraft.core.packet.PacketLumber
 import com.gindin.graincraft.core.packet.ShopPacketExporter
 import com.gindin.graincraft.core.shop.ShopProfile
+import com.gindin.graincraft.core.stock.Rack
 import com.gindin.graincraft.core.stock.RemovalReason
 import com.gindin.graincraft.core.stock.StockPiece
+import com.gindin.graincraft.core.stock.leftoversOf
 import com.gindin.graincraft.core.stock.planLumber
 import com.gindin.graincraft.core.stock.shoppingFor
 import com.gindin.graincraft.core.stock.stripsOf
@@ -55,7 +57,13 @@ class EditorPacketLumberTest {
   ): String {
     val compiled = PreviewExamples.compile(design)
     val plan = planLumber(stripsOf(compiled.cutList), pieces, profile)
-    val lumber = PacketLumber(plan, shoppingFor(plan.unplaced, profile), held = false)
+    val lumber =
+      PacketLumber(
+        plan,
+        Rack(pieces).leftoversOf(plan, profile),
+        shoppingFor(plan.unplaced, profile),
+        held = false,
+      )
     return ShopPacketExporter.html(compiled, PreviewExamples.woods, profile, inchFormatter, lumber)
   }
 

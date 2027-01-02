@@ -5,20 +5,25 @@ import com.gindin.graincraft.core.guide.cuttingDiagram
 import com.gindin.graincraft.core.guide.cuttingSteps
 import com.gindin.graincraft.core.guide.leavesText
 import com.gindin.graincraft.core.shop.ShopProfile
+import com.gindin.graincraft.core.stock.LabelledLeftovers
 import com.gindin.graincraft.core.stock.LumberPlan
 import com.gindin.graincraft.core.stock.PlannedPiece
 import com.gindin.graincraft.core.stock.Shopping
-import com.gindin.graincraft.core.stock.StripNeed
-import com.gindin.graincraft.core.stock.leftovers
 import com.gindin.graincraft.core.units.UnitFormatter
 import com.gindin.graincraft.core.wood.Woods
 
 /**
  * What the owner's lumber gives of a board, and what is left to buy.
  *
+ * @property leftovers what each planned piece leaves, by the piece's id.
  * @property held whether the pieces are claimed for the board, so that no other may use them.
  */
-data class PacketLumber(val plan: LumberPlan, val shopping: Shopping, val held: Boolean)
+data class PacketLumber(
+  val plan: LumberPlan,
+  val leftovers: Map<String, LabelledLeftovers>,
+  val shopping: Shopping,
+  val held: Boolean,
+)
 
 /** How to cut each planned piece, as the Lumber tab shows it. */
 internal fun fromYourLumber(
@@ -35,32 +40,32 @@ internal fun fromYourLumber(
       append("These pieces are not held for this board.</p>\n")
     }
     for (planned in lumber.plan.pieces) {
-      append(pieceHtml(planned, lumber.plan.strips, woods, profile, formatter))
+      append(pieceHtml(planned, lumber, woods, profile, formatter))
     }
   }
 
 /** One piece, printed on one page where it fits, as a stage is. */
 private fun pieceHtml(
   planned: PlannedPiece,
-  strips: List<StripNeed>,
+  lumber: PacketLumber,
   woods: Woods,
   profile: ShopProfile,
   formatter: UnitFormatter,
 ): String = buildString {
   val piece = planned.piece
+  val strips = lumber.plan.strips
+  val leftovers = lumber.leftovers.getValue(piece.id)
   val title = listOf(piece.label.toString(), piece.location).filter { it.isNotBlank() }
   appendLine("""<div class="stage">""")
   append("<h3>${escapeHtml(title.joinToString(" · "))}</h3>\n")
   val diagram = cuttingDiagram(planned, strips, woods, profile, formatter)
   append(StageDiagramSvgBuilder.svg(diagram, STAGE_PIXELS_PER_INCH) + "\n<ol>\n")
-  for (step in cuttingSteps(planned, strips, profile, formatter)) {
+  for (step in cuttingSteps(planned, strips, leftovers, profile, formatter)) {
     append("<li>${escapeHtml(step.text)}")
     for (part in step.parts) append("<br>${escapeHtml(part)}")
     append("</li>\n")
   }
   append("</ol>\n")
-  leavesText(leftovers(piece.size, planned.sections, profile), formatter)?.let {
-    append("<p>${escapeHtml(it)}</p>\n")
-  }
+  leavesText(leftovers, formatter)?.let { append("<p>${escapeHtml(it)}</p>\n") }
   append("</div>\n")
 }

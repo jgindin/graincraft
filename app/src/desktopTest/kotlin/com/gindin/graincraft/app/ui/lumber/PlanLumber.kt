@@ -131,7 +131,7 @@ internal fun LumberTabHost(
         compiled,
         PreviewExamples.woods,
         lumber,
-        OpenPieces(open) {},
+        OpenPieces(open),
         Modifier.fillMaxSize(),
       )
     }

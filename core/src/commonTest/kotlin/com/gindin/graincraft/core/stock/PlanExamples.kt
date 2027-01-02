@@ -85,6 +85,13 @@ object PlanExamples {
       ),
     )
 
+  /** The owner's wide maple board: two sections of five strips, and an offcut beside each. */
+  val wideMap3 =
+    cutUp(
+      map3.copy(size = rough(Nominal.EIGHT_QUARTER, inch(10), inch(81, 1, 2))),
+      listOf(4..8, 9..13).map { ids -> ids.map { PlacedStrip(it, inch(1, 5, 8), inch(1, 1, 2)) } },
+    )
+
   private fun ripped(thickness: Length, vararg ids: Int) = ids.map {
     PlacedStrip(it, thickness, inch(1, 9, 16))
   }
