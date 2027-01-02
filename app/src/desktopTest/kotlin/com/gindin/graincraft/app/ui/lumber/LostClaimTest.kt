@@ -2,11 +2,14 @@ package com.gindin.graincraft.app.ui.lumber
 
 import com.gindin.graincraft.app.ui.preview.PreviewExamples
 import com.gindin.graincraft.core.stock.LostReason
+import com.gindin.graincraft.core.stock.PieceSize
 import com.gindin.graincraft.core.stock.Rack
 import com.gindin.graincraft.core.stock.RecordedCuts
 import com.gindin.graincraft.core.stock.RemovalReason
 import com.gindin.graincraft.core.stock.loseClaims
 import com.gindin.graincraft.core.stock.recordCuts
+import com.gindin.graincraft.core.sync.RackSide
+import com.gindin.graincraft.core.sync.combineRacks
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -96,6 +99,28 @@ class LostClaimTest {
       .recordCuts(id, "wal14", RecordedCuts(PlanLumber.wal14.size), { "cut $id" }, 20)
 
   private fun Rack.stopClaims() = loseClaims("wal9", LostReason.RELEASED)
+
+  /** The record knows only that the piece was cut or used up since; who did it says more. */
+  @Test
+  fun aPieceCutForABoardStartedFirstWentThere() {
+    val base = Rack(PlanLumber.w)
+    val later = base.started(PreviewExamples.a, "2", at = 6)
+    fun told(by: Rack, marked: PieceSize?): String {
+      val cut = by.recordCuts("1", "wal14", RecordedCuts(marked), { "cut" }, 20)
+      val both = combineRacks(base, RackSide(cut, 1), RackSide(later, 2)).rack
+      return PlannedBoard(a, storeOf(both)).lostTexts().single { "WAL 14" in it }
+    }
+    val earlier = base.started(walnutEndGrain, "1", at = 5)
+    val went = "WAL 14 went to Walnut end grain, which was started first."
+    assertEquals(went, told(earlier, PlanLumber.wal14.size))
+    assertEquals(went, told(earlier, null))
+    val last = base.started(walnutEndGrain, "1", at = 7)
+    assertEquals(
+      "WAL 14 has changed, and its strips no longer fit.",
+      told(last, PlanLumber.wal14.size),
+    )
+    assertEquals("WAL 14 is no longer in your lumber.", told(last, null))
+  }
 
   /** And not once it is back, or once its strips come from something else. */
   @Test

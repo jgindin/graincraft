@@ -22,10 +22,10 @@ data class CombinedRack(
 )
 
 /**
- * Combines two racks that started from [base], piece by piece and then field by field. No piece is
- * ever dropped. Of two pieces with one label the piece added first keeps it, and the other gets a
- * label never handed out on either side and remembers the one pencilled on it. The result does not
- * depend on which side is [a].
+ * Combines two racks that started from [base], piece by piece and then field by field, and then
+ * their boards, as [combineBuilds] and [settled] say. No piece is ever dropped. Of two pieces with
+ * one label the piece added first keeps it, and the other gets a label never handed out on either
+ * side and remembers the one pencilled on it. The result does not depend on which side is [a].
  */
 fun combineRacks(base: Rack?, a: RackSide, b: RackSide): CombinedRack {
   val combined =
@@ -37,10 +37,16 @@ fun combineRacks(base: Rack?, a: RackSide, b: RackSide): CombinedRack {
     )
   val mine = a.rack.pieces.associateBy { it.id }
   val theirs = b.rack.pieces.associateBy { it.id }
+  val before = base?.pieces.orEmpty().associateBy { it.id }
+  val twoCuts =
+    mine.keys
+      .mapNotNull { id -> TwoCuts.of(before[id], mine[id], theirs[id]) }
+      .associateBy { it.id }
   val pieces =
     combined.items.map {
       val piece = WorkspaceJson.json.decodeFromJsonElement(StockPiece.serializer(), it)
-      piece.withLatest(mine[piece.id], theirs[piece.id])
+      val latest = piece.withLatest(mine[piece.id], theirs[piece.id])
+      twoCuts[piece.id]?.combine(latest) ?: latest
     }
   val codes = combineCodes(a.rack, b.rack)
   val labels = Labeller(a.rack.handedOut() + b.rack.handedOut()).label(pieces, codes)
@@ -49,12 +55,19 @@ fun combineRacks(base: Rack?, a: RackSide, b: RackSide): CombinedRack {
   val earlier =
     (a.rack.pieces + b.rack.pieces).groupBy({ it.id }, { it.label }).mapValues { it.value.toSet() }
   return CombinedRack(
-    Rack(labelled, codes),
-    // What becomes of a label is told by the relabelled pieces.
-    combined.choices.filter { it.path.last() !in setOf("label", "relabelFrom") },
+    Rack(labelled, codes, combineBuilds(base, a, b)).settled(),
+    combined.choices
+      .filter { it.path.last() !in TOLD_BY_THE_PIECE }
+      .mapNotNull { choice ->
+        val cuts = twoCuts[choice.path.first()]
+        if (cuts == null) choice else cuts.correct(choice)
+      },
     labelled.filter { it.label !in earlier[it.id].orEmpty() },
   )
 }
+
+/** A new label is told by the relabelled pieces, and a second cut by the piece's own warning. */
+private val TOLD_BY_THE_PIECE = setOf("label", "relabelFrom", "cutAtMillis", "checkLeftovers")
 
 /**
  * The pieces with what is pencilled on each always in `relabelFrom`. As a field of its own it is

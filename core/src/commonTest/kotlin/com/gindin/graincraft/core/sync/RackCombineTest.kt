@@ -9,11 +9,31 @@ import com.gindin.graincraft.core.stock.RecordedCuts
 import com.gindin.graincraft.core.stock.RemovalReason
 import com.gindin.graincraft.core.stock.StockPiece
 import com.gindin.graincraft.core.stock.duplicateLabels
+import com.gindin.graincraft.core.stock.leftoversChecked
 import com.gindin.graincraft.core.units.Length
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+
+/** Combines both ways round, and the result with itself; all must agree. */
+internal fun combineBothWays(
+  base: Rack?,
+  a: Rack,
+  b: Rack,
+  aAt: Long = 1,
+  bAt: Long = 2,
+): CombinedRack {
+  val result = combineRacks(base, RackSide(a, aAt), RackSide(b, bAt))
+  assertEquals(result, combineRacks(base, RackSide(b, bAt), RackSide(a, aAt)))
+  for (agreed in listOf(base, result.rack, null)) {
+    val again = combineRacks(agreed, RackSide(result.rack, 3), RackSide(result.rack, 4))
+    assertEquals(CombinedRack(result.rack, emptyList(), emptyList()), again)
+  }
+  assertEquals(result.rack, result.rack.settled())
+  assertEquals(emptySet(), result.rack.duplicateLabels())
+  return result
+}
 
 abstract class RackCombineBase {
   protected fun size(length: Int) =
@@ -25,21 +45,13 @@ abstract class RackCombineBase {
   protected fun Rack.cutOff(parent: String, id: String, at: Long, was: Int = 20) =
     cut(parent, RecordedCuts(size(was), listOf(size(5))), { id }, at)
 
-  /** Combines both ways round, and the result with itself; all must agree. */
   protected fun combine(
     base: Rack?,
     a: Rack,
     b: Rack,
     aAt: Long = 1,
     bAt: Long = 2,
-  ): CombinedRack {
-    val result = combineRacks(base, RackSide(a, aAt), RackSide(b, bAt))
-    assertEquals(result, combineRacks(base, RackSide(b, bAt), RackSide(a, aAt)))
-    val again = combineRacks(base, RackSide(result.rack, 3), RackSide(result.rack, 4))
-    assertEquals(CombinedRack(result.rack, emptyList(), emptyList()), again)
-    assertEquals(emptySet(), result.rack.duplicateLabels())
-    return result
-  }
+  ): CombinedRack = combineBothWays(base, a, b, aAt, bAt)
 
   protected fun Rack.piece(id: String): StockPiece = pieces.single { it.id == id }
 
@@ -180,6 +192,75 @@ class RackLabelCombineTest : RackCombineBase() {
         r.copy(pieces = r.pieces.map { it.copy(parentId = if (it.id == "x") "old" else "x") })
       }
     assertEquals(2, combine(null, loop, Rack()).rack.pieces.size)
+  }
+}
+
+/** One piece cut on one device, or on both, while apart. */
+class TwoCutsTest : RackCombineBase() {
+  private fun Rack.sized(size: PieceSize) = edit("old", size, "", null, "")
+
+  @Test
+  fun aPieceCutTwiceKeepsAllLeftoversAndIsFlagged() {
+    val a = agreed.cutOff("old", "a", 20, was = 12)
+    val b = agreed.cutOff("old", "b", 30, was = 8)
+    for (newer in listOf(1L, 9L)) {
+      val result = combine(agreed, a, b, aAt = newer)
+      val piece = result.rack.piece("old")
+      assertEquals(setOf("old", "a", "b"), result.rack.pieces.map { it.id }.toSet())
+      assertEquals(listOf(true, false, false), result.rack.pieces.map { it.checkLeftovers })
+      // What the later cut left is there, whichever device saved last.
+      assertEquals(size(8) to 30L, piece.size to piece.cutAtMillis)
+      assertEquals(emptyList(), result.choices, "the flag tells it")
+    }
+  }
+
+  @Test
+  fun aPieceUsedUpOnOneOnlyStaysToBeChecked() {
+    val used = agreed.cut("old", RecordedCuts(null), { "x" }, 30)
+    val left = agreed.cutOff("old", "b", 20)
+    for (rack in listOf(combine(agreed, used, left), combine(agreed, used, left, aAt = 9))) {
+      assertNull(rack.rack.piece("old").removed)
+      assertTrue(rack.rack.piece("old").checkLeftovers)
+    }
+    val both = combine(agreed, used, agreed.cut("old", RecordedCuts(null), { "y" }, 20)).rack
+    assertEquals(30, both.piece("old").removed?.atMillis)
+  }
+
+  @Test
+  fun aPieceCutOnOneDeviceIsNotFlagged() {
+    val cut = agreed.cutOff("old", "a", 20, was = 12)
+    assertEquals(false, combine(agreed, cut, agreed).rack.piece("old").checkLeftovers)
+    val edited = agreed.edit("old", size(20), "bin 2", null, "")
+    val piece = combine(agreed, cut, edited).rack.piece("old")
+    assertEquals(
+      Triple("bin 2", size(12), false),
+      piece.run { Triple(location, size, checkLeftovers) },
+    )
+  }
+
+  /** A size measured again before the cut was known is not what is left. */
+  @Test
+  fun theSizeIsWhatTheCutLeftThoughTheEditIsNewer() {
+    val cut = agreed.cutOff("old", "a", 20, was = 12)
+    val longer = combine(agreed, cut, agreed.sized(size(19)))
+    assertEquals(size(12), longer.rack.piece("old").size)
+    val choice = longer.choices.single()
+    assertEquals(listOf("old", "length"), choice.path)
+    assertEquals(combine(agreed, cut, agreed.sized(size(19)), aAt = 9).choices.single(), choice)
+    // A dimension that the cut left alone is as it was measured.
+    val narrow = size(20).copy(width = Length.inches(3))
+    val result = combine(agreed, cut, agreed.sized(narrow))
+    assertEquals(size(12).copy(width = Length.inches(3)), result.rack.piece("old").size)
+  }
+
+  @Test
+  fun aCheckedPieceIsFlaggedAgainOnlyByACutSince() {
+    val a = agreed.cutOff("old", "a", 20, was = 12)
+    val twice = combine(agreed, a, agreed.cutOff("old", "b", 30, was = 8)).rack
+    val checked = twice.leftoversChecked("old")
+    assertEquals(false, combine(twice, checked, twice).rack.piece("old").checkLeftovers)
+    val cut = twice.cutOff("old", "c", 40, was = 8)
+    assertEquals(true, combine(twice, checked, cut).rack.piece("old").checkLeftovers)
   }
 }
 

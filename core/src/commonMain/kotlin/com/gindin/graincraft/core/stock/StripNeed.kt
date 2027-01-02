@@ -100,6 +100,13 @@ internal fun StripNeed.ways(): List<Way> {
   }
 }
 
+/**
+ * Whether a strip sawn as [placed] says, from a piece of [woodId], has this one's wood, width and
+ * height, and lies a way it may. Its length is for the caller to compare: [placed] has none.
+ */
+internal fun StripNeed.canLieAs(placed: PlacedStrip, woodId: String): Boolean =
+  this.woodId == woodId && Way(placed.thickness, placed.rip) in ways()
+
 /** Whether the strip can be cut from lumber of this size, lying any way it may. */
 fun StripNeed.fits(size: UsableSize): Boolean =
   length <= size.length && ways().any { it.thickness <= size.thickness && it.rip <= size.width }
