@@ -658,8 +658,11 @@ of, which the desktop and Android share) and under `desktopMain` (`AppDataRoot.k
   the exception to that rule: setting it aside would start an empty rack that hands out labels
   already pencilled on boards. `loadRack` gives `Ready`, `Newer` (never written, renamed or set
   aside) or `Unreadable` (left in place, so it stays locked across restarts); `saveRack` refuses
-  either, combines with what a sync wrote meanwhile, and only `startNewRack`, which the owner chooses, renames an unreadable file to
-  `rack.unreadable-<millis>.json`. `SettingsFile.isNewer` tells newer from unreadable.
+  either, combines with what a sync wrote meanwhile, and only `startNewRack`, which the owner
+  chooses, renames an unreadable file to `rack.unreadable-<millis>.json`. `SettingsFile.isNewer`
+  tells newer from unreadable. `Disk.write`, which every save and sync goes through, first copies a
+  rack of an older schema to `rack.schema-<version>.json` (`keepOlderRack`), once, so that the owner
+  can go back to the older app.
 - A sync may change a file while a screen holds an older version. `outsideChanges` counts what syncs
   have written, and every save can name the version it is `basedOn`. For the settings files the store
   then combines both changes and returns the result; `saveDesign` writes nothing and returns false.

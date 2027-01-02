@@ -67,7 +67,10 @@ Packages under `com.gindin.graincraft`:
   and a save never replaces a newer-schema file or another design, and sets a damaged one aside.
   The settings, shop profile and custom woods files carry `schemaVersion`; one that cannot be read,
   or is newer, is renamed to `<name>.unreadable-<millis>.json` and the user is told once. Keep these
-  rules for any new file.
+  rules for any new file. Before `rack.json` is replaced by one with a higher `schemaVersion`, by a
+  save or a sync, it is copied once, byte for byte, to `rack.schema-<old version>.json`, and without
+  that copy it isn't written. `Disk.write` is the one place for this. To go back to an older version
+  of the app, close the app, move `rack.json` away and rename the copy to `rack.json`.
 - Compiling never runs on the main thread: the editor and the library compile on
   `Dispatchers.Default` (`AppGraph.compute` for the library), and core validation bounds every
   pattern element so no saved design can make a compile run away.
