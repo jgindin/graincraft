@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.focus.FocusRequester
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.gindin.graincraft.app.data.SharedRack
 import com.gindin.graincraft.app.ui.LocalUnitFormatter
 import com.gindin.graincraft.app.ui.components.isExpanded
 import com.gindin.graincraft.app.ui.diagram.LocalDiagramDispatcher
@@ -60,10 +61,9 @@ internal fun AppShell(
   val formatterNow by rememberUpdatedState(formatter)
   val formatterFlow = rememberFlowOf(formatter)
   // One of each for the whole app, so the library and the editor see the same woods and profile.
-  val woodsViewModel = viewModel {
-    WoodsViewModel(graph.store).also { controller.finishBeforeClosing(it::flush) }
-  }
+  val woodsViewModel = keptWoods(graph, controller)
   val shopViewModel = viewModel { ShopViewModel(graph.store) }
+  val rack = keptRack(graph, controller)
   RegisterTyping(controller, shopViewModel)
   val woods by woodsViewModel.woods.collectAsState()
   val profile by shopViewModel.profile.collectAsState()
@@ -101,10 +101,10 @@ internal fun AppShell(
               settingsViewModel,
               woodsViewModel,
               shopViewModel,
+              rack,
               graph,
               version,
               woodSearch,
-              onRackOpened = { controller.finishBeforeClosing(it::flush) },
             )
         }
       }
@@ -206,22 +206,18 @@ internal fun appLocals(formatter: UnitFormatter, graph: AppGraph) =
     LocalDiagramDispatcher provides graph.compute,
   )
 
-/**
- * The screen of a [destination] other than Designs, in the desktop app and the viewer alike.
- *
- * @param onRackOpened gets the lumber rack once, when it is first shown; it lives on after that.
- */
+/** The screen of a [destination] other than Designs, in the desktop app and the viewer alike. */
 @Composable
 internal fun RailScreen(
   destination: Destination,
   settingsViewModel: SettingsViewModel,
   woodsViewModel: WoodsViewModel,
   shopViewModel: ShopViewModel,
+  rack: SharedRack,
   graph: AppGraph,
   version: String,
   woodSearch: FocusRequester,
   onDesktop: Boolean = true,
-  onRackOpened: (RackViewModel) -> Unit = {},
 ) {
   when (destination) {
     Destination.SETTINGS ->
@@ -243,15 +239,7 @@ internal fun RailScreen(
     Destination.LUMBER ->
       RackScreen(
         viewModel {
-          RackViewModel(
-              graph.store,
-              woodsViewModel.woods,
-              shopViewModel.profile,
-              graph.clock,
-              graph.newId,
-              graph.compute,
-            )
-            .also(onRackOpened)
+          RackViewModel(rack, woodsViewModel.woods, shopViewModel.profile, graph.compute)
         },
         detailsBeside = !onDesktop && isExpanded(),
       )

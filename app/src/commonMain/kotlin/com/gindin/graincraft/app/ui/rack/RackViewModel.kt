@@ -3,9 +3,7 @@ package com.gindin.graincraft.app.ui.rack
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gindin.graincraft.app.data.RackLoad
-import com.gindin.graincraft.app.data.RackStore
-import com.gindin.graincraft.app.data.StoredValue
-import com.gindin.graincraft.app.platform.Clock
+import com.gindin.graincraft.app.data.SharedRack
 import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.stock.PieceCheck
 import com.gindin.graincraft.core.stock.Rack
@@ -99,36 +97,22 @@ data class RackRow(
 private data class Filters(val query: String, val showRemoved: Boolean)
 
 /**
- * The lumber rack: it follows the store, is checked against the shop profile whenever it or the
- * rack changes, and is saved on every change. Every dialog changes the rack through [update].
+ * What the Lumber screen shows of the [SharedRack], checked against the shop profile whenever it or
+ * the rack changes. Every dialog changes the rack through [update].
  *
  * @param compute where the pieces are checked, off the main thread.
  */
 class RackViewModel(
-  private val store: RackStore,
+  private val rack: SharedRack,
   private val woods: StateFlow<Woods>,
   private val profile: StateFlow<ShopProfile>,
-  private val clock: Clock,
-  private val newId: () -> String,
   compute: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
-  // Null while loading.
-  private val stored =
-    StoredValue<RackLoad?>(
-      null,
-      viewModelScope,
-      store.outsideChanges,
-      store.notices,
-      "your lumber rack",
-      store::loadRack,
-      ::save,
-    )
   private val filters = MutableStateFlow(Filters("", false))
   private val keptFile = MutableStateFlow<String?>(null)
 
   val state: StateFlow<RackUiState> =
-    combine(stored.value, woods, profile, filters, keptFile) { load, woods, profile, filters, kept
-        ->
+    combine(rack.load, woods, profile, filters, keptFile) { load, woods, profile, filters, kept ->
         when (load) {
           null -> RackUiState.Loading
           RackLoad.Newer -> RackUiState.Newer
@@ -138,11 +122,6 @@ class RackViewModel(
       }
       .flowOn(compute)
       .stateIn(viewModelScope, SharingStarted.Eagerly, RackUiState.Loading)
-
-  private suspend fun save(changed: RackLoad?, before: RackLoad?): RackLoad? =
-    if (changed is RackLoad.Ready && before is RackLoad.Ready)
-      RackLoad.Ready(store.saveRack(changed.rack, before.rack))
-    else changed
 
   /** Narrows the list to pieces whose label, wood, location or note contains [q]. */
   fun search(q: String) {
@@ -154,38 +133,18 @@ class RackViewModel(
   }
 
   /** The clock and id source the dialogs give new pieces. */
-  fun now(): Long = clock()
+  fun now(): Long = rack.now()
 
-  fun newPieceId(): String = newId()
+  fun newPieceId(): String = rack.newId()
 
-  /**
-   * Changes the rack and saves it. Only a rack that loaded can change: a newer or unreadable file
-   * is never written. A change that a sync has just overtaken, such as removing a piece that was
-   * removed on another device, is left out.
-   */
+  /** Changes the rack as [SharedRack.update] does. */
   fun update(change: (Rack) -> Rack) {
-    val current = stored.value.value as? RackLoad.Ready ?: return
-    val next =
-      try {
-        change(current.rack)
-      } catch (_: IllegalArgumentException) {
-        return
-      }
-    stored.update(RackLoad.Ready(next))
+    rack.update(change)
   }
-
-  /** Waits for the last change to be written; the window calls this before it closes. */
-  suspend fun flush() = stored.flush()
 
   /** Sets the unreadable rack file aside under a new name and starts an empty rack. */
   fun startNewRack() {
-    if (stored.value.value !is RackLoad.Unreadable) return
-    viewModelScope.launch {
-      store.notices.attempt("start a new rack") {
-        keptFile.value = store.startNewRack()
-        stored.read()
-      }
-    }
+    viewModelScope.launch { rack.startNew()?.let { keptFile.value = it } }
   }
 }
 

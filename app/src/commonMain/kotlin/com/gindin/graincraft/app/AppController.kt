@@ -15,12 +15,14 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.gindin.graincraft.app.data.SharedRack
 import com.gindin.graincraft.app.data.WindowPlacement
 import com.gindin.graincraft.app.ui.editor.EditorScreen
 import com.gindin.graincraft.app.ui.editor.EditorViewModel
 import com.gindin.graincraft.app.ui.editor.rememberPacketExport
 import com.gindin.graincraft.app.ui.settings.SettingsViewModel
 import com.gindin.graincraft.app.ui.shop.ShopViewModel
+import com.gindin.graincraft.app.ui.woods.WoodsViewModel
 import com.gindin.graincraft.core.compile.CompileResult
 import com.gindin.graincraft.core.design.BoardDesign
 import kotlinx.coroutines.CancellationException
@@ -195,6 +197,20 @@ internal fun RegisterActions(controller: AppController, actions: Map<AppAction, 
     val stable = current.keys.associateWith { key -> { current[key]?.invoke() ?: Unit } }
     val unregister = controller.register(stable)
     onDispose { unregister() }
+  }
+}
+
+/** The app's custom woods, whose last change [controller] writes before closing. */
+@Composable
+internal fun keptWoods(graph: AppGraph, controller: AppController): WoodsViewModel = viewModel {
+  WoodsViewModel(graph.store).also { controller.finishBeforeClosing(it::flush) }
+}
+
+/** The app's lumber rack, whose last change [controller] writes before closing. */
+@Composable
+internal fun keptRack(graph: AppGraph, controller: AppController): SharedRack = viewModel {
+  SharedRack(graph.store, graph.clock, graph.newId).also {
+    controller.finishBeforeClosing(it::flush)
   }
 }
 

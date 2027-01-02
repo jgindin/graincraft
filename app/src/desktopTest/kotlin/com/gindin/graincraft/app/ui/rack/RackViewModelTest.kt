@@ -73,11 +73,9 @@ class RackViewModelTest {
     val store = SlowStore(mockupStore())
     val vm =
       RackViewModel(
-        store,
+        sharedRack(store),
         MutableStateFlow(Woods(emptyList())),
         profile,
-        { 42L },
-        { "new" },
         Dispatchers.Unconfined,
       )
     vm.update { Rack() }

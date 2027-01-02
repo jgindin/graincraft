@@ -251,6 +251,10 @@ The diagram is the piece's wide face, length across: the label's end at the left
 
 ## Task 4: One rack for the whole app
 
+**Status:** Built as written, in `app.data.SharedRack`. The rack is now read when the app starts; a
+newer or unreadable one is still only shown on the Lumber screen, with no notice. `RackViewModel`
+has no `flush`, and the slow-save test moved from `AppControllerListsTest` to `SharedRackTest`.
+
 Today the Lumber screen owns the only live copy, and the store reports only a sync's changes. A
 second screen editing the rack would not be seen.
 

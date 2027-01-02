@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gindin.graincraft.app.AppGraph
 import com.gindin.graincraft.app.data.AppSettings
+import com.gindin.graincraft.app.data.SharedRack
 import com.gindin.graincraft.app.ui.library.LibraryViewModel
 import com.gindin.graincraft.app.ui.settings.SettingsViewModel
 import com.gindin.graincraft.app.ui.shop.ShopViewModel
@@ -19,12 +20,15 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
-/** The view models every screen of the viewer shares, so all see the same woods and profile. */
+/**
+ * The view models every screen of the viewer shares, so all see the same woods, profile and rack.
+ */
 internal class ViewerModels(
   val settings: SettingsViewModel,
   val woods: WoodsViewModel,
   val shop: ShopViewModel,
   val library: LibraryViewModel,
+  val rack: SharedRack,
   val units: UnitsViewModel,
 )
 
@@ -48,6 +52,7 @@ internal fun rememberViewerModels(graph: AppGraph): ViewerModels {
   val woods = viewModel { WoodsViewModel(graph.store) }
   val shop = viewModel { ShopViewModel(graph.store) }
   val units = viewModel { UnitsViewModel(settings.settings) }
+  val rack = viewModel { SharedRack(graph.store, graph.clock, graph.newId) }
   val library = viewModel {
     LibraryViewModel(
       graph,
@@ -61,5 +66,5 @@ internal fun rememberViewerModels(graph: AppGraph): ViewerModels {
   val profileNow by shop.profile.collectAsState()
   // Thumbnails are compiled from these, so they are rebuilt when any of them changes.
   LaunchedEffect(formatterNow, woodsNow, profileNow) { library.inputsChanged() }
-  return ViewerModels(settings, woods, shop, library, units)
+  return ViewerModels(settings, woods, shop, library, rack, units)
 }

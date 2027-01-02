@@ -776,8 +776,12 @@ In [ui/woods/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/woods/)
 In [ui/rack/](../app/src/commonMain/kotlin/com/gindin/graincraft/app/ui/rack/), on the rail
 between Designs and Shop (`Destination.LUMBER`, the Material Symbols `ic_shelves` icon).
 
-- `RackViewModel` follows the rack in `RackStore` (a `StoredValue`, so a sync's changes show and
-  edits are combined with them) and turns it into `RackUiState`: `Loading`,
+- [SharedRack](../app/src/commonMain/kotlin/com/gindin/graincraft/app/data/SharedRack.kt) is the
+  one rack of the app, made by `AppShell` and by `rememberViewerModels`, so every screen sees a
+  change at once. It follows the rack in `RackStore` (a `StoredValue`, so a sync's changes show and
+  edits are combined with them). Every change goes through its `update`, which saves in order,
+  never writes a rack that didn't load, and returns false for a change that was not made.
+- `RackViewModel` turns it into `RackUiState`: `Loading`,
   `Newer` and `Unreadable` (both locked; only `startNewRack` leaves `Unreadable`, and the name the
   old file was kept under shows as `keptFile`), or `Ready` with the rows the search and Show
   removed leave, those rows as `WoodGroup`s (one per wood, with its total and Review count), the
@@ -785,8 +789,7 @@ between Designs and Shop (`Destination.LUMBER`, the Material Symbols `ic_shelves
   carries the piece's `checkPiece` result against the app's shop profile, worked out on
   `compute` whenever the rack, the woods or the profile change, and marks for a duplicate label or
   a parent no longer in the file. A wood no longer known shows as "Unknown wood (‹code›)" from the
-  rack's codes. Every change goes through `update`, which saves in order and never writes a rack
-  that didn't load.
+  rack's codes.
 - A piece with `relabelFrom` has a new label because two devices gave out the same one. Its row says
   what the board still says and has **Done**, and its wood's row counts such pieces. A dialog whose
   piece a sync removes, or resizes while it is being cut, closes, and saving an edit changes only
@@ -1131,8 +1134,9 @@ and [desktopMain/.../Shortcuts.kt](../app/src/desktopMain/kotlin/com/gindin/grai
   the key goes on to the focused field.
 - Closing: `AppController.prepareToClose(placement)` commits the field being typed in, awaits
   the open editor's `flush()` and `ShopViewModel.flush()` (`RegisterTyping` hands both over), then
-  the custom woods' and the lumber rack's (each is given to `finishBeforeClosing` once, when its view
-  model is made, since a save can outlast the screen it was made on), and then writes the window placement through `SettingsViewModel.saveWindow`, the same queue the Settings
+  the custom woods' and the lumber rack's (`WoodsViewModel` and `SharedRack` are each given to
+  `finishBeforeClosing` once, when they are made, since a save can outlast the screen it was made
+  on), and then writes the window placement through `SettingsViewModel.saveWindow`, the same queue the Settings
   screen writes through (`RegisterSettings` hands it over). Each write gets 5 s
   (`CLOSE_TIMEOUT_MILLIS`) and runs apart from the caller, so a stuck disk delays the exit but
   cannot block it.

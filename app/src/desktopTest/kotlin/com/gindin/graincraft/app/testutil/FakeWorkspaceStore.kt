@@ -11,6 +11,7 @@ import com.gindin.graincraft.core.shop.ShopProfile
 import com.gindin.graincraft.core.stock.Rack
 import com.gindin.graincraft.core.sync.sameBoard
 import com.gindin.graincraft.core.wood.WoodSpecies
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 
 private const val TRASH_MILLIS = 30L * 24 * 60 * 60 * 1000
@@ -56,6 +57,9 @@ class FakeWorkspaceStore(
   val savedShopProfiles = mutableListOf<ShopProfile>()
   val savedCustomWoods = mutableListOf<List<WoodSpecies>>()
   val savedRacks = mutableListOf<Rack>()
+
+  /** When set, a rack save waits for it, as on a slow disk. */
+  var rackSaveGate: CompletableDeferred<Unit>? = null
 
   /** How many times the designs were listed, once for each library refresh. */
   var listCount = 0
@@ -131,6 +135,7 @@ class FakeWorkspaceStore(
   override suspend fun loadRack(): RackLoad = rack
 
   override suspend fun saveRack(rack: Rack, basedOn: Rack?): Rack {
+    rackSaveGate?.await()
     check(this.rack is RackLoad.Ready) { "rack.json can't be read and is not overwritten" }
     savedRacks += rack
     this.rack = RackLoad.Ready(rack)
